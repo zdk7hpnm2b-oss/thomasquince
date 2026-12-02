@@ -2964,7 +2964,7 @@ local function placerKart(joueur: Player, avecDepart: boolean, departCourt: bool
 		repere.Name = "RepereEquipe"
 		repere.Size = UDim2.new(0, 120, 0, 22) -- (discret : ne cache pas la piste)
 		repere.StudsOffset = Vector3.new(0, 4.2, 0)
-		repere.AlwaysOnTop = true
+		repere.AlwaysOnTop = false -- (caché derrière les murs : on peut se cacher !)
 		repere.MaxDistance = 160
 		repere.Parent = kart.PrimaryPart
 		local etiquette = Instance.new("TextLabel")

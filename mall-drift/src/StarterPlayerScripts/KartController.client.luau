@@ -203,26 +203,18 @@ for _, element in ipairs({ blocNiveau, scoreLabel, meilleurLabel, vitesseLabel, 
 end
 
 -- Messages qui apparaissent au milieu (« SUPER DRIFT ★★ », « 360° ! »…)
-local emplacementsMessages: { [number]: TextLabel } = {} -- 3 lignes, l'une sous l'autre
+local emplacementsMessages: { [number]: TextLabel } = {} -- UNE seule ligne (le nouveau remplace l'ancien)
 local function message(texte: string, couleur: Color3?, duree: number?)
-	-- Première ligne libre ; si les 3 sont prises, la 1re est remplacée : jamais deux textes l'un sur l'autre
-	local ligne = nil
-	for i = 1, 3 do
-		local occupe = emplacementsMessages[i]
-		if not (occupe and occupe.Parent) then
-			ligne = i
-			break
-		end
+	-- Un seul message à la fois, petit et en haut : la route reste dégagée
+	local ligne = 1
+	local ancien = emplacementsMessages[1]
+	if ancien and ancien.Parent then
+		ancien:Destroy()
 	end
-	if not ligne then
-		ligne = 1
-		emplacementsMessages[1]:Destroy()
-	end
-	-- (sous les feux et la carte du tuto ; réduit sur téléphone pour ne rien toucher)
+	-- (sous les infos du haut, au-dessus du kart ; réduit sur téléphone)
 	local f = Ecran.Facteur()
-	local hauteurEcran = camera.ViewportSize.Y
-	local yLigne = math.max(0.3 * hauteurEcran, 48 + 160 * f) + (ligne - 1) * 50 * f
-	local m = label("Message", gui, UDim2.new(0, 600, 0, 46), UDim2.new(0.5, -300 * f, 0, yLigne))
+	local yLigne = 48 + 178 * f
+	local m = label("Message", gui, UDim2.new(0, 440, 0, 34), UDim2.new(0.5, -220 * f, 0, yLigne))
 	emplacementsMessages[ligne] = m
 	m.Text = texte
 	m.TextColor3 = couleur or Color3.new(1, 1, 1)
@@ -409,7 +401,9 @@ local function terminerDrift(reussi: boolean)
 		local titres = { [0] = "PETIT DRIFT", "JOLI DRIFT", "SUPER DRIFT", "DRIFT DE LÉGENDE" }
 		local couleurs = { [0] = Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255), Color3.fromRGB(255, 215, 60), Color3.fromRGB(255, 120, 220) }
 		local titre = titres[math.min(etoiles, 3)]
-		message(("%s %s  +%d"):format(titre, etoiles > 0 and texteEtoiles(etoiles) or "", points), couleurs[math.min(etoiles, 3)], 1.8)
+		if etoiles > 0 then -- (les petits drifts comptent sans texte à l'écran : moins de bazar)
+			message(("%s %s  +%d"):format(titre, texteEtoiles(etoiles), points), couleurs[math.min(etoiles, 3)], 1.3)
+		end
 		-- Un beau drift = un BOOST (plus il y a d'étoiles, plus il est fort)
 		-- BOOST PROGRESSIF : plus le drift est puissant, plus le boost est long et fort
 		local bp = Config.Score.BoostProgressif or {}
@@ -440,12 +434,11 @@ local function terminerDrift(reussi: boolean)
 			camera.FieldOfView += 3 + 3 * puissance -- (le champ de vision « claque »)
 			joueur:SetAttribute("TutoBoost", os.clock()) -- (pour le tuto)
 			forceBoost = reglageBoost.Force * multiplicateur
-			message(if poursuivi then ("🚨 BOOST D'ÉVASION x%.1f !"):format(forceBoost) else ("BOOST x%.1f %s"):format(forceBoost, string.rep("🔥", math.clamp(math.ceil(puissance * 1.5), 1, 3))),
-				if poursuivi then Color3.fromRGB(255, 140, 60) else Color3.fromRGB(120, 255, 140), 0.9)
+			-- (pas de texte pour le boost : le flash, les flammes et le compteur suffisent)
 		end
 		majScore()
 	elseif not reussi and points > 0 then
-		message(("OUPS ! DRIFT PERDU  -%d"):format(points), Color3.fromRGB(255, 90, 90), 1.4)
+		message(("OUPS ! DRIFT PERDU  -%d"):format(points), Color3.fromRGB(255, 90, 90), 1)
 	end
 	drift.actif = false
 	drift.points, drift.temps, drift.rotation, drift.horsDrift, drift.combo, drift.nb360 = 0, 0, 0, 0, 1, 0
@@ -971,12 +964,8 @@ local function entrerDansKart(siege: Seat)
 		TweenService:Create(noirDepart, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		if not court then
 			message("✦ " .. survol.nom .. " ✦", Color3.fromRGB(255, 215, 80), 2.2)
-			task.delay(DUREE_SURVOL, function()
-				message("★ EN PLACE SUR LA LIGNE ! ★", Color3.new(1, 1, 1), 1)
-			end)
 		end
 	end
-	message(("%s · c'est parti !"):format(kart.stats.Nom), Color3.new(1, 1, 1), 1.5)
 end
 
 local function brancherPersonnage(perso: Model)
@@ -1330,7 +1319,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			drift.nb360 += 1
 			local bonus = math.floor(Config.Score.Bonus360 * drift.combo)
 			drift.points += bonus
-			message(("360° !  +%d"):format(bonus), Color3.fromRGB(255, 150, 60), 1)
+			message(("360° !  +%d"):format(bonus), Color3.fromRGB(255, 150, 60), 0.8)
 		end
 		local pts = math.floor(drift.points)
 		pointsLabel.Text = ("+%d"):format(pts)

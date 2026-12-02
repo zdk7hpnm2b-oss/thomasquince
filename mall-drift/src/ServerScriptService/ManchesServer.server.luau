@@ -306,7 +306,7 @@ local function creerBot(nom: string, role: string, cf: CFrame)
 	local repere = Instance.new("BillboardGui")
 	repere.Size = UDim2.new(0, 120, 0, 22) -- (discret, comme les joueurs)
 	repere.StudsOffset = Vector3.new(0, 3.6, 0)
-	repere.AlwaysOnTop = true
+	repere.AlwaysOnTop = false -- (pas à travers les murs)
 	repere.MaxDistance = 160
 	repere.Parent = racine
 	local etiquette = Instance.new("TextLabel")
@@ -520,7 +520,7 @@ local function etiqueter(modele: Instance?, p: Participant)
 	panneau.Name = "NomManche"
 	panneau.Size = UDim2.fromOffset(120, 20)
 	panneau.StudsOffset = Vector3.new(0, 4.5, 0)
-	panneau.AlwaysOnTop = true
+	panneau.AlwaysOnTop = false -- (pas à travers les murs)
 	panneau.MaxDistance = 160
 	panneau.LightInfluence = 0
 	panneau.Parent = support

@@ -73,8 +73,8 @@ local function grandMessage(texte: string, couleur: Color3, duree: number)
 	local l = Instance.new("TextLabel")
 	grandMessageActuel = l
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Size = UDim2.new(0.8, 0, 0, 70)
-	l.Position = UDim2.fromScale(0.5, 0.6) -- (sous le centre : ne croise pas les messages de drift)
+	l.Size = UDim2.new(0.55, 0, 0, 44) -- (plus petit, en haut : ne cache plus la route)
+	l.Position = UDim2.fromScale(0.5, 0.3)
 	l.BackgroundTransparency = 1
 	l.TextColor3 = couleur
 	l.Font = Enum.Font.FredokaOne
@@ -585,16 +585,15 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 	end
 	if info.etat == "repere" then
 		afficherNiveau(info.niveau or 1)
-		grandMessage("🚨 LA SÉCURITÉ T'A REPÉRÉ ! 🚨", Color3.fromRGB(255, 70, 70), 1.6)
+		grandMessage("🚨 LA SÉCURITÉ T'A REPÉRÉ ! 🚨", Color3.fromRGB(255, 70, 70), 1.2)
 	elseif info.etat == "niveau" then
 		local avant = niveauAlerte
 		afficherNiveau(info.niveau or 0)
-		if (info.niveau or 0) > avant then
-			grandMessage("RENFORTS EN APPROCHE !", Color3.fromRGB(255, 140, 60), 1.2)
-		end
+		-- (les renforts se voient déjà sur la barre 🚨 en haut : pas de texte en plus)
+		local _ = avant
 	elseif info.etat == "seme" then
 		afficherNiveau(0)
-		grandMessage(("TU AS SEMÉ LA SÉCURITÉ ! 😎  +%d XP"):format(info.bonus or 0), Color3.fromRGB(110, 255, 140), 2.2)
+		grandMessage(("TU AS SEMÉ LA SÉCURITÉ ! 😎  +%d XP"):format(info.bonus or 0), Color3.fromRGB(110, 255, 140), 1.6)
 	elseif info.etat == "message" then
 		grandMessage(tostring(info.texte or ""), Color3.fromRGB(110, 255, 140), 2.4)
 	elseif info.etat == "glisse" then
