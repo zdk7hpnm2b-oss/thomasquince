@@ -379,19 +379,19 @@ local POLICE_COURSE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE_MENU = Color3.fromRGB(225, 30, 45)
 
 -- Le titre : GOLDEN MALL en blanc, DRIFT en rouge
-local titreMenu = texte(colonne, UDim2.new(1, 0, 0, 72), UDim2.new(0, 0, 0.1, 0), Color3.new(1, 1, 1))
+local titreMenu = texte(colonne, UDim2.new(1, 0, 0, 72), UDim2.new(0, 0, 0.05, 0), Color3.new(1, 1, 1))
 titreMenu.RichText = true
 titreMenu.Text = 'GOLDEN MALL <font color="#E11E2D">DRIFT</font>'
 titreMenu.FontFace = POLICE_COURSE
 titreMenu.TextXAlignment = Enum.TextXAlignment.Left
 titreMenu.ZIndex = 22
-local slogan = texte(colonne, UDim2.new(1, 0, 0, 26), UDim2.new(0, 0, 0.1, 82), Color3.new(1, 1, 1))
+local slogan = texte(colonne, UDim2.new(1, 0, 0, 26), UDim2.new(0, 0, 0.05, 82), Color3.new(1, 1, 1))
 slogan.Text = ""
 slogan.Visible = false
 slogan.FontFace = POLICE_COURSE
 slogan.TextXAlignment = Enum.TextXAlignment.Left
 slogan.ZIndex = 22
-local sousTitreMenu = texte(colonne, UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0.1, 80), Color3.fromRGB(215, 215, 222), Enum.Font.GothamMedium)
+local sousTitreMenu = texte(colonne, UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0.05, 80), Color3.fromRGB(215, 215, 222), Enum.Font.GothamMedium)
 sousTitreMenu.Text = "Le plus grand mall de " .. Config.Lieu
 sousTitreMenu.TextXAlignment = Enum.TextXAlignment.Left
 sousTitreMenu.ZIndex = 22
@@ -399,7 +399,7 @@ sousTitreMenu.ZIndex = 22
 local listeBoutons = Instance.new("Frame")
 listeBoutons.Size = UDim2.new(1, 0, 0, 0)
 listeBoutons.AutomaticSize = Enum.AutomaticSize.Y
-listeBoutons.Position = UDim2.new(0, 0, 0.1, 124)
+listeBoutons.Position = UDim2.new(0, 0, 0.05, 116)
 listeBoutons.BackgroundTransparency = 1
 listeBoutons.ZIndex = 21
 listeBoutons.Parent = colonne
@@ -534,6 +534,97 @@ local function carteMode(icone: string, titre: string, description: string, coul
 		table.insert(boutonsMenu, b)
 	end
 	return b, t, d
+end
+
+-- ⭐ LA VEDETTE DU MENU : le mode EN LIGNE (de vrais joueurs, 5 contre 5)
+-- Grande carte aux couleurs des gyrophares, tout en haut : c'est ce qui donne envie de jouer
+local carteVedette = Instance.new("TextButton")
+do
+	ordreMenu += 1
+	carteVedette.Name = "CarteVedetteEnLigne"
+	carteVedette.LayoutOrder = ordreMenu
+	carteVedette.Size = UDim2.new(1, 0, 0, 88)
+	carteVedette.BackgroundColor3 = Color3.new(1, 1, 1)
+	carteVedette.AutoButtonColor = false
+	carteVedette.Text = ""
+	carteVedette.ZIndex = 22
+	carteVedette.Parent = listeBoutons
+	Instance.new("UICorner", carteVedette).CornerRadius = UDim.new(0, 6)
+	local degrade = Instance.new("UIGradient")
+	degrade.Name = "Gyrophare"
+	degrade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 60, 230)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(25, 25, 45)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(25, 25, 45)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 25, 45)),
+	})
+	degrade.Parent = carteVedette
+	local contour = Instance.new("UIStroke")
+	contour.Name = "Contour"
+	contour.Thickness = 2
+	contour.Color = Color3.new(1, 1, 1)
+	contour.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	contour.Parent = carteVedette
+	Instance.new("UIScale", carteVedette)
+	local icone = Instance.new("TextLabel")
+	icone.BackgroundTransparency = 1
+	icone.Size = UDim2.fromOffset(64, 64)
+	icone.Position = UDim2.new(0, 10, 0.5, -32)
+	icone.Text = "🚓"
+	icone.TextScaled = true
+	icone.ZIndex = 23
+	icone.Parent = carteVedette
+	local titre = texte(carteVedette, UDim2.new(1, -170, 0, 32), UDim2.fromOffset(82, 10), Color3.new(1, 1, 1))
+	titre.Text = "POLICE vs FUGITIFS"
+	titre.FontFace = POLICE_COURSE
+	titre.TextXAlignment = Enum.TextXAlignment.Left
+	titre.TextStrokeTransparency = 0.4
+	titre.ZIndex = 23
+	local sous = texte(carteVedette, UDim2.new(1, -96, 0, 22), UDim2.fromOffset(82, 44), Color3.fromRGB(255, 225, 120), Enum.Font.FredokaOne)
+	sous.Name = "SousTitre"
+	sous.Text = "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+	sous.TextXAlignment = Enum.TextXAlignment.Left
+	sous.ZIndex = 23
+	local connectes = texte(carteVedette, UDim2.new(1, -96, 0, 16), UDim2.fromOffset(82, 66), Color3.fromRGB(220, 225, 240), Enum.Font.GothamMedium)
+	connectes.Name = "Connectes"
+	connectes.Text = ""
+	connectes.TextXAlignment = Enum.TextXAlignment.Left
+	connectes.ZIndex = 23
+	-- Badge « EN LIGNE » qui clignote
+	local badge = Instance.new("TextLabel")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(1, 0)
+	badge.Size = UDim2.fromOffset(92, 24)
+	badge.Position = UDim2.new(1, -10, 0, 10)
+	badge.BackgroundColor3 = Color3.fromRGB(230, 25, 45)
+	badge.Font = Enum.Font.FredokaOne
+	badge.TextScaled = true
+	badge.TextColor3 = Color3.new(1, 1, 1)
+	badge.Text = "● EN LIGNE"
+	badge.ZIndex = 24
+	badge.Parent = carteVedette
+	Instance.new("UICorner", badge).CornerRadius = UDim.new(0.5, 0)
+	local margeBadge = Instance.new("UIPadding")
+	margeBadge.PaddingTop = UDim.new(0, 3)
+	margeBadge.PaddingBottom = UDim.new(0, 3)
+	margeBadge.Parent = badge
+	local jouer = Instance.new("TextLabel")
+	jouer.AnchorPoint = Vector2.new(1, 1)
+	jouer.Size = UDim2.fromOffset(78, 30)
+	jouer.Position = UDim2.new(1, -10, 1, -10)
+	jouer.BackgroundColor3 = Color3.new(1, 1, 1)
+	jouer.Font = Enum.Font.FredokaOne
+	jouer.TextScaled = true
+	jouer.TextColor3 = Color3.fromRGB(20, 20, 30)
+	jouer.Text = "GO ▶"
+	jouer.ZIndex = 24
+	jouer.Parent = carteVedette
+	Instance.new("UICorner", jouer).CornerRadius = UDim.new(0, 6)
+	local margeJouer = Instance.new("UIPadding")
+	margeJouer.PaddingTop = UDim.new(0, 5)
+	margeJouer.PaddingBottom = UDim.new(0, 5)
+	margeJouer.Parent = jouer
+	table.insert(boutonsMenu, carteVedette)
 end
 
 -- JOUER : ouvre / ferme la liste des 3 modes juste en dessous
@@ -2399,7 +2490,7 @@ carteEntrainement.Activated:Connect(function()
 	-- On part directement sur la ligne de départ (survol + 3, 2, 1, PARTEZ)
 	remotes:WaitForChild("SortirKart"):FireServer()
 end)
-carteEnLigne.Activated:Connect(function()
+local function jouerEnLigne()
 	ouvrirMenu(false)
 	local prete = joueur:GetAttribute("Pret") == true
 	if (EN_LOBBY or DANS_UNE_PLACE_DE_JEU) and Voyage then
@@ -2408,6 +2499,29 @@ carteEnLigne.Activated:Connect(function()
 		Partie:FireServer({ type = "pret", valeur = not prete })
 	end
 	ajouterAuFil(if prete then "Tu as quitté la file d'attente." else "🌐 Tu es dans la file pour Police contre Fugitifs !", Color3.fromRGB(90, 150, 255))
+end
+carteEnLigne.Activated:Connect(jouerEnLigne)
+carteVedette.Activated:Connect(jouerEnLigne)
+-- La carte vedette vit : gyrophares qui tournent, badge qui clignote, joueurs connectés
+task.spawn(function()
+	local degrade = carteVedette:FindFirstChild("Gyrophare") :: UIGradient
+	local contour = carteVedette:FindFirstChild("Contour") :: UIStroke
+	local badge = carteVedette:FindFirstChild("Badge") :: TextLabel
+	local sous = carteVedette:FindFirstChild("SousTitre") :: TextLabel
+	local connectes = carteVedette:FindFirstChild("Connectes") :: TextLabel
+	while carteVedette.Parent do
+		carteVedette.Visible = carteEnLigne.Visible and joueur:GetAttribute("Role") == nil
+		if fondMenu.Visible and carteVedette.Visible then
+			local t = os.clock()
+			degrade.Offset = Vector2.new(0.25 * math.sin(t * 3), 0)
+			contour.Color = if math.floor(t * 4) % 2 == 0 then Color3.fromRGB(255, 90, 100) else Color3.fromRGB(110, 150, 255)
+			badge.BackgroundTransparency = if math.floor(t * 2) % 2 == 0 then 0 else 0.4
+			local n = #Players:GetPlayers()
+			connectes.Text = ("👥 %d joueur%s connecté%s · rejoins la prochaine manche"):format(n, if n > 1 then "s" else "", if n > 1 then "s" else "")
+			sous.Text = if joueur:GetAttribute("Pret") then "✅ Tu es dans la file… (clique pour quitter)" else "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+		end
+		task.wait(0.1)
+	end
 end)
 carteBattle.Activated:Connect(function()
 	ouvrirMenu(false)
@@ -2424,9 +2538,12 @@ carteGarage.Activated:Connect(function()
 end)
 -- Quand on ferme le garage : retour au menu
 joueur:GetAttributeChangedSignal("RetourMenu"):Connect(function()
-	if joueur:GetAttribute("RetourMenu") then
+	local demande = joueur:GetAttribute("RetourMenu")
+	if demande then
 		joueur:SetAttribute("RetourMenu", false)
-		task.wait(0.6)
+		if demande ~= "direct" then -- (« direct » : sortie du garage, fin d'arrestation → sans attendre)
+			task.wait(0.6)
+		end
 		ouvrirMenu(true)
 	end
 end)
@@ -2956,7 +3073,7 @@ Partie.OnClientEvent:Connect(function(info)
 	elseif info.type == "perdu" then
 		-- D'abord l'animation d'arrestation (SecuriteUI), puis le choix
 		joueur:SetAttribute("AnimArrestation", ("%s|%f"):format(tostring(info.par or "?"), os.clock()))
-		task.delay(1.9, function()
+		task.delay(3.8, function() -- (après la cinématique, pendant le noir)
 			montrerChoix(info)
 		end)
 	elseif info.type == "reapparu" then
@@ -2969,11 +3086,11 @@ Partie.OnClientEvent:Connect(function(info)
 		fermerChoix()
 		-- D'abord l'animation d'arrestation, puis la carte « PLUS DE VIES », puis le spectateur
 		joueur:SetAttribute("AnimArrestation", ("%s|%f"):format(tostring(info.par or "?"), os.clock()))
-		task.delay(1.9, function()
+		task.delay(3.8, function() -- (après la cinématique)
 			montrerCarte("💀 ÉLIMINÉ PAR " .. string.upper(info.par or "LA POLICE"), "PLUS DE VIES !",
 				"Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", Color3.fromRGB(255, 70, 70), 4)
 		end)
-		task.delay(6.1, demarrerSpectateur)
+		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then
 		arreterSpectateur()
 		local police = info.gagnant == "Police"

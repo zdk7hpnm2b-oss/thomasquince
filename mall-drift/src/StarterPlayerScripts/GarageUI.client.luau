@@ -1036,8 +1036,9 @@ local function fermer(sansTransition: boolean?)
 end
 
 boutonFermer.Activated:Connect(function()
-	fermer(false)
-	joueur:SetAttribute("RetourMenu", true) -- on revient au menu
+	-- On revient DIRECTEMENT au menu (pas de caméra qui repasse par le garage)
+	joueur:SetAttribute("RetourMenu", "direct")
+	fermer(true)
 end)
 
 -- Bouton GARAGE du menu : on ouvre la personnalisation directement

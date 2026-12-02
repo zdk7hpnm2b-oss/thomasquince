@@ -685,7 +685,7 @@ local function arreter(g: Garde, joueur: Player)
 	end
 	poursuivants[joueur] = nil
 	g.etat = "arrestation"
-	g.finEtat = os.clock() + 2.5
+	g.finEtat = os.clock() + 4 -- (le temps de la cinématique d'arrestation chez le joueur)
 	g.bulle.Text = "STOP ✋"
 	g.bulle.TextColor3 = Color3.new(1, 1, 1)
 	g.hum:MoveTo(g.racine.Position)
@@ -693,7 +693,7 @@ local function arreter(g: Garde, joueur: Player)
 	if k then
 		k.chassis.Anchored = true -- le kart est immobilisé
 	end
-	task.delay(2.2, function()
+	task.delay(3.8, function() -- (pendant le fondu au noir de la cinématique, côté joueur)
 		local perso = joueur.Character
 		local humanoide = perso and perso:FindFirstChildOfClass("Humanoid")
 		if humanoide then

@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local joueur = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
@@ -315,6 +316,69 @@ local contourSous = Instance.new("UIStroke")
 contourSous.Thickness = 3
 contourSous.Parent = sousTampon
 
+-- 🎬 CINÉMATIQUE D'ARRESTATION (≈ 3,4 s) : PLUS RIEN D'AUTRE À L'ÉCRAN
+--   0) impact : flash blanc, la caméra « encaisse »
+--   1) ralenti : la caméra tourne lentement autour de toi, gyrophares rouge / bleu
+--   2) contrechamp : par-dessus l'épaule du policier, on se rapproche de toi
+--   3) plongée : vue du dessus, les barreaux tombent, tampon « ATTRAPÉ ! »
+local DUREE_CINEMATIQUE = 3.4
+joueur:SetAttribute("DureeCinematiqueArrestation", DUREE_CINEMATIQUE)
+local bandesCinema = {}
+for _, haut in ipairs({ true, false }) do
+	local b = Instance.new("Frame")
+	b.AnchorPoint = Vector2.new(0, if haut then 1 else 0)
+	b.Size = UDim2.new(1, 0, 0.13, 0)
+	b.Position = UDim2.fromScale(0, if haut then 0 else 1)
+	b.BackgroundColor3 = Color3.new(0, 0, 0)
+	b.BorderSizePixel = 0
+	b.Visible = false
+	b.ZIndex = 9
+	b.Parent = gui
+	table.insert(bandesCinema, { cadre = b, haut = haut })
+end
+local flash = Instance.new("Frame")
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.new(1, 1, 1)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 9
+flash.Parent = gui
+local PROPRES = { [stroboscope] = true, [tampon] = true, [sousTampon] = true, [noir] = true, [flash] = true }
+for _, b in ipairs(barreaux) do
+	PROPRES[b] = true
+end
+for _, b in ipairs(bandesCinema) do
+	PROPRES[b.cadre] = true
+end
+
+-- Le policier le plus proche (garde du mall, ou police en ligne) : sa position
+local function positionPolicier(moi: Vector3): Vector3?
+	local meilleur, pos = math.huge, nil
+	local securite = workspace:FindFirstChild("Securite")
+	if securite then
+		for _, g in ipairs(securite:GetChildren()) do
+			local racine = g:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if racine and (racine.Position - moi).Magnitude < meilleur then
+				meilleur, pos = (racine.Position - moi).Magnitude, racine.Position
+			end
+		end
+	end
+	for _, nom in ipairs({ "KartsJoueurs", "BotsManche" }) do
+		local dossier = workspace:FindFirstChild(nom)
+		if dossier then
+			for _, m in ipairs(dossier:GetChildren()) do
+				if m:IsA("Model") and m:GetAttribute("Role") == "Police" then
+					local p = m:GetPivot().Position
+					if (p - moi).Magnitude < meilleur then
+						meilleur, pos = (p - moi).Magnitude, p
+					end
+				end
+			end
+		end
+	end
+	return if meilleur < 60 then pos else nil
+end
+
 local enArrestation = false
 local function animationArrestation(parQui: string?, avecFondu: boolean)
 	if enArrestation then
@@ -322,39 +386,127 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 	end
 	enArrestation = true
 	local debut = os.clock()
-	-- 1) Caméra : elle se jette sur toi (zoom brutal) et tremble
 	local champAvant = camera.FieldOfView
+	-- 1) On cache TOUT le reste : HUD, score, menus, chat, liste des joueurs…
+	local guisCaches: { [ScreenGui]: boolean } = {}
+	local elementsCaches: { [GuiObject]: boolean } = {}
+	local playerGui = joueur:FindFirstChildOfClass("PlayerGui")
+	local function toutCacher()
+		if playerGui then
+			for _, g in ipairs(playerGui:GetChildren()) do
+				if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+					guisCaches[g] = true
+					g.Enabled = false
+				end
+			end
+		end
+		for _, c in ipairs(gui:GetChildren()) do
+			if c:IsA("GuiObject") and not PROPRES[c] and c.Visible then
+				elementsCaches[c] = true
+				c.Visible = false
+			end
+		end
+	end
+	toutCacher()
+	local coreOk = pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	end)
+	-- Gyrophares : une vraie lumière rouge / bleue qui éclaire la scène
+	local lumiere = Instance.new("Part")
+	lumiere.Name = "GyrophareCinematique"
+	lumiere.Size = Vector3.new(0.2, 0.2, 0.2)
+	lumiere.Transparency = 1
+	lumiere.Anchored = true
+	lumiere.CanCollide = false
+	lumiere.CanQuery = false
+	lumiere.CanTouch = false
+	lumiere.Parent = workspace
+	local gyro = Instance.new("PointLight")
+	gyro.Range = 26
+	gyro.Brightness = 6
+	gyro.Parent = lumiere
+
+	-- Points de départ de la scène (on les fige : la caméra ne doit pas « sauter »)
+	local moi0 = maPosition() or camera.Focus.Position
+	local flic0 = positionPolicier(moi0)
+	local cote = if flic0 then (moi0 - flic0) * Vector3.new(1, 0, 1) else camera.CFrame.LookVector * Vector3.new(-1, 0, -1)
+	if cote.Magnitude < 0.1 then
+		cote = Vector3.new(0, 0, 1)
+	end
+	cote = cote.Unit
+	local angleDepart = math.atan2(cote.Z, cote.X) + math.rad(70)
+
+	-- Bandes noires de cinéma qui arrivent
+	for _, b in ipairs(bandesCinema) do
+		b.cadre.Visible = true
+		b.cadre.Position = UDim2.fromScale(0, if b.haut then 0 else 1)
+		TweenService:Create(b.cadre, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, if b.haut then 0.13 else 0.87) }):Play()
+	end
+	-- Impact : flash blanc
+	flash.BackgroundTransparency = 0.1
+	TweenService:Create(flash, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
+
+	local function adoucir(x: number): number
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
 	RunService:BindToRenderStep("CameraArrestation", Enum.RenderPriority.Camera.Value + 30, function()
 		local t = os.clock() - debut
-		if t > 1.6 then
+		if t > DUREE_CINEMATIQUE + 1.5 then
 			return
 		end
-		local force = math.max(0, 1 - t / 1.6)
-		camera.FieldOfView = champAvant - 25 * math.min(t / 0.25, 1) * (0.5 + 0.5 * force)
-		local secousse = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.9 * force
-		camera.CFrame = camera.CFrame * CFrame.new(secousse) * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.06 * force)
-	end)
-	-- 2) Gyrophares en rafale (rouge / bleu sur tout l'écran)
-	task.spawn(function()
-		for i = 1, 12 do
-			stroboscope.BackgroundColor3 = if i % 2 == 0 then Color3.fromRGB(40, 90, 255) else Color3.fromRGB(255, 40, 40)
-			stroboscope.BackgroundTransparency = 0.45
-			task.wait(0.06)
-			stroboscope.BackgroundTransparency = 0.85
-			task.wait(0.04)
+		toutCacher() -- (si un autre script réaffiche quelque chose pendant la scène)
+		local moi = maPosition() or moi0
+		local flic = positionPolicier(moi) or flic0
+		-- Gyrophares : rouge / bleu en alternance rapide, sur le policier (ou au-dessus de toi)
+		local rouge = math.floor(t * 7) % 2 == 0
+		gyro.Color = if rouge then Color3.fromRGB(255, 30, 30) else Color3.fromRGB(40, 80, 255)
+		lumiere.Position = (flic or moi) + Vector3.new(0, 4, 0)
+		stroboscope.BackgroundColor3 = gyro.Color
+		stroboscope.BackgroundTransparency = 0.88 + 0.06 * math.sin(t * 20)
+		local cfCam: CFrame
+		if t < 1.35 then
+			-- Plan 1 : ralenti, la caméra tourne autour de toi (basse, dramatique)
+			local a = angleDepart + math.rad(55) * adoucir(t / 1.35)
+			local rayon = 10 - 2.5 * adoucir(t / 1.35)
+			local pos = moi + Vector3.new(math.cos(a) * rayon, 2.6, math.sin(a) * rayon)
+			cfCam = CFrame.lookAt(pos, moi + Vector3.new(0, 1.2, 0))
+			camera.FieldOfView = champAvant - 18 + 6 * math.min(t / 0.2, 1)
+			-- (petite secousse au moment de l'impact seulement)
+			local choc = math.max(0, 1 - t / 0.4)
+			cfCam = cfCam * CFrame.new((math.random() - 0.5) * choc, (math.random() - 0.5) * choc, 0)
+		elseif t < 2.4 then
+			-- Plan 2 : contrechamp par-dessus l'épaule du policier, on se rapproche de toi
+			local a = adoucir((t - 1.35) / 1.05)
+			local source = flic or (moi + cote * -9)
+			local axe = (moi - source) * Vector3.new(1, 0, 1)
+			axe = if axe.Magnitude > 0.1 then axe.Unit else cote
+			local droite = axe:Cross(Vector3.yAxis)
+			local pos = source - axe * (4 - 2 * a) + droite * 2.2 + Vector3.new(0, 3.2, 0)
+			cfCam = CFrame.lookAt(pos, moi + Vector3.new(0, 1.3, 0))
+			camera.FieldOfView = champAvant - 22 - 8 * a
+		else
+			-- Plan 3 : plongée, la caméra monte au-dessus de toi en tournant
+			local a = adoucir((t - 2.4) / 1.0)
+			local pos = moi + Vector3.new(math.cos(angleDepart) * (3 - 2 * a), 9 + 16 * a, math.sin(angleDepart) * (3 - 2 * a))
+			cfCam = CFrame.lookAt(pos, moi) * CFrame.Angles(0, 0, a * 0.6)
+			camera.FieldOfView = champAvant - 10
 		end
-		stroboscope.BackgroundTransparency = 1
+		camera.CFrame = cfCam
 	end)
-	-- 3) Les barreaux de prison tombent et rebondissent
-	for i, b in ipairs(barreaux) do
-		b.Visible = true
-		b.Position = UDim2.new(i / 10, 0, 0, 0)
-		task.delay(0.15 + i * 0.025, function()
-			TweenService:Create(b, TweenInfo.new(0.45, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = UDim2.new(i / 10, 0, 1, 0) }):Play()
-		end)
-	end
-	-- 4) Le tampon « ATTRAPÉ ! » s'écrase (de très gros à normal, un peu penché)
-	task.delay(0.35, function()
+
+	-- Plan 3 : les barreaux de prison tombent et rebondissent
+	task.delay(2.4, function()
+		for i, b in ipairs(barreaux) do
+			b.Visible = true
+			b.Position = UDim2.new(i / 10, 0, 0, 0)
+			task.delay(i * 0.025, function()
+				TweenService:Create(b, TweenInfo.new(0.45, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = UDim2.new(i / 10, 0, 1, 0) }):Play()
+			end)
+		end
+	end)
+	-- Le tampon « ATTRAPÉ ! » s'écrase (de très gros à normal, un peu penché)
+	task.delay(2.6, function()
 		tampon.Visible = true
 		tampon.TextTransparency = 0
 		contourTampon.Transparency = 0
@@ -362,28 +514,50 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		echelleTampon.Scale = 3.2
 		TweenService:Create(echelleTampon, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
 		TweenService:Create(tampon, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Rotation = -8 }):Play()
+		flash.BackgroundTransparency = 0.5
+		TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 		sousTampon.Text = if parQui then ("par %s"):format(parQui) else "La sécurité du mall t'a eu…"
 		task.wait(0.25)
 		sousTampon.Visible = true
 	end)
-	-- 5) Fin : fondu au noir (retour au garage) ou on laisse la place à l'écran suivant
-	-- (le serveur ramène au garage 2,2 s après l'arrestation : l'écran est noir avant)
-	task.delay(if avecFondu then 1.7 else 1.9, function()
-		if avecFondu then
-			TweenService:Create(noir, TweenInfo.new(0.35), { BackgroundTransparency = 0 }):Play()
-			task.wait(0.4)
-		end
+	-- Fin : fondu au noir, puis on rend l'écran (le serveur ramène au garage pendant le noir :
+	-- on part alors DIRECTEMENT au menu, sans passer par le garage)
+	task.delay(DUREE_CINEMATIQUE, function()
+		TweenService:Create(noir, TweenInfo.new(0.3), { BackgroundTransparency = 0 }):Play()
+		task.wait(0.35)
 		RunService:UnbindFromRenderStep("CameraArrestation")
 		camera.FieldOfView = champAvant
+		lumiere:Destroy()
+		stroboscope.BackgroundTransparency = 1
 		tampon.Visible = false
 		sousTampon.Visible = false
 		for _, b in ipairs(barreaux) do
 			b.Visible = false
 		end
-		if avecFondu then
-			task.wait(1)
-			TweenService:Create(noir, TweenInfo.new(0.8), { BackgroundTransparency = 1 }):Play()
+		for _, b in ipairs(bandesCinema) do
+			b.cadre.Visible = false
 		end
+		for g in pairs(guisCaches) do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+		for c in pairs(elementsCaches) do
+			if c.Parent then
+				c.Visible = true
+			end
+		end
+		if coreOk then
+			pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+			end)
+		end
+		if avecFondu then
+			task.wait(0.6) -- (le temps que le serveur te sorte du kart)
+			joueur:SetAttribute("RetourMenu", "direct")
+			task.wait(0.4)
+		end
+		TweenService:Create(noir, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		enArrestation = false
 	end)
 end
