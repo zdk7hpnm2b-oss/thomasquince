@@ -91,6 +91,9 @@ listeFil.Parent = fil
 require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(fil) -- (réduit sur petit écran)
 
 local function ajouterAuFil(message: string, couleur: Color3)
+	if joueur:GetAttribute("EnTuto") then
+		return -- (pendant le tuto : rien d'autre à lire que le tuto)
+	end
 	local l = texte(fil, UDim2.new(1, 0, 0, 26), UDim2.new(), couleur, Enum.Font.FredokaOne)
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.Text = message
@@ -1827,31 +1830,50 @@ roue.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
 roue.ZIndex = 32
 roue.Parent = cadreRoue
 Instance.new("UICorner", roue).CornerRadius = UDim.new(0.5, 0)
-local largeurPart = 2 * (TAILLE_ROUE / 2) * math.tan(math.rad(ANGLE / 2)) + 6
+-- Les parts : construites en fines tranches de 2° (des parts nettes jusqu'au centre,
+-- sans rectangles qui se chevauchent), plus claires au bord et plus sombres au centre
+do
+	local PAS = 2
+	local largeurTranche = 2 * (TAILLE_ROUE / 2) * math.tan(math.rad(PAS / 2)) + 1.5
+	for a = 0, 360 - PAS, PAS do
+		local i = math.floor(((a + ANGLE / 2) % 360) / ANGLE) + 1
+		local case = Config.Roue[i]
+		local support = Instance.new("Frame")
+		support.Size = UDim2.fromScale(1, 1)
+		support.BackgroundTransparency = 1
+		support.Rotation = a
+		support.ZIndex = 33
+		support.Parent = roue
+		local tranche = Instance.new("Frame")
+		tranche.AnchorPoint = Vector2.new(0.5, 0)
+		tranche.Size = UDim2.new(0, largeurTranche, 0.5, 0)
+		tranche.Position = UDim2.fromScale(0.5, 0)
+		tranche.BackgroundColor3 = case.Couleur
+		tranche.BorderSizePixel = 0
+		tranche.ZIndex = 33
+		tranche.Parent = support
+		local relief = Instance.new("UIGradient")
+		relief.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(215, 215, 215)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 120, 120)),
+		})
+		relief.Rotation = 90
+		relief.Parent = tranche
+	end
+end
 for i, case in ipairs(Config.Roue) do
-	-- Chaque part : un support qui tourne autour du centre de la roue
+	-- Le nom du cadeau, au milieu de sa part (lisible depuis le bord)
 	local support = Instance.new("Frame")
 	support.Size = UDim2.fromScale(1, 1)
 	support.BackgroundTransparency = 1
 	support.Rotation = (i - 1) * ANGLE
-	support.ZIndex = 32 + i
+	support.ZIndex = 50
 	support.Parent = roue
-	local part = Instance.new("Frame")
-	part.AnchorPoint = Vector2.new(0.5, 0)
-	part.Size = UDim2.new(0, largeurPart, 0.5, 0)
-	part.Position = UDim2.fromScale(0.5, 0)
-	part.BackgroundColor3 = case.Couleur
-	part.BorderSizePixel = 0
-	part.ZIndex = 32 + i
-	part.Parent = support
-	local reflet = Instance.new("UIGradient")
-	reflet.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170))
-	reflet.Rotation = 90
-	reflet.Parent = part
 	local nom = Instance.new("TextLabel")
 	nom.AnchorPoint = Vector2.new(0.5, 0)
-	nom.Size = UDim2.new(0, 116, 0, 26)
-	nom.Position = UDim2.new(0.5, 0, 0, 36)
+	nom.Size = UDim2.new(0, 2 * (TAILLE_ROUE / 2 - 40) * math.tan(math.rad(ANGLE / 2)) * 0.82, 0, 30)
+	nom.Position = UDim2.new(0.5, 0, 0, 30)
 	nom.BackgroundTransparency = 1
 	nom.TextColor3 = Color3.new(1, 1, 1)
 	nom.Font = Enum.Font.FredokaOne
@@ -1860,7 +1882,7 @@ for i, case in ipairs(Config.Roue) do
 	nom.ZIndex = 50
 	nom.Parent = support
 	local contourNom = Instance.new("UIStroke")
-	contourNom.Thickness = 2
+	contourNom.Thickness = 2.5
 	contourNom.Color = Color3.fromRGB(20, 20, 26)
 	contourNom.Parent = nom
 	-- Séparation dorée entre deux parts
@@ -1872,12 +1894,32 @@ for i, case in ipairs(Config.Roue) do
 	supportTrait.Parent = roue
 	local trait = Instance.new("Frame")
 	trait.AnchorPoint = Vector2.new(0.5, 0)
-	trait.Size = UDim2.new(0, 3, 0.5, 0)
+	trait.Size = UDim2.new(0, 4, 0.5, 0)
 	trait.Position = UDim2.fromScale(0.5, 0)
 	trait.BackgroundColor3 = Color3.fromRGB(255, 215, 90)
 	trait.BorderSizePixel = 0
 	trait.ZIndex = 45
 	trait.Parent = supportTrait
+	-- Un clou doré au bord, sur chaque séparation (c'est lui qui fait « tic » sur la flèche)
+	local clou = Instance.new("Frame")
+	clou.AnchorPoint = Vector2.new(0.5, 0.5)
+	clou.Size = UDim2.fromOffset(12, 12)
+	clou.Position = UDim2.new(0.5, 0, 0, 9)
+	clou.BackgroundColor3 = Color3.fromRGB(255, 235, 160)
+	clou.ZIndex = 46
+	clou.Parent = supportTrait
+	Instance.new("UICorner", clou).CornerRadius = UDim.new(0.5, 0)
+end
+-- Moyeu : anneau sombre autour du bouton central
+do
+	local moyeu = Instance.new("Frame")
+	moyeu.AnchorPoint = Vector2.new(0.5, 0.5)
+	moyeu.Size = UDim2.fromOffset(160, 160)
+	moyeu.Position = UDim2.fromScale(0.5, 0.5)
+	moyeu.BackgroundColor3 = Color3.fromRGB(25, 22, 30)
+	moyeu.ZIndex = 55
+	moyeu.Parent = roue
+	Instance.new("UICorner", moyeu).CornerRadius = UDim.new(0.5, 0)
 end
 -- Le centre (bouton TOURNER)
 local boutonTourner = Instance.new("TextButton")
@@ -1920,6 +1962,30 @@ local contourFleche = Instance.new("UIStroke")
 contourFleche.Thickness = 3
 contourFleche.Color = Color3.fromRGB(225, 30, 45)
 contourFleche.Parent = fleche
+-- La roue s'adapte à l'écran (téléphone, tablette, PC)
+do
+	local echelleRoue = Instance.new("UIScale")
+	echelleRoue.Parent = cadreRoue
+	local function majTailleRoue()
+		local vue = camera.ViewportSize
+		echelleRoue.Scale = math.clamp(math.min(vue.Y * 0.74, vue.X * 0.5) / (TAILLE_ROUE + 24), 0.45, 1.25)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(majTailleRoue)
+	majTailleRoue()
+	-- Pendant la rotation : la flèche « claque » à chaque séparation (tic, tic, tic… tic)
+	local derniereCase = 0
+	RunService.RenderStepped:Connect(function()
+		if not panneauRoue.Visible then
+			return
+		end
+		local case = math.floor(((-roue.Rotation + ANGLE / 2) % 360) / ANGLE)
+		if case ~= derniereCase then
+			derniereCase = case
+			fleche.Rotation = -28
+			TweenService:Create(fleche, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+		end
+	end)
+end
 
 local infoRoue = texte(panneauRoue, UDim2.new(0.42, 0, 0, 34), UDim2.new(0.58, 0, 0.3, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
 infoRoue.ZIndex = 31
@@ -2013,6 +2079,22 @@ boutonTourner.Activated:Connect(function()
 	enRotation = false
 	profilMenu = r.profil or profilMenu
 	resultatRoue.Text = "🎉 " .. (r.message or "")
+	-- GAGNÉ : la roue « saute », les ampoules s'allument en or
+	local saut = Instance.new("UIScale")
+	saut.Parent = roue
+	saut.Scale = 1.06
+	TweenService:Create(saut, TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(0.6, function()
+		saut:Destroy()
+	end)
+	task.spawn(function()
+		for k = 1, 6 do
+			for _, amp in ipairs(ampoules) do
+				amp.BackgroundColor3 = if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 200, 40)
+			end
+			task.wait(0.15)
+		end
+	end)
 	local e = Instance.new("UIScale")
 	e.Scale = 0.3
 	e.Parent = resultatRoue

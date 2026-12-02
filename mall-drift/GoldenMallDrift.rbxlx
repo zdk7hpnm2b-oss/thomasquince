@@ -2286,6 +2286,10 @@ local D: { { string } } = {
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
+	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
+	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
+	{ "Fais un drift puis relâche SHIFT : BOOST de vitesse !", "Drift, then release SHIFT: speed BOOST!", "Derrapa y suelta SHIFT: ¡TURBO de velocidad!" },
+	{ "Tu sais drifter : place aux vraies courses dans le mall !", "You know how to drift: time for real races in the mall!", "Ya sabes derrapar: ¡a las carreras de verdad en el mall!" },
 	{ "🏁 ÉCOLE DE DRIFT", "🏁 DRIFT SCHOOL", "🏁 ESCUELA DE DRIFT" },
 	{ "PARKING · NIVEAU P1", "PARKING · LEVEL P1", "PARKING · NIVEL P1" },
 	{ "GOLDEN MALL ✦ DUBAÏ", "GOLDEN MALL ✦ DUBAI", "GOLDEN MALL ✦ DUBÁI" },
@@ -6222,7 +6226,23 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	end
 	local kart = placerKart(joueur, false) -- sans décompte
 	if kart and depart then
-		kart:PivotTo(depart.CFrame)
+		-- (plusieurs nouveaux joueurs en même temps : chacun sa place sur la grille du parking)
+		local places = { Vector3.zero, Vector3.new(0, 0, -11), Vector3.new(0, 0, 11), Vector3.new(-12, 0, 0), Vector3.new(-12, 0, -11), Vector3.new(-12, 0, 11) }
+		local cf = depart.CFrame
+		for _, decalage in ipairs(places) do
+			local essai = depart.CFrame * CFrame.new(decalage.Z, 0, -decalage.X) -- (x = vers l'avant, z = sur le côté)
+			local libre = true
+			for j, k in pairs(kartsJoueurs) do
+				if j ~= joueur and k.Parent and k.PrimaryPart and (k.PrimaryPart.Position - essai.Position).Magnitude < 7 then
+					libre = false
+				end
+			end
+			if libre then
+				cf = essai
+				break
+			end
+		end
+		kart:PivotTo(cf)
 		kart:SetAttribute("ProtegeJusqua", workspace:GetServerTimeNow() + 600) -- (pas de police dans le parking)
 	end
 end)
@@ -11691,8 +11711,10 @@ parametresRayon.FilterType = Enum.RaycastFilterType.Exclude
 
 local function nombreEtoiles(points: number): number
 	local n = 0
+	-- (pendant le TUTO, les étoiles viennent plus vite : le 1er boost arrive dès le 1er vrai drift)
+	local facteur = if joueur:GetAttribute("EnTuto") then 0.4 else 1
 	for i, seuil in ipairs(Config.Score.Etoiles) do
-		if points >= seuil then
+		if points >= seuil * facteur then
 			n = i
 		end
 	end
@@ -12197,6 +12219,7 @@ local function menuAffiche(): boolean
 	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
 	local menu = hudPartie and hudPartie:FindFirstChild("Menu")
 	return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
+		or joueur:GetAttribute("EnTuto") == true or joueur:GetAttribute("TutoFait") == false -- (tuto en cours / à venir)
 end
 local function demanderKart()
 	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or menuAffiche() then
@@ -13025,41 +13048,101 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------
--- LES MAINS SUR LE VOLANT : chaque pilote (toi et les autres joueurs)
--- tend les bras vers le volant de son kart (personnages R15)
+-- LES MAINS SUR LE VOLANT : chaque pilote (toi et les autres joueurs) a les deux
+-- mains posées sur le volant de SON kart, quelle que soit la taille de l'avatar.
+-- Cinématique inverse (IKControl) : la main va sur la prise du volant, le coude
+-- part vers l'extérieur. Personnages R15 (en R6, la pose assise normale).
 ---------------------------------------------------------------------
-local POSE_EPAULE_DROITE = CFrame.Angles(math.rad(72), 0, math.rad(-12))
-local POSE_EPAULE_GAUCHE = CFrame.Angles(math.rad(72), 0, math.rad(12))
-local POSE_COUDE = CFrame.Angles(math.rad(22), 0, 0)
+local pilotesIK: { [Humanoid]: { kart: Model, controles: { IKControl } } } = {}
 
-RunService.Stepped:Connect(function()
-	local dossier = workspace:FindFirstChild("KartsJoueurs")
-	if not dossier then
+local function prisesDuVolant(kart: Model): (Attachment?, Attachment?, Attachment?, Attachment?)
+	local volant = kart:FindFirstChild("Volant", true) :: BasePart?
+	local chassis = kart.PrimaryPart
+	if not volant or not chassis then
+		return nil
+	end
+	local function prise(nom: string, position: Vector3): Attachment
+		local a = volant:FindFirstChild(nom) :: Attachment?
+		if not a then
+			local nouvelle = Instance.new("Attachment")
+			nouvelle.Name = nom
+			nouvelle.Parent = volant
+			nouvelle.WorldPosition = position -- (posée une fois : elle suit ensuite le volant)
+			a = nouvelle
+		end
+		return a :: Attachment
+	end
+	local droite = chassis.CFrame.RightVector
+	local haut = chassis.CFrame.UpVector
+	local arriere = -chassis.CFrame.LookVector
+	local rayon = volant.Size.Y / 2 * 0.92 -- (sur le bord du volant, à « 9 h 15 »)
+	local mainD = prise("PriseDroite", volant.Position + droite * rayon)
+	local mainG = prise("PriseGauche", volant.Position - droite * rayon)
+	-- Les coudes : vers l'extérieur, un peu en bas et en arrière
+	local coudeD = prise("CoudeDroit", volant.Position + droite * (rayon + 1.6) - haut * 0.9 + arriere * 1.2)
+	local coudeG = prise("CoudeGauche", volant.Position - droite * (rayon + 1.6) - haut * 0.9 + arriere * 1.2)
+	return mainD, mainG, coudeD, coudeG
+end
+
+local function enleverIK(h: Humanoid)
+	local e = pilotesIK[h]
+	if e then
+		for _, c in ipairs(e.controles) do
+			c:Destroy()
+		end
+		pilotesIK[h] = nil
+	end
+end
+
+local function poserMains(h: Humanoid, pilote: Model, kart: Model)
+	local e = pilotesIK[h]
+	if e and e.kart == kart then
+		return -- (déjà fait)
+	end
+	enleverIK(h)
+	local mainD, mainG, coudeD, coudeG = prisesDuVolant(kart)
+	if not mainD or not h:FindFirstChildOfClass("Animator") then
 		return
 	end
-	for _, k in ipairs(dossier:GetChildren()) do
-		local siege = k:FindFirstChild("Siege") :: Seat?
-		local pilote = siege and siege.Occupant and siege.Occupant.Parent
-		if pilote then
-			local brasD = pilote:FindFirstChild("RightUpperArm")
-			local brasG = pilote:FindFirstChild("LeftUpperArm")
-			local avantD = pilote:FindFirstChild("RightLowerArm")
-			local avantG = pilote:FindFirstChild("LeftLowerArm")
-			local epauleD = brasD and brasD:FindFirstChild("RightShoulder") :: Motor6D?
-			local epauleG = brasG and brasG:FindFirstChild("LeftShoulder") :: Motor6D?
-			local coudeD = avantD and avantD:FindFirstChild("RightElbow") :: Motor6D?
-			local coudeG = avantG and avantG:FindFirstChild("LeftElbow") :: Motor6D?
-			if epauleD then
-				epauleD.Transform = POSE_EPAULE_DROITE
+	local controles = {}
+	for _, cote in ipairs({ { "Right", mainD, coudeD }, { "Left", mainG, coudeG } }) do
+		local epaule = pilote:FindFirstChild(cote[1] .. "UpperArm")
+		local main = pilote:FindFirstChild(cote[1] .. "Hand")
+		if epaule and main then
+			local ik = Instance.new("IKControl")
+			ik.Name = "MainVolant" .. cote[1]
+			ik.Type = Enum.IKControlType.Position
+			ik.ChainRoot = epaule
+			ik.EndEffector = main
+			ik.Target = cote[2]
+			ik.Pole = cote[3]
+			ik.Weight = 1
+			ik.SmoothTime = 0.04
+			ik.Parent = h
+			table.insert(controles, ik)
+		end
+	end
+	pilotesIK[h] = { kart = kart, controles = controles }
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local vus: { [Humanoid]: boolean } = {}
+		local dossier = workspace:FindFirstChild("KartsJoueurs")
+		for _, k in ipairs(dossier and dossier:GetChildren() or {}) do
+			local siege = k:FindFirstChild("Siege") :: Seat?
+			local h = siege and siege.Occupant
+			local pilote = h and h.Parent
+			if h and pilote and pilote:IsA("Model") and k:IsA("Model") then
+				vus[h] = true
+				pcall(poserMains, h, pilote, k)
 			end
-			if epauleG then
-				epauleG.Transform = POSE_EPAULE_GAUCHE
-			end
-			if coudeD then
-				coudeD.Transform = POSE_COUDE
-			end
-			if coudeG then
-				coudeG.Transform = POSE_COUDE
+		end
+		-- Descendu du kart (ou kart supprimé) : les bras redeviennent normaux
+		for h in pairs(pilotesIK) do
+			if not vus[h] or not h.Parent then
+				enleverIK(h)
 			end
 		end
 	end
@@ -13983,6 +14066,9 @@ listeFil.Parent = fil
 require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(fil) -- (réduit sur petit écran)
 
 local function ajouterAuFil(message: string, couleur: Color3)
+	if joueur:GetAttribute("EnTuto") then
+		return -- (pendant le tuto : rien d'autre à lire que le tuto)
+	end
 	local l = texte(fil, UDim2.new(1, 0, 0, 26), UDim2.new(), couleur, Enum.Font.FredokaOne)
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.Text = message
@@ -15719,31 +15805,50 @@ roue.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
 roue.ZIndex = 32
 roue.Parent = cadreRoue
 Instance.new("UICorner", roue).CornerRadius = UDim.new(0.5, 0)
-local largeurPart = 2 * (TAILLE_ROUE / 2) * math.tan(math.rad(ANGLE / 2)) + 6
+-- Les parts : construites en fines tranches de 2° (des parts nettes jusqu'au centre,
+-- sans rectangles qui se chevauchent), plus claires au bord et plus sombres au centre
+do
+	local PAS = 2
+	local largeurTranche = 2 * (TAILLE_ROUE / 2) * math.tan(math.rad(PAS / 2)) + 1.5
+	for a = 0, 360 - PAS, PAS do
+		local i = math.floor(((a + ANGLE / 2) % 360) / ANGLE) + 1
+		local case = Config.Roue[i]
+		local support = Instance.new("Frame")
+		support.Size = UDim2.fromScale(1, 1)
+		support.BackgroundTransparency = 1
+		support.Rotation = a
+		support.ZIndex = 33
+		support.Parent = roue
+		local tranche = Instance.new("Frame")
+		tranche.AnchorPoint = Vector2.new(0.5, 0)
+		tranche.Size = UDim2.new(0, largeurTranche, 0.5, 0)
+		tranche.Position = UDim2.fromScale(0.5, 0)
+		tranche.BackgroundColor3 = case.Couleur
+		tranche.BorderSizePixel = 0
+		tranche.ZIndex = 33
+		tranche.Parent = support
+		local relief = Instance.new("UIGradient")
+		relief.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(215, 215, 215)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 120, 120)),
+		})
+		relief.Rotation = 90
+		relief.Parent = tranche
+	end
+end
 for i, case in ipairs(Config.Roue) do
-	-- Chaque part : un support qui tourne autour du centre de la roue
+	-- Le nom du cadeau, au milieu de sa part (lisible depuis le bord)
 	local support = Instance.new("Frame")
 	support.Size = UDim2.fromScale(1, 1)
 	support.BackgroundTransparency = 1
 	support.Rotation = (i - 1) * ANGLE
-	support.ZIndex = 32 + i
+	support.ZIndex = 50
 	support.Parent = roue
-	local part = Instance.new("Frame")
-	part.AnchorPoint = Vector2.new(0.5, 0)
-	part.Size = UDim2.new(0, largeurPart, 0.5, 0)
-	part.Position = UDim2.fromScale(0.5, 0)
-	part.BackgroundColor3 = case.Couleur
-	part.BorderSizePixel = 0
-	part.ZIndex = 32 + i
-	part.Parent = support
-	local reflet = Instance.new("UIGradient")
-	reflet.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170))
-	reflet.Rotation = 90
-	reflet.Parent = part
 	local nom = Instance.new("TextLabel")
 	nom.AnchorPoint = Vector2.new(0.5, 0)
-	nom.Size = UDim2.new(0, 116, 0, 26)
-	nom.Position = UDim2.new(0.5, 0, 0, 36)
+	nom.Size = UDim2.new(0, 2 * (TAILLE_ROUE / 2 - 40) * math.tan(math.rad(ANGLE / 2)) * 0.82, 0, 30)
+	nom.Position = UDim2.new(0.5, 0, 0, 30)
 	nom.BackgroundTransparency = 1
 	nom.TextColor3 = Color3.new(1, 1, 1)
 	nom.Font = Enum.Font.FredokaOne
@@ -15752,7 +15857,7 @@ for i, case in ipairs(Config.Roue) do
 	nom.ZIndex = 50
 	nom.Parent = support
 	local contourNom = Instance.new("UIStroke")
-	contourNom.Thickness = 2
+	contourNom.Thickness = 2.5
 	contourNom.Color = Color3.fromRGB(20, 20, 26)
 	contourNom.Parent = nom
 	-- Séparation dorée entre deux parts
@@ -15764,12 +15869,32 @@ for i, case in ipairs(Config.Roue) do
 	supportTrait.Parent = roue
 	local trait = Instance.new("Frame")
 	trait.AnchorPoint = Vector2.new(0.5, 0)
-	trait.Size = UDim2.new(0, 3, 0.5, 0)
+	trait.Size = UDim2.new(0, 4, 0.5, 0)
 	trait.Position = UDim2.fromScale(0.5, 0)
 	trait.BackgroundColor3 = Color3.fromRGB(255, 215, 90)
 	trait.BorderSizePixel = 0
 	trait.ZIndex = 45
 	trait.Parent = supportTrait
+	-- Un clou doré au bord, sur chaque séparation (c'est lui qui fait « tic » sur la flèche)
+	local clou = Instance.new("Frame")
+	clou.AnchorPoint = Vector2.new(0.5, 0.5)
+	clou.Size = UDim2.fromOffset(12, 12)
+	clou.Position = UDim2.new(0.5, 0, 0, 9)
+	clou.BackgroundColor3 = Color3.fromRGB(255, 235, 160)
+	clou.ZIndex = 46
+	clou.Parent = supportTrait
+	Instance.new("UICorner", clou).CornerRadius = UDim.new(0.5, 0)
+end
+-- Moyeu : anneau sombre autour du bouton central
+do
+	local moyeu = Instance.new("Frame")
+	moyeu.AnchorPoint = Vector2.new(0.5, 0.5)
+	moyeu.Size = UDim2.fromOffset(160, 160)
+	moyeu.Position = UDim2.fromScale(0.5, 0.5)
+	moyeu.BackgroundColor3 = Color3.fromRGB(25, 22, 30)
+	moyeu.ZIndex = 55
+	moyeu.Parent = roue
+	Instance.new("UICorner", moyeu).CornerRadius = UDim.new(0.5, 0)
 end
 -- Le centre (bouton TOURNER)
 local boutonTourner = Instance.new("TextButton")
@@ -15812,6 +15937,30 @@ local contourFleche = Instance.new("UIStroke")
 contourFleche.Thickness = 3
 contourFleche.Color = Color3.fromRGB(225, 30, 45)
 contourFleche.Parent = fleche
+-- La roue s'adapte à l'écran (téléphone, tablette, PC)
+do
+	local echelleRoue = Instance.new("UIScale")
+	echelleRoue.Parent = cadreRoue
+	local function majTailleRoue()
+		local vue = camera.ViewportSize
+		echelleRoue.Scale = math.clamp(math.min(vue.Y * 0.74, vue.X * 0.5) / (TAILLE_ROUE + 24), 0.45, 1.25)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(majTailleRoue)
+	majTailleRoue()
+	-- Pendant la rotation : la flèche « claque » à chaque séparation (tic, tic, tic… tic)
+	local derniereCase = 0
+	RunService.RenderStepped:Connect(function()
+		if not panneauRoue.Visible then
+			return
+		end
+		local case = math.floor(((-roue.Rotation + ANGLE / 2) % 360) / ANGLE)
+		if case ~= derniereCase then
+			derniereCase = case
+			fleche.Rotation = -28
+			TweenService:Create(fleche, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+		end
+	end)
+end
 
 local infoRoue = texte(panneauRoue, UDim2.new(0.42, 0, 0, 34), UDim2.new(0.58, 0, 0.3, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
 infoRoue.ZIndex = 31
@@ -15905,6 +16054,22 @@ boutonTourner.Activated:Connect(function()
 	enRotation = false
 	profilMenu = r.profil or profilMenu
 	resultatRoue.Text = "🎉 " .. (r.message or "")
+	-- GAGNÉ : la roue « saute », les ampoules s'allument en or
+	local saut = Instance.new("UIScale")
+	saut.Parent = roue
+	saut.Scale = 1.06
+	TweenService:Create(saut, TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(0.6, function()
+		saut:Destroy()
+	end)
+	task.spawn(function()
+		for k = 1, 6 do
+			for _, amp in ipairs(ampoules) do
+				amp.BackgroundColor3 = if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 200, 40)
+			end
+			task.wait(0.15)
+		end
+	end)
 	local e = Instance.new("UIScale")
 	e.Scale = 0.3
 	e.Parent = resultatRoue
@@ -18822,6 +18987,14 @@ local AVANCER = { K.W, K.Z, K.Up }
 local GAUCHE = { K.A, K.Q, K.Left }
 local DROITE = { K.D, K.Right }
 local DRIFT = { K.LeftShift, K.RightShift }
+-- La lettre écrite sur la touche, selon le clavier du joueur (Z en AZERTY, W en QWERTY…)
+local function lettre(code: Enum.KeyCode, defaut: string): string
+	local ok, t = pcall(function()
+		return UserInputService:GetStringForKeyCode(code)
+	end)
+	return if ok and type(t) == "string" and #t == 1 then t:upper() else defaut
+end
+local L_AVANCE, L_GAUCHE, L_FREIN, L_DROITE = lettre(K.W, "W"), lettre(K.A, "A"), lettre(K.S, "S"), lettre(K.D, "D")
 
 ---------------------------------------------------------------------
 -- Les 3 étapes
@@ -18845,11 +19018,11 @@ local ETAPES: { Etape } = {
 	{
 		titre = "ACCÉLÈRE ET TOURNE",
 		consigne = if TACTILE then "Joystick : vers le haut pour accélérer, à gauche / à droite pour tourner"
-			else "Z pour accélérer (S pour freiner), Q et D pour tourner",
+			else ("%s pour accélérer (%s pour freiner), %s et %s pour tourner"):format(L_AVANCE, L_FREIN, L_GAUCHE, L_DROITE),
 		touches = if TACTILE then {} else {
-			{ t = "Z", test = function() return enfoncee(AVANCER) end },
-			{ t = "Q", test = function() return enfoncee(GAUCHE) end },
-			{ t = "D", test = function() return enfoncee(DROITE) end },
+			{ t = L_AVANCE, test = function() return enfoncee(AVANCER) end },
+			{ t = L_GAUCHE, test = function() return enfoncee(GAUCHE) end },
+			{ t = L_DROITE, test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
 			local ch = chassisDuKart()
@@ -18869,8 +19042,8 @@ local ETAPES: { Etape } = {
 		touches = if TACTILE then {} else {
 			{ t = "SHIFT", test = function() return enfoncee(DRIFT) end },
 			{ t = "+" },
-			{ t = "Q", test = function() return enfoncee(GAUCHE) end },
-			{ t = "D", test = function() return enfoncee(DROITE) end },
+			{ t = L_GAUCHE, test = function() return enfoncee(GAUCHE) end },
+			{ t = L_DROITE, test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
 			-- (les points de TOUS les drifts s'additionnent : si un drift s'arrête, la barre ne retombe pas)
@@ -18885,12 +19058,12 @@ local ETAPES: { Etape } = {
 	},
 	{
 		titre = "BOOST ! 🔥",
-		consigne = "Lâche le drift : tes étoiles se transforment en BOOST de vitesse",
+		consigne = if TACTILE then "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !"
+			else "Fais un drift puis relâche SHIFT : BOOST de vitesse !",
 		touches = if TACTILE then {} else { { t = "SHIFT", test = function() return enfoncee(DRIFT) end } },
 		progres = function()
 			local b = joueur:GetAttribute("TutoBoost")
-			local f = joueur:GetAttribute("TutoDriftFini")
-			return if (type(b) == "number" and b > debutEtape) or (type(f) == "number" and f > debutEtape) then 1 else 0
+			return if type(b) == "number" and b > debutEtape then 1 else 0 -- (tout drift réussi et relâché = un boost)
 		end,
 	},
 }
@@ -18931,7 +19104,7 @@ local function terminer(vu: boolean)
 		connexion = nil
 	end
 	if vu then
-		local astuce = if Config.TypeDePlace() == "Lobby" then "☰ MENU (en bas à droite) pour lancer une partie" else "Gagne des 💰 et personnalise ton kart au GARAGE !"
+		local astuce = "Tu sais drifter : place aux vraies courses dans le mall !"
 		surtitre.Text = "TUTO TERMINÉ"
 		titre.Text = "TU ES PRÊT ! 🏁"
 		consigne.Text = astuce

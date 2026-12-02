@@ -327,8 +327,10 @@ parametresRayon.FilterType = Enum.RaycastFilterType.Exclude
 
 local function nombreEtoiles(points: number): number
 	local n = 0
+	-- (pendant le TUTO, les étoiles viennent plus vite : le 1er boost arrive dès le 1er vrai drift)
+	local facteur = if joueur:GetAttribute("EnTuto") then 0.4 else 1
 	for i, seuil in ipairs(Config.Score.Etoiles) do
-		if points >= seuil then
+		if points >= seuil * facteur then
 			n = i
 		end
 	end
@@ -833,6 +835,7 @@ local function menuAffiche(): boolean
 	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
 	local menu = hudPartie and hudPartie:FindFirstChild("Menu")
 	return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
+		or joueur:GetAttribute("EnTuto") == true or joueur:GetAttribute("TutoFait") == false -- (tuto en cours / à venir)
 end
 local function demanderKart()
 	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or menuAffiche() then
@@ -1661,41 +1664,101 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------
--- LES MAINS SUR LE VOLANT : chaque pilote (toi et les autres joueurs)
--- tend les bras vers le volant de son kart (personnages R15)
+-- LES MAINS SUR LE VOLANT : chaque pilote (toi et les autres joueurs) a les deux
+-- mains posées sur le volant de SON kart, quelle que soit la taille de l'avatar.
+-- Cinématique inverse (IKControl) : la main va sur la prise du volant, le coude
+-- part vers l'extérieur. Personnages R15 (en R6, la pose assise normale).
 ---------------------------------------------------------------------
-local POSE_EPAULE_DROITE = CFrame.Angles(math.rad(72), 0, math.rad(-12))
-local POSE_EPAULE_GAUCHE = CFrame.Angles(math.rad(72), 0, math.rad(12))
-local POSE_COUDE = CFrame.Angles(math.rad(22), 0, 0)
+local pilotesIK: { [Humanoid]: { kart: Model, controles: { IKControl } } } = {}
 
-RunService.Stepped:Connect(function()
-	local dossier = workspace:FindFirstChild("KartsJoueurs")
-	if not dossier then
+local function prisesDuVolant(kart: Model): (Attachment?, Attachment?, Attachment?, Attachment?)
+	local volant = kart:FindFirstChild("Volant", true) :: BasePart?
+	local chassis = kart.PrimaryPart
+	if not volant or not chassis then
+		return nil
+	end
+	local function prise(nom: string, position: Vector3): Attachment
+		local a = volant:FindFirstChild(nom) :: Attachment?
+		if not a then
+			local nouvelle = Instance.new("Attachment")
+			nouvelle.Name = nom
+			nouvelle.Parent = volant
+			nouvelle.WorldPosition = position -- (posée une fois : elle suit ensuite le volant)
+			a = nouvelle
+		end
+		return a :: Attachment
+	end
+	local droite = chassis.CFrame.RightVector
+	local haut = chassis.CFrame.UpVector
+	local arriere = -chassis.CFrame.LookVector
+	local rayon = volant.Size.Y / 2 * 0.92 -- (sur le bord du volant, à « 9 h 15 »)
+	local mainD = prise("PriseDroite", volant.Position + droite * rayon)
+	local mainG = prise("PriseGauche", volant.Position - droite * rayon)
+	-- Les coudes : vers l'extérieur, un peu en bas et en arrière
+	local coudeD = prise("CoudeDroit", volant.Position + droite * (rayon + 1.6) - haut * 0.9 + arriere * 1.2)
+	local coudeG = prise("CoudeGauche", volant.Position - droite * (rayon + 1.6) - haut * 0.9 + arriere * 1.2)
+	return mainD, mainG, coudeD, coudeG
+end
+
+local function enleverIK(h: Humanoid)
+	local e = pilotesIK[h]
+	if e then
+		for _, c in ipairs(e.controles) do
+			c:Destroy()
+		end
+		pilotesIK[h] = nil
+	end
+end
+
+local function poserMains(h: Humanoid, pilote: Model, kart: Model)
+	local e = pilotesIK[h]
+	if e and e.kart == kart then
+		return -- (déjà fait)
+	end
+	enleverIK(h)
+	local mainD, mainG, coudeD, coudeG = prisesDuVolant(kart)
+	if not mainD or not h:FindFirstChildOfClass("Animator") then
 		return
 	end
-	for _, k in ipairs(dossier:GetChildren()) do
-		local siege = k:FindFirstChild("Siege") :: Seat?
-		local pilote = siege and siege.Occupant and siege.Occupant.Parent
-		if pilote then
-			local brasD = pilote:FindFirstChild("RightUpperArm")
-			local brasG = pilote:FindFirstChild("LeftUpperArm")
-			local avantD = pilote:FindFirstChild("RightLowerArm")
-			local avantG = pilote:FindFirstChild("LeftLowerArm")
-			local epauleD = brasD and brasD:FindFirstChild("RightShoulder") :: Motor6D?
-			local epauleG = brasG and brasG:FindFirstChild("LeftShoulder") :: Motor6D?
-			local coudeD = avantD and avantD:FindFirstChild("RightElbow") :: Motor6D?
-			local coudeG = avantG and avantG:FindFirstChild("LeftElbow") :: Motor6D?
-			if epauleD then
-				epauleD.Transform = POSE_EPAULE_DROITE
+	local controles = {}
+	for _, cote in ipairs({ { "Right", mainD, coudeD }, { "Left", mainG, coudeG } }) do
+		local epaule = pilote:FindFirstChild(cote[1] .. "UpperArm")
+		local main = pilote:FindFirstChild(cote[1] .. "Hand")
+		if epaule and main then
+			local ik = Instance.new("IKControl")
+			ik.Name = "MainVolant" .. cote[1]
+			ik.Type = Enum.IKControlType.Position
+			ik.ChainRoot = epaule
+			ik.EndEffector = main
+			ik.Target = cote[2]
+			ik.Pole = cote[3]
+			ik.Weight = 1
+			ik.SmoothTime = 0.04
+			ik.Parent = h
+			table.insert(controles, ik)
+		end
+	end
+	pilotesIK[h] = { kart = kart, controles = controles }
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local vus: { [Humanoid]: boolean } = {}
+		local dossier = workspace:FindFirstChild("KartsJoueurs")
+		for _, k in ipairs(dossier and dossier:GetChildren() or {}) do
+			local siege = k:FindFirstChild("Siege") :: Seat?
+			local h = siege and siege.Occupant
+			local pilote = h and h.Parent
+			if h and pilote and pilote:IsA("Model") and k:IsA("Model") then
+				vus[h] = true
+				pcall(poserMains, h, pilote, k)
 			end
-			if epauleG then
-				epauleG.Transform = POSE_EPAULE_GAUCHE
-			end
-			if coudeD then
-				coudeD.Transform = POSE_COUDE
-			end
-			if coudeG then
-				coudeG.Transform = POSE_COUDE
+		end
+		-- Descendu du kart (ou kart supprimé) : les bras redeviennent normaux
+		for h in pairs(pilotesIK) do
+			if not vus[h] or not h.Parent then
+				enleverIK(h)
 			end
 		end
 	end

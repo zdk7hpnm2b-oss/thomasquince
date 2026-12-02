@@ -3677,7 +3677,23 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	end
 	local kart = placerKart(joueur, false) -- sans décompte
 	if kart and depart then
-		kart:PivotTo(depart.CFrame)
+		-- (plusieurs nouveaux joueurs en même temps : chacun sa place sur la grille du parking)
+		local places = { Vector3.zero, Vector3.new(0, 0, -11), Vector3.new(0, 0, 11), Vector3.new(-12, 0, 0), Vector3.new(-12, 0, -11), Vector3.new(-12, 0, 11) }
+		local cf = depart.CFrame
+		for _, decalage in ipairs(places) do
+			local essai = depart.CFrame * CFrame.new(decalage.Z, 0, -decalage.X) -- (x = vers l'avant, z = sur le côté)
+			local libre = true
+			for j, k in pairs(kartsJoueurs) do
+				if j ~= joueur and k.Parent and k.PrimaryPart and (k.PrimaryPart.Position - essai.Position).Magnitude < 7 then
+					libre = false
+				end
+			end
+			if libre then
+				cf = essai
+				break
+			end
+		end
+		kart:PivotTo(cf)
 		kart:SetAttribute("ProtegeJusqua", workspace:GetServerTimeNow() + 600) -- (pas de police dans le parking)
 	end
 end)

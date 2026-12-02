@@ -309,6 +309,14 @@ local AVANCER = { K.W, K.Z, K.Up }
 local GAUCHE = { K.A, K.Q, K.Left }
 local DROITE = { K.D, K.Right }
 local DRIFT = { K.LeftShift, K.RightShift }
+-- La lettre écrite sur la touche, selon le clavier du joueur (Z en AZERTY, W en QWERTY…)
+local function lettre(code: Enum.KeyCode, defaut: string): string
+	local ok, t = pcall(function()
+		return UserInputService:GetStringForKeyCode(code)
+	end)
+	return if ok and type(t) == "string" and #t == 1 then t:upper() else defaut
+end
+local L_AVANCE, L_GAUCHE, L_FREIN, L_DROITE = lettre(K.W, "W"), lettre(K.A, "A"), lettre(K.S, "S"), lettre(K.D, "D")
 
 ---------------------------------------------------------------------
 -- Les 3 étapes
@@ -332,11 +340,11 @@ local ETAPES: { Etape } = {
 	{
 		titre = "ACCÉLÈRE ET TOURNE",
 		consigne = if TACTILE then "Joystick : vers le haut pour accélérer, à gauche / à droite pour tourner"
-			else "Z pour accélérer (S pour freiner), Q et D pour tourner",
+			else ("%s pour accélérer (%s pour freiner), %s et %s pour tourner"):format(L_AVANCE, L_FREIN, L_GAUCHE, L_DROITE),
 		touches = if TACTILE then {} else {
-			{ t = "Z", test = function() return enfoncee(AVANCER) end },
-			{ t = "Q", test = function() return enfoncee(GAUCHE) end },
-			{ t = "D", test = function() return enfoncee(DROITE) end },
+			{ t = L_AVANCE, test = function() return enfoncee(AVANCER) end },
+			{ t = L_GAUCHE, test = function() return enfoncee(GAUCHE) end },
+			{ t = L_DROITE, test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
 			local ch = chassisDuKart()
@@ -356,8 +364,8 @@ local ETAPES: { Etape } = {
 		touches = if TACTILE then {} else {
 			{ t = "SHIFT", test = function() return enfoncee(DRIFT) end },
 			{ t = "+" },
-			{ t = "Q", test = function() return enfoncee(GAUCHE) end },
-			{ t = "D", test = function() return enfoncee(DROITE) end },
+			{ t = L_GAUCHE, test = function() return enfoncee(GAUCHE) end },
+			{ t = L_DROITE, test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
 			-- (les points de TOUS les drifts s'additionnent : si un drift s'arrête, la barre ne retombe pas)
@@ -372,12 +380,12 @@ local ETAPES: { Etape } = {
 	},
 	{
 		titre = "BOOST ! 🔥",
-		consigne = "Lâche le drift : tes étoiles se transforment en BOOST de vitesse",
+		consigne = if TACTILE then "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !"
+			else "Fais un drift puis relâche SHIFT : BOOST de vitesse !",
 		touches = if TACTILE then {} else { { t = "SHIFT", test = function() return enfoncee(DRIFT) end } },
 		progres = function()
 			local b = joueur:GetAttribute("TutoBoost")
-			local f = joueur:GetAttribute("TutoDriftFini")
-			return if (type(b) == "number" and b > debutEtape) or (type(f) == "number" and f > debutEtape) then 1 else 0
+			return if type(b) == "number" and b > debutEtape then 1 else 0 -- (tout drift réussi et relâché = un boost)
 		end,
 	},
 }
@@ -418,7 +426,7 @@ local function terminer(vu: boolean)
 		connexion = nil
 	end
 	if vu then
-		local astuce = if Config.TypeDePlace() == "Lobby" then "☰ MENU (en bas à droite) pour lancer une partie" else "Gagne des 💰 et personnalise ton kart au GARAGE !"
+		local astuce = "Tu sais drifter : place aux vraies courses dans le mall !"
 		surtitre.Text = "TUTO TERMINÉ"
 		titre.Text = "TU ES PRÊT ! 🏁"
 		consigne.Text = astuce
