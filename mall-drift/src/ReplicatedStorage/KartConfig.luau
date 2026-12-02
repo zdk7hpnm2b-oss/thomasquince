@@ -217,12 +217,18 @@ Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Tra�
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.
 -- Importe-les dans Studio (Affichage > Gestionnaire de ressources > Importation groupée),
 -- clic droit sur chaque image > « Copier l'ID », et colle le numéro ici.
--- Tant que c'est 0, l'emoji s'affiche à la place.
+-- (ou plus rapide : outils/envoyer_icones.py les envoie toutes et remplit les numéros tout seul)
+-- Tant que c'est 0, l'emoji s'affiche à la place. Icônes : Free Icon Pack de @gvesster (256 px, contour).
 Config.Icones = {
 	Garage = 0, Roue = 0, Magasin = 0, Tuto = 0,
 	Entrainement = 0, EnLigne = 0, Battle = 0,
 	Cadeau = 0, Serie = 0, Amis = 0, Notif = 0, Groupe = 0,
 	Pieces = 0, VIP = 0,
+	-- (icônes du pack, utilisées aussi DANS les textes : « 🏆 CLASSEMENT » → image + texte)
+	Trophee = 0, MedailleOr = 0, MedailleArgent = 0, MedailleBronze = 0, Etoile = 0,
+	Cadenas = 0, Eclair = 0, Attention = 0, Exclamation = 0, Croix = 0, Valide = 0,
+	Question = 0, Horloge = 0, Maison = 0, Coeur = 0, Crane = 0, De = 0, Diamant = 0,
+	Reapparaitre = 0, Robux = 0, Burger = 0, Pizza = 0, Chat = 0,
 }
 -- L'emoji remplacé par chaque icône
 Config.IconeDeLEmoji = {
@@ -230,6 +236,13 @@ Config.IconeDeLEmoji = {
 	["🏁"] = "Entrainement", ["🌐"] = "EnLigne", ["🔥"] = "Battle",
 	["🎁"] = "Cadeau", ["📅"] = "Serie", ["👥"] = "Amis", ["🔔"] = "Notif", ["👪"] = "Groupe",
 	["💰"] = "Pieces", ["👑"] = "VIP",
+	["🏆"] = "Trophee", ["🥇"] = "MedailleOr", ["🥈"] = "MedailleArgent", ["🥉"] = "MedailleBronze",
+	["⭐"] = "Etoile", ["★"] = "Etoile", ["🔒"] = "Cadenas", ["⚡"] = "Eclair",
+	["⚠️"] = "Attention", ["⚠"] = "Attention", ["❗"] = "Exclamation", ["✕"] = "Croix",
+	["✔"] = "Valide", ["✅"] = "Valide", ["❓"] = "Question",
+	["⏱️"] = "Horloge", ["⏱"] = "Horloge", ["⏳"] = "Horloge", ["🏠"] = "Maison",
+	["❤️"] = "Coeur", ["💖"] = "Coeur", ["💀"] = "Crane", ["🎲"] = "De", ["💎"] = "Diamant",
+	["🔄"] = "Reapparaitre", ["R$"] = "Robux", ["🍔"] = "Burger", ["🍕"] = "Pizza", ["🐱"] = "Chat",
 }
 -- Renvoie l'image Roblox d'une icône (ou nil s'il faut garder l'emoji)
 function Config.ImageIcone(emojiOuNom: string): string?
@@ -237,6 +250,8 @@ function Config.ImageIcone(emojiOuNom: string): string?
 	local id = Config.Icones[nom]
 	if type(id) == "number" and id > 0 then
 		return "rbxassetid://" .. id
+	elseif type(id) == "string" and id ~= "" then
+		return id -- (adresse complète, ex. rbxthumb://… mise par outils/envoyer_icones.py)
 	end
 	return nil
 end

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX22"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX23"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX23"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX24"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -92,7 +92,203 @@ end
 brancher()
 
 return Ecran
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">KartBuilder</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">IconesTexte</string><ProtectedString name="Source"><![CDATA[--[[
+	IconesTexte (ModuleScript, dans ReplicatedStorage)
+
+	Remplace l'emoji au DÉBUT ou à la FIN d'un texte par la vraie icône du pack
+	(une ImageLabel posée exactement à sa place) :
+	    « 🏆 CLASSEMENT »  →  [image trophée] CLASSEMENT
+	    « +50 💰 »         →  +50 [image pièce]
+	    « ✕ »              →  [image croix] (l'icône remplit le bouton)
+	    « R$ 199 »         →  [image Robux] 199
+
+	Seulement si l'icône a un ID dans Config.Icones (KartConfig) : sinon l'emoji reste.
+	Appelé par le script Traduction, juste après la traduction de chaque texte.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+
+local IconesTexte = {}
+
+local NOM_IMAGE = "IconeTexte"
+local ESPACE_DEBUT = "    " -- (la place de l'icône avant le texte)
+local ESPACE_FIN = string.rep("\u{00A0}", 4) -- (espaces insécables : comptés même en fin de texte)
+
+-- Les emojis connus, les plus longs d'abord (« ⚠️ » avant « ⚠ »)
+local emojis: { string } = {}
+for e in pairs(Config.IconeDeLEmoji) do
+	table.insert(emojis, e)
+end
+table.sort(emojis, function(a, b)
+	return #a > #b
+end)
+
+local function commencePar(texte: string, debut: string): boolean
+	return texte:sub(1, #debut) == debut
+end
+local function finitPar(texte: string, fin: string): boolean
+	return #texte >= #fin and texte:sub(-#fin) == fin
+end
+
+-- Le caractère collé à l'emoji (premier ou dernier) est-il aussi un emoji / symbole ?
+local function symbole(texte: string, auDebut: boolean): boolean
+	local t = if auDebut then texte:match("^%s*(.-)$") else texte:match("^(.-)%s*$")
+	if not t or t == "" then
+		return false
+	end
+	local code: number?
+	if auDebut then
+		code = utf8.codepoint(t, 1)
+	else
+		local derniers = {}
+		for _, c in utf8.codes(t) do
+			table.insert(derniers, c)
+		end
+		code = derniers[#derniers]
+		if code == 0xFE0F and #derniers > 1 then -- (sélecteur d'emoji : on regarde avant)
+			code = derniers[#derniers - 1]
+		end
+	end
+	return code ~= nil and code >= 0x2190
+end
+
+-- → image, mode (« seul » / « debut » / « fin »), texte à afficher
+local function analyser(texte: string): (string?, string?, string?)
+	local propre = texte:match("^%s*(.-)%s*$") or texte
+	if propre == "" then
+		return nil
+	end
+	for _, e in ipairs(emojis) do
+		local image = Config.ImageIcone(e)
+		if image then
+			if propre == e then
+				return image, "seul", ""
+			end
+			if commencePar(propre, e) then
+				local reste = propre:sub(#e + 1)
+				local suivant = reste:match("^%s*(.)")
+				-- (pas pour « ❤️❤️🖤 » : une rangée d'emojis reste en emojis ; « R$ » seulement devant un nombre)
+				if not symbole(reste, true) and (e ~= "R$" or (suivant and suivant:match("%d"))) then
+					return image, "debut", ESPACE_DEBUT .. reste
+				end
+			end
+			if e ~= "R$" and finitPar(propre, e) then
+				local corps = propre:sub(1, #propre - #e)
+				if not symbole(corps, false) then
+					return image, "fin", corps .. ESPACE_FIN
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local branches: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function marges(objet: GuiObject): (number, number, number, number)
+	local p = objet:FindFirstChildOfClass("UIPadding")
+	if not p then
+		return 0, 0, 0, 0
+	end
+	local t = objet.AbsoluteSize
+	return p.PaddingLeft.Scale * t.X + p.PaddingLeft.Offset,
+		p.PaddingRight.Scale * t.X + p.PaddingRight.Offset,
+		p.PaddingTop.Scale * t.Y + p.PaddingTop.Offset,
+		p.PaddingBottom.Scale * t.Y + p.PaddingBottom.Offset
+end
+
+-- Met l'image pile à l'endroit de l'emoji
+local function placer(objet: any)
+	local img = objet:FindFirstChild(NOM_IMAGE)
+	local mode = objet:GetAttribute("IconeMode")
+	if not img or not mode then
+		return
+	end
+	-- (dans une SurfaceGui, AbsoluteSize est en pixels de la surface : même calcul)
+	local g, d, h, b = marges(objet)
+	local largeur = objet.AbsoluteSize.X - g - d
+	local hauteur = objet.AbsoluteSize.Y - h - b
+	img.ZIndex = objet.ZIndex
+	img.ImageTransparency = objet.TextTransparency
+	if mode == "seul" then
+		local cote = math.min(largeur, hauteur)
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Size = UDim2.fromOffset(cote, cote)
+		img.Position = UDim2.fromOffset(g + largeur / 2, h + hauteur / 2)
+		return
+	end
+	local bornes = objet.TextBounds
+	-- (taille d'une ligne : la police si elle est fixe, sinon la hauteur du texte)
+	local ligne = if objet.TextScaled then bornes.Y else math.min(objet.TextSize, bornes.Y)
+	ligne = math.min(ligne, hauteur, largeur * 0.5)
+	local x0 = g
+	if objet.TextXAlignment == Enum.TextXAlignment.Center then
+		x0 = g + (largeur - bornes.X) / 2
+	elseif objet.TextXAlignment == Enum.TextXAlignment.Right then
+		x0 = g + largeur - bornes.X
+	end
+	local y0 = h
+	if objet.TextYAlignment == Enum.TextYAlignment.Center then
+		y0 = h + (hauteur - bornes.Y) / 2
+	elseif objet.TextYAlignment == Enum.TextYAlignment.Bottom then
+		y0 = h + hauteur - bornes.Y
+	end
+	local cote = ligne * 0.95
+	img.Size = UDim2.fromOffset(cote, cote)
+	if mode == "debut" then
+		img.AnchorPoint = Vector2.new(0, 0.5)
+		img.Position = UDim2.fromOffset(x0, y0 + ligne / 2)
+	else
+		img.AnchorPoint = Vector2.new(1, 0.5)
+		img.Position = UDim2.fromOffset(x0 + bornes.X, y0 + bornes.Y - ligne / 2)
+	end
+end
+
+local function brancher(objet: any)
+	if branches[objet] then
+		return
+	end
+	branches[objet] = true
+	local function maj()
+		placer(objet)
+	end
+	for _, prop in ipairs({ "TextBounds", "AbsoluteSize", "TextTransparency", "ZIndex", "TextXAlignment", "TextYAlignment" }) do
+		objet:GetPropertyChangedSignal(prop):Connect(maj)
+	end
+end
+
+-- Renvoie le texte à afficher (l'emoji enlevé si son icône est posée)
+function IconesTexte.Appliquer(objet: Instance, texte: string): string
+	if not (objet:IsA("TextLabel") or objet:IsA("TextButton")) or type(texte) ~= "string" then
+		return texte
+	end
+	local image, mode, affiche = analyser(texte)
+	local img = objet:FindFirstChild(NOM_IMAGE) :: ImageLabel?
+	if not image then
+		if img then
+			img:Destroy()
+			objet:SetAttribute("IconeMode", nil)
+		end
+		return texte
+	end
+	if not img then
+		local nouvelle = Instance.new("ImageLabel")
+		nouvelle.Name = NOM_IMAGE
+		nouvelle.BackgroundTransparency = 1
+		nouvelle.ScaleType = Enum.ScaleType.Fit
+		nouvelle.Parent = objet
+		img = nouvelle
+	end
+	(img :: ImageLabel).Image = image :: string
+	objet:SetAttribute("IconeMode", mode)
+	brancher(objet)
+	task.defer(placer, objet) -- (après que Roblox a recalculé la taille du nouveau texte)
+	return affiche :: string
+end
+
+return IconesTexte
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">KartBuilder</string><ProtectedString name="Source"><![CDATA[--[[
 	KartBuilder  (ModuleScript)
 	À placer dans : ReplicatedStorage   — nom exact : KartBuilder
 
@@ -867,7 +1063,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 end
 
 return KartBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">KartConfig</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">KartConfig</string><ProtectedString name="Source"><![CDATA[--[[
 	KartConfig  (ModuleScript)
 	À placer dans : ReplicatedStorage   — nom exact : KartConfig
 
@@ -1086,12 +1282,18 @@ Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Tra�
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.
 -- Importe-les dans Studio (Affichage > Gestionnaire de ressources > Importation groupée),
 -- clic droit sur chaque image > « Copier l'ID », et colle le numéro ici.
--- Tant que c'est 0, l'emoji s'affiche à la place.
+-- (ou plus rapide : outils/envoyer_icones.py les envoie toutes et remplit les numéros tout seul)
+-- Tant que c'est 0, l'emoji s'affiche à la place. Icônes : Free Icon Pack de @gvesster (256 px, contour).
 Config.Icones = {
 	Garage = 0, Roue = 0, Magasin = 0, Tuto = 0,
 	Entrainement = 0, EnLigne = 0, Battle = 0,
 	Cadeau = 0, Serie = 0, Amis = 0, Notif = 0, Groupe = 0,
 	Pieces = 0, VIP = 0,
+	-- (icônes du pack, utilisées aussi DANS les textes : « 🏆 CLASSEMENT » → image + texte)
+	Trophee = 0, MedailleOr = 0, MedailleArgent = 0, MedailleBronze = 0, Etoile = 0,
+	Cadenas = 0, Eclair = 0, Attention = 0, Exclamation = 0, Croix = 0, Valide = 0,
+	Question = 0, Horloge = 0, Maison = 0, Coeur = 0, Crane = 0, De = 0, Diamant = 0,
+	Reapparaitre = 0, Robux = 0, Burger = 0, Pizza = 0, Chat = 0,
 }
 -- L'emoji remplacé par chaque icône
 Config.IconeDeLEmoji = {
@@ -1099,6 +1301,13 @@ Config.IconeDeLEmoji = {
 	["🏁"] = "Entrainement", ["🌐"] = "EnLigne", ["🔥"] = "Battle",
 	["🎁"] = "Cadeau", ["📅"] = "Serie", ["👥"] = "Amis", ["🔔"] = "Notif", ["👪"] = "Groupe",
 	["💰"] = "Pieces", ["👑"] = "VIP",
+	["🏆"] = "Trophee", ["🥇"] = "MedailleOr", ["🥈"] = "MedailleArgent", ["🥉"] = "MedailleBronze",
+	["⭐"] = "Etoile", ["★"] = "Etoile", ["🔒"] = "Cadenas", ["⚡"] = "Eclair",
+	["⚠️"] = "Attention", ["⚠"] = "Attention", ["❗"] = "Exclamation", ["✕"] = "Croix",
+	["✔"] = "Valide", ["✅"] = "Valide", ["❓"] = "Question",
+	["⏱️"] = "Horloge", ["⏱"] = "Horloge", ["⏳"] = "Horloge", ["🏠"] = "Maison",
+	["❤️"] = "Coeur", ["💖"] = "Coeur", ["💀"] = "Crane", ["🎲"] = "De", ["💎"] = "Diamant",
+	["🔄"] = "Reapparaitre", ["R$"] = "Robux", ["🍔"] = "Burger", ["🍕"] = "Pizza", ["🐱"] = "Chat",
 }
 -- Renvoie l'image Roblox d'une icône (ou nil s'il faut garder l'emoji)
 function Config.ImageIcone(emojiOuNom: string): string?
@@ -1106,6 +1315,8 @@ function Config.ImageIcone(emojiOuNom: string): string?
 	local id = Config.Icones[nom]
 	if type(id) == "number" and id > 0 then
 		return "rbxassetid://" .. id
+	elseif type(id) == "string" and id ~= "" then
+		return id -- (adresse complète, ex. rbxthumb://… mise par outils/envoyer_icones.py)
 	end
 	return nil
 end
@@ -1511,7 +1722,7 @@ function Config.AppliquerAmbiance(nuit: boolean)
 end
 
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX5"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[
 	Langue (ModuleScript, dans ReplicatedStorage)
 
 	Le jeu est écrit en français. Ce module traduit chaque texte affiché en
@@ -2312,7 +2523,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX24"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX5"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX25"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -6033,7 +6244,7 @@ end)
 
 print("[Golden Mall] Le Golden Mall de Dubaï est prêt ! Garage VIP ouvert.")
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX6"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ManchesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ManchesServer
 
@@ -7308,7 +7519,7 @@ task.spawn(function()
 end)
 
 print(("[Golden Mall] Modes prêts : Police contre Fugitifs en ligne (bots de test : %d) et Drift Battle solo."):format(BOTS_TEST))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MatchmakingServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MatchmakingServer
 
@@ -7477,7 +7688,7 @@ task.spawn(function()
 end)
 
 print("[Matchmaking] Lobby prêt : Entraînement, Drift Battle, file Police contre Fugitifs.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ModesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ModesServer
 
@@ -7796,7 +8007,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 print("[Golden Mall] Course chrono et classement de la semaine prêts.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX10"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
 	PNJServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : PNJServer
 
@@ -7981,7 +8192,7 @@ for _, poste in ipairs(postes) do
 end
 
 print(("[Golden Mall] %d personnes dans le mall."):format(nombre))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX10"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX11"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -8887,7 +9098,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX26"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX25"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX11"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX27"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX26"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -9297,7 +9508,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -10504,7 +10715,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -10692,7 +10903,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -12382,7 +12593,7 @@ RunService.Stepped:Connect(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -12537,7 +12748,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -13208,7 +13419,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -16394,7 +16605,7 @@ carteTuto.Activated:Connect(function()
 	joueur:SetAttribute("RevoirTuto", true) -- le script Tutoriel s'en occupe
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -16822,7 +17033,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -17427,7 +17638,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -17445,6 +17656,16 @@ local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
 local Langue = require(ReplicatedStorage:WaitForChild("Langue"))
+local IconesTexte = require(ReplicatedStorage:WaitForChild("IconesTexte"))
+
+-- Traduit, puis met la vraie icône du pack à la place de l'emoji (s'il y en a une)
+local function final(objet: Instance, propriete: string, source: string): string
+	local traduit = Langue.T(source)
+	if propriete == "Text" then
+		return IconesTexte.Appliquer(objet, traduit)
+	end
+	return traduit
+end
 
 -- Ce que NOUS avons écrit dans chaque objet (pour ne pas le retraduire)
 local ecrits: { [Instance]: { [string]: string } } = setmetatable({}, { __mode = "k" }) :: any
@@ -17461,7 +17682,7 @@ local function appliquer(objet: Instance, propriete: string)
 		Langue.Sources[objet] = sources
 	end
 	sources[propriete] = valeur
-	local traduit = Langue.T(valeur)
+	local traduit = final(objet, propriete, valeur)
 	if not e then
 		e = {}
 		ecrits[objet] = e
@@ -17500,7 +17721,7 @@ local function toutRetraduire()
 			local e = ecrits[objet] or {}
 			ecrits[objet] = e
 			for propriete, source in pairs(sources) do
-				local traduit = Langue.T(source)
+				local traduit = final(objet, propriete, source)
 				e[propriete] = traduit
 				if (objet :: any)[propriete] ~= traduit then
 					(objet :: any)[propriete] = traduit
@@ -17639,7 +17860,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 

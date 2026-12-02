@@ -16,6 +16,16 @@ local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
 local Langue = require(ReplicatedStorage:WaitForChild("Langue"))
+local IconesTexte = require(ReplicatedStorage:WaitForChild("IconesTexte"))
+
+-- Traduit, puis met la vraie icône du pack à la place de l'emoji (s'il y en a une)
+local function final(objet: Instance, propriete: string, source: string): string
+	local traduit = Langue.T(source)
+	if propriete == "Text" then
+		return IconesTexte.Appliquer(objet, traduit)
+	end
+	return traduit
+end
 
 -- Ce que NOUS avons écrit dans chaque objet (pour ne pas le retraduire)
 local ecrits: { [Instance]: { [string]: string } } = setmetatable({}, { __mode = "k" }) :: any
@@ -32,7 +42,7 @@ local function appliquer(objet: Instance, propriete: string)
 		Langue.Sources[objet] = sources
 	end
 	sources[propriete] = valeur
-	local traduit = Langue.T(valeur)
+	local traduit = final(objet, propriete, valeur)
 	if not e then
 		e = {}
 		ecrits[objet] = e
@@ -71,7 +81,7 @@ local function toutRetraduire()
 			local e = ecrits[objet] or {}
 			ecrits[objet] = e
 			for propriete, source in pairs(sources) do
-				local traduit = Langue.T(source)
+				local traduit = final(objet, propriete, source)
 				e[propriete] = traduit
 				if (objet :: any)[propriete] ~= traduit then
 					(objet :: any)[propriete] = traduit
