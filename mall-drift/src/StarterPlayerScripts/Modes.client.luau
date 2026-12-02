@@ -105,7 +105,7 @@ local function montrerGrand(t: string, couleur: Color3, duree: number)
 	e.Scale = 0.5
 	TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage.Ecran).Facteur() }):Play()
 	task.delay(duree, function()
-		if grandTexte.Text == t then
+		if require(ReplicatedStorage:WaitForChild("Langue")).Source(grandTexte) == t then
 			TweenService:Create(grandTexte, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 		end
 	end)

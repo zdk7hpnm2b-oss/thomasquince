@@ -2540,6 +2540,7 @@ type Profil = {
 	SerieJours: number, -- série de connexion (1 à 7)
 	DernierJourConnexion: number,
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
+	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
 }
 local profils: { [Player]: Profil } = {}
 local kartsJoueurs: { [Player]: Model } = {}
@@ -2617,7 +2618,7 @@ local function sauvegarder(joueur: Player)
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
-		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris }
+		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue }
 	local ok, err = pcall(function()
 		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
 	end)
@@ -2659,6 +2660,9 @@ local function chargerProfil(joueur: Player)
 				profil.SerieJours = type(donnees.SerieJours) == "number" and donnees.SerieJours or 0
 				profil.DernierJourConnexion = type(donnees.DernierJourConnexion) == "number" and donnees.DernierJourConnexion or 0
 				profil.JourSeriePris = type(donnees.JourSeriePris) == "number" and donnees.JourSeriePris or 0
+				if donnees.Langue == "fr" or donnees.Langue == "en" or donnees.Langue == "es" then
+					profil.Langue = donnees.Langue
+				end
 				if type(donnees.Possessions) == "table" then
 					for _, liste in ipairs({ "Couleurs", "Premium", "Produits", "Karts", "Trainees" }) do
 						if type(donnees.Possessions[liste]) == "table" then
@@ -2678,6 +2682,9 @@ local function chargerProfil(joueur: Player)
 		end
 	end
 	profils[joueur] = profil
+	if profil.Langue then
+		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
+	end
 
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -2955,20 +2962,22 @@ local function placerKart(joueur: Player, avecDepart: boolean, departCourt: bool
 		-- Mode en ligne : un repère au-dessus du kart (🚓 ou 🏃) pour reconnaître les équipes
 		local repere = Instance.new("BillboardGui")
 		repere.Name = "RepereEquipe"
-		repere.Size = UDim2.new(0, 160, 0, 40)
-		repere.StudsOffset = Vector3.new(0, 5, 0)
+		repere.Size = UDim2.new(0, 120, 0, 22) -- (discret : ne cache pas la piste)
+		repere.StudsOffset = Vector3.new(0, 4.2, 0)
 		repere.AlwaysOnTop = true
-		repere.MaxDistance = 220
+		repere.MaxDistance = 160
 		repere.Parent = kart.PrimaryPart
 		local etiquette = Instance.new("TextLabel")
 		etiquette.Size = UDim2.fromScale(1, 1)
 		etiquette.BackgroundTransparency = 1
 		etiquette.TextScaled = true
-		etiquette.Font = Enum.Font.GothamBlack
+		etiquette.Font = Enum.Font.GothamBold
+		etiquette.TextTransparency = 0.1
 		etiquette.Text = (if role == "Police" then "🚓 " elseif role == "Battle" then "🔥 " else "🏃 ") .. joueur.DisplayName
 		etiquette.TextColor3 = if role == "Police" then Color3.fromRGB(90, 150, 255) elseif role == "Battle" then Color3.fromRGB(255, 90, 170) else Color3.fromRGB(255, 150, 40)
 		local contour = Instance.new("UIStroke")
-		contour.Thickness = 2
+		contour.Thickness = 1.2
+		contour.Transparency = 0.2
 		contour.Parent = etiquette
 		etiquette.Parent = repere
 	end
@@ -3181,9 +3190,9 @@ do
 					if not panneau then
 						local p = Instance.new("BillboardGui")
 						p.Name = "TitreJoueur"
-						p.Size = UDim2.fromOffset(160, 40)
-						p.StudsOffset = Vector3.new(0, 3.2, 0)
-						p.MaxDistance = 70
+						p.Size = UDim2.fromOffset(110, 28) -- (plus petit, moins imposant)
+						p.StudsOffset = Vector3.new(0, 3, 0)
+						p.MaxDistance = 60
 						p.LightInfluence = 0
 						p.Parent = tete
 						local titre = Instance.new("TextLabel")
@@ -3614,6 +3623,26 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	joueur:SetAttribute("EnTuto", true)
 	placerKart(joueur, false) -- directement sur la piste, sans décompte
 end)
+
+do
+	-- LA LANGUE (français / anglais / espagnol), choisie dans le menu et sauvegardée
+	local ChoisirLangue = Instance.new("RemoteEvent")
+	ChoisirLangue.Name = "ChoisirLangue"
+	ChoisirLangue.Parent = remotes
+	ChoisirLangue.OnServerEvent:Connect(function(joueur: Player, langue: any)
+		if langue ~= "fr" and langue ~= "en" and langue ~= "es" then
+			return
+		end
+		joueur:SetAttribute("Langue", langue)
+		local profil = profils[joueur]
+		if profil and profil.Langue ~= langue then
+			profil.Langue = langue
+			if not tropRapide(joueur, "langue", 5) then
+				task.spawn(sauvegarder, joueur)
+			end
+		end
+	end)
+end
 
 TutoTermine.OnServerEvent:Connect(function(joueur: Player)
 	local profil = profils[joueur]

@@ -1,0 +1,776 @@
+--[[
+	Langue (ModuleScript, dans ReplicatedStorage)
+
+	Le jeu est écrit en français. Ce module traduit chaque texte affiché en
+	ANGLAIS ou en ESPAGNOL (le script « Traduction » l'applique à tout l'écran,
+	aux panneaux du mall et aux invites).
+
+	• Langue.Actuelle()          : "fr", "en" ou "es"
+	• Langue.T(texte, langue?)   : le texte traduit (inchangé si inconnu)
+	• Langue.Source(objet)       : le texte FRANÇAIS d'origine d'un TextLabel
+	                               (pour les scripts qui comparent un texte)
+
+	Pour ajouter une phrase : une ligne { "français", "english", "español" }.
+	Les %d / %s / %.1f sont des valeurs (nombres, noms) : on les garde dans le
+	même ordre. Pour changer l'ordre, écrire {1}, {2}… à la place.
+]]
+
+local Players = game:GetService("Players")
+
+local Langue = {}
+
+local D: { { string } } = {
+	-- MENU PRINCIPAL ------------------------------------------------------
+	{ "JOUER", "PLAY", "JUGAR" },
+	{ "Choisis ton mode", "Choose your mode", "Elige tu modo" },
+	{ "ENTRAÎNEMENT", "TRAINING", "ENTRENAMIENTO" },
+	{ "Drift libre", "Free drift", "Drift libre" },
+	{ "EN LIGNE", "ONLINE", "EN LÍNEA" },
+	{ "● EN LIGNE", "● ONLINE", "● EN LÍNEA" },
+	{ "Police contre Fugitifs", "Police vs Runaways", "Policía contra Fugitivos" },
+	{ "POLICE vs FUGITIFS", "POLICE vs RUNAWAYS", "POLICÍA vs FUGITIVOS" },
+	{ "⚔️ 5 CONTRE 5 · de VRAIS joueurs !", "⚔️ 5 VS 5 · REAL players!", "⚔️ 5 CONTRA 5 · ¡jugadores REALES!" },
+	{ "GO ▶", "GO ▶", "¡VAMOS! ▶" },
+	{ "DRIFT BATTLE", "DRIFT BATTLE", "DRIFT BATTLE" },
+	{ "1 minute, meilleur score", "1 minute, best score", "1 minuto, mejor puntuación" },
+	{ "CHRONO", "TIME TRIAL", "CONTRARRELOJ" },
+	{ "3 tours, bats ton record", "3 laps, beat your record", "3 vueltas, supera tu récord" },
+	{ "RETOUR AU LOBBY", "BACK TO LOBBY", "VOLVER AL LOBBY" },
+	{ "Change de mode ou personnalise ton kart", "Change mode or customize your kart", "Cambia de modo o personaliza tu kart" },
+	{ "GARAGE", "GARAGE", "GARAJE" },
+	{ "Personnalise ton kart", "Customize your kart", "Personaliza tu kart" },
+	{ "ROUE DU JOUR", "DAILY WHEEL", "RULETA DEL DÍA" },
+	{ "1 tour gratuit par jour", "1 free spin a day", "1 giro gratis al día" },
+	{ "MAGASIN", "SHOP", "TIENDA" },
+	{ "Karts, traînées, packs", "Karts, trails, packs", "Karts, estelas, packs" },
+	{ "CLASSEMENT", "LEADERBOARD", "CLASIFICACIÓN" },
+	{ "Top 10 de la semaine", "Top 10 of the week", "Top 10 de la semana" },
+	{ "TUTO", "TUTORIAL", "TUTORIAL" },
+	{ "Apprends à drifter", "Learn to drift", "Aprende a derrapar" },
+	{ "EXCLUSIF", "EXCLUSIVE", "EXCLUSIVO" },
+	{ "VOIR", "SEE", "VER" },
+	{ "☰ MENU", "☰ MENU", "☰ MENÚ" },
+	{ "Le plus grand mall de Dubaï", "The biggest mall in Dubai", "El centro comercial más grande de Dubái" },
+	{ "💰 %d pièces", "💰 %d coins", "💰 %d monedas" },
+	{ "%s💰 %d pièces  ·  Niveau %d", "%s💰 %d coins  ·  Level %d", "%s💰 %d monedas  ·  Nivel %d" },
+	{ "👑 VIP  ·  ", "👑 VIP  ·  ", "👑 VIP  ·  " },
+	{ "🔴 EN DIRECT · %s", "🔴 LIVE · %s", "🔴 EN DIRECTO · %s" },
+	{ "🚓 Police du mall", "🚓 Mall police", "🚓 Policía del centro" },
+	{ "QUITTER LA FILE", "LEAVE QUEUE", "SALIR DE LA COLA" },
+	{ "Dans la file… (clique pour quitter)", "In queue… (click to leave)", "En la cola… (pulsa para salir)" },
+	{ "✅ Tu es dans la file… (clique pour quitter)", "✅ You're in the queue… (click to leave)", "✅ Estás en la cola… (pulsa para salir)" },
+	{ "☰ MENU · ✅ EN FILE", "☰ MENU · ✅ IN QUEUE", "☰ MENÚ · ✅ EN COLA" },
+	{ "Tu as quitté la file d'attente.", "You left the queue.", "Has salido de la cola." },
+	{ "🌐 Tu es dans la file pour Police contre Fugitifs !", "🌐 You're in the queue for Police vs Runaways!", "🌐 ¡Estás en la cola de Policía contra Fugitivos!" },
+	{ "👥 %d joueur%s connecté%s · rejoins la prochaine manche", "👥 {1} player{2} online · join the next round", "👥 {1} jugador{2} conectado{3} · únete a la próxima ronda" },
+	{ "🌐 Dans la file Police vs Fugitifs : %d/%d joueurs… la partie arrive !", "🌐 Police vs Runaways queue: %d/%d players… the match is coming!", "🌐 Cola Policía vs Fugitivos: %d/%d jugadores… ¡la partida llega!" },
+	{ "🏠 LOBBY · Police vs Fugitifs : %d joueur(s) dans la file · ☰ MENU pour jouer", "🏠 LOBBY · Police vs Runaways: %d player(s) in queue · ☰ MENU to play", "🏠 LOBBY · Policía vs Fugitivos: %d jugador(es) en cola · ☰ MENÚ para jugar" },
+	{ "Erreur de voyage", "Travel error", "Error de viaje" },
+	{ "OK", "OK", "OK" },
+	{ "🌐 LANGUE", "🌐 LANGUAGE", "🌐 IDIOMA" },
+
+	-- CADEAUX -------------------------------------------------------------
+	{ "CADEAUX", "GIFTS", "REGALOS" },
+	{ "Cadeau gratuit", "Free gift", "Regalo gratis" },
+	{ "Série du jour", "Daily streak", "Racha diaria" },
+	{ "Inviter des amis", "Invite friends", "Invitar amigos" },
+	{ "+%d pièces chacun", "+%d coins each", "+%d monedas cada uno" },
+	{ "M'avertir", "Notify me", "Avisarme" },
+	{ "Ne rate aucune mise à jour", "Never miss an update", "No te pierdas ninguna novedad" },
+	{ "Rejoins le groupe", "Join the group", "Únete al grupo" },
+	{ "+%d 💰 une seule fois", "+%d 💰 one time only", "+%d 💰 una sola vez" },
+	{ "← RETOUR", "← BACK", "← VOLVER" },
+	{ "Après %d min de jeu", "After %d min of play", "Tras %d min de juego" },
+	{ "✔ PRIS", "✔ CLAIMED", "✔ RECOGIDO" },
+	{ "RÉCUPÉRER", "CLAIM", "RECOGER" },
+	{ "SÉRIE · JOUR %d", "STREAK · DAY %d", "RACHA · DÍA %d" },
+	{ "JOUR %d", "DAY %d", "DÍA %d" },
+	{ "✔ Merci ! Tu seras averti", "✔ Thanks! You'll be notified", "✔ ¡Gracias! Te avisaremos" },
+	{ "Pas disponible ici", "Not available here", "No disponible aquí" },
+	{ "Prêt à récupérer !", "Ready to claim!", "¡Listo para recoger!" },
+	{ "Prochain dans %s", "Next in %s", "Siguiente en %s" },
+	{ "Tout récupéré, bravo !", "All claimed, well done!", "¡Todo recogido, bravo!" },
+	{ "Jour %d · cadeau prêt !", "Day %d · gift ready!", "Día %d · ¡regalo listo!" },
+	{ "Jour %d · reviens demain", "Day %d · come back tomorrow", "Día %d · vuelve mañana" },
+
+	-- GARAGE --------------------------------------------------------------
+	{ "PERSONNALISER", "CUSTOMIZE", "PERSONALIZAR" },
+	{ "Karts", "Karts", "Karts" },
+	{ "🔒 NIV %d", "🔒 LVL %d", "🔒 NIV %d" },
+	{ "ACTUEL", "CURRENT", "ACTUAL" },
+	{ "👀 Aperçu %s · reclique pour l'acheter (%s)", "👀 Preview %s · click again to buy (%s)", "👀 Vista previa %s · pulsa otra vez para comprar (%s)" },
+	{ "🔒 %s : débloqué au niveau %d (continue à drifter !)", "🔒 %s: unlocked at level %d (keep drifting!)", "🔒 %s: se desbloquea en el nivel %d (¡sigue derrapando!)" },
+	{ "PEINTURE", "PAINT", "PINTURA" },
+	{ "FINITIONS", "FINISHES", "ACABADOS" },
+	{ "DÉCO", "DECOR", "DECO" },
+	{ "⭐ OFFRES", "⭐ OFFERS", "⭐ OFERTAS" },
+	{ "CARROSSERIE", "BODY", "CARROCERÍA" },
+	{ "JANTES", "RIMS", "LLANTAS" },
+	{ "SIÈGE", "SEAT", "ASIENTO" },
+	{ "BANDES", "STRIPES", "FRANJAS" },
+	{ "Acheter « %s » pour %d 💰 ? Clique encore pour confirmer", "Buy \"%s\" for %d 💰? Click again to confirm", "¿Comprar «%s» por %d 💰? Pulsa otra vez para confirmar" },
+	{ "Aucun", "None", "Ninguno" },
+	{ "AUCUN", "NONE", "NINGUNO" },
+	{ "Aucune", "None", "Ninguna" },
+	{ "AUCUNE", "NONE", "NINGUNA" },
+	{ "Couleurs", "Colors", "Colores" },
+	{ "COULEURS", "COLORS", "COLORES" },
+	{ "Carrosserie", "Body", "Carrocería" },
+	{ "🔒 Débloqué au niveau %d (continue à drifter !)", "🔒 Unlocked at level %d (keep drifting!)", "🔒 Se desbloquea en el nivel %d (¡sigue derrapando!)" },
+	{ "Premium", "Premium", "Premium" },
+	{ "PEINTURE PREMIUM", "PREMIUM PAINT", "PINTURA PREMIUM" },
+	{ "✦ COULEURS EXCLUSIVES", "✦ EXCLUSIVE COLORS", "✦ COLORES EXCLUSIVOS" },
+	{ "BANDES DE COURSE : OUI ✔", "RACING STRIPES: YES ✔", "FRANJAS DE CARRERA: SÍ ✔" },
+	{ "BANDES DE COURSE : NON ✕", "RACING STRIPES: NO ✕", "FRANJAS DE CARRERA: NO ✕" },
+	{ "FINITION DE LA PEINTURE", "PAINT FINISH", "ACABADO DE LA PINTURA" },
+	{ "🔒 %s · NIV %d", "🔒 %s · LVL %d", "🔒 %s · NIV %d" },
+	{ "Finition : %s", "Finish: %s", "Acabado: %s" },
+	{ "(Une peinture premium a sa propre finition.)", "(A premium paint has its own finish.)", "(Una pintura premium tiene su propio acabado.)" },
+	{ "NÉONS SOUS LE KART", "UNDER-KART NEONS", "NEONES BAJO EL KART" },
+	{ "🌈 TRAÎNÉES (derrière ton kart)", "🌈 TRAILS (behind your kart)", "🌈 ESTELAS (detrás de tu kart)" },
+	{ "Traînée : %s", "Trail: %s", "Estela: %s" },
+	{ "Gagne-la à la 🎡 ROUE DU JOUR !", "Win it on the 🎡 DAILY WHEEL!", "¡Gánala en la 🎡 RULETA DEL DÍA!" },
+	{ "AUTOCOLLANT", "STICKER", "PEGATINA" },
+	{ "NUMÉRO", "NUMBER", "NÚMERO" },
+	{ "⭐ OFFRES : clique pour ESSAYER sur ton kart", "⭐ OFFERS: click to TRY on your kart", "⭐ OFERTAS: pulsa para PROBAR en tu kart" },
+	{ "Traînées", "Trails", "Estelas" },
+	{ "TRAÎNÉES", "TRAILS", "ESTELAS" },
+	{ "Offres", "Offers", "Ofertas" },
+	{ "OFFRES", "OFFERS", "OFERTAS" },
+	{ "✔ À TOI", "✔ YOURS", "✔ TUYO" },
+	{ "ACHETER %s", "BUY %s", "COMPRAR %s" },
+	{ "✔ %s : équipé !", "✔ %s: equipped!", "✔ %s: ¡equipado!" },
+	{ "👀 Regarde ton kart ! Reclique pour acheter (%s)", "👀 Look at your kart! Click again to buy (%s)", "👀 ¡Mira tu kart! Pulsa otra vez para comprar (%s)" },
+	{ "%s · reclique pour acheter (%s)", "%s · click again to buy (%s)", "%s · pulsa otra vez para comprar (%s)" },
+	{ "RÉINIT.", "RESET", "REINICIAR" },
+	{ "ENREGISTRER", "SAVE", "GUARDAR" },
+	{ "ROULER 🏁", "DRIVE 🏁", "CONDUCIR 🏁" },
+	{ "Retour au look enregistré", "Back to the saved look", "Volver al estilo guardado" },
+	{ "  ·  NIV %d", "  ·  LVL %d", "  ·  NIV %d" },
+	{ "%s · look actuel", "%s · current look", "%s · estilo actual" },
+	{ "(Les objets en aperçu non achetés ont été retirés)", "(Previewed items you didn't buy were removed)", "(Se quitaron los objetos de prueba no comprados)" },
+	{ "✔ Kart enregistré !", "✔ Kart saved!", "✔ ¡Kart guardado!" },
+	{ "★ GARAGE VIP ★", "★ VIP GARAGE ★", "★ GARAJE VIP ★" },
+	{ "Borne violette : E = personnaliser  ·  F = prendre ton kart", "Purple kiosk: E = customize  ·  F = take your kart", "Puesto morado: E = personalizar  ·  F = coger tu kart" },
+	{ "🎨 PERSONNALISER (E)", "🎨 CUSTOMIZE (E)", "🎨 PERSONALIZAR (E)" },
+	{ "Personnaliser mon kart", "Customize my kart", "Personalizar mi kart" },
+	{ "Atelier", "Workshop", "Taller" },
+	{ "Conduire", "Drive", "Conducir" },
+	{ "Kart de %s", "%s's kart", "Kart de %s" },
+
+	-- KARTS, COULEURS, OBJETS ------------------------------------------------
+	{ "Kart Basique", "Basic Kart", "Kart Básico" },
+	{ "Basique", "Basic", "Básico" },
+	{ "Équilibré, parfait pour apprendre.", "Balanced, perfect for learning.", "Equilibrado, perfecto para aprender." },
+	{ "Chariot Turbo", "Turbo Cart", "Carrito Turbo" },
+	{ "Un caddie motorisé. Glisse énormément !", "A motorized shopping cart. Slides like crazy!", "Un carrito con motor. ¡Derrapa muchísimo!" },
+	{ "Bolide Sport", "Sports Racer", "Bólido Sport" },
+	{ "Rapide et précis, avec un aileron.", "Fast and precise, with a spoiler.", "Rápido y preciso, con alerón." },
+	{ "Kart Pro Dubaï", "Dubai Pro Kart", "Kart Pro Dubái" },
+	{ "Le kart des champions. Finitions dorées.", "The champions' kart. Golden finish.", "El kart de los campeones. Acabados dorados." },
+	{ "Licorne Galaxie", "Galaxy Unicorn", "Unicornio Galaxia" },
+	{ "ÉDITION EXCLUSIVE ✨ Arc-en-ciel animé, ailes néon, paillettes d'étoiles !", "EXCLUSIVE EDITION ✨ Animated rainbow, neon wings, star glitter!", "EDICIÓN EXCLUSIVA ✨ ¡Arcoíris animado, alas de neón, brillos de estrellas!" },
+	{ "Rouge", "Red", "Rojo" },
+	{ "Rose", "Pink", "Rosa" },
+	{ "Bleu", "Blue", "Azul" },
+	{ "Jaune", "Yellow", "Amarillo" },
+	{ "Vert", "Green", "Verde" },
+	{ "Violet", "Purple", "Morado" },
+	{ "Blanc", "White", "Blanco" },
+	{ "Noir", "Black", "Negro" },
+	{ "Gris", "Gray", "Gris" },
+	{ "Orange", "Orange", "Naranja" },
+	{ "Cyan", "Cyan", "Cian" },
+	{ "Turquoise", "Turquoise", "Turquesa" },
+	{ "Bordeaux", "Burgundy", "Burdeos" },
+	{ "Sable", "Sand", "Arena" },
+	{ "Bleu nuit", "Midnight blue", "Azul noche" },
+	{ "Vert menthe", "Mint green", "Verde menta" },
+	{ "Chrome miroir", "Mirror chrome", "Cromo espejo" },
+	{ "Or 24 carats", "24-carat gold", "Oro de 24 quilates" },
+	{ "Arc-en-ciel", "Rainbow", "Arcoíris" },
+	{ "Rouge bonbon", "Candy red", "Rojo caramelo" },
+	{ "Cyan néon", "Neon cyan", "Cian neón" },
+	{ "Vert toxique", "Toxic green", "Verde tóxico" },
+	{ "Licorne pastel", "Pastel unicorn", "Unicornio pastel" },
+	{ "Galaxie", "Galaxy", "Galaxia" },
+	{ "Lave", "Lava", "Lava" },
+	{ "Glace polaire", "Polar ice", "Hielo polar" },
+	{ "Bonbon rose", "Pink candy", "Caramelo rosa" },
+	{ "Métallisé", "Metallic", "Metalizado" },
+	{ "Mat", "Matte", "Mate" },
+	{ "Brillant", "Glossy", "Brillante" },
+	{ "Nacré", "Pearl", "Nacarado" },
+	{ "Carbone", "Carbon", "Carbono" },
+	{ "Chrome", "Chrome", "Cromo" },
+	{ "Feu", "Fire", "Fuego" },
+	{ "Étoiles", "Stars", "Estrellas" },
+	{ "Étoile", "Star", "Estrella" },
+	{ "Éclair", "Lightning", "Rayo" },
+	{ "Cœurs", "Hearts", "Corazones" },
+	{ "Couronne", "Crown", "Corona" },
+	{ "Lunettes", "Glasses", "Gafas" },
+	{ "Chat", "Cat", "Gato" },
+	{ "Diamant", "Diamond", "Diamante" },
+	{ "Donut", "Donut", "Dónut" },
+	{ "Or", "Gold", "Oro" },
+	{ "OR", "GOLD", "ORO" },
+	{ "ARGENT", "SILVER", "PLATA" },
+	{ "BRONZE", "BRONZE", "BRONCE" },
+	{ "✨ %s · EXCLUSIF", "✨ %s · EXCLUSIVE", "✨ %s · EXCLUSIVO" },
+	{ "%s · NIVEAU %d", "%s · LEVEL %d", "%s · NIVEL %d" },
+
+	-- MAGASIN -------------------------------------------------------------
+	{ "🦄 Kart Licorne Galaxie", "🦄 Galaxy Unicorn Kart", "🦄 Kart Unicornio Galaxia" },
+	{ "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", "The EXCLUSIVE kart: animated rainbow, neon wings, glitter!", "El kart EXCLUSIVO: ¡arcoíris animado, alas de neón, brillos!" },
+	{ "MEILLEURE OFFRE", "BEST DEAL", "MEJOR OFERTA" },
+	{ "👑 Pass VIP", "👑 VIP Pass", "👑 Pase VIP" },
+	{ "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", "x2 coins FOREVER + 2 free wheel spins a day + 👑 VIP", "Monedas x2 PARA SIEMPRE + 2 giros gratis al día + 👑 VIP" },
+	{ "LÉGENDAIRE", "LEGENDARY", "LEGENDARIO" },
+	{ "🏆 Méga pack Légende", "🏆 Mega Legend pack", "🏆 Mega pack Leyenda" },
+	{ "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", "10,000 💰 + Mirror chrome + Lava + Fire trail + 5 wheel spins", "10 000 💰 + Cromo espejo + Lava + estela de Fuego + 5 giros" },
+	{ "PROMO", "SALE", "OFERTA" },
+	{ "🎁 Pack de démarrage", "🎁 Starter pack", "🎁 Pack de inicio" },
+	{ "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", "1,000 💰 + 24-carat gold paint + 2 wheel spins", "1 000 💰 + pintura Oro de 24 quilates + 2 giros" },
+	{ "🔥 Traînée de feu", "🔥 Fire trail", "🔥 Estela de fuego" },
+	{ "Des flammes derrière ton kart", "Flames behind your kart", "Llamas detrás de tu kart" },
+	{ "🌈 Traînée arc-en-ciel", "🌈 Rainbow trail", "🌈 Estela arcoíris" },
+	{ "Un arc-en-ciel qui te suit partout", "A rainbow that follows you everywhere", "Un arcoíris que te sigue a todas partes" },
+	{ "✨ Traînée d'étoiles", "✨ Star trail", "✨ Estela de estrellas" },
+	{ "Une pluie d'étoiles dorées", "A shower of golden stars", "Una lluvia de estrellas doradas" },
+	{ "⚡ Traînée éclair", "⚡ Lightning trail", "⚡ Estela rayo" },
+	{ "Des étincelles électriques bleues", "Blue electric sparks", "Chispas eléctricas azules" },
+	{ "💖 Traînée de cœurs", "💖 Heart trail", "💖 Estela de corazones" },
+	{ "Des cœurs roses partout derrière toi", "Pink hearts everywhere behind you", "Corazones rosas detrás de ti" },
+	{ "🌌 Traînée galaxie", "🌌 Galaxy trail", "🌌 Estela galaxia" },
+	{ "Le cosmos derrière ton kart", "The cosmos behind your kart", "El cosmos detrás de tu kart" },
+	{ "🎡 3 tours de roue", "🎡 3 wheel spins", "🎡 3 giros de ruleta" },
+	{ "3 tours de la roue des cadeaux", "3 spins of the gift wheel", "3 giros de la ruleta de regalos" },
+	{ "🎡 10 tours de roue", "🎡 10 wheel spins", "🎡 10 giros de ruleta" },
+	{ "10 tours : le meilleur prix !", "10 spins: the best price!", "10 giros: ¡el mejor precio!" },
+	{ "Pièces", "Coins", "Monedas" },
+	{ "PIÈCES", "COINS", "MONEDAS" },
+	{ "💰 1 000 pièces", "💰 1,000 coins", "💰 1 000 monedas" },
+	{ "💰 5 000 pièces", "💰 5,000 coins", "💰 5 000 monedas" },
+	{ "💰 15 000 pièces", "💰 15,000 coins", "💰 15 000 monedas" },
+	{ "De quoi repeindre ton kart plusieurs fois", "Enough to repaint your kart several times", "Para pintar tu kart varias veces" },
+	{ "POPULAIRE", "POPULAR", "POPULAR" },
+	{ "Le meilleur prix par pièce !", "The best price per coin!", "¡El mejor precio por moneda!" },
+	{ "+ DE VALEUR", "BEST VALUE", "+ VALOR" },
+	{ "Le coffre géant : tout le garage pour toi", "The giant chest: the whole garage for you", "El cofre gigante: todo el garaje para ti" },
+	{ "ROUE", "WHEEL", "RULETA" },
+	{ "APERÇU", "PREVIEW", "VISTA PREVIA" },
+	{ "✔ ACHETÉ", "✔ BOUGHT", "✔ COMPRADO" },
+	{ "✔ DÉJÀ À TOI", "✔ ALREADY YOURS", "✔ YA ES TUYO" },
+	{ "ACHETER · %s", "BUY · %s", "COMPRAR · %s" },
+	{ "✔ Tu l'as déjà !", "✔ You already have it!", "✔ ¡Ya lo tienes!" },
+	{ "Tu l'as déjà !", "You already have it!", "¡Ya lo tienes!" },
+	{ "Patiente un instant…", "Hang on a moment…", "Espera un momento…" },
+	{ "Fenêtre d'achat Roblox ouverte…", "Roblox purchase window open…", "Ventana de compra de Roblox abierta…" },
+	{ "Oups, réessaie !", "Oops, try again!", "¡Uy, inténtalo otra vez!" },
+	{ "✔ Merci ! C'est à toi", "✔ Thanks! It's yours", "✔ ¡Gracias! Es tuyo" },
+	{ "Achat annulé", "Purchase cancelled", "Compra cancelada" },
+	{ "👀 Ton kart EN VRAI, avec l'objet : regarde-le drifter !", "👀 Your kart FOR REAL, with the item: watch it drift!", "👀 Tu kart DE VERDAD, con el objeto: ¡míralo derrapar!" },
+	{ "PIÈCES x2 À VIE", "x2 COINS FOREVER", "MONEDAS x2 PARA SIEMPRE" },
+	{ "+%d TOURS 🎡", "+%d SPINS 🎡", "+%d GIROS 🎡" },
+	{ "Couleur inconnue.", "Unknown color.", "Color desconocido." },
+	{ "Il te manque %d 💰 : drifte pour en gagner !", "You need %d more 💰: drift to earn some!", "Te faltan %d 💰: ¡derrapa para ganar más!" },
+	{ "%s achetée ! -%d 💰", "%s bought! -%d 💰", "¡%s comprado! -%d 💰" },
+	{ "Ce produit n'est pas encore en vente.", "This item isn't on sale yet.", "Este producto aún no está a la venta." },
+	{ "Produit inconnu.", "Unknown item.", "Producto desconocido." },
+	{ "Achat inconnu.", "Unknown purchase.", "Compra desconocida." },
+	{ "%s débloqué !", "%s unlocked!", "¡%s desbloqueado!" },
+	{ "(Test Studio : gratuit) %s", "(Studio test: free) %s", "(Prueba en Studio: gratis) %s" },
+	{ "Profil pas encore chargé…", "Profile not loaded yet…", "Perfil aún no cargado…" },
+
+	-- ROUE DU JOUR --------------------------------------------------------
+	{ "TOURNER", "SPIN", "GIRAR" },
+	{ "Chances : %s", "Odds: %s", "Probabilidades: %s" },
+	{ "🛒 Acheter des tours en plus", "🛒 Buy extra spins", "🛒 Comprar más giros" },
+	{ "🎁 %d tour%s GRATUIT aujourd'hui%s", "🎁 {1} FREE spin{2} today{3}", "🎁 {1} giro{2} GRATIS hoy{3}" },
+	{ " + %d acheté(s)", " + %d bought", " + %d comprado(s)" },
+	{ "🎡 %d tour(s) en réserve", "🎡 %d spin(s) saved", "🎡 %d giro(s) guardado(s)" },
+	{ "⏳ Prochain tour gratuit dans %dh %02dmin", "⏳ Next free spin in %dh %02dmin", "⏳ Próximo giro gratis en %dh %02dmin" },
+	{ "Plus de tour : reviens demain ou achète des tours !", "No spins left: come back tomorrow or buy spins!", "Sin giros: ¡vuelve mañana o compra giros!" },
+	{ "%d tour%s 🎡", "%d spin%s 🎡", "%d giro%s 🎡" },
+	{ "COULEUR 🎨", "COLOR 🎨", "COLOR 🎨" },
+	{ "TRAÎNÉE ✨", "TRAIL ✨", "ESTELA ✨" },
+	{ "🦄 JACKPOT", "🦄 JACKPOT", "🦄 PREMIO GORDO" },
+	{ "Nouvelle couleur : %s 🎨", "New color: %s 🎨", "Nuevo color: %s 🎨" },
+	{ " (tu as déjà toutes les couleurs)", " (you already have every color)", " (ya tienes todos los colores)" },
+	{ "Traînée %s débloquée ! ✨", "%s trail unlocked! ✨", "¡Estela %s desbloqueada! ✨" },
+	{ " (tu as déjà toutes les traînées)", " (you already have every trail)", " (ya tienes todas las estelas)" },
+	{ "🦄 JACKPOT ! Le kart Licorne Galaxie est à toi !", "🦄 JACKPOT! The Galaxy Unicorn kart is yours!", "🦄 ¡PREMIO GORDO! ¡El kart Unicornio Galaxia es tuyo!" },
+	{ "La roue tourne encore !", "The wheel is still spinning!", "¡La ruleta sigue girando!" },
+	{ "Plus de tour aujourd'hui : reviens demain, ou achète des tours au magasin !", "No more spins today: come back tomorrow, or buy spins in the shop!", "No quedan giros hoy: ¡vuelve mañana o compra giros en la tienda!" },
+
+	-- HUD DE CONDUITE -------------------------------------------------------
+	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: photo  ·  MENU top right", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: foto  ·  MENÚ arriba a la derecha" },
+	{ "SCORE  %d", "SCORE  %d", "PUNTOS  %d" },
+	{ "RECORD  %d", "BEST  %d", "RÉCORD  %d" },
+	{ "NIV. %d", "LVL %d", "NIV. %d" },
+	{ "NIVEAU MAX !", "MAX LEVEL!", "¡NIVEL MÁX.!" },
+	{ "NIVEAU %d ! 🎉", "LEVEL %d! 🎉", "¡NIVEL %d! 🎉" },
+	{ "Nouveautés au GARAGE VIP !", "New stuff at the VIP GARAGE!", "¡Novedades en el GARAJE VIP!" },
+	{ "PETIT DRIFT", "SMALL DRIFT", "DRIFT PEQUEÑO" },
+	{ "JOLI DRIFT", "NICE DRIFT", "BUEN DRIFT" },
+	{ "SUPER DRIFT", "GREAT DRIFT", "SÚPER DRIFT" },
+	{ "SUPER DRIFT !", "GREAT DRIFT!", "¡SÚPER DRIFT!" },
+	{ "DRIFT DE LÉGENDE", "LEGENDARY DRIFT", "DRIFT DE LEYENDA" },
+	{ "🚨 BOOST D'ÉVASION x%.1f !", "🚨 ESCAPE BOOST x%.1f!", "🚨 ¡BOOST DE FUGA x%.1f!" },
+	{ "BOOST x%.1f %s", "BOOST x%.1f %s", "BOOST x%.1f %s" },
+	{ "OUPS ! DRIFT PERDU  -%d", "OOPS! DRIFT LOST  -%d", "¡UY! DRIFT PERDIDO  -%d" },
+	{ "LA FONTAINE", "THE FOUNTAIN", "LA FUENTE" },
+	{ "L'AQUARIUM GÉANT", "THE GIANT AQUARIUM", "EL ACUARIO GIGANTE" },
+	{ "LES BOUTIQUES", "THE SHOPS", "LAS TIENDAS" },
+	{ "LE FOOD COURT", "THE FOOD COURT", "LA ZONA DE COMIDA" },
+	{ "LES SOLDES", "THE SALES", "LAS REBAJAS" },
+	{ "*CAMÉRA GOPRO* 🎥", "*GOPRO CAM* 🎥", "*CÁMARA GOPRO* 🎥" },
+	{ "*VUE ARRIÈRE* 🎥", "*REAR VIEW* 🎥", "*VISTA TRASERA* 🎥" },
+	{ "MODE NUIT 🌙", "NIGHT MODE 🌙", "MODO NOCHE 🌙" },
+	{ "MODE JOUR ☀️", "DAY MODE ☀️", "MODO DÍA ☀️" },
+	{ "🏎️ CONDUIRE  (F)", "🏎️ DRIVE  (F)", "🏎️ CONDUCIR  (F)" },
+	{ "★ EN PLACE SUR LA LIGNE ! ★", "★ ON THE START LINE! ★", "★ ¡EN LA LÍNEA DE SALIDA! ★" },
+	{ "%s · c'est parti !", "%s · let's go!", "%s · ¡vamos!" },
+	{ "PARTEZ ! 🏁", "GO! 🏁", "¡YA! 🏁" },
+	{ "🚓 DÉPART DANS %d", "🚓 START IN %d", "🚓 SALIDA EN %d" },
+	{ "🚓 GO ! ATTRAPE-LES !", "🚓 GO! CATCH THEM!", "🚓 ¡YA! ¡ATRÁPALOS!" },
+	{ "  💧 BONUS EAU", "  💧 WATER BONUS", "  💧 BONUS AGUA" },
+	{ "%d TR/MIN", "%d RPM", "%d RPM" },
+	{ "1500 TR/MIN", "1500 RPM", "1500 RPM" },
+	{ "MOUILLÉ", "WET", "MOJADO" },
+	{ "SEC", "DRY", "SECO" },
+	{ "BOOST !", "BOOST!", "¡BOOST!" },
+	{ "⚠ KART BLOQUÉ : %s · appuie sur R", "⚠ KART STUCK: %s · press R", "⚠ KART ATASCADO: %s · pulsa R" },
+	{ "le kart est bloqué (ancré)", "the kart is locked (anchored)", "el kart está bloqueado (anclado)" },
+	{ "le kart ne touche pas le sol", "the kart isn't touching the ground", "el kart no toca el suelo" },
+	{ "le serveur n'a pas donné le contrôle du kart", "the server didn't give kart control", "el servidor no dio el control del kart" },
+	{ "obstacle devant le kart ?", "obstacle in front of the kart?", "¿obstáculo delante del kart?" },
+	{ "📸 MODE PHOTO · Q/E ou clic droit : tourner · I/L ou molette : zoom · T/G : hauteur · O : auto · P : quitter", "📸 PHOTO MODE · Q/E or right click: rotate · I/L or wheel: zoom · T/G: height · O: auto · P: exit", "📸 MODO FOTO · Q/E o clic derecho: girar · I/L o rueda: zoom · T/G: altura · O: auto · P: salir" },
+	{ "+%d XP", "+%d XP", "+%d XP" },
+	{ " (VIP x2)", " (VIP x2)", " (VIP x2)" },
+	{ "👥 TU JOUES AVEC TON AMI ! +%d 💰", "👥 YOU'RE PLAYING WITH YOUR FRIEND! +%d 💰", "👥 ¡JUEGAS CON TU AMIGO! +%d 💰" },
+
+	-- CHRONO / CLASSEMENT ---------------------------------------------------
+	{ "🏁 COURSE TERMINÉE", "🏁 RACE FINISHED", "🏁 CARRERA TERMINADA" },
+	{ "%s MÉDAILLE %s  +%d 💰", "%s %s MEDAL  +%d 💰", "%s MEDALLA DE %s  +%d 💰" },
+	{ "Pas de médaille… réessaie !", "No medal… try again!", "Sin medalla… ¡inténtalo otra vez!" },
+	{ "Tour %d : %s%s", "Lap %d: %s%s", "Vuelta %d: %s%s" },
+	{ "Objectifs : %s", "Targets: %s", "Objetivos: %s" },
+	{ "Record : %s", "Record: %s", "Récord: %s" },
+	{ "Pas encore de record", "No record yet", "Aún sin récord" },
+	{ "Meilleur : —", "Best: —", "Mejor: —" },
+	{ "Meilleur : %s", "Best: %s", "Mejor: %s" },
+	{ "PRÊT ?", "READY?", "¿LISTO?" },
+	{ "TOUR %d/%d", "LAP %d/%d", "VUELTA %d/%d" },
+	{ "PORTE %d/%d", "GATE %d/%d", "PUERTA %d/%d" },
+	{ "TOUR %d · %s%s", "LAP %d · %s%s", "VUELTA %d · %s%s" },
+	{ "  🏆 RECORD !", "  🏆 RECORD!", "  🏆 ¡RÉCORD!" },
+	{ "SEMAINE · DRIFT BATTLE", "WEEK · DRIFT BATTLE", "SEMANA · DRIFT BATTLE" },
+	{ "CHRONO · MEILLEUR TOUR", "TIME TRIAL · BEST LAP", "CONTRARRELOJ · MEJOR VUELTA" },
+	{ "Chargement…", "Loading…", "Cargando…" },
+	{ "🏆 1er %s 💰 · 2e %s · 3e %s · 4e à 10e %s  —  fin dans %dj %dh", "🏆 1st %s 💰 · 2nd %s · 3rd %s · 4th–10th %s  —  ends in %dd %dh", "🏆 1.º %s 💰 · 2.º %s · 3.º %s · 4.º a 10.º %s  —  termina en %dd %dh" },
+	{ "Ton meilleur score de la semaine : %d pts", "Your best score this week: %d pts", "Tu mejor puntuación de la semana: %d pts" },
+	{ "Les meilleurs tours de tous les joueurs", "The best laps of all players", "Las mejores vueltas de todos los jugadores" },
+	{ "Ton meilleur tour : %s", "Your best lap: %s", "Tu mejor vuelta: %s" },
+	{ "Fais une course CHRONO pour entrer dans le classement !", "Do a TIME TRIAL race to get on the leaderboard!", "¡Haz una carrera CONTRARRELOJ para entrar en la clasificación!" },
+	{ "Personne pour l'instant… sois le premier !", "Nobody yet… be the first!", "Nadie todavía… ¡sé el primero!" },
+	{ "%d pts", "%d pts", "%d pts" },
+	{ "🏆 %de DE LA SEMAINE ! +%d 💰", "🏆 #%d OF THE WEEK! +%d 💰", "🏆 ¡%d.º DE LA SEMANA! +%d 💰" },
+	{ "🏆 CLASSEMENT MONDIAL · DRIFT BATTLE", "🏆 WORLD LEADERBOARD · DRIFT BATTLE", "🏆 CLASIFICACIÓN MUNDIAL · DRIFT BATTLE" },
+	{ "Tu es %de ! · ton record : %d pts", "You're #%d! · your record: %d pts", "¡Eres %d.º! · tu récord: %d pts" },
+	{ "%s %d. %s   ·   %d pts   ·   meilleur drift %d", "%s %d. %s   ·   %d pts   ·   best drift %d", "%s %d. %s   ·   %d pts   ·   mejor drift %d" },
+
+	-- PARTIE EN LIGNE ---------------------------------------------------------
+	{ "🚓 POLICE  vs  FUGITIFS 🏃", "🚓 POLICE  vs  RUNAWAYS 🏃", "🚓 POLICÍA  vs  FUGITIVOS 🏃" },
+	{ "Le tirage au sort décide de ton équipe. Les fugitifs partent au sud, la police au nord !", "A random draw picks your team. Runaways start in the south, police in the north!", "El sorteo decide tu equipo. ¡Los fugitivos salen por el sur, la policía por el norte!" },
+	{ "Joueurs : %s", "Players: %s", "Jugadores: %s" },
+	{ "  (+%d bot de test 🤖)", "  (+%d test bot 🤖)", "  (+%d bot de prueba 🤖)" },
+	{ "RÉAPPARAÎTRE", "RESPAWN", "REAPARECER" },
+	{ "Gratuit", "Free", "Gratis" },
+	{ "VENGEANCE", "REVENGE", "VENGANZA" },
+	{ "%s T'A EU !", "%s GOT YOU!", "¡%s TE ATRAPÓ!" },
+	{ "%s · %s perd une vie !", "%s · %s loses a life!", "%s · ¡%s pierde una vida!" },
+	{ "Il te reste %d vie%s · choisis (%d s)", "Lives left: {1} · choose ({3} s)", "Vidas restantes: {1} · elige ({3} s)" },
+	{ "Gratuit · retour en piste", "Free · back on track", "Gratis · vuelta a la pista" },
+	{ "📡 Le radar de la police vous a repérés ! Bouge !", "📡 The police radar spotted you! Move!", "📡 ¡El radar de la policía os ha visto! ¡Muévete!" },
+	{ "📡 RADAR : les fugitifs sont visibles à travers les murs !", "📡 RADAR: runaways are visible through walls!", "📡 RADAR: ¡los fugitivos se ven a través de las paredes!" },
+	{ "👀 SPECTATEUR · en attente…", "👀 SPECTATOR · waiting…", "👀 ESPECTADOR · esperando…" },
+	{ "✅ Prêt ! En attente de joueurs (%d/%d prêts)", "✅ Ready! Waiting for players (%d/%d ready)", "✅ ¡Listo! Esperando jugadores (%d/%d listos)" },
+	{ "🏁 ENTRAÎNEMENT · Police vs Fugitifs : %d/%d dans la file · ☰ MENU pour jouer en ligne", "🏁 TRAINING · Police vs Runaways: %d/%d in queue · ☰ MENU to play online", "🏁 ENTRENAMIENTO · Policía vs Fugitivos: %d/%d en cola · ☰ MENÚ para jugar en línea" },
+	{ "🔥 Départ dans %d s", "🔥 Start in %d s", "🔥 Salida en %d s" },
+	{ "🎲 Tirage au sort dans %d s", "🎲 Team draw in %d s", "🎲 Sorteo en %d s" },
+	{ "🔥 DRIFT BATTLE 🔥", "🔥 DRIFT BATTLE 🔥", "🔥 DRIFT BATTLE 🔥" },
+	{ "1 minute pour faire le plus de points de drift. Les plus longs drifts rapportent le plus !", "1 minute to score as many drift points as you can. The longest drifts score the most!", "1 minuto para hacer el máximo de puntos de drift. ¡Los drifts más largos dan más puntos!" },
+	{ "🔥 DRIFT BATTLE · départ dans %d s", "🔥 DRIFT BATTLE · start in %d s", "🔥 DRIFT BATTLE · salida en %d s" },
+	{ "🚓 POLICE vs FUGITIFS 🏃 · tirage au sort dans %d s", "🚓 POLICE vs RUNAWAYS 🏃 · team draw in %d s", "🚓 POLICÍA vs FUGITIVOS 🏃 · sorteo en %d s" },
+	{ "🌐 Une partie en ligne commence dans %d s · ☰ MENU > JOUER EN LIGNE pour la rejoindre", "🌐 An online match starts in %d s · ☰ MENU > PLAY ONLINE to join", "🌐 Una partida en línea empieza en %d s · ☰ MENÚ > JUGAR EN LÍNEA para unirte" },
+	{ " · 🤖 + bot de test", " · 🤖 + test bot", " · 🤖 + bot de prueba" },
+	{ "🔥 DRIFT BATTLE · %s   ·   %d pts   ·   record %d", "🔥 DRIFT BATTLE · %s   ·   %d pts   ·   record %d", "🔥 DRIFT BATTLE · %s   ·   %d pts   ·   récord %d" },
+	{ "⏱ %s   ·   🏃 %d/%d fugitifs libres", "⏱ %s   ·   🏃 %d/%d runaways free", "⏱ %s   ·   🏃 %d/%d fugitivos libres" },
+	{ "TIRAGE AU SORT...", "TEAM DRAW...", "SORTEO..." },
+	{ "🚓 POLICE", "🚓 POLICE", "🚓 POLICÍA" },
+	{ "🏃 FUGITIF", "🏃 RUNAWAY", "🏃 FUGITIVO" },
+	{ "TU ES POLICIER ! (%d policiers contre %d fugitifs)", "YOU'RE A COP! (%d cops vs %d runaways)", "¡ERES POLICÍA! (%d policías contra %d fugitivos)" },
+	{ "Attrape TOUS les fugitifs avant la fin du temps ! Fonce sur leur kart pour les arrêter.", "Catch ALL the runaways before time runs out! Ram their kart to arrest them.", "¡Atrapa a TODOS los fugitivos antes de que acabe el tiempo! Choca con su kart para arrestarlos." },
+	{ "TU ES FUGITIF ! (%d fugitifs contre %d policiers)", "YOU'RE A RUNAWAY! (%d runaways vs %d cops)", "¡ERES FUGITIVO! (%d fugitivos contra %d policías)" },
+	{ "Échappe à la police jusqu'à la fin du temps ! Ne te laisse pas coller par un kart de police.", "Escape the police until time runs out! Don't let a police kart touch you.", "¡Escapa de la policía hasta que acabe el tiempo! Que no te toque un kart de policía." },
+	{ "DÉFI SOLO", "SOLO CHALLENGE", "DESAFÍO EN SOLITARIO" },
+	{ "🔥 DRIFT BATTLE", "🔥 DRIFT BATTLE", "🔥 DRIFT BATTLE" },
+	{ "%d secondes pour faire le plus de points de drift !", "%d seconds to score as many drift points as you can!", "¡%d segundos para hacer el máximo de puntos de drift!" },
+	{ "🏆 NOUVEAU RECORD !", "🏆 NEW RECORD!", "🏆 ¡NUEVO RÉCORD!" },
+	{ "Ton record : %d pts", "Your record: %d pts", "Tu récord: %d pts" },
+	{ "🔥 %d POINTS", "🔥 %d POINTS", "🔥 %d PUNTOS" },
+	{ "Meilleur drift : %d", "Best drift: %d", "Mejor drift: %d" },
+	{ "🚔 %s a arrêté %s !", "🚔 %s arrested %s!", "🚔 ¡%s ha arrestado a %s!" },
+	{ "⚡ VENGEANCE ! %s se venge de %s !", "⚡ REVENGE! %s gets back at %s!", "⚡ ¡VENGANZA! ¡%s se venga de %s!" },
+	{ "💀 ÉLIMINÉ PAR %s", "💀 ELIMINATED BY %s", "💀 ELIMINADO POR %s" },
+	{ "LA POLICE", "THE POLICE", "LA POLICÍA" },
+	{ "PLUS DE VIES !", "NO LIVES LEFT!", "¡SIN VIDAS!" },
+	{ "Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", "You're watching the end of the round from the garage. Go team!", "Ves el final de la ronda desde el garaje. ¡Ánimo a tu equipo!" },
+	{ "🏆 VICTOIRE ! +%d XP", "🏆 VICTORY! +%d XP", "🏆 ¡VICTORIA! +%d XP" },
+	{ "Dommage... la prochaine sera la bonne !", "Too bad... you'll get the next one!", "Lástima... ¡la próxima será la buena!" },
+	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
+	{ "🏃 LES FUGITIFS GAGNENT !", "🏃 THE RUNAWAYS WIN!", "🏃 ¡GANAN LOS FUGITIVOS!" },
+	{ "Tous les fugitifs ont été arrêtés.", "All the runaways were arrested.", "Todos los fugitivos han sido arrestados." },
+	{ "Au moins un fugitif a échappé à la police !", "At least one runaway escaped the police!", "¡Al menos un fugitivo escapó de la policía!" },
+	{ "👑 ROI DU DRIFT : %s", "👑 DRIFT KING: %s", "👑 REY DEL DRIFT: %s" },
+	{ "🏆 CLASSEMENT DES DRIFTS", "🏆 DRIFT RANKING", "🏆 CLASIFICACIÓN DE DRIFTS" },
+	{ "💀 %s n'a plus de vies !", "💀 %s is out of lives!", "💀 ¡%s no tiene más vidas!" },
+	{ "🏃 Les fugitifs ont %d secondes d'avance !", "🏃 The runaways have a %d-second head start!", "🏃 ¡Los fugitivos tienen %d segundos de ventaja!" },
+	{ "🚓 La police est lancée !", "🚓 The police are on the move!", "🚓 ¡La policía ha salido!" },
+	{ "Impossible de rejoindre la partie. Réessaie !", "Couldn't join the match. Try again!", "No se pudo unir a la partida. ¡Inténtalo otra vez!" },
+	{ "Le voyage a échoué. Réessaie !", "The trip failed. Try again!", "El viaje falló. ¡Inténtalo otra vez!" },
+	{ "Retour au lobby…", "Back to the lobby…", "Volviendo al lobby…" },
+	{ "Direction l'entraînement…", "Heading to training…", "Rumbo al entrenamiento…" },
+	{ "Direction le Drift Battle…", "Heading to Drift Battle…", "Rumbo al Drift Battle…" },
+	{ "Recherche d'une partie en ligne…", "Looking for an online match…", "Buscando una partida en línea…" },
+	{ "🚓 Partie trouvée ! %d joueur%s, c'est parti…", "🚓 Match found! %d player%s, here we go…", "🚓 ¡Partida encontrada! {1} jugador{2}, vamos…" },
+	{ "Impossible de créer la partie. Réessaie !", "Couldn't create the match. Try again!", "No se pudo crear la partida. ¡Inténtalo otra vez!" },
+	{ "👑 VIP", "👑 VIP", "👑 VIP" },
+	{ "🔥 ROI DU DRIFT", "🔥 DRIFT KING", "🔥 REY DEL DRIFT" },
+	{ "⭐ PILOTE PRO", "⭐ PRO DRIVER", "⭐ PILOTO PRO" },
+	{ "PILOTE", "DRIVER", "PILOTO" },
+	{ "POLICE", "POLICE", "POLICÍA" },
+	{ "STOP ✋", "STOP ✋", "ALTO ✋" },
+
+	-- SÉCURITÉ DU MALL ------------------------------------------------------
+	{ "  SÉCURITÉ À TES TROUSSES !", "  SECURITY IS ON YOUR TAIL!", "  ¡LA SEGURIDAD TE PERSIGUE!" },
+	{ "🚔 ATTRAPÉ !", "🚔 BUSTED!", "🚔 ¡ATRAPADO!" },
+	{ "par %s", "by %s", "por %s" },
+	{ "La sécurité du mall t'a eu…", "Mall security got you…", "La seguridad del centro te atrapó…" },
+	{ "🚨 LA SÉCURITÉ T'A REPÉRÉ ! 🚨", "🚨 SECURITY SPOTTED YOU! 🚨", "🚨 ¡LA SEGURIDAD TE HA VISTO! 🚨" },
+	{ "RENFORTS EN APPROCHE !", "BACKUP INCOMING!", "¡REFUERZOS EN CAMINO!" },
+	{ "TU AS SEMÉ LA SÉCURITÉ ! 😎  +%d XP", "YOU LOST SECURITY! 😎  +%d XP", "¡TE HAS LIBRADO DE LA SEGURIDAD! 😎  +%d XP" },
+	{ "LE GARDE A GLISSÉ ! 😂  +%d XP", "THE GUARD SLIPPED! 😂  +%d XP", "¡EL GUARDIA SE RESBALÓ! 😂  +%d XP" },
+
+	-- TUTO ----------------------------------------------------------------
+	{ "Passer le tuto ✕", "Skip tutorial ✕", "Saltar tutorial ✕" },
+	{ "📖 TUTO · EN PISTE !", "📖 TUTORIAL · ON TRACK!", "📖 TUTORIAL · ¡A LA PISTA!" },
+	{ "ACCÉLÈRE ET TOURNE", "ACCELERATE AND TURN", "ACELERA Y GIRA" },
+	{ "Joystick : vers le haut pour accélérer, à gauche / à droite pour tourner", "Joystick: up to accelerate, left / right to turn", "Joystick: arriba para acelerar, izquierda / derecha para girar" },
+	{ "Z pour accélérer (S pour freiner), Q et D pour tourner", "W to accelerate (S to brake), A and D to turn", "W para acelerar (S para frenar), A y D para girar" },
+	{ "DRIFTE !", "DRIFT!", "¡DERRAPA!" },
+	{ "Bouton DRIFT + tourne : atteins %d points ⭐", "DRIFT button + turn: reach %d points ⭐", "Botón DRIFT + gira: llega a %d puntos ⭐" },
+	{ "Maintiens SHIFT en tournant : atteins %d points ⭐", "Hold SHIFT while turning: reach %d points ⭐", "Mantén SHIFT mientras giras: llega a %d puntos ⭐" },
+	{ "BOOST ! 🔥", "BOOST! 🔥", "¡BOOST! 🔥" },
+	{ "Lâche le drift : tes étoiles se transforment en BOOST de vitesse", "Release the drift: your stars turn into a speed BOOST", "Suelta el drift: tus estrellas se convierten en un BOOST de velocidad" },
+	{ "TUTO  ·  ÉTAPE %d / 3", "TUTORIAL  ·  STEP %d / 3", "TUTORIAL  ·  PASO %d / 3" },
+	{ "☰ MENU (en bas à droite) pour lancer une partie", "☰ MENU (bottom right) to start a match", "☰ MENÚ (abajo a la derecha) para empezar una partida" },
+	{ "Gagne des 💰 et personnalise ton kart au GARAGE !", "Earn 💰 and customize your kart at the GARAGE!", "¡Gana 💰 y personaliza tu kart en el GARAJE!" },
+	{ "TUTO TERMINÉ", "TUTORIAL COMPLETE", "TUTORIAL TERMINADO" },
+	{ "TU ES PRÊT ! 🏁", "YOU'RE READY! 🏁", "¡ESTÁS LISTO! 🏁" },
+	{ "BIEN JOUÉ !", "WELL DONE!", "¡BIEN HECHO!" },
+	{ "BRAVO !", "BRAVO!", "¡BRAVO!" },
+
+	-- PANNEAUX DU MALL ----------------------------------------------------
+	{ "🚨 MANCHE EN COURS 🚨", "🚨 ROUND IN PROGRESS 🚨", "🚨 RONDA EN CURSO 🚨" },
+	{ "MODE URBAINE", "URBAN FASHION", "MODA URBANA" },
+	{ "MÉGA JOUETS", "MEGA TOYS", "MEGA JUGUETES" },
+	{ "AURUM JOAILLERIE", "AURUM JEWELRY", "AURUM JOYERÍA" },
+	{ "GLACES POLAIRES", "POLAR ICE CREAM", "HELADOS POLARES" },
+	{ "MAISON DORÉE", "GOLDEN HOUSE", "CASA DORADA" },
+	{ "MARCHÉ FRAIS", "FRESH MARKET", "MERCADO FRESCO" },
+	{ "ÉPICERIE DU MALL", "MALL GROCERY", "TIENDA DEL CENTRO" },
+	{ "CABINES D'ESSAYAGE", "FITTING ROOMS", "PROBADORES" },
+	{ "FRITES · BOISSONS", "FRIES · DRINKS", "PATATAS · BEBIDAS" },
+	{ "SAUCES MAISON", "HOMEMADE SAUCES", "SALSAS CASERAS" },
+	{ "POULET CROUSTI", "CRISPY CHICKEN", "POLLO CRUJIENTE" },
+	{ "WINGS · FRITES", "WINGS · FRIES", "ALITAS · PATATAS" },
+	{ "CAFÉ · THÉ · PÂTISSERIES", "COFFEE · TEA · PASTRIES", "CAFÉ · TÉ · PASTELES" },
+	{ "NOUVEAUTÉS 🎮", "NEW RELEASES 🎮", "NOVEDADES 🎮" },
+	{ "GLACES ARTISANALES 🍦", "ARTISAN ICE CREAM 🍦", "HELADOS ARTESANOS 🍦" },
+	{ "⬆ MONTÉE · 1er ÉTAGE", "⬆ UP · 1st FLOOR", "⬆ SUBIDA · 1.ª PLANTA" },
+	{ "⛔ SENS INTERDIT", "⛔ NO ENTRY", "⛔ PROHIBIDO EL PASO" },
+	{ "⬇ DESCENTE · REZ-DE-CHAUSSÉE", "⬇ DOWN · GROUND FLOOR", "⬇ BAJADA · PLANTA BAJA" },
+	{ "1er ÉTAGE ✦ BOUTIQUES", "1st FLOOR ✦ SHOPS", "1.ª PLANTA ✦ TIENDAS" },
+	{ "LUNE BLEUE", "BLUE MOON", "LUNA AZUL" },
+	{ "FALCON MONTRES", "FALCON WATCHES", "FALCON RELOJES" },
+	{ "SABLE & SOIE", "SAND & SILK", "ARENA Y SEDA" },
+	{ "PERLE D'ORIENT", "PEARL OF THE ORIENT", "PERLA DE ORIENTE" },
+	{ "DATTES ROYALES", "ROYAL DATES", "DÁTILES REALES" },
+	{ "OPTIQUE LUNE", "MOON OPTICS", "ÓPTICA LUNA" },
+	{ "ÉCLAT BEAUTÉ", "BEAUTY GLOW", "BRILLO BELLEZA" },
+	{ "VOYAGES SOLEIL", "SUNNY TRAVEL", "VIAJES SOL" },
+	{ "PHARMACIE", "PHARMACY", "FARMACIA" },
+	{ "PRESSING", "DRY CLEANER", "TINTORERÍA" },
+	{ "FLEURS DU DÉSERT", "DESERT FLOWERS", "FLORES DEL DESIERTO" },
+	{ "CORDONNERIE", "SHOE REPAIR", "ZAPATERÍA" },
+	{ "BARBE À PAPA", "COTTON CANDY", "ALGODÓN DE AZÚCAR" },
+	{ "🏁 DÉPART 🏁", "🏁 START 🏁", "🏁 SALIDA 🏁" },
+	{ "AQUARIUM GÉANT", "GIANT AQUARIUM", "ACUARIO GIGANTE" },
+	{ "⚠\nATTENTION\nSOL GLISSANT", "⚠\nCAUTION\nSLIPPERY FLOOR", "⚠\nCUIDADO\nSUELO MOJADO" },
+	{ "SOLDES\n-70%", "SALE\n-70%", "REBAJAS\n-70%" },
+	{ "SOLDES\n-50%", "SALE\n-50%", "REBAJAS\n-50%" },
+	{ "🚧 TRAVAUX 🚧", "🚧 ROADWORKS 🚧", "🚧 OBRAS 🚧" },
+	{ "⚠ NETTOYAGE", "⚠ CLEANING", "⚠ LIMPIEZA" },
+	{ "🔧 ATELIER", "🔧 WORKSHOP", "🔧 TALLER" },
+	{ "⏱ NOUVEAU : COURSE CHRONO", "⏱ NEW: TIME TRIAL", "⏱ NUEVO: CONTRARRELOJ" },
+	{ "🏆 TOP 10 DE LA SEMAINE", "🏆 TOP 10 OF THE WEEK", "🏆 TOP 10 DE LA SEMANA" },
+	{ "🔥 DRIFT BATTLE : BATS LE RECORD", "🔥 DRIFT BATTLE: BEAT THE RECORD", "🔥 DRIFT BATTLE: SUPERA EL RÉCORD" },
+	{ "🚓 ATTENTION : POLICE DU MALL", "🚓 WARNING: MALL POLICE", "🚓 ATENCIÓN: POLICÍA DEL CENTRO" },
+	{ "NOUVELLE\nCOLLECTION", "NEW\nCOLLECTION", "NUEVA\nCOLECCIÓN" },
+	{ "-30%\nSUR TOUT", "-30%\nON EVERYTHING", "-30%\nEN TODO" },
+	{ "PROMO\nDU JOUR", "DEAL\nOF THE DAY", "OFERTA\nDEL DÍA" },
+	{ "🦄 LICORNE GALAXIE · EXCLUSIF au MAGASIN", "🦄 GALAXY UNICORN · EXCLUSIVE in the SHOP", "🦄 UNICORNIO GALAXIA · EXCLUSIVO en la TIENDA" },
+	{ "🏆 KART PRO DUBAÏ · débloqué au NIVEAU %d", "🏆 DUBAI PRO KART · unlocked at LEVEL %d", "🏆 KART PRO DUBÁI · se desbloquea en el NIVEL %d" },
+	{ "💨 DRIFTE · BOOSTE · GAGNE", "💨 DRIFT · BOOST · WIN", "💨 DERRAPA · ACELERA · GANA" },
+	{ "🏁 BATS TON RECORD", "🏁 BEAT YOUR RECORD", "🏁 SUPERA TU RÉCORD" },
+	{ "🚓 ÉCHAPPE À LA POLICE", "🚓 ESCAPE THE POLICE", "🚓 ESCAPA DE LA POLICÍA" },
+	{ "🚓 FUIS !", "🚓 RUN!", "🚓 ¡HUYE!" },
+	{ "🏆 DEVIENS LE ROI DU DRIFT", "🏆 BECOME THE DRIFT KING", "🏆 CONVIÉRTETE EN EL REY DEL DRIFT" },
+	{ "🏆 ROI", "🏆 KING", "🏆 REY" },
+	{ "🦄 KART LICORNE AU MAGASIN", "🦄 UNICORN KART IN THE SHOP", "🦄 KART UNICORNIO EN LA TIENDA" },
+	{ "🦄 MAGASIN", "🦄 SHOP", "🦄 TIENDA" },
+	{ "MENU MAXI 7€", "MAXI MEAL 7€", "MENÚ MAXI 7€" },
+	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
+	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
+	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
+}
+
+-- Slogans du mur végétal / des corniches (s'ils existent dans le décor)
+local SUPPLEMENTS: { { string } } = {
+	{ "PROMO -50%", "SALE -50%", "OFERTA -50%" },
+	{ "DESSERTS", "DESSERTS", "POSTRES" },
+}
+for _, l in ipairs(SUPPLEMENTS) do
+	table.insert(D, l)
+end
+
+---------------------------------------------------------------------
+-- MAJUSCULES avec accents (string.upper ne connaît pas « é », « ñ »…)
+local ACCENTS = {
+	["à"] = "À", ["â"] = "Â", ["ä"] = "Ä", ["á"] = "Á", ["ç"] = "Ç", ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["ë"] = "Ë",
+	["í"] = "Í", ["î"] = "Î", ["ï"] = "Ï", ["ñ"] = "Ñ", ["ó"] = "Ó", ["ô"] = "Ô", ["ö"] = "Ö", ["ú"] = "Ú", ["ù"] = "Ù",
+	["û"] = "Û", ["ü"] = "Ü", ["œ"] = "Œ",
+}
+local function majuscules(s: string): string
+	s = string.upper(s)
+	for petit, grand in pairs(ACCENTS) do
+		s = string.gsub(s, petit, grand)
+	end
+	return s
+end
+
+---------------------------------------------------------------------
+-- Les tables de recherche
+local INDEX = { en = 2, es = 3 }
+local exact: { [string]: { string } } = {} -- texte français → ligne
+local exactMaj: { [string]: { string } } = {} -- même chose en MAJUSCULES (panneaux)
+local modeles: { { motif: string, ligne: { string }, longueur: number } } = {}
+
+local function echapper(s: string): string
+	return (string.gsub(s, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
+end
+
+-- « Tour %d : %s » → motif Lua « ^Tour (%-?%d+) : (.-)$ »
+local function versMotif(fr: string): string?
+	if not string.find(fr, "%%[%d%.]*[dsf]") then
+		return nil
+	end
+	local morceaux = {}
+	local i = 1
+	while i <= #fr do
+		local a, b, spec = string.find(fr, "%%[0-9]*%.?[0-9]*([dsf])", i)
+		if not a then
+			table.insert(morceaux, echapper(string.sub(fr, i)))
+			break
+		end
+		table.insert(morceaux, echapper(string.sub(fr, i, a - 1)))
+		if spec == "d" then
+			table.insert(morceaux, "(%-?%d+)")
+		elseif spec == "f" then
+			table.insert(morceaux, "(%-?[%d%.]+)")
+		else
+			table.insert(morceaux, "(.-)")
+		end
+		i = b + 1
+	end
+	return "^" .. table.concat(morceaux) .. "$"
+end
+
+for _, ligne in ipairs(D) do
+	local fr = ligne[1]
+	local motif = versMotif(fr)
+	if motif then
+		table.insert(modeles, { motif = motif, ligne = ligne, longueur = #fr })
+	else
+		exact[fr] = ligne
+		exactMaj[majuscules(fr)] = ligne
+	end
+end
+-- Les modèles les plus longs d'abord (les plus précis)
+table.sort(modeles, function(a, b)
+	return a.longueur > b.longueur
+end)
+
+---------------------------------------------------------------------
+local function remplir(format: string, valeurs: { string }): string
+	if string.find(format, "{%d}") then
+		return (string.gsub(format, "{(%d)}", function(n)
+			return valeurs[tonumber(n)] or ""
+		end))
+	end
+	local k = 0
+	return (string.gsub(format, "%%[0-9]*%.?[0-9]*[dsf]", function()
+		k += 1
+		return valeurs[k] or ""
+	end))
+end
+
+local traduire: (string, string, number) -> string?
+
+local function chercher(texte: string, langue: string, profondeur: number): string?
+	local col = INDEX[langue]
+	local l = exact[texte]
+	if l then
+		return l[col]
+	end
+	l = exactMaj[texte]
+	if l then
+		return majuscules(l[col])
+	end
+	-- Les phrases avec des valeurs (nombres, noms)
+	for _, m in ipairs(modeles) do
+		local captures = { string.match(texte, m.motif) }
+		if #captures > 0 then
+			for i, c in ipairs(captures) do
+				-- (un mot dans la valeur peut lui aussi se traduire : « MÉDAILLE OR »)
+				captures[i] = if profondeur < 2 then (traduire(c, langue, profondeur + 1) or c) else c
+			end
+			return remplir(m.ligne[col], captures)
+		end
+	end
+	return nil
+end
+
+traduire = function(texte: string, langue: string, profondeur: number): string?
+	if texte == "" or not string.find(texte, "%a%a") then
+		return nil
+	end
+	local r = chercher(texte, langue, profondeur)
+	if r then
+		return r
+	end
+	-- Plusieurs morceaux séparés (« A · B », lignes) : chacun à part
+	for _, sep in ipairs({ "\n", "   ·   ", "  ·  ", " · ", " — " }) do
+		if string.find(texte, sep, 1, true) then
+			local parties = string.split(texte, sep)
+			local change = false
+			for i, p in ipairs(parties) do
+				local t = traduire(p, langue, profondeur + 1)
+				if t then
+					parties[i] = t
+					change = true
+				end
+			end
+			return if change then table.concat(parties, sep) else nil
+		end
+	end
+	-- Des emojis / espaces autour d'un texte connu
+	local avant, coeur, apres = string.match(texte, "^([^%a]*)(.-)([^%a]*)$")
+	if coeur and coeur ~= "" and coeur ~= texte then
+		local t = chercher(coeur, langue, profondeur)
+		if t then
+			return avant .. t .. apres
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------
+local memo: { [string]: { [string]: string } } = { en = {}, es = {} }
+local tailleMemo = 0
+
+function Langue.T(texte: string, langue: string?): string
+	local l = langue or Langue.Actuelle()
+	if l == "fr" or type(texte) ~= "string" then
+		return texte
+	end
+	local m = memo[l]
+	local deja = m[texte]
+	if deja then
+		return deja
+	end
+	local r = traduire(texte, l, 0) or texte
+	tailleMemo += 1
+	if tailleMemo > 4000 then -- (textes qui changent tout le temps : chrono, vitesse…)
+		memo = { en = {}, es = {} }
+		m = memo[l]
+		tailleMemo = 0
+	end
+	m[texte] = r
+	return r
+end
+
+-- Langue par défaut : celle du compte Roblox, sinon le pays du joueur
+local defaut: string? = nil
+local PAYS_FR = { FR = true, BE = true, CH = true, LU = true, MC = true, CA = false, SN = true, CI = true, MA = true, DZ = true, TN = true, CM = true, ML = true, BF = true, NE = true, GN = true, BJ = true, TG = true, CD = true, CG = true, GA = true, MG = true, HT = true, RE = true, GP = true, MQ = true, GF = true, NC = true, PF = true, YT = true }
+local PAYS_ES = { ES = true, MX = true, AR = true, CO = true, CL = true, PE = true, VE = true, EC = true, GT = true, CU = true, BO = true, DO = true, HN = true, PY = true, SV = true, NI = true, CR = true, PA = true, UY = true, PR = true, GQ = true }
+
+function Langue.Detecter(): string
+	if defaut then
+		return defaut
+	end
+	local LocalizationService = game:GetService("LocalizationService")
+	local locale = string.lower(string.sub(LocalizationService.RobloxLocaleId or "", 1, 2))
+	if locale == "fr" or locale == "es" then
+		defaut = locale
+		return locale
+	end
+	local joueur = Players.LocalPlayer
+	local ok, pays = pcall(function()
+		return LocalizationService:GetCountryRegionForPlayerAsync(joueur)
+	end)
+	if ok and type(pays) == "string" then
+		if PAYS_FR[pays] then
+			defaut = "fr"
+		elseif PAYS_ES[pays] then
+			defaut = "es"
+		end
+	end
+	if not defaut then
+		-- (Québec : langue du compte ; sinon l'anglais pour tous les autres pays)
+		defaut = if ok and pays == "CA" and locale == "fr" then "fr" else "en"
+	end
+	return defaut :: string
+end
+
+function Langue.Actuelle(): string
+	local joueur = Players.LocalPlayer
+	local choisie = joueur and joueur:GetAttribute("Langue")
+	if choisie == "fr" or choisie == "en" or choisie == "es" then
+		return choisie
+	end
+	return defaut or "fr"
+end
+
+-- Le texte français d'origine d'un objet traduit (rempli par le script Traduction)
+Langue.Sources = setmetatable({}, { __mode = "k" }) :: { [Instance]: { [string]: string } }
+function Langue.Source(objet: Instance, propriete: string?): string
+	local s = Langue.Sources[objet]
+	local p = propriete or "Text"
+	return (s and s[p]) or (objet :: any)[p]
+end
+
+return Langue

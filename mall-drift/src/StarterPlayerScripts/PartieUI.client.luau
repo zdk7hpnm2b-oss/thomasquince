@@ -134,7 +134,7 @@ local function montrerCarte(petit: string, grand: string, sous: string, couleur:
 	if duree then
 		local moi = grand
 		task.delay(duree, function()
-			if grandTitre.Text == moi then
+			if require(ReplicatedStorage:WaitForChild("Langue")).Source(grandTitre) == moi then -- (texte d'origine, même traduit)
 				carte.Visible = false
 			end
 		end)
@@ -1314,7 +1314,7 @@ do
 	pageApercu.ZIndex = 35
 	-- « ← RETOUR » de l'aperçu : on revient au magasin (pas au menu)
 	for _, b in ipairs(pageApercu:GetChildren()) do
-		if b:IsA("TextButton") and b.Text == "← RETOUR" then
+		if b:IsA("TextButton") and require(ReplicatedStorage:WaitForChild("Langue")).Source(b) == "← RETOUR" then
 			b.Activated:Connect(function()
 				apparaitre(panneauMagasin)
 			end)

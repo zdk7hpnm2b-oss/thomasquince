@@ -285,20 +285,22 @@ local function creerBot(nom: string, role: string, cf: CFrame)
 
 	-- Repère au-dessus du bot
 	local repere = Instance.new("BillboardGui")
-	repere.Size = UDim2.new(0, 170, 0, 40)
-	repere.StudsOffset = Vector3.new(0, 4, 0)
+	repere.Size = UDim2.new(0, 120, 0, 22) -- (discret, comme les joueurs)
+	repere.StudsOffset = Vector3.new(0, 3.6, 0)
 	repere.AlwaysOnTop = true
-	repere.MaxDistance = 220
+	repere.MaxDistance = 160
 	repere.Parent = racine
 	local etiquette = Instance.new("TextLabel")
 	etiquette.Size = UDim2.fromScale(1, 1)
 	etiquette.BackgroundTransparency = 1
 	etiquette.TextScaled = true
-	etiquette.Font = Enum.Font.GothamBlack
+	etiquette.Font = Enum.Font.GothamBold
+	etiquette.TextTransparency = 0.1
 	etiquette.Text = (if police then "🤖🚓 " else "🤖🏃 ") .. nom
 	etiquette.TextColor3 = if police then Color3.fromRGB(90, 150, 255) else Color3.fromRGB(255, 150, 40)
 	local contour = Instance.new("UIStroke")
-	contour.Thickness = 2
+	contour.Thickness = 1.2
+	contour.Transparency = 0.2
 	contour.Parent = etiquette
 	etiquette.Parent = repere
 
@@ -497,18 +499,18 @@ local function etiqueter(modele: Instance?, p: Participant)
 	end
 	local panneau = Instance.new("BillboardGui")
 	panneau.Name = "NomManche"
-	panneau.Size = UDim2.fromOffset(170, 30)
-	panneau.StudsOffset = Vector3.new(0, 5.5, 0)
+	panneau.Size = UDim2.fromOffset(120, 20)
+	panneau.StudsOffset = Vector3.new(0, 4.5, 0)
 	panneau.AlwaysOnTop = true
-	panneau.MaxDistance = 220
+	panneau.MaxDistance = 160
 	panneau.LightInfluence = 0
 	panneau.Parent = support
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundColor3 = if p.role == "Police" then Color3.fromRGB(40, 90, 230) else Color3.fromRGB(240, 130, 30)
-	t.BackgroundTransparency = 0.25
+	t.BackgroundTransparency = 0.45
 	t.TextColor3 = Color3.new(1, 1, 1)
-	t.Font = Enum.Font.GothamBlack
+	t.Font = Enum.Font.GothamBold
 	t.TextScaled = true
 	t.Text = (if p.role == "Police" then "🚓 " else "🏃 ") .. p.nom
 	t.Parent = panneau

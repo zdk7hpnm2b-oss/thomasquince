@@ -231,7 +231,7 @@ local function montrerGrandMessage(t: string, couleur: Color3, duree: number)
 	echelleMessage.Scale = 0.4 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
 	TweenService:Create(echelleMessage, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	task.delay(duree, function()
-		if grandMessage.Text == t then
+		if require(ReplicatedStorage:WaitForChild("Langue")).Source(grandMessage) == t then
 			TweenService:Create(grandMessage, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 			TweenService:Create(contourMessage, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 		end
