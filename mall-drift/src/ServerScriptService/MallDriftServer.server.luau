@@ -634,6 +634,19 @@ local function boutique(devant: Vector3, dehors: Vector3, typeB: string, nom: st
 		bloc("Montant", Vector3.new(0.6, HAUT_B - 3, 0.8), ici(cote * (LARG_PORTE / 2 + 0.3), (HAUT_B - 3) / 2, 0.3), NOIR, Enum.Material.Metal, modele)
 	end
 	bloc("Bandeau", Vector3.new(LARG_B, 3, 0.8), ici(0, HAUT_B - 1.5, 0.4), style.Couleur, Enum.Material.SmoothPlastic, modele)
+	-- Fronton aux couleurs de la boutique (au lieu d'un grand mur blanc vide au-dessus de la vitrine)
+	local fronton = deco(bloc("Fronton", Vector3.new(LARG_B - 0.4, 9.6, 0.12), ici(0, HAUT_B + 5, -0.07), style.Couleur:Lerp(Color3.fromRGB(12, 12, 16), 0.55), Enum.Material.SmoothPlastic, modele))
+	fronton.Reflectance = 0.12
+	fronton.CastShadow = false
+	for _, dy in ipairs({ 0.3, 9.7 }) do
+		deco(bloc("FiletOr", Vector3.new(LARG_B - 0.4, 0.3, 0.16), ici(0, HAUT_B + dy, -0.1), OR, Enum.Material.Foil, modele)).CastShadow = false
+	end
+	for _, cote in ipairs({ -1, 1 }) do
+		deco(bloc("FiletOr", Vector3.new(0.6, 9.6, 0.16), ici(cote * (LARG_B / 2 - 0.5), HAUT_B + 5, -0.1), OR, Enum.Material.Foil, modele)).CastShadow = false
+		-- petites appliques lumineuses de chaque côté de l'enseigne
+		local applique = deco(bloc("Applique", Vector3.new(0.8, 1.6, 0.3), ici(cote * (LARG_B / 2 - 2.1), HAUT_B + 4.5, -0.3), Color3.fromRGB(255, 225, 170), Enum.Material.Neon, modele))
+		applique.CastShadow = false
+	end
 
 	-- Enseigne lumineuse
 	local enseigne = deco(bloc("Enseigne", Vector3.new(LARG_B - 6, 4, 0.4), ici(0, HAUT_B + 4.5, -0.25), NOIR_LUXE, Enum.Material.SmoothPlastic, modele))
@@ -748,6 +761,18 @@ local function facade(devant: Vector3, dehors: Vector3, largeur: number, nom: st
 	end
 	local e = deco(bloc("Enseigne", Vector3.new(largeur - 6, 3.5, 0.4), base * CFrame.new(0, SOL + 15.5, -0.8), NOIR_LUXE, Enum.Material.SmoothPlastic, m))
 	texte(e, Enum.NormalId.Front, nom, couleur)
+	-- Fronton jusqu'au plafond (plus de mur blanc vide au-dessus)
+	local fronton = deco(bloc("Fronton", Vector3.new(largeur, 6.6, 0.3), base * CFrame.new(0, SOL + 20.6, -0.15), couleur:Lerp(Color3.fromRGB(12, 12, 16), 0.7), Enum.Material.SmoothPlastic, m))
+	fronton.Reflectance = 0.12
+	fronton.CastShadow = false
+	for _, dy in ipairs({ 17.5, 23.7 }) do
+		deco(bloc("FiletOr", Vector3.new(largeur, 0.3, 0.4), base * CFrame.new(0, SOL + dy, -0.2), OR, Enum.Material.Foil, m)).CastShadow = false
+	end
+	for k = -1, 1 do
+		local globe = deco(bloc("Applique", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(k * largeur / 3, SOL + 20.6, -0.7), Color3.fromRGB(255, 225, 170), Enum.Material.Neon, m))
+		globe.Shape = Enum.PartType.Ball
+		globe.CastShadow = false
+	end
 end
 
 ---------------------------------------------------------------------
@@ -879,6 +904,18 @@ pancarte("PanneauEtage", Vector3.new(16, 2.4, 0.3), Vector3.new(0, SOL + ETAGE +
 -- Façades décoratives : mur nord (hors aquarium) et mur sud (hors entrée)
 for _, x in ipairs({ -185, -145, -105, 105, 145, 185 }) do
 	facade(Vector3.new(x, 0, -DZ), Vector3.new(0, 0, 1), 36, ({ "LUNE BLEUE", "FALCON MONTRES", "SABLE & SOIE", "PERLE D'ORIENT", "DATTES ROYALES", "SKY OPTIC" })[(x + 185) // 40 % 6 + 1], Color3.fromRGB(255, 220, 160))
+end
+do
+	local NOMS_COINS = { "DESERT PEARL", "OASIS SPA", "NEON CAFÉ", "LUXE AUTO", "GOLD BAZAR", "MINI GOLF" }
+	local n = 0
+	for _, y in ipairs({ 0, ETAGE }) do
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, z in ipairs({ -142, 0, 142 }) do
+				n += 1
+				facade(Vector3.new(sx * DX, y, z), Vector3.new(-sx, 0, 0), if z == 0 then 22 else 32, NOMS_COINS[(n - 1) % #NOMS_COINS + 1], if y == 0 then Color3.fromRGB(255, 200, 140) else Color3.fromRGB(190, 160, 255))
+			end
+		end
+	end
 end
 for _, x in ipairs({ -185, -145, -105, -65, 65, 105, 145, 185 }) do
 	facade(Vector3.new(x, 0, DZ), Vector3.new(0, 0, -1), 36, ({ "OPTIQUE LUNE", "CHOCO LOCO", "ÉCLAT BEAUTÉ", "VOYAGES SOLEIL", "PHARMACIE", "PRESSING", "FLEURS DU DÉSERT", "CORDONNERIE" })[(x + 185) // 40 % 8 + 1], Color3.fromRGB(200, 230, 255))
@@ -2323,9 +2360,7 @@ do
 	for _, sz in ipairs({ -1, 1 }) do
 		for _, y in ipairs({ SOL, Y_ETAGE }) do
 			corniche(DX - PROF_B, -1, sz, y)
-			if sz == -1 or y == Y_ETAGE then
-				corniche(-DX + PROF_B, 1, sz, y)
-			end
+			corniche(-DX + PROF_B, 1, sz, y)
 		end
 	end
 
@@ -2333,6 +2368,15 @@ do
 	local hasard = Random.new(2024)
 	local VERTS = { Color3.fromRGB(46, 120, 52), Color3.fromRGB(70, 150, 60), Color3.fromRGB(35, 100, 50), Color3.fromRGB(95, 165, 70) }
 	local FLEURS_MUR = { Color3.fromRGB(255, 90, 150), Color3.fromRGB(255, 210, 60), Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 130, 70) }
+	local SLOGANS = {
+		{ "💨 DRIFTE · BOOSTE · GAGNE", Color3.fromRGB(255, 200, 60), "💨 DRIFT" },
+		{ "🏁 BATS TON RECORD", Color3.fromRGB(90, 220, 255), "🏁 CHRONO" },
+		{ "✦ GOLDEN MALL DRIFT ✦", Color3.fromRGB(255, 120, 220), "✦ GOLDEN ✦" },
+		{ "🚓 ÉCHAPPE À LA POLICE", Color3.fromRGB(255, 80, 80), "🚓 FUIS !" },
+		{ "🏆 DEVIENS LE ROI DU DRIFT", Color3.fromRGB(255, 215, 90), "🏆 ROI" },
+		{ "🦄 KART LICORNE AU MAGASIN", Color3.fromRGB(200, 130, 255), "🦄 MAGASIN" },
+	}
+	local numeroSlogan = 0
 	local function murVegetal(centre: Vector3, normale: Vector3, largeur: number)
 		local cf = CFrame.lookAt(centre, centre + normale)
 		deco(bloc("CadreVegetal", Vector3.new(largeur + 1.2, 11.2, 0.3), cf * CFrame.new(0, 0, -0.15), OR, Enum.Material.Foil, luxe))
@@ -2357,6 +2401,13 @@ do
 		spot.Brightness = 1.6
 		spot.Color = Color3.fromRGB(255, 225, 170)
 		spot.Parent = bac
+		-- Caisson lumineux au-dessus (slogans du jeu), jusqu'au plafond
+		numeroSlogan += 1
+		local slogan = SLOGANS[(numeroSlogan - 1) % #SLOGANS + 1]
+		deco(bloc("CadreCaisson", Vector3.new(largeur + 1.2, 10.6, 0.3), cf * CFrame.new(0, 11.3, -0.15), OR, Enum.Material.Foil, luxe)).CastShadow = false
+		local caisson = deco(bloc("Enseigne", Vector3.new(largeur, 10, 0.4), cf * CFrame.new(0, 11.3, -0.4), NOIR_LUXE, Enum.Material.SmoothPlastic, luxe))
+		caisson.CastShadow = false
+		texte(caisson, Enum.NormalId.Front, if largeur < 30 then slogan[3] else slogan[1], slogan[2])
 	end
 	for _, cx in ipairs(ILOTS_X) do
 		for _, sz in ipairs({ -1, 1 }) do
@@ -2375,9 +2426,7 @@ do
 	end
 	for _, sz in ipairs({ -1, 1 }) do
 		murVegetal(Vector3.new(DX - PROF_B / 2, SOL + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 20)
-		if sz == -1 then
-			murVegetal(Vector3.new(-DX + PROF_B / 2, SOL + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 20)
-		end
+		murVegetal(Vector3.new(-DX + PROF_B / 2, SOL + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 20)
 	end
 
 	-- E) POUSSIÈRE DORÉE qui scintille dans la lumière de l'atrium

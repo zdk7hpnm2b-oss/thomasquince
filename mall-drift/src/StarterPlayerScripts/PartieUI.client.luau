@@ -751,7 +751,7 @@ local pagesListe: { Frame } = {}
 local function majFlouPages()
 	local ouverte = false
 	for _, page in ipairs(pagesListe) do
-		if page.Visible then
+		if page.Visible and page.Name ~= "Apercu" then -- (l'aperçu montre le showroom 3D : pas de flou)
 			ouverte = true
 		end
 	end
@@ -1223,6 +1223,7 @@ do
 	scene.LightDirection = Vector3.new(-1, -1.5, -0.6)
 	scene.ZIndex = 32
 	scene.Parent = pageApercu
+	scene.Visible = false -- (remplacé par le vrai showroom 3D, plus bas : les traînées et effets y sont visibles)
 	Instance.new("UICorner", scene).CornerRadius = UDim.new(0, 8)
 	local degradeScene = Instance.new("UIGradient")
 	degradeScene.Color = ColorSequence.new(Color3.fromRGB(70, 70, 90), Color3.fromRGB(20, 20, 28))
@@ -1308,6 +1309,213 @@ do
 	local angle = 0
 	local arcEnCiel = false
 
+	-- 🎬 LE SHOWROOM 3D (chez le joueur seulement) : un grand podium dans le ciel,
+	-- ton kart y fait des drifts en cercle → on voit VRAIMENT la traînée, la fumée,
+	-- les couleurs animées, la couronne VIP, la pluie de pièces…
+	local CENTRE = Vector3.new(0, 900, 0)
+	local showroom = Instance.new("Folder")
+	showroom.Name = "ShowroomApercu"
+	local extras = Instance.new("Folder")
+	extras.Name = "Extras"
+	extras.Parent = showroom
+	local function piece(nom: string, taille: Vector3, cf: CFrame, couleur: Color3, matiere: Enum.Material, parent: Instance?): Part
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = cf
+		p.Color = couleur
+		p.Material = matiere
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = parent or showroom
+		return p
+	end
+	local A_PLAT = CFrame.Angles(0, 0, math.rad(90)) -- (un cylindre posé à plat)
+	do
+		local sol = piece("Podium", Vector3.new(1, 64, 64), CFrame.new(CENTRE - Vector3.new(0, 0.5, 0)) * A_PLAT, Color3.fromRGB(18, 18, 24), Enum.Material.SmoothPlastic)
+		sol.Shape = Enum.PartType.Cylinder
+		sol.Reflectance = 0.3
+		local bord = piece("BordPodium", Vector3.new(0.9, 65.5, 65.5), CFrame.new(CENTRE - Vector3.new(0, 0.55, 0)) * A_PLAT, Color3.fromRGB(255, 200, 70), Enum.Material.Neon)
+		bord.Shape = Enum.PartType.Cylinder
+		for k, info in ipairs({ { 34, Color3.fromRGB(255, 200, 70) }, { 33, Color3.fromRGB(18, 18, 24) }, { 6, Color3.fromRGB(255, 80, 200) }, { 5, Color3.fromRGB(18, 18, 24) } }) do
+			local d = piece("Cercle", Vector3.new(0.04, info[1], info[1]), CFrame.new(CENTRE + Vector3.new(0, 0.01 * k, 0)) * A_PLAT, info[2], if k % 2 == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic)
+			d.Shape = Enum.PartType.Cylinder
+			d.Reflectance = if k % 2 == 0 then 0.3 else 0
+		end
+		-- Colonnes de lumière tout autour
+		local COULEURS = { Color3.fromRGB(255, 200, 70), Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 80, 200) }
+		for i = 0, 7 do
+			local a = i * math.pi / 4 + math.pi / 8
+			local pos = CENTRE + Vector3.new(math.cos(a) * 36, 7, math.sin(a) * 36)
+			local colonne = piece("ColonneLumiere", Vector3.new(14, 0.8, 0.8), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), COULEURS[i % 3 + 1], Enum.Material.Neon)
+			colonne.Shape = Enum.PartType.Cylinder
+			local l = Instance.new("PointLight")
+			l.Color = colonne.Color
+			l.Range = 18
+			l.Brightness = 1.5
+			l.Parent = colonne
+		end
+		local projo = piece("ProjecteurShowroom", Vector3.new(1, 1, 1), CFrame.new(CENTRE + Vector3.new(0, 34, 6)), Color3.new(), Enum.Material.SmoothPlastic)
+		projo.Transparency = 1
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Bottom
+		spot.Angle = 70
+		spot.Range = 60
+		spot.Brightness = 4
+		spot.Color = Color3.fromRGB(255, 245, 230)
+		spot.Parent = projo
+	end
+
+	-- Particules du drift (fumée + étincelles), ajoutées sur le kart du showroom
+	local function fumeeDrift(chassis: BasePart)
+		for _, cote in ipairs({ -1, 1 }) do
+			local a = Instance.new("Attachment")
+			a.Position = Vector3.new(cote * 1.6, -0.5, 2.6)
+			a.Parent = chassis
+			local fumee = Instance.new("ParticleEmitter")
+			fumee.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			fumee.Color = ColorSequence.new(Color3.fromRGB(235, 235, 240))
+			fumee.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4.5) })
+			fumee.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+			fumee.Lifetime = NumberRange.new(0.8, 1.4)
+			fumee.Speed = NumberRange.new(0.5, 2)
+			fumee.Acceleration = Vector3.new(0, 2, 0)
+			fumee.Rate = 30
+			fumee.RotSpeed = NumberRange.new(-40, 40)
+			fumee.Parent = a
+			local etincelles = Instance.new("ParticleEmitter")
+			etincelles.Color = ColorSequence.new(Color3.fromRGB(255, 190, 60))
+			etincelles.LightEmission = 1
+			etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
+			etincelles.Lifetime = NumberRange.new(0.2, 0.4)
+			etincelles.Speed = NumberRange.new(6, 12)
+			etincelles.SpreadAngle = Vector2.new(40, 40)
+			etincelles.Rate = 25
+			etincelles.Parent = a
+		end
+	end
+
+	-- Ce qui tombe du ciel (pièces, confettis) et la couronne VIP
+	local tombants: { { part: BasePart, vitesse: number, rotation: number, phase: number } } = {}
+	local couronne: { { part: BasePart, decalage: CFrame } } = {}
+	local function pluie(nombre: number, piecesOr: boolean)
+		for _ = 1, nombre do
+			local p
+			if piecesOr then
+				p = piece("PieceOr", Vector3.new(0.25, 1.6, 1.6), CFrame.new(), Color3.fromRGB(255, 200, 50), Enum.Material.Foil, extras)
+				p.Shape = Enum.PartType.Cylinder
+				p.Reflectance = 0.3
+			else
+				p = piece("Confetti", Vector3.new(0.7, 0.05, 0.45), CFrame.new(), Color3.fromHSV(math.random(), 0.8, 1), Enum.Material.SmoothPlastic, extras)
+			end
+			p.CastShadow = false
+			p.CFrame = CFrame.new(CENTRE + Vector3.new(math.random(-22, 22), math.random(5, 30), math.random(-16, 16)))
+			table.insert(tombants, { part = p, vitesse = if piecesOr then math.random(9, 14) else math.random(4, 7), rotation = math.random() * 6, phase = math.random() * 6 })
+		end
+	end
+	local function poserCouronne()
+		local OR_C = Color3.fromRGB(255, 200, 50)
+		local bande = piece("Couronne", Vector3.new(0.9, 2.6, 2.6), CFrame.new(), OR_C, Enum.Material.Foil, extras)
+		bande.Shape = Enum.PartType.Cylinder
+		table.insert(couronne, { part = bande, decalage = CFrame.Angles(0, 0, math.rad(90)) })
+		for i = 0, 4 do
+			local a = i * math.pi * 2 / 5
+			local pointe = piece("Couronne", Vector3.new(0.35, 1.1, 0.35), CFrame.new(), OR_C, Enum.Material.Foil, extras)
+			table.insert(couronne, { part = pointe, decalage = CFrame.new(math.cos(a) * 1.15, 0.9, math.sin(a) * 1.15) })
+			local gemme = piece("Couronne", Vector3.new(0.45, 0.45, 0.45), CFrame.new(), Color3.fromRGB(230, 30, 70), Enum.Material.Neon, extras)
+			gemme.Shape = Enum.PartType.Ball
+			table.insert(couronne, { part = gemme, decalage = CFrame.new(math.cos(a) * 1.15, 1.55, math.sin(a) * 1.15) })
+		end
+	end
+	-- Grand panneau flottant (pour ce qui ne se voit pas sur le kart : pièces, tours, VIP)
+	local porteBulle = piece("PorteBulle", Vector3.new(1, 1, 1), CFrame.new(CENTRE + Vector3.new(0, 12, 0)), Color3.new(), Enum.Material.SmoothPlastic)
+	porteBulle.Transparency = 1
+	local bulle = Instance.new("BillboardGui")
+	bulle.Size = UDim2.new(16, 0, 8, 0)
+	bulle.LightInfluence = 0
+	bulle.Enabled = false
+	bulle.Parent = porteBulle
+	local bulleIcone = Instance.new("TextLabel")
+	bulleIcone.BackgroundTransparency = 1
+	bulleIcone.Size = UDim2.fromScale(1, 0.68)
+	bulleIcone.TextScaled = true
+	bulleIcone.Font = Enum.Font.FredokaOne
+	bulleIcone.Parent = bulle
+	local bulleTexte = Instance.new("TextLabel")
+	bulleTexte.BackgroundTransparency = 1
+	bulleTexte.Position = UDim2.fromScale(0, 0.68)
+	bulleTexte.Size = UDim2.fromScale(1, 0.32)
+	bulleTexte.TextScaled = true
+	bulleTexte.Font = Enum.Font.FredokaOne
+	bulleTexte.TextColor3 = Color3.fromRGB(255, 215, 80)
+	bulleTexte.TextStrokeTransparency = 0.2
+	bulleTexte.Parent = bulle
+
+	-- Pendant l'aperçu : pas de flou, le menu derrière est caché, la caméra filme le showroom
+	pageApercu.BackgroundTransparency = 1
+	local panneauInfos = Instance.new("Frame")
+	panneauInfos.Size = UDim2.new(0.5, 0, 1, 90)
+	panneauInfos.Position = UDim2.new(0.58, 0, 0, -50)
+	panneauInfos.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+	panneauInfos.BackgroundTransparency = 0.12
+	panneauInfos.BorderSizePixel = 0
+	panneauInfos.ZIndex = 31
+	panneauInfos.Parent = pageApercu
+	local degradeInfos = Instance.new("UIGradient")
+	degradeInfos.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0), NumberSequenceKeypoint.new(1, 0) })
+	degradeInfos.Parent = panneauInfos
+	local aide = texte(pageApercu, UDim2.new(0.55, 0, 0, 26), UDim2.new(0, 10, 1, -30), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
+	aide.Text = "👀 Ton kart EN VRAI, avec l'objet : regarde-le drifter !"
+	aide.TextXAlignment = Enum.TextXAlignment.Left
+	aide.TextStrokeTransparency = 0.3
+	aide.ZIndex = 33
+	local caches: { [GuiObject]: boolean } = {}
+	local actif = false
+	local function viderExtras()
+		extras:ClearAllChildren()
+		table.clear(tombants)
+		table.clear(couronne)
+		bulle.Enabled = false
+	end
+	local function majShowroom()
+		local doitEtreActif = pageApercu.Visible and fondMenu.Visible
+		if doitEtreActif == actif then
+			return
+		end
+		actif = doitEtreActif
+		joueur:SetAttribute("Showroom", actif)
+		if actif then
+			showroom.Parent = workspace
+			for _, c in ipairs(fondMenu:GetChildren()) do
+				if c:IsA("GuiObject") and c ~= pageApercu and c.Visible then
+					caches[c] = true
+					c.Visible = false
+				end
+			end
+			camera.CameraType = Enum.CameraType.Scriptable
+		else
+			for c in pairs(caches) do
+				if c.Parent then
+					c.Visible = true
+				end
+			end
+			table.clear(caches)
+			if kartApercu then
+				kartApercu:Destroy()
+				kartApercu = nil
+			end
+			viderExtras()
+			showroom.Parent = nil
+		end
+		majFlouPages()
+	end
+	pageApercu:GetPropertyChangedSignal("Visible"):Connect(majShowroom)
+	fondMenu:GetPropertyChangedSignal("Visible"):Connect(majShowroom)
+
 	local function majBouton()
 		if not offreAffichee then
 			return
@@ -1324,39 +1532,54 @@ do
 			kartApercu:Destroy()
 			kartApercu = nil
 		end
+		viderExtras()
 		nomApercu.Text = offre.Nom
 		descApercu.Text = offre.Description or ""
 		statutAchat.Text = ""
 		majBouton()
-		-- Le kart du joueur, équipé de l'objet
+		-- Ton kart, équipé de TOUT ce que contient l'offre (kart, peinture, traînée)
 		local perso = table.clone(profilMenu and profilMenu.Perso or Config.PersoParDefaut)
-		local surLeKart = false
 		if offre.Kart then
 			perso.Kart = offre.Kart
 			perso.Premium = nil
-			surLeKart = true
 		end
 		local premium = offre.Premium or (offre.Premiums and offre.Premiums[1])
 		if premium then
 			perso.Premium = premium
-			surLeKart = true
 		end
-		local trainee = offre.Trainee and Config.Trainee(offre.Trainee)
-		ruban.Visible = trainee ~= nil and trainee.Couleurs ~= nil
-		if trainee and trainee.Couleurs then
-			degradeRubanCouleur.Color = trainee.Couleurs
-			surLeKart = true
+		if offre.Trainee then
+			perso.Trainee = offre.Trainee
 		end
-		grosseIcone.Visible = not surLeKart
-		if surLeKart then
-			kartApercu = KartBuilderApercu.Construire(perso, CFrame.new(), true)
-			kartApercu.Parent = scene
-			local pp = premium and Config.PeinturePremium(premium)
-			arcEnCiel = perso.Kart == "Galaxie" or (pp ~= nil and pp.ArcEnCiel == true)
-		else
-			grosseIcone.Text = offre.Icone or (if offre.Tours then "🎡" elseif offre.Id == "PassVIP" then "👑" else "💰")
+		local ok, modele = pcall(KartBuilderApercu.Construire, perso, CFrame.new(CENTRE + Vector3.new(0, 2, 0)), true)
+		if ok and modele then
+			kartApercu = modele
+			modele.Parent = showroom
+			local chassis = modele:FindFirstChild("Chassis")
+			if chassis and chassis:IsA("BasePart") then
+				fumeeDrift(chassis)
+			end
+		end
+		local pp = premium and Config.PeinturePremium(premium)
+		arcEnCiel = perso.Kart == "Galaxie" or (pp ~= nil and pp.ArcEnCiel == true)
+		-- Ce qui ne se voit pas sur le kart : on le montre en grand
+		if offre.Pieces then
+			pluie(30, true)
+		end
+		if offre.Tours or (offre.Unique and offre.Categorie == "Offres") then
+			pluie(60, false)
+		end
+		if offre.Id == "PassVIP" then
+			poserCouronne()
+		end
+		if offre.Pieces or offre.Tours or offre.Id == "PassVIP" then
+			bulle.Enabled = true
+			bulleIcone.Text = offre.Icone or "🎁"
+			bulleTexte.Text = if offre.Id == "PassVIP" then "PIÈCES x2 À VIE"
+				elseif offre.Pieces then ("+%d 💰"):format(offre.Pieces)
+				else ("+%d TOURS 🎡"):format(offre.Tours)
 		end
 		apparaitre(pageApercu)
+		majShowroom()
 	end
 
 	boutonAcheter.Activated:Connect(function()
@@ -1366,21 +1589,41 @@ do
 			local ok, message = acheterOffre(offreAffichee)
 			statutAchat.Text = message
 			statutAchat.TextColor3 = if ok == true then Color3.fromRGB(140, 255, 160) elseif ok == false then Color3.fromRGB(255, 160, 160) else Color3.fromRGB(220, 220, 230)
+			if ok == true and actif then
+				pluie(80, false) -- 🎉 c'est à toi !
+			end
 			majBouton()
 		end
 	end)
 
-	-- Le kart tourne lentement (et l'arc-en-ciel s'anime)
+	-- Animation : le kart drifte en cercle, la caméra le filme, les objets tombent
+	local tempsShowroom = 0
 	RunService.RenderStepped:Connect(function(dt)
 		if not pageApercu.Visible then
 			return
 		end
 		angle += dt * 0.6
 		reflet.Offset = Vector2.new((angle * 0.5) % 2 - 1, 0)
+		if not actif then
+			return
+		end
+		for c in pairs(caches) do
+			c.Visible = false -- (si un autre script les réaffiche pendant l'aperçu)
+		end
+		tempsShowroom += dt
+		local t = tempsShowroom
 		local k = kartApercu
+		local cfKart = CFrame.new(CENTRE + Vector3.new(0, 2, 0))
 		if k then
-			k:PivotTo(CFrame.Angles(0, angle, 0))
-			cameraScene.CFrame = CFrame.lookAt(Vector3.new(0, 4.5, 13), Vector3.new(0, 0.8, 0))
+			-- Drift en cercle : le nez rentre vers le centre, l'arrière glisse dehors
+			local theta = t * 1.1
+			local rayon = 12
+			local pos = CENTRE + Vector3.new(math.cos(theta) * rayon, 2, math.sin(theta) * rayon)
+			local tangente = Vector3.new(-math.sin(theta), 0, math.cos(theta))
+			local versCentre = Vector3.new(-math.cos(theta), 0, -math.sin(theta))
+			local regard = (tangente * math.cos(math.rad(32)) + versCentre * math.sin(math.rad(32))).Unit
+			cfKart = CFrame.lookAt(pos, pos + regard) * CFrame.Angles(0, 0, math.rad(-4))
+			k:PivotTo(cfKart)
 			if arcEnCiel then
 				for i, d in ipairs(k:GetDescendants()) do
 					if d:IsA("BasePart") and (d:GetAttribute("Peinture") == "Carrosserie" or d:GetAttribute("ArcEnCiel")) then
@@ -1388,9 +1631,26 @@ do
 					end
 				end
 			end
-		else
-			grosseIcone.Rotation = math.sin(angle * 2) * 8
 		end
+		-- La couronne VIP flotte au-dessus du kart
+		local cfCouronne = CFrame.new(cfKart.Position + Vector3.new(0, 4.2 + 0.3 * math.sin(t * 3), 0)) * CFrame.Angles(0, t * 1.5, 0)
+		for _, c in ipairs(couronne) do
+			c.part.CFrame = cfCouronne * c.decalage
+		end
+		porteBulle.CFrame = CFrame.new(CENTRE + Vector3.new(0, 12 + 0.6 * math.sin(t * 1.5), 0))
+		-- Pluie de pièces / confettis
+		for _, o in ipairs(tombants) do
+			local p = o.part.Position - Vector3.new(0, o.vitesse * dt, 0)
+			if p.Y < CENTRE.Y + 0.3 then
+				p = CENTRE + Vector3.new(math.random(-22, 22), math.random(24, 32), math.random(-16, 16))
+			end
+			o.rotation += dt * 3
+			o.part.CFrame = CFrame.new(p + Vector3.new(math.sin(t * 2 + o.phase) * 0.03, 0, 0)) * CFrame.Angles(o.rotation, o.phase, o.rotation * 0.6)
+		end
+		-- La caméra : le kart à gauche de l'écran (les infos sont à droite)
+		local balayage = math.sin(t * 0.25) * 4
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(CENTRE + Vector3.new(15 + balayage, 11, 36), CENTRE + Vector3.new(15, 1, 0))
 	end)
 end
 
@@ -1965,6 +2225,9 @@ RunService.RenderStepped:Connect(function(dt)
 			retirerKartsDemo()
 		end
 		return
+	end
+	if joueur:GetAttribute("Showroom") then
+		return -- (l'aperçu du magasin filme le showroom 3D)
 	end
 	local maintenant = os.clock()
 	tempsCamera += dt
