@@ -825,7 +825,16 @@ local function cerveau(g: Garde)
 					bonus = R.Sprint or 8
 				end
 				g.hum.WalkSpeed = R.VitessePoursuite + bonus
-				if distance < R.DistanceArrestation and math.abs(ecart.Y) < 6 then
+				-- Arrestation SEULEMENT s'il te touche vraiment : tout près, au même niveau
+				-- (pas sous la rampe ni à l'autre étage) et rien entre lui et ton kart
+				local touche = distance < R.DistanceArrestation and math.abs(ecart.Y) < 4.5
+				if touche then
+					majFiltreVue()
+					local depart = g.racine.Position
+					local arrivee = k.chassis.Position + Vector3.new(0, 0.6, 0)
+					touche = workspace:Raycast(depart, arrivee - depart, parametresVue) == nil
+				end
+				if touche then
 					arreter(g, k.joueur)
 				elseif maintenant - g.derniereVue > R.TempsPourSemer then
 					finirPoursuite(g, "recherche")

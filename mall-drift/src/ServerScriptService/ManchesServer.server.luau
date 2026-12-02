@@ -57,6 +57,25 @@ local INTERMISSION = P.Intermission or 20
 local DUREE = P.DureeManche or 300
 local AVANCE = P.AvanceFugitifs or 8
 local DISTANCE_ARRESTATION = P.DistanceArrestation or 8
+-- Rien entre les deux karts ? (sinon, un kart SOUS la rampe « attrapait » celui qui monte)
+local parametresContact = RaycastParams.new()
+parametresContact.FilterType = Enum.RaycastFilterType.Exclude
+parametresContact.RespectCanCollide = true
+local function rienEntre(a: Vector3, b: Vector3): boolean
+	local exclus: { Instance } = { workspace:FindFirstChild("KartsJoueurs") or workspace }
+	local bots = workspace:FindFirstChild("BotsManche")
+	if bots then
+		table.insert(exclus, bots)
+	end
+	for _, j in ipairs(game:GetService("Players"):GetPlayers()) do
+		if j.Character then
+			table.insert(exclus, j.Character)
+		end
+	end
+	parametresContact.FilterDescendantsInstances = exclus
+	local haut = Vector3.new(0, 0.8, 0)
+	return workspace:Raycast(a + haut, b - a, parametresContact) == nil
+end
 -- Bots de test : SEULEMENT dans Studio. Dans le jeu publié, les parties en ligne
 -- se jouent uniquement entre vraies personnes.
 local BOTS_TEST = if game:GetService("RunService"):IsStudio() then (P.BotsTest or 0) else 0
@@ -741,7 +760,7 @@ local function jouerManche(participants: { Participant })
 				for _, fugitif in ipairs(fugitifs) do
 					local protege = fugitif.protegeJusqua and os.clock() < fugitif.protegeJusqua
 					local posFugitif = present(fugitif) and not fugitif.arrete and not fugitif.attente and not protege and auVolant(fugitif) and positionKart(fugitif)
-					if posFugitif and distanceAPlat(posFugitif, posFlic) < DISTANCE_ARRESTATION and math.abs(posFugitif.Y - posFlic.Y) < 6 then
+					if posFugitif and distanceAPlat(posFugitif, posFlic) < DISTANCE_ARRESTATION and math.abs(posFugitif.Y - posFlic.Y) < 3.5 and rienEntre(posFlic, posFugitif) then
 						if flic.joueur then
 							AjouterXP:Fire(flic.joueur, P.XPArrestation or 100)
 						end

@@ -398,7 +398,7 @@ Config.Securite = {
 	DistanceOuie = 20, -- trop près = il t'entend même de dos
 	Radio = 4, -- secondes pendant lesquelles il sait encore où tu es après t'avoir perdu de vue
 	DistanceRenfort = 160, -- les collègues à cette distance viennent en renfort
-	DistanceArrestation = 7.5, -- si un policier arrive aussi près de ton kart : attrapé ! (un kart fait 6 de long)
+	DistanceArrestation = 6.5, -- il doit vraiment toucher ton kart (un kart fait 6 de long), au même niveau, sans rien entre vous
 	TempsPourSemer = 8, -- secondes sans être vu pour le semer
 	DureeGlissade = 2.5, -- un policier sur le sol mouillé glisse et tombe
 	BonusSemer = 150, -- XP gagnée quand tu sèmes la police
