@@ -500,11 +500,12 @@ Config.Score = {
 	-- la puissance du drift. Puissance = points du drift / points des 3 étoiles
 	-- (1 = drift 3 étoiles ; un drift énorme peut aller jusqu'à PuissanceMax).
 	BoostProgressif = {
-		PuissanceMax = 2,
-		DureeMin = 0.5, DureeParPuissance = 1.9, -- durée (s) = 0,5 + 1,9 x puissance
-		ForceMin = 0.5, ForceParPuissance = 1.1, -- force = 0,5 + 1,1 x puissance (x le Boost du kart)
-		PousseeMin = 6, PousseeParPuissance = 12, -- coup de pied au déclenchement (vitesse ajoutée d'un coup)
-		AccelerationBoost = 2.5, -- pendant le boost, le kart accélère 2,5x plus fort
+		-- (réglé plus doux : avant, le boost envoyait dans les murs)
+		PuissanceMax = 1.5,
+		DureeMin = 0.5, DureeParPuissance = 1.2, -- durée (s) = 0,5 + 1,2 x puissance
+		ForceMin = 0.3, ForceParPuissance = 0.45, -- force = 0,3 + 0,45 x puissance (x le Boost du kart)
+		PousseeMin = 2, PousseeParPuissance = 4, -- petite poussée au déclenchement (donnée en douceur, sur ~0,3 s)
+		AccelerationBoost = 1.6, -- pendant le boost, le kart accélère 1,6x plus fort
 	},
 	BoostEvasion = 1.5, -- si la police te poursuit, le boost est multiplié par 1,5
 	MaxParDrift = 8000, -- sécurité anti-triche côté serveur

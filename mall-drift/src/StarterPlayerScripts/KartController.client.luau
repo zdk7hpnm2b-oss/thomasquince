@@ -1170,9 +1170,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 		taux = s.Acceleration * (1.5 - 0.8 * ratio) * (if tempsBoost > 0 then accBoost else 1)
 	end
 	-- Coup de pied du boost : une vraie poussée au moment où il se déclenche
+	-- (donnée en douceur sur ~0,3 s, pas d'un coup : sinon le kart part dans le mur)
 	if poussee > 0 and auSol then
-		vAvant += poussee
-		poussee = 0
+		local ajout = poussee * math.clamp(dt * 6, 0, 1)
+		vAvant += ajout
+		poussee -= ajout
+		if poussee < 0.2 then
+			poussee = 0
+		end
 	end
 	if mouille then
 		taux *= Config.Mouille.Acceleration
