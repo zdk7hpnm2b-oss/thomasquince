@@ -2365,6 +2365,10 @@ RunService.RenderStepped:Connect(function(dt)
 	if joueur:GetAttribute("Showroom") then
 		return -- (l'aperçu du magasin filme le showroom 3D)
 	end
+	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		-- (le personnage vient de réapparaître au garage : Roblox remet la caméra sur lui → on la reprend)
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
 	local maintenant = os.clock()
 	tempsCamera += dt
 	if not cibleDirect or not cibleDirect.Parent then

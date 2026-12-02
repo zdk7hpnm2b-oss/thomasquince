@@ -428,14 +428,37 @@ local function terminer(vu: boolean)
 	end
 	TweenService:Create(echelleCarte, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.3)
-	gui.Enabled = false
+	-- Écran noir pendant le retour (on ne voit ni le parking vide ni le garage)
+	carte.Visible = false
+	transition.Visible = true
+	transition.BackgroundTransparency = 0
+	texteTransition.TextTransparency = 1
+	barreTransition.Size = UDim2.new(0, 0, 0, 5)
+	-- Le serveur enlève le kart du parking et fait réapparaître le joueur dans le mall :
+	-- on attend ce nouveau personnage AVANT d'ouvrir le menu (sinon la caméra repart au garage)
+	local reapparu = false
+	local attente = joueur.CharacterAdded:Connect(function()
+		reapparu = true
+	end)
 	remotes:WaitForChild("TutoTermine"):FireServer()
-	-- Au lobby, on retrouve le menu après le tuto
 	local typePlace = Config.TypeDePlace()
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
-		task.wait(1.5) -- (le temps de réapparaître au garage)
-		joueur:SetAttribute("RetourMenu", true)
+		local debut = os.clock()
+		while not reapparu and os.clock() - debut < 8 do
+			task.wait(0.05)
+		end
+		attente:Disconnect()
+		task.wait(0.25) -- (le temps que le personnage soit posé)
+		joueur:SetAttribute("RetourMenu", "direct")
+		task.wait(0.15)
 		joueur:SetAttribute("MontrerRecompenses", true) -- (script Cadeaux : ce qu'on peut gagner en jouant)
+	end
+	-- Le menu est derrière : l'écran noir s'efface
+	TweenService:Create(transition, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+	task.wait(0.4)
+	transition.Visible = false
+	if not enCours then
+		gui.Enabled = false
 	end
 end
 
