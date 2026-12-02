@@ -3426,6 +3426,257 @@ do
 end
 
 ---------------------------------------------------------------------
+-- EFFET « WAOUH » : karts géants en vitrine qui tournent dans l'atrium,
+-- projecteurs qui balaient, corniches LED animées, murs végétaux,
+-- poussière dorée qui scintille dans la lumière (animés côté joueur)
+---------------------------------------------------------------------
+do
+	local luxe = Instance.new("Folder")
+	luxe.Name = "DecorLuxe"
+	luxe.Parent = carte
+	local Y_ETAGE = SOL + ETAGE
+
+	-- A) DEUX KARTS GÉANTS EN VITRINE au-dessus de la place (ils tournent et flottent)
+	local function vitrineGeante(typeKart: string, couleur: string, neon: string, finition: string, position: Vector3, titre: string, couleurTitre: Color3)
+		local perso = table.clone(Config.PersoParDefaut)
+		perso.Kart = typeKart
+		perso.Carrosserie = couleur
+		perso.Neon = neon
+		perso.Finition = finition
+		local ok, modele = pcall(KartBuilder.Construire, perso, CFrame.new(position), true)
+		if not ok or not modele then
+			return
+		end
+		modele.Name = "VitrineGeante_" .. typeKart
+		for _, d in ipairs(modele:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		pcall(function()
+			modele:ScaleTo(2.6)
+		end)
+		modele:PivotTo(CFrame.new(position))
+		modele:SetAttribute("Tourne", true)
+		modele.Parent = luxe
+		-- Socle de lumière au sol + anneaux dorés
+		local socle = deco(cylindreDebout("SocleVitrine", 0.12, 18, Vector3.new(position.X, SOL + 0.07, position.Z), Color3.fromRGB(30, 30, 36), Enum.Material.Marble, luxe))
+		socle.CastShadow = false
+		local anneau = deco(cylindreDebout("AnneauVitrine", 0.14, 19, Vector3.new(position.X, SOL + 0.06, position.Z), couleurTitre, Enum.Material.Neon, luxe))
+		anneau.CastShadow = false
+		anneau:SetAttribute("Pulse", true)
+		-- Cône de lumière qui monte du socle vers le kart
+		local a0 = Instance.new("Attachment")
+		a0.Parent = socle
+		local a1 = Instance.new("Attachment")
+		a1.Parent = socle
+		a1.WorldPosition = Vector3.new(position.X, position.Y - 2, position.Z) -- (le cylindre est tourné : on place en coordonnées monde)
+		local cone = Instance.new("Beam")
+		cone.Name = "ConeVitrine"
+		cone.Attachment0 = a0
+		cone.Attachment1 = a1
+		cone.Width0 = 16
+		cone.Width1 = 6
+		cone.FaceCamera = true
+		cone.LightEmission = 1
+		cone.Color = ColorSequence.new(couleurTitre)
+		cone.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1) })
+		cone.Parent = socle
+		local porteLumiere = deco(bloc("LumiereVitrine", Vector3.new(1, 0.2, 1), CFrame.new(position.X, SOL + 0.3, position.Z), Color3.new(), Enum.Material.SmoothPlastic, luxe))
+		porteLumiere.Transparency = 1
+		local lumiere = Instance.new("SpotLight")
+		lumiere.Face = Enum.NormalId.Top
+		lumiere.Angle = 50
+		lumiere.Range = 22
+		lumiere.Brightness = 3
+		lumiere.Color = couleurTitre
+		lumiere.Parent = porteLumiere
+		-- Titre flottant (donne envie d'aller au magasin / de monter de niveau)
+		local porteTitre = deco(bloc("PorteTitreVitrine", Vector3.new(1, 1, 1), CFrame.new(position + Vector3.new(0, 9, 0)), Color3.new(), Enum.Material.SmoothPlastic, luxe))
+		porteTitre.Transparency = 1
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(420, 70)
+		bb.LightInfluence = 0
+		bb.MaxDistance = 160
+		bb.Parent = porteTitre
+		local fond = Instance.new("Frame")
+		fond.Size = UDim2.fromScale(1, 1)
+		fond.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+		fond.BackgroundTransparency = 0.25
+		fond.Parent = bb
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(0, 16)
+		coin.Parent = fond
+		local contour = Instance.new("UIStroke")
+		contour.Color = couleurTitre
+		contour.Thickness = 3
+		contour.Parent = fond
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.new(1, -20, 1, -10)
+		l.Position = UDim2.fromOffset(10, 5)
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.Text = titre
+		l.Parent = fond
+	end
+	local galaxie = Config.Karts.Galaxie
+	if galaxie then
+		vitrineGeante("Galaxie", "Rose", "Arc-en-ciel", "Métallisé", Vector3.new(0, SOL + 12, -100), "🦄 LICORNE GALAXIE · EXCLUSIF au MAGASIN", Color3.fromRGB(255, 110, 220))
+	end
+	local pro = Config.Karts.ProDubai
+	if pro then
+		vitrineGeante("ProDubai", "Or", "Or", "Chrome", Vector3.new(0, SOL + 12, 96), ("🏆 KART PRO DUBAÏ · débloqué au NIVEAU %d"):format(pro.Niveau or 10), Color3.fromRGB(255, 200, 60))
+	end
+
+	-- B) PROJECTEURS qui balaient l'atrium (comme une soirée de lancement)
+	local COULEURS_PROJ = { Color3.fromRGB(255, 210, 120), Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 210, 120) }
+	local nProj = 0
+	for _, z in ipairs({ -92, -52, 52, 92 }) do
+		for _, x in ipairs({ -26, 26 }) do
+			nProj += 1
+			local couleur = COULEURS_PROJ[(nProj - 1) % #COULEURS_PROJ + 1]
+			local tete = deco(bloc("Projecteur", Vector3.new(1.6, 1.6, 1.6), CFrame.new(x, SOL + HAUT_PLAFOND_2 - 1.5, z), Color3.fromRGB(25, 25, 30), Enum.Material.Metal, luxe))
+			tete:SetAttribute("Phase", nProj * 0.8)
+			deco(bloc("SupportProjecteur", Vector3.new(0.4, 1.2, 0.4), CFrame.new(x, SOL + HAUT_PLAFOND_2 - 0.4, z), Color3.fromRGB(25, 25, 30), Enum.Material.Metal, luxe))
+			local a0 = Instance.new("Attachment")
+			a0.Position = Vector3.new(0, -0.8, 0)
+			a0.Parent = tete
+			local a1 = Instance.new("Attachment")
+			a1.Position = Vector3.new(0, -42, 0)
+			a1.Parent = tete
+			local faisceau = Instance.new("Beam")
+			faisceau.Name = "FaisceauProjecteur"
+			faisceau.Attachment0 = a0
+			faisceau.Attachment1 = a1
+			faisceau.Width0 = 1.2
+			faisceau.Width1 = 9
+			faisceau.FaceCamera = true
+			faisceau.LightEmission = 1
+			faisceau.Color = ColorSequence.new(couleur)
+			faisceau.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.97) })
+			faisceau.Parent = tete
+			local spot = Instance.new("SpotLight")
+			spot.Face = Enum.NormalId.Bottom
+			spot.Angle = 22
+			spot.Range = 55
+			spot.Brightness = 2.5
+			spot.Color = couleur
+			spot.Parent = tete
+		end
+	end
+
+	-- C) CORNICHES LED : une ligne lumineuse en haut de chaque façade de boutiques,
+	--    une vague de lumière dorée la parcourt (animée chez le joueur)
+	local SEGMENTS = 12
+	local function corniche(xFacade: number, dehors: number, sz: number, yBase: number)
+		local zDebut = sz * 22
+		local longueur = 102
+		local pas = longueur / SEGMENTS
+		for k = 0, SEGMENTS - 1 do
+			local z = zDebut + sz * (k + 0.5) * pas
+			local seg = deco(bloc("LEDCorniche", Vector3.new(0.5, 0.45, pas - 0.15), CFrame.new(xFacade + dehors * 0.35, yBase + 22.6, z), OR, Enum.Material.Neon, luxe))
+			seg.CastShadow = false
+			seg:SetAttribute("Indice", (xFacade + z) / 9)
+		end
+	end
+	for _, cx in ipairs(ILOTS_X) do
+		for _, sz in ipairs({ -1, 1 }) do
+			for _, y in ipairs({ SOL, Y_ETAGE }) do
+				local foodCourt = cx == -136 and sz == 1 and y == SOL
+				if not foodCourt then
+					corniche(cx - PROF_B, -1, sz, y)
+					corniche(cx + PROF_B, 1, sz, y)
+				end
+			end
+		end
+	end
+	for _, sz in ipairs({ -1, 1 }) do
+		for _, y in ipairs({ SOL, Y_ETAGE }) do
+			corniche(DX - PROF_B, -1, sz, y)
+			if sz == -1 or y == Y_ETAGE then
+				corniche(-DX + PROF_B, 1, sz, y)
+			end
+		end
+	end
+
+	-- D) MURS VÉGÉTAUX au bout des îlots (au lieu des murs blancs), cadre doré + spots
+	local hasard = Random.new(2024)
+	local VERTS = { Color3.fromRGB(46, 120, 52), Color3.fromRGB(70, 150, 60), Color3.fromRGB(35, 100, 50), Color3.fromRGB(95, 165, 70) }
+	local FLEURS_MUR = { Color3.fromRGB(255, 90, 150), Color3.fromRGB(255, 210, 60), Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 130, 70) }
+	local function murVegetal(centre: Vector3, normale: Vector3, largeur: number)
+		local cf = CFrame.lookAt(centre, centre + normale)
+		deco(bloc("CadreVegetal", Vector3.new(largeur + 1.2, 11.2, 0.3), cf * CFrame.new(0, 0, -0.15), OR, Enum.Material.Foil, luxe))
+		deco(bloc("MurVegetal", Vector3.new(largeur, 10, 0.4), cf * CFrame.new(0, 0, -0.4), VERTS[1], Enum.Material.Grass, luxe))
+		for _ = 1, math.floor(largeur / 2.2) do
+			local touffe = deco(bloc("Touffe", Vector3.one * hasard:NextNumber(1.6, 2.8), cf * CFrame.new(hasard:NextNumber(-largeur / 2 + 1.3, largeur / 2 - 1.3), hasard:NextNumber(-3.8, 3.8), -0.7), VERTS[hasard:NextInteger(1, #VERTS)], Enum.Material.Grass, luxe))
+			touffe.Shape = Enum.PartType.Ball
+			touffe.CastShadow = false
+		end
+		for _ = 1, math.floor(largeur / 3) do
+			local fleur = deco(bloc("FleurMur", Vector3.one * 0.7, cf * CFrame.new(hasard:NextNumber(-largeur / 2 + 1, largeur / 2 - 1), hasard:NextNumber(-4, 4), -1.3), FLEURS_MUR[hasard:NextInteger(1, #FLEURS_MUR)], Enum.Material.SmoothPlastic, luxe))
+			fleur.Shape = Enum.PartType.Ball
+			fleur.CastShadow = false
+		end
+		local bac = bloc("BacVegetal", Vector3.new(largeur + 1.2, 1.2, 1.6), cf * CFrame.new(0, -5.9, -0.8), Color3.fromRGB(245, 242, 235), Enum.Material.Marble, luxe)
+		bac.CastShadow = false
+		deco(bloc("LisereBac", Vector3.new(largeur + 1.3, 0.15, 1.7), cf * CFrame.new(0, -5.25, -0.8), OR, Enum.Material.Foil, luxe))
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Top
+		spot.Angle = 70
+		spot.Range = 13
+		spot.Brightness = 1.6
+		spot.Color = Color3.fromRGB(255, 225, 170)
+		spot.Parent = bac
+	end
+	for _, cx in ipairs(ILOTS_X) do
+		for _, sz in ipairs({ -1, 1 }) do
+			for _, y in ipairs({ SOL, Y_ETAGE }) do
+				local foodCourt = cx == -136 and sz == 1 and y == SOL
+				if not foodCourt then
+					-- bout côté allée centrale (z = ±13)
+					murVegetal(Vector3.new(cx, y + 6.5, sz * 12.98), Vector3.new(0, 0, -sz), 44)
+					-- bout côté grande allée (z = ±124) : au rez-de-chaussée seulement (pubs LED à l'étage)
+					if y == SOL then
+						murVegetal(Vector3.new(cx, y + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 44)
+					end
+				end
+			end
+		end
+	end
+	for _, sz in ipairs({ -1, 1 }) do
+		murVegetal(Vector3.new(DX - PROF_B / 2, SOL + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 20)
+		if sz == -1 then
+			murVegetal(Vector3.new(-DX + PROF_B / 2, SOL + 6.5, sz * 124.02), Vector3.new(0, 0, sz), 20)
+		end
+	end
+
+	-- E) POUSSIÈRE DORÉE qui scintille dans la lumière de l'atrium
+	local volume = deco(bloc("VolumePoussiere", Vector3.new(56, 34, 236), CFrame.new(0, SOL + 21, 0), Color3.new(), Enum.Material.SmoothPlastic, luxe))
+	volume.Transparency = 1
+	volume.CastShadow = false
+	local poussiere = Instance.new("ParticleEmitter")
+	poussiere.Name = "PoussiereDoree"
+	poussiere.Shape = Enum.ParticleEmitterShape.Box
+	poussiere.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	poussiere.Rate = 35
+	poussiere.Lifetime = NumberRange.new(6, 10)
+	poussiere.Speed = NumberRange.new(0.2, 0.8)
+	poussiere.SpreadAngle = Vector2.new(180, 180)
+	poussiere.Acceleration = Vector3.new(0, -0.05, 0)
+	poussiere.LightEmission = 1
+	poussiere.LightInfluence = 0
+	poussiere.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.18), NumberSequenceKeypoint.new(0.8, 0.18), NumberSequenceKeypoint.new(1, 0) })
+	poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 1) })
+	poussiere.Color = ColorSequence.new(Color3.fromRGB(255, 225, 150))
+	poussiere.Parent = volume
+end
+
+---------------------------------------------------------------------
 -- COMMUNICATION CLIENT ↔ SERVEUR
 ---------------------------------------------------------------------
 local remotes = Instance.new("Folder")
@@ -9084,6 +9335,7 @@ end)
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 local reglagesRoblox = UserSettings():GetService("UserGameSettings")
@@ -9191,6 +9443,68 @@ task.spawn(function()
 			b.part.CFrame = b.cf * CFrame.new(0, 0.35 * math.sin(t * 1.3 + b.phase), 0) * CFrame.Angles(0.06 * math.sin(t * 0.9 + b.phase), 0, 0.06 * math.cos(t * 1.1 + b.phase))
 		end
 		task.wait(if leger then 0.15 else 0.05) -- (moins souvent sur téléphone)
+	end
+end)
+
+---------------------------------------------------------------------
+-- ✨ EFFET « WAOUH » : karts géants qui tournent, projecteurs qui balaient
+--   l'atrium, vague de lumière sur les corniches LED, socles qui pulsent
+---------------------------------------------------------------------
+task.spawn(function()
+	local carte = workspace:WaitForChild("GoldenMall", 30)
+	if not carte then
+		return
+	end
+	local luxe = carte:WaitForChild("DecorLuxe", 30)
+	if not luxe then
+		return
+	end
+	task.wait(1)
+	local vitrines: { { modele: Model, base: CFrame, phase: number } } = {}
+	local projecteurs: { { part: BasePart, base: CFrame, phase: number } } = {}
+	local leds: { { part: BasePart, indice: number } } = {}
+	local socles: { BasePart } = {}
+	for _, d in ipairs(luxe:GetChildren()) do
+		if d:IsA("Model") and d:GetAttribute("Tourne") then
+			table.insert(vitrines, { modele = d, base = d:GetPivot(), phase = #vitrines * 2 })
+		elseif d:IsA("BasePart") then
+			if d.Name == "Projecteur" then
+				table.insert(projecteurs, { part = d, base = d.CFrame, phase = (d:GetAttribute("Phase") or 0) :: number })
+			elseif d.Name == "LEDCorniche" then
+				table.insert(leds, { part = d, indice = (d:GetAttribute("Indice") or 0) :: number })
+			elseif d.Name == "AnneauVitrine" then
+				table.insert(socles, d)
+			end
+		end
+	end
+	local OR_LED = Color3.fromRGB(225, 160, 40)
+	local BLANC_LED = Color3.fromRGB(255, 245, 220)
+
+	-- Mouvements fluides (chaque image) : vitrines et projecteurs
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		for _, v in ipairs(vitrines) do
+			v.modele:PivotTo(v.base * CFrame.new(0, 0.8 * math.sin(t * 1.2 + v.phase), 0) * CFrame.Angles(0, t * 0.5 + v.phase, 0))
+		end
+		for _, p in ipairs(projecteurs) do
+			-- le faisceau décrit un grand cercle lent, en se penchant plus ou moins
+			local inclinaison = math.rad(20 + 10 * math.sin(t * 0.37 + p.phase))
+			p.part.CFrame = p.base * CFrame.Angles(0, t * 0.45 + p.phase, 0) * CFrame.Angles(inclinaison, 0, 0)
+		end
+	end)
+
+	-- Vague de lumière sur les LED + socles qui respirent (moins souvent sur téléphone)
+	while true do
+		local leger = joueur:GetAttribute("GraphismesLegers") == true
+		local t = os.clock()
+		for _, l in ipairs(leds) do
+			local vague = math.max(0, math.sin(t * 2.2 - l.indice * 0.5)) ^ 6
+			l.part.Color = OR_LED:Lerp(BLANC_LED, vague)
+		end
+		for _, s in ipairs(socles) do
+			s.Transparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(t * 2))
+		end
+		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
@@ -10664,6 +10978,15 @@ local function scannerArcEnCiel()
 		end
 		if #socles.parties > 0 then
 			table.insert(kartsArcEnCiel, socles)
+		end
+	end
+	-- Les karts géants en vitrine dans l'atrium (le kart Licorne y est arc-en-ciel aussi)
+	local decorLuxe = carteMall and carteMall:FindFirstChild("DecorLuxe")
+	if decorLuxe then
+		for _, m in ipairs(decorLuxe:GetChildren()) do
+			if m:IsA("Model") and string.sub(m.Name, 1, 14) == "VitrineGeante_" then
+				table.insert(candidats, m)
+			end
 		end
 	end
 	for _, m in ipairs(candidats) do

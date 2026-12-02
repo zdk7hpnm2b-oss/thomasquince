@@ -14,6 +14,7 @@
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 local reglagesRoblox = UserSettings():GetService("UserGameSettings")
@@ -121,5 +122,67 @@ task.spawn(function()
 			b.part.CFrame = b.cf * CFrame.new(0, 0.35 * math.sin(t * 1.3 + b.phase), 0) * CFrame.Angles(0.06 * math.sin(t * 0.9 + b.phase), 0, 0.06 * math.cos(t * 1.1 + b.phase))
 		end
 		task.wait(if leger then 0.15 else 0.05) -- (moins souvent sur téléphone)
+	end
+end)
+
+---------------------------------------------------------------------
+-- ✨ EFFET « WAOUH » : karts géants qui tournent, projecteurs qui balaient
+--   l'atrium, vague de lumière sur les corniches LED, socles qui pulsent
+---------------------------------------------------------------------
+task.spawn(function()
+	local carte = workspace:WaitForChild("GoldenMall", 30)
+	if not carte then
+		return
+	end
+	local luxe = carte:WaitForChild("DecorLuxe", 30)
+	if not luxe then
+		return
+	end
+	task.wait(1)
+	local vitrines: { { modele: Model, base: CFrame, phase: number } } = {}
+	local projecteurs: { { part: BasePart, base: CFrame, phase: number } } = {}
+	local leds: { { part: BasePart, indice: number } } = {}
+	local socles: { BasePart } = {}
+	for _, d in ipairs(luxe:GetChildren()) do
+		if d:IsA("Model") and d:GetAttribute("Tourne") then
+			table.insert(vitrines, { modele = d, base = d:GetPivot(), phase = #vitrines * 2 })
+		elseif d:IsA("BasePart") then
+			if d.Name == "Projecteur" then
+				table.insert(projecteurs, { part = d, base = d.CFrame, phase = (d:GetAttribute("Phase") or 0) :: number })
+			elseif d.Name == "LEDCorniche" then
+				table.insert(leds, { part = d, indice = (d:GetAttribute("Indice") or 0) :: number })
+			elseif d.Name == "AnneauVitrine" then
+				table.insert(socles, d)
+			end
+		end
+	end
+	local OR_LED = Color3.fromRGB(225, 160, 40)
+	local BLANC_LED = Color3.fromRGB(255, 245, 220)
+
+	-- Mouvements fluides (chaque image) : vitrines et projecteurs
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		for _, v in ipairs(vitrines) do
+			v.modele:PivotTo(v.base * CFrame.new(0, 0.8 * math.sin(t * 1.2 + v.phase), 0) * CFrame.Angles(0, t * 0.5 + v.phase, 0))
+		end
+		for _, p in ipairs(projecteurs) do
+			-- le faisceau décrit un grand cercle lent, en se penchant plus ou moins
+			local inclinaison = math.rad(20 + 10 * math.sin(t * 0.37 + p.phase))
+			p.part.CFrame = p.base * CFrame.Angles(0, t * 0.45 + p.phase, 0) * CFrame.Angles(inclinaison, 0, 0)
+		end
+	end)
+
+	-- Vague de lumière sur les LED + socles qui respirent (moins souvent sur téléphone)
+	while true do
+		local leger = joueur:GetAttribute("GraphismesLegers") == true
+		local t = os.clock()
+		for _, l in ipairs(leds) do
+			local vague = math.max(0, math.sin(t * 2.2 - l.indice * 0.5)) ^ 6
+			l.part.Color = OR_LED:Lerp(BLANC_LED, vague)
+		end
+		for _, s in ipairs(socles) do
+			s.Transparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(t * 2))
+		end
+		task.wait(if leger then 0.2 else 0.06)
 	end
 end)

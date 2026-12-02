@@ -1471,6 +1471,15 @@ local function scannerArcEnCiel()
 			table.insert(kartsArcEnCiel, socles)
 		end
 	end
+	-- Les karts géants en vitrine dans l'atrium (le kart Licorne y est arc-en-ciel aussi)
+	local decorLuxe = carteMall and carteMall:FindFirstChild("DecorLuxe")
+	if decorLuxe then
+		for _, m in ipairs(decorLuxe:GetChildren()) do
+			if m:IsA("Model") and string.sub(m.Name, 1, 14) == "VitrineGeante_" then
+				table.insert(candidats, m)
+			end
+		end
+	end
 	for _, m in ipairs(candidats) do
 		if m:GetAttribute("Police") then
 			for _, d in ipairs(m:GetDescendants()) do
