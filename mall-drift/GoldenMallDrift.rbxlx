@@ -13874,16 +13874,6 @@ local function carteMode(icone: string, titre: string, description: string, coul
 	relief.BorderSizePixel = 0
 	relief.ZIndex = 23
 	relief.Parent = b
-	-- Petite barre de couleur à gauche (couleur du mode)
-	if not principal then
-		local barre = Instance.new("Frame")
-		barre.Size = UDim2.new(0, 3, 1, -16)
-		barre.Position = UDim2.new(0, 0, 0, 8)
-		barre.BackgroundColor3 = couleur
-		barre.BorderSizePixel = 0
-		barre.ZIndex = 23
-		barre.Parent = b
-	end
 	local decalage = if principal then 26 else 64
 	-- Pastille d'icône bien colorée (style bonbon : dégradé clair → vif, contour blanc)
 	local pastille = Instance.new("Frame")
