@@ -1,4 +1,98 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX18"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX19"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">KartBuilder</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX19"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX20"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+	Ecran (ModuleScript, dans ReplicatedStorage)
+
+	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
+	tout garde sa taille, sur un téléphone tout est réduit (jusqu'à moitié) pour
+	que les informations ne se marchent pas dessus.
+
+	• Ecran.Facteur()            : 1 sur grand écran … 0,5 sur petit téléphone
+	• Ecran.Adapter(element)     : réduit un élément (taille ET position en pixels)
+	• Ecran.Placer(element)      : seulement la position (pour un élément qui a déjà
+	                                sa propre animation de taille : on multiplie alors
+	                                la taille visée de l'animation par Ecran.Facteur())
+]]
+
+local Ecran = {}
+
+local MARGE_HAUT = 48 -- (la barre Roblox du haut : on ne remonte jamais au-dessus)
+
+local function camera(): Camera?
+	return workspace.CurrentCamera
+end
+
+function Ecran.Facteur(): number
+	local c = camera()
+	local hauteur = if c then c.ViewportSize.Y else 1080
+	if hauteur <= 1 then
+		return 1
+	end
+	return math.clamp(hauteur / 1000, 0.5, 1)
+end
+
+-- Vrai sur un téléphone / une tablette sans clavier
+function Ecran.Tactile(): boolean
+	local UIS = game:GetService("UserInputService")
+	return UIS.TouchEnabled and not UIS.KeyboardEnabled
+end
+
+local function placer(element: GuiObject, base: UDim2)
+	local f = Ecran.Facteur()
+	local y = base.Y.Offset
+	if base.Y.Scale == 0 and y >= MARGE_HAUT then
+		y = MARGE_HAUT + (y - MARGE_HAUT) * f -- (on garde la place de la barre Roblox)
+	else
+		y *= f
+	end
+	element.Position = UDim2.new(base.X.Scale, base.X.Offset * f, base.Y.Scale, y)
+end
+
+local suivis: { { element: GuiObject, base: UDim2, echelle: UIScale? } } = {}
+
+local function suivre(element: GuiObject, echelle: UIScale?)
+	local entree = { element = element, base = element.Position, echelle = echelle }
+	table.insert(suivis, entree)
+	placer(element, entree.base)
+	if echelle then
+		echelle.Scale = Ecran.Facteur()
+	end
+end
+
+function Ecran.Adapter(element: GuiObject)
+	local echelle = element:FindFirstChild("EchelleEcran") :: UIScale?
+	if not echelle then
+		local e = Instance.new("UIScale")
+		e.Name = "EchelleEcran"
+		e.Parent = element
+		echelle = e
+	end
+	suivre(element, echelle)
+end
+
+function Ecran.Placer(element: GuiObject)
+	suivre(element, nil)
+end
+
+-- Quand la fenêtre change de taille (rotation du téléphone…), on recalcule tout
+local function brancher()
+	local c = camera()
+	if not c then
+		return
+	end
+	c:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		for _, s in ipairs(suivis) do
+			if s.element.Parent then
+				placer(s.element, s.base)
+				if s.echelle then
+					s.echelle.Scale = Ecran.Facteur()
+				end
+			end
+		end
+	end)
+end
+brancher()
+
+return Ecran
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">KartBuilder</string><ProtectedString name="Source"><![CDATA[--[[
 	KartBuilder  (ModuleScript)
 	À placer dans : ReplicatedStorage   — nom exact : KartBuilder
 
@@ -652,7 +746,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 end
 
 return KartBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">KartConfig</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">KartConfig</string><ProtectedString name="Source"><![CDATA[--[[
 	KartConfig  (ModuleScript)
 	À placer dans : ReplicatedStorage   — nom exact : KartConfig
 
@@ -1274,7 +1368,7 @@ function Config.AppliquerAmbiance(nuit: boolean)
 end
 
 return Config
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX20"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX3"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX21"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX4"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -4947,7 +5041,7 @@ end)
 
 print("[Golden Mall] Le Golden Mall de Dubaï est prêt ! Garage VIP ouvert.")
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX4"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX5"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ManchesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ManchesServer
 
@@ -6201,7 +6295,7 @@ task.spawn(function()
 end)
 
 print(("[Golden Mall] Modes prêts : Police contre Fugitifs en ligne (bots de test : %d) et Drift Battle solo."):format(BOTS_TEST))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX5"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX6"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MatchmakingServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MatchmakingServer
 
@@ -6369,7 +6463,7 @@ task.spawn(function()
 end)
 
 print("[Matchmaking] Lobby prêt : Entraînement, Drift Battle, file Police contre Fugitifs.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX6"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ModesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ModesServer
 
@@ -6679,7 +6773,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 print("[Golden Mall] Course chrono et classement de la semaine prêts.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
 	PNJServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : PNJServer
 
@@ -6864,7 +6958,7 @@ for _, poste in ipairs(postes) do
 end
 
 print(("[Golden Mall] %d personnes dans le mall."):format(nombre))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -7761,7 +7855,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX22"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX21"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX9"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX23"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX22"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX10"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -8171,7 +8265,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX10"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX11"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -9337,9 +9431,10 @@ local function montrerBanniere()
 	t2.Text = "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
-	echelle.Scale = 0.2
+	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
+	echelle.Scale = 0.2 * f
 	echelle.Parent = cadre
-	TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(2.6, function()
 		local info = TweenInfo.new(0.5)
 		TweenService:Create(cadre, info, { BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.24) }):Play()
@@ -9363,6 +9458,7 @@ task.spawn(function()
 			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
 			local menuDuJeu = hud and hud:FindFirstChild("Menu")
 			local menuOuvertAilleurs = (menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("EnTuto")
+				or joueur:GetAttribute("Role") or joueur:GetAttribute("CarteCentrale") or joueur:GetAttribute("Depart") -- (jamais par-dessus une autre info)
 			if maintenantDedans and not dedans and not menuOuvertAilleurs then
 				montrerBanniere()
 			end
@@ -9370,7 +9466,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX11"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -9558,7 +9654,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -9582,6 +9678,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
@@ -9740,6 +9837,7 @@ local aide = label("Aide", hud, UDim2.new(1, -32, 0, 18), UDim2.new(0, 16, 1, -3
 aide.TextXAlignment = Enum.TextXAlignment.Left
 aide.TextTransparency = 0.25
 aide.Text = "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite"
+aide.Visible = not Ecran.Tactile() -- (sur téléphone : pas de touches clavier, et la place est prise par les boutons)
 
 -- Le compteur de drift (au centre, en bas)
 local blocDrift = Instance.new("Frame")
@@ -9755,6 +9853,10 @@ etoilesLabel.TextColor3 = Color3.fromRGB(255, 210, 40)
 local pointsLabel = label("Points", blocDrift, UDim2.new(1, 0, 0, 56), UDim2.new(0, 0, 0, 40))
 local comboLabel = label("Combo", blocDrift, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 98))
 comboLabel.TextColor3 = Color3.fromRGB(120, 220, 255)
+-- Sur un petit écran, tout est réduit (taille + position) pour que rien ne se chevauche
+for _, element in ipairs({ blocNiveau, scoreLabel, meilleurLabel, vitesseLabel, blocDrift } :: { GuiObject }) do
+	Ecran.Adapter(element)
+end
 
 -- Messages qui apparaissent au milieu (« SUPER DRIFT ★★ », « 360° ! »…)
 local emplacementsMessages: { [number]: TextLabel } = {} -- 3 lignes, l'une sous l'autre
@@ -9772,7 +9874,11 @@ local function message(texte: string, couleur: Color3?, duree: number?)
 		ligne = 1
 		emplacementsMessages[1]:Destroy()
 	end
-	local m = label("Message", gui, UDim2.new(0, 600, 0, 46), UDim2.new(0.5, -300, 0.3, (ligne - 1) * 50)) -- (sous les feux et la carte du tuto)
+	-- (sous les feux et la carte du tuto ; réduit sur téléphone pour ne rien toucher)
+	local f = Ecran.Facteur()
+	local hauteurEcran = camera.ViewportSize.Y
+	local yLigne = math.max(0.3 * hauteurEcran, 48 + 160 * f) + (ligne - 1) * 50 * f
+	local m = label("Message", gui, UDim2.new(0, 600, 0, 46), UDim2.new(0.5, -300 * f, 0, yLigne))
 	emplacementsMessages[ligne] = m
 	m.Text = texte
 	m.TextColor3 = couleur or Color3.new(1, 1, 1)
@@ -9780,7 +9886,7 @@ local function message(texte: string, couleur: Color3?, duree: number?)
 	local echelle = Instance.new("UIScale")
 	echelle.Scale = 0.4
 	echelle.Parent = m
-	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(duree or 1.4, function()
 		local info = TweenInfo.new(0.4)
 		TweenService:Create(m, info, { TextTransparency = 1, Position = m.Position - UDim2.fromOffset(0, 30) }):Play()
@@ -10098,6 +10204,23 @@ contourChiffre.Parent = chiffreDepart
 chiffreDepart.Parent = gui
 local echelleChiffre = Instance.new("UIScale")
 echelleChiffre.Parent = chiffreDepart
+Ecran.Adapter(blocFeux)
+-- Pendant le compte à rebours : les autres scripts cachent ce qui gênerait les feux
+-- (cœurs, barre de la sécurité, « !! », panneau du chrono) ; ici, le niveau en haut à gauche
+blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
+	joueur:SetAttribute("Depart", blocFeux.Visible)
+	blocNiveau.Visible = not blocFeux.Visible
+end)
+-- Un seul texte au centre à la fois : pendant « 3, 2, 1 » ou une grande carte (tirage,
+-- fin de manche…), les petits messages se cachent au lieu de passer dessous / dessus
+RunService.RenderStepped:Connect(function()
+	local centreOccupe = (chiffreDepart.Text ~= "" and chiffreDepart.TextTransparency < 0.9) or joueur:GetAttribute("CarteCentrale") == true
+	for _, m in pairs(emplacementsMessages) do
+		if m.Parent then
+			m.Visible = not centreOccupe
+		end
+	end
+end)
 
 local noirDepart = Instance.new("Frame")
 noirDepart.Size = UDim2.fromScale(1, 1)
@@ -10141,8 +10264,9 @@ local function afficherChiffre(texte: string, couleur: Color3)
 	chiffreDepart.TextColor3 = couleur
 	chiffreDepart.TextTransparency = 0
 	contourChiffre.Transparency = 0
-	echelleChiffre.Scale = 1.8
-	TweenService:Create(echelleChiffre, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local f = Ecran.Facteur()
+	echelleChiffre.Scale = 1.8 * f
+	TweenService:Create(echelleChiffre, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 end
 
 local bandesCinema = {}
@@ -11231,7 +11355,7 @@ RunService.Stepped:Connect(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -11386,7 +11510,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -11467,6 +11591,7 @@ panneau.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
 panneau.BackgroundTransparency = 0.15
 panneau.Parent = gui
 coins(panneau, 10)
+require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(panneau)
 local lisere = Instance.new("Frame")
 lisere.Size = UDim2.new(1, 0, 0, 4)
 lisere.BackgroundColor3 = OR
@@ -11481,6 +11606,7 @@ local texteRecord = texte(panneau, UDim2.new(0.27, 0, 0, 16), UDim2.new(0.72, -1
 -- (juste sous le panneau du chrono : ne croise ni les chiffres du départ, ni les messages de drift)
 local grandTexte = texte(gui, UDim2.new(0.6, 0, 0, 48), UDim2.new(0.2, 0, 0, 140), VERT)
 grandTexte.TextTransparency = 1
+require(ReplicatedStorage.Ecran).Placer(grandTexte) -- (reste sous le panneau, même sur téléphone)
 
 local function montrerGrand(t: string, couleur: Color3, duree: number)
 	grandTexte.Text = t
@@ -11489,7 +11615,7 @@ local function montrerGrand(t: string, couleur: Color3, duree: number)
 	local e = grandTexte:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = grandTexte
 	e.Scale = 0.5
-	TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage.Ecran).Facteur() }):Play()
 	task.delay(duree, function()
 		if grandTexte.Text == t then
 			TweenService:Create(grandTexte, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
@@ -11667,8 +11793,9 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	resultats.Visible = true
 	local e = resultats:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = resultats
-	e.Scale = 0.5
-	TweenService:Create(e, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local f = require(ReplicatedStorage.Ecran).Facteur()
+	e.Scale = 0.5 * f
+	TweenService:Create(e, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(5, function()
 		resultats.Visible = false
 		if not course then
@@ -12053,7 +12180,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -12143,6 +12270,7 @@ local listeFil = Instance.new("UIListLayout")
 listeFil.VerticalAlignment = Enum.VerticalAlignment.Bottom
 listeFil.Padding = UDim.new(0, 4)
 listeFil.Parent = fil
+require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(fil) -- (réduit sur petit écran)
 
 local function ajouterAuFil(message: string, couleur: Color3)
 	local l = texte(fil, UDim2.new(1, 0, 0, 26), UDim2.new(), couleur, Enum.Font.FredokaOne)
@@ -12183,8 +12311,8 @@ local function montrerCarte(petit: string, grand: string, sous: string, couleur:
 	sousTitre.Text = sous
 	bordCarte.Color = couleur
 	carte.Visible = true
-	echelleCarte.Scale = 0.4
-	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleCarte.Scale = 0.4 * require(ReplicatedStorage.Ecran).Facteur()
+	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage.Ecran).Facteur() }):Play()
 	if duree then
 		local moi = grand
 		task.delay(duree, function()
@@ -12222,6 +12350,16 @@ local dispositionLignes = Instance.new("UIListLayout")
 dispositionLignes.Padding = UDim.new(0, 4)
 dispositionLignes.SortOrder = Enum.SortOrder.LayoutOrder
 dispositionLignes.Parent = lignesTableau
+require(ReplicatedStorage.Ecran).Adapter(tableau)
+do
+	-- Quand la grande carte centrale (ou le classement) est affichée, les messages
+	-- de drift et les autres textes du centre se cachent : rien ne se superpose
+	local function majCentre()
+		joueur:SetAttribute("CarteCentrale", (carte.Visible or tableau.Visible) or nil)
+	end
+	carte:GetPropertyChangedSignal("Visible"):Connect(majCentre)
+	tableau:GetPropertyChangedSignal("Visible"):Connect(majCentre)
+end
 
 local function montrerClassement(titre: string, classement, duree: number)
 	titreTableau.Text = titre
@@ -12385,6 +12523,7 @@ boutonMenu.Text = "☰ MENU"
 boutonMenu.ZIndex = 5
 boutonMenu.Parent = gui
 Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 14)
+require(ReplicatedStorage.Ecran).Adapter(boutonMenu)
 local bordMenu = Instance.new("UIStroke")
 bordMenu.Thickness = 3
 bordMenu.Color = Color3.new(1, 1, 1)
@@ -14709,6 +14848,7 @@ panneauMondial.BackgroundTransparency = 0.05
 panneauMondial.Visible = false
 panneauMondial.ZIndex = 40
 panneauMondial.Parent = gui
+require(ReplicatedStorage.Ecran).Adapter(panneauMondial)
 Instance.new("UICorner", panneauMondial).CornerRadius = UDim.new(0, 18)
 local bordMondial = Instance.new("UIStroke")
 bordMondial.Thickness = 4
@@ -14815,10 +14955,12 @@ margeCoeurs.PaddingBottom = UDim.new(0, 6)
 margeCoeurs.Parent = coeurs
 local echelleCoeurs = Instance.new("UIScale")
 echelleCoeurs.Parent = coeurs
+require(ReplicatedStorage.Ecran).Placer(coeurs)
+echelleCoeurs.Scale = require(ReplicatedStorage.Ecran).Facteur()
 local viesAffichees = -1
 local function majCoeurs()
 	local vies = joueur:GetAttribute("Vies")
-	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil
+	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil and not joueur:GetAttribute("Depart") -- (pas sur les feux)
 	if type(vies) ~= "number" then
 		viesAffichees = -1
 		return
@@ -14826,13 +14968,15 @@ local function majCoeurs()
 	local total = (Config.Partie and Config.Partie.Vies) or 3
 	coeurs.Text = string.rep("❤️", vies) .. string.rep("🖤", math.max(total - vies, 0))
 	if viesAffichees ~= -1 and vies < viesAffichees then
-		echelleCoeurs.Scale = 1.5 -- une vie en moins : les cœurs « tremblent »
-		TweenService:Create(echelleCoeurs, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = 1 }):Play()
+		local f = require(ReplicatedStorage.Ecran).Facteur()
+		echelleCoeurs.Scale = 1.5 * f -- une vie en moins : les cœurs « tremblent »
+		TweenService:Create(echelleCoeurs, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = f }):Play()
 	end
 	viesAffichees = vies
 end
 joueur:GetAttributeChangedSignal("Vies"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Role"):Connect(majCoeurs)
+joueur:GetAttributeChangedSignal("Depart"):Connect(majCoeurs)
 
 -- L'écran du choix
 local ecranChoix = Instance.new("Frame")
@@ -14999,6 +15143,7 @@ barreSpectateur.BackgroundTransparency = 0.2
 barreSpectateur.Visible = false
 barreSpectateur.ZIndex = 8
 barreSpectateur.Parent = gui
+require(ReplicatedStorage.Ecran).Adapter(barreSpectateur)
 Instance.new("UICorner", barreSpectateur).CornerRadius = UDim.new(0, 10)
 local nomSpectateur = texte(barreSpectateur, UDim2.new(1, -130, 0, 30), UDim2.new(0, 65, 0, 13), Color3.new(1, 1, 1))
 nomSpectateur.ZIndex = 9
@@ -15096,7 +15241,7 @@ Partie.OnClientEvent:Connect(function(info)
 			for i = 1, 22 do
 				local police = i % 2 == 0
 				montrerCarte("TIRAGE AU SORT...", if police then "🚓 POLICE" else "🏃 FUGITIF", "", if police then BLEU else ORANGE)
-				echelleCarte.Scale = 1
+				echelleCarte.Scale = require(ReplicatedStorage.Ecran).Facteur()
 				task.wait(d)
 				d *= 1.12
 			end
@@ -15188,7 +15333,7 @@ carteTuto.Activated:Connect(function()
 	joueur:SetAttribute("RevoirTuto", true) -- le script Tutoriel s'en occupe
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -15205,6 +15350,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 
 local joueur = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
@@ -15251,6 +15397,7 @@ local margeBarre = Instance.new("UIPadding")
 margeBarre.PaddingTop = UDim.new(0, 6)
 margeBarre.PaddingBottom = UDim.new(0, 6)
 margeBarre.Parent = barre
+Ecran.Adapter(barre)
 
 -- Grand message au centre
 local grandMessageActuel: TextLabel? = nil
@@ -15277,7 +15424,7 @@ local function grandMessage(texte: string, couleur: Color3, duree: number)
 	echelle.Scale = 0.3
 	echelle.Parent = l
 	l.Parent = gui
-	TweenService:Create(echelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = Ecran.Facteur() }):Play()
 	task.delay(duree, function()
 		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 		TweenService:Create(contour, TweenInfo.new(0.4), { Transparency = 1 }):Play()
@@ -15303,9 +15450,13 @@ local function afficherNiveau(niveau: number)
 		barre.Visible = false
 		return
 	end
-	barre.Visible = true
+	barre.Visible = not joueur:GetAttribute("Depart") -- (pas par-dessus les feux de départ)
 	barre.Text = string.rep("🚨", niveau) .. string.rep("⚪", 3 - niveau) .. "  SÉCURITÉ À TES TROUSSES !"
 end
+
+joueur:GetAttributeChangedSignal("Depart"):Connect(function()
+	barre.Visible = niveauAlerte > 0 and not joueur:GetAttribute("Depart")
+end)
 
 -- Clignotement des bords pendant la poursuite
 RunService.RenderStepped:Connect(function()
@@ -15351,9 +15502,9 @@ for _, info in ipairs({
 	table.insert(vignette, f)
 end
 local alerteProche = Instance.new("TextLabel")
-alerteProche.AnchorPoint = Vector2.new(0.5, 0.5)
+alerteProche.AnchorPoint = Vector2.new(0.5, 0)
 alerteProche.Size = UDim2.fromOffset(90, 70)
-alerteProche.Position = UDim2.fromScale(0.5, 0.2)
+alerteProche.Position = UDim2.new(0.5, 0, 0, 138) -- (juste sous la barre d'alerte : recalculé selon l'écran)
 alerteProche.BackgroundTransparency = 1
 alerteProche.Font = Enum.Font.FredokaOne
 alerteProche.TextScaled = true
@@ -15438,8 +15589,10 @@ RunService.RenderStepped:Connect(function(dt)
 	for _, f in ipairs(vignette) do
 		f.BackgroundTransparency = 1 - (0.25 + 0.55 * pulse) * tension
 	end
-	alerteProche.Visible = tension > 0.45
-	echelleProche.Scale = 1 + 0.35 * pulse
+	local f = Ecran.Facteur()
+	alerteProche.Visible = tension > 0.45 and not joueur:GetAttribute("Depart")
+	alerteProche.Position = UDim2.new(0.5, 0, 0, 48 + 90 * f)
+	echelleProche.Scale = (1 + 0.35 * pulse) * f
 end)
 
 ---------------------------------------------------------------------
@@ -15786,7 +15939,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -16016,8 +16169,8 @@ local function montrerGrandMessage(t: string, couleur: Color3, duree: number)
 	grandMessage.TextColor3 = couleur
 	grandMessage.TextTransparency = 0
 	contourMessage.Transparency = 0
-	echelleMessage.Scale = 0.4
-	TweenService:Create(echelleMessage, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleMessage.Scale = 0.4 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
+	TweenService:Create(echelleMessage, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	task.delay(duree, function()
 		if grandMessage.Text == t then
 			TweenService:Create(grandMessage, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
@@ -16219,8 +16372,8 @@ local function etapeReussie()
 	pastilles[actuelle].BackgroundColor3 = VERT
 	pastilles[actuelle].Text = "✔"
 	confettis()
-	echelleCarte.Scale = 1.08 -- la carte « saute » de joie
-	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleCarte.Scale = 1.08 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() -- la carte « saute » de joie
+	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	local bravo = ({ "BIEN JOUÉ !", "SUPER DRIFT !", "BOOST ! 🔥" })[actuelle] or "BRAVO !"
 	montrerGrandMessage("✔ " .. bravo, VERT, 1.1)
 	task.delay(1.3, function()
@@ -16283,9 +16436,9 @@ local function lancer()
 		return
 	end
 	carte.Visible = true
-	echelleCarte.Scale = 0.3
+	echelleCarte.Scale = 0.3 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
 	carte.Position = UDim2.new(0.5, 0, 0, 30)
-	TweenService:Create(echelleCarte, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelleCarte, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	TweenService:Create(carte, TweenInfo.new(0.45, Enum.EasingStyle.Quint), { Position = UDim2.new(0.5, 0, 0, 58) }):Play()
 	montrerEtape(1)
 

@@ -79,6 +79,7 @@ panneau.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
 panneau.BackgroundTransparency = 0.15
 panneau.Parent = gui
 coins(panneau, 10)
+require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(panneau)
 local lisere = Instance.new("Frame")
 lisere.Size = UDim2.new(1, 0, 0, 4)
 lisere.BackgroundColor3 = OR
@@ -93,6 +94,7 @@ local texteRecord = texte(panneau, UDim2.new(0.27, 0, 0, 16), UDim2.new(0.72, -1
 -- (juste sous le panneau du chrono : ne croise ni les chiffres du départ, ni les messages de drift)
 local grandTexte = texte(gui, UDim2.new(0.6, 0, 0, 48), UDim2.new(0.2, 0, 0, 140), VERT)
 grandTexte.TextTransparency = 1
+require(ReplicatedStorage.Ecran).Placer(grandTexte) -- (reste sous le panneau, même sur téléphone)
 
 local function montrerGrand(t: string, couleur: Color3, duree: number)
 	grandTexte.Text = t
@@ -101,7 +103,7 @@ local function montrerGrand(t: string, couleur: Color3, duree: number)
 	local e = grandTexte:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = grandTexte
 	e.Scale = 0.5
-	TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage.Ecran).Facteur() }):Play()
 	task.delay(duree, function()
 		if grandTexte.Text == t then
 			TweenService:Create(grandTexte, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
@@ -279,8 +281,9 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	resultats.Visible = true
 	local e = resultats:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = resultats
-	e.Scale = 0.5
-	TweenService:Create(e, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local f = require(ReplicatedStorage.Ecran).Facteur()
+	e.Scale = 0.5 * f
+	TweenService:Create(e, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(5, function()
 		resultats.Visible = false
 		if not course then

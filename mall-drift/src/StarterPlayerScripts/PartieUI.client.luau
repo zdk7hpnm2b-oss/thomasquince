@@ -88,6 +88,7 @@ local listeFil = Instance.new("UIListLayout")
 listeFil.VerticalAlignment = Enum.VerticalAlignment.Bottom
 listeFil.Padding = UDim.new(0, 4)
 listeFil.Parent = fil
+require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(fil) -- (réduit sur petit écran)
 
 local function ajouterAuFil(message: string, couleur: Color3)
 	local l = texte(fil, UDim2.new(1, 0, 0, 26), UDim2.new(), couleur, Enum.Font.FredokaOne)
@@ -128,8 +129,8 @@ local function montrerCarte(petit: string, grand: string, sous: string, couleur:
 	sousTitre.Text = sous
 	bordCarte.Color = couleur
 	carte.Visible = true
-	echelleCarte.Scale = 0.4
-	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleCarte.Scale = 0.4 * require(ReplicatedStorage.Ecran).Facteur()
+	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage.Ecran).Facteur() }):Play()
 	if duree then
 		local moi = grand
 		task.delay(duree, function()
@@ -167,6 +168,16 @@ local dispositionLignes = Instance.new("UIListLayout")
 dispositionLignes.Padding = UDim.new(0, 4)
 dispositionLignes.SortOrder = Enum.SortOrder.LayoutOrder
 dispositionLignes.Parent = lignesTableau
+require(ReplicatedStorage.Ecran).Adapter(tableau)
+do
+	-- Quand la grande carte centrale (ou le classement) est affichée, les messages
+	-- de drift et les autres textes du centre se cachent : rien ne se superpose
+	local function majCentre()
+		joueur:SetAttribute("CarteCentrale", (carte.Visible or tableau.Visible) or nil)
+	end
+	carte:GetPropertyChangedSignal("Visible"):Connect(majCentre)
+	tableau:GetPropertyChangedSignal("Visible"):Connect(majCentre)
+end
 
 local function montrerClassement(titre: string, classement, duree: number)
 	titreTableau.Text = titre
@@ -330,6 +341,7 @@ boutonMenu.Text = "☰ MENU"
 boutonMenu.ZIndex = 5
 boutonMenu.Parent = gui
 Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 14)
+require(ReplicatedStorage.Ecran).Adapter(boutonMenu)
 local bordMenu = Instance.new("UIStroke")
 bordMenu.Thickness = 3
 bordMenu.Color = Color3.new(1, 1, 1)
@@ -2654,6 +2666,7 @@ panneauMondial.BackgroundTransparency = 0.05
 panneauMondial.Visible = false
 panneauMondial.ZIndex = 40
 panneauMondial.Parent = gui
+require(ReplicatedStorage.Ecran).Adapter(panneauMondial)
 Instance.new("UICorner", panneauMondial).CornerRadius = UDim.new(0, 18)
 local bordMondial = Instance.new("UIStroke")
 bordMondial.Thickness = 4
@@ -2760,10 +2773,12 @@ margeCoeurs.PaddingBottom = UDim.new(0, 6)
 margeCoeurs.Parent = coeurs
 local echelleCoeurs = Instance.new("UIScale")
 echelleCoeurs.Parent = coeurs
+require(ReplicatedStorage.Ecran).Placer(coeurs)
+echelleCoeurs.Scale = require(ReplicatedStorage.Ecran).Facteur()
 local viesAffichees = -1
 local function majCoeurs()
 	local vies = joueur:GetAttribute("Vies")
-	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil
+	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil and not joueur:GetAttribute("Depart") -- (pas sur les feux)
 	if type(vies) ~= "number" then
 		viesAffichees = -1
 		return
@@ -2771,13 +2786,15 @@ local function majCoeurs()
 	local total = (Config.Partie and Config.Partie.Vies) or 3
 	coeurs.Text = string.rep("❤️", vies) .. string.rep("🖤", math.max(total - vies, 0))
 	if viesAffichees ~= -1 and vies < viesAffichees then
-		echelleCoeurs.Scale = 1.5 -- une vie en moins : les cœurs « tremblent »
-		TweenService:Create(echelleCoeurs, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = 1 }):Play()
+		local f = require(ReplicatedStorage.Ecran).Facteur()
+		echelleCoeurs.Scale = 1.5 * f -- une vie en moins : les cœurs « tremblent »
+		TweenService:Create(echelleCoeurs, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = f }):Play()
 	end
 	viesAffichees = vies
 end
 joueur:GetAttributeChangedSignal("Vies"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Role"):Connect(majCoeurs)
+joueur:GetAttributeChangedSignal("Depart"):Connect(majCoeurs)
 
 -- L'écran du choix
 local ecranChoix = Instance.new("Frame")
@@ -2944,6 +2961,7 @@ barreSpectateur.BackgroundTransparency = 0.2
 barreSpectateur.Visible = false
 barreSpectateur.ZIndex = 8
 barreSpectateur.Parent = gui
+require(ReplicatedStorage.Ecran).Adapter(barreSpectateur)
 Instance.new("UICorner", barreSpectateur).CornerRadius = UDim.new(0, 10)
 local nomSpectateur = texte(barreSpectateur, UDim2.new(1, -130, 0, 30), UDim2.new(0, 65, 0, 13), Color3.new(1, 1, 1))
 nomSpectateur.ZIndex = 9
@@ -3041,7 +3059,7 @@ Partie.OnClientEvent:Connect(function(info)
 			for i = 1, 22 do
 				local police = i % 2 == 0
 				montrerCarte("TIRAGE AU SORT...", if police then "🚓 POLICE" else "🏃 FUGITIF", "", if police then BLEU else ORANGE)
-				echelleCarte.Scale = 1
+				echelleCarte.Scale = require(ReplicatedStorage.Ecran).Facteur()
 				task.wait(d)
 				d *= 1.12
 			end

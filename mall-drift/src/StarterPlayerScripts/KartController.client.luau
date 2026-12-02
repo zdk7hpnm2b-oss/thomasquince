@@ -22,6 +22,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
@@ -180,6 +181,7 @@ local aide = label("Aide", hud, UDim2.new(1, -32, 0, 18), UDim2.new(0, 16, 1, -3
 aide.TextXAlignment = Enum.TextXAlignment.Left
 aide.TextTransparency = 0.25
 aide.Text = "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite"
+aide.Visible = not Ecran.Tactile() -- (sur téléphone : pas de touches clavier, et la place est prise par les boutons)
 
 -- Le compteur de drift (au centre, en bas)
 local blocDrift = Instance.new("Frame")
@@ -195,6 +197,10 @@ etoilesLabel.TextColor3 = Color3.fromRGB(255, 210, 40)
 local pointsLabel = label("Points", blocDrift, UDim2.new(1, 0, 0, 56), UDim2.new(0, 0, 0, 40))
 local comboLabel = label("Combo", blocDrift, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 98))
 comboLabel.TextColor3 = Color3.fromRGB(120, 220, 255)
+-- Sur un petit écran, tout est réduit (taille + position) pour que rien ne se chevauche
+for _, element in ipairs({ blocNiveau, scoreLabel, meilleurLabel, vitesseLabel, blocDrift } :: { GuiObject }) do
+	Ecran.Adapter(element)
+end
 
 -- Messages qui apparaissent au milieu (« SUPER DRIFT ★★ », « 360° ! »…)
 local emplacementsMessages: { [number]: TextLabel } = {} -- 3 lignes, l'une sous l'autre
@@ -212,7 +218,11 @@ local function message(texte: string, couleur: Color3?, duree: number?)
 		ligne = 1
 		emplacementsMessages[1]:Destroy()
 	end
-	local m = label("Message", gui, UDim2.new(0, 600, 0, 46), UDim2.new(0.5, -300, 0.3, (ligne - 1) * 50)) -- (sous les feux et la carte du tuto)
+	-- (sous les feux et la carte du tuto ; réduit sur téléphone pour ne rien toucher)
+	local f = Ecran.Facteur()
+	local hauteurEcran = camera.ViewportSize.Y
+	local yLigne = math.max(0.3 * hauteurEcran, 48 + 160 * f) + (ligne - 1) * 50 * f
+	local m = label("Message", gui, UDim2.new(0, 600, 0, 46), UDim2.new(0.5, -300 * f, 0, yLigne))
 	emplacementsMessages[ligne] = m
 	m.Text = texte
 	m.TextColor3 = couleur or Color3.new(1, 1, 1)
@@ -220,7 +230,7 @@ local function message(texte: string, couleur: Color3?, duree: number?)
 	local echelle = Instance.new("UIScale")
 	echelle.Scale = 0.4
 	echelle.Parent = m
-	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(duree or 1.4, function()
 		local info = TweenInfo.new(0.4)
 		TweenService:Create(m, info, { TextTransparency = 1, Position = m.Position - UDim2.fromOffset(0, 30) }):Play()
@@ -538,6 +548,23 @@ contourChiffre.Parent = chiffreDepart
 chiffreDepart.Parent = gui
 local echelleChiffre = Instance.new("UIScale")
 echelleChiffre.Parent = chiffreDepart
+Ecran.Adapter(blocFeux)
+-- Pendant le compte à rebours : les autres scripts cachent ce qui gênerait les feux
+-- (cœurs, barre de la sécurité, « !! », panneau du chrono) ; ici, le niveau en haut à gauche
+blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
+	joueur:SetAttribute("Depart", blocFeux.Visible)
+	blocNiveau.Visible = not blocFeux.Visible
+end)
+-- Un seul texte au centre à la fois : pendant « 3, 2, 1 » ou une grande carte (tirage,
+-- fin de manche…), les petits messages se cachent au lieu de passer dessous / dessus
+RunService.RenderStepped:Connect(function()
+	local centreOccupe = (chiffreDepart.Text ~= "" and chiffreDepart.TextTransparency < 0.9) or joueur:GetAttribute("CarteCentrale") == true
+	for _, m in pairs(emplacementsMessages) do
+		if m.Parent then
+			m.Visible = not centreOccupe
+		end
+	end
+end)
 
 local noirDepart = Instance.new("Frame")
 noirDepart.Size = UDim2.fromScale(1, 1)
@@ -581,8 +608,9 @@ local function afficherChiffre(texte: string, couleur: Color3)
 	chiffreDepart.TextColor3 = couleur
 	chiffreDepart.TextTransparency = 0
 	contourChiffre.Transparency = 0
-	echelleChiffre.Scale = 1.8
-	TweenService:Create(echelleChiffre, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local f = Ecran.Facteur()
+	echelleChiffre.Scale = 1.8 * f
+	TweenService:Create(echelleChiffre, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 end
 
 local bandesCinema = {}

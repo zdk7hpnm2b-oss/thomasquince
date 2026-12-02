@@ -228,8 +228,8 @@ local function montrerGrandMessage(t: string, couleur: Color3, duree: number)
 	grandMessage.TextColor3 = couleur
 	grandMessage.TextTransparency = 0
 	contourMessage.Transparency = 0
-	echelleMessage.Scale = 0.4
-	TweenService:Create(echelleMessage, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleMessage.Scale = 0.4 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
+	TweenService:Create(echelleMessage, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	task.delay(duree, function()
 		if grandMessage.Text == t then
 			TweenService:Create(grandMessage, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
@@ -431,8 +431,8 @@ local function etapeReussie()
 	pastilles[actuelle].BackgroundColor3 = VERT
 	pastilles[actuelle].Text = "✔"
 	confettis()
-	echelleCarte.Scale = 1.08 -- la carte « saute » de joie
-	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	echelleCarte.Scale = 1.08 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() -- la carte « saute » de joie
+	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	local bravo = ({ "BIEN JOUÉ !", "SUPER DRIFT !", "BOOST ! 🔥" })[actuelle] or "BRAVO !"
 	montrerGrandMessage("✔ " .. bravo, VERT, 1.1)
 	task.delay(1.3, function()
@@ -495,9 +495,9 @@ local function lancer()
 		return
 	end
 	carte.Visible = true
-	echelleCarte.Scale = 0.3
+	echelleCarte.Scale = 0.3 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
 	carte.Position = UDim2.new(0.5, 0, 0, 30)
-	TweenService:Create(echelleCarte, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelleCarte, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	TweenService:Create(carte, TweenInfo.new(0.45, Enum.EasingStyle.Quint), { Position = UDim2.new(0.5, 0, 0, 58) }):Play()
 	montrerEtape(1)
 

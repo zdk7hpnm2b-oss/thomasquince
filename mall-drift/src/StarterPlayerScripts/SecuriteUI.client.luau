@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 
 local joueur = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
@@ -61,6 +62,7 @@ local margeBarre = Instance.new("UIPadding")
 margeBarre.PaddingTop = UDim.new(0, 6)
 margeBarre.PaddingBottom = UDim.new(0, 6)
 margeBarre.Parent = barre
+Ecran.Adapter(barre)
 
 -- Grand message au centre
 local grandMessageActuel: TextLabel? = nil
@@ -87,7 +89,7 @@ local function grandMessage(texte: string, couleur: Color3, duree: number)
 	echelle.Scale = 0.3
 	echelle.Parent = l
 	l.Parent = gui
-	TweenService:Create(echelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = Ecran.Facteur() }):Play()
 	task.delay(duree, function()
 		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 		TweenService:Create(contour, TweenInfo.new(0.4), { Transparency = 1 }):Play()
@@ -113,9 +115,13 @@ local function afficherNiveau(niveau: number)
 		barre.Visible = false
 		return
 	end
-	barre.Visible = true
+	barre.Visible = not joueur:GetAttribute("Depart") -- (pas par-dessus les feux de départ)
 	barre.Text = string.rep("🚨", niveau) .. string.rep("⚪", 3 - niveau) .. "  SÉCURITÉ À TES TROUSSES !"
 end
+
+joueur:GetAttributeChangedSignal("Depart"):Connect(function()
+	barre.Visible = niveauAlerte > 0 and not joueur:GetAttribute("Depart")
+end)
 
 -- Clignotement des bords pendant la poursuite
 RunService.RenderStepped:Connect(function()
@@ -161,9 +167,9 @@ for _, info in ipairs({
 	table.insert(vignette, f)
 end
 local alerteProche = Instance.new("TextLabel")
-alerteProche.AnchorPoint = Vector2.new(0.5, 0.5)
+alerteProche.AnchorPoint = Vector2.new(0.5, 0)
 alerteProche.Size = UDim2.fromOffset(90, 70)
-alerteProche.Position = UDim2.fromScale(0.5, 0.2)
+alerteProche.Position = UDim2.new(0.5, 0, 0, 138) -- (juste sous la barre d'alerte : recalculé selon l'écran)
 alerteProche.BackgroundTransparency = 1
 alerteProche.Font = Enum.Font.FredokaOne
 alerteProche.TextScaled = true
@@ -248,8 +254,10 @@ RunService.RenderStepped:Connect(function(dt)
 	for _, f in ipairs(vignette) do
 		f.BackgroundTransparency = 1 - (0.25 + 0.55 * pulse) * tension
 	end
-	alerteProche.Visible = tension > 0.45
-	echelleProche.Scale = 1 + 0.35 * pulse
+	local f = Ecran.Facteur()
+	alerteProche.Visible = tension > 0.45 and not joueur:GetAttribute("Depart")
+	alerteProche.Position = UDim2.new(0.5, 0, 0, 48 + 90 * f)
+	echelleProche.Scale = (1 + 0.35 * pulse) * f
 end)
 
 ---------------------------------------------------------------------

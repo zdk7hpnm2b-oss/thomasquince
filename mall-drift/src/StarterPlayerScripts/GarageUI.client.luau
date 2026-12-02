@@ -1164,9 +1164,10 @@ local function montrerBanniere()
 	t2.Text = "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
-	echelle.Scale = 0.2
+	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
+	echelle.Scale = 0.2 * f
 	echelle.Parent = cadre
-	TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
 	task.delay(2.6, function()
 		local info = TweenInfo.new(0.5)
 		TweenService:Create(cadre, info, { BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.24) }):Play()
@@ -1190,6 +1191,7 @@ task.spawn(function()
 			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
 			local menuDuJeu = hud and hud:FindFirstChild("Menu")
 			local menuOuvertAilleurs = (menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("EnTuto")
+				or joueur:GetAttribute("Role") or joueur:GetAttribute("CarteCentrale") or joueur:GetAttribute("Depart") -- (jamais par-dessus une autre info)
 			if maintenantDedans and not dedans and not menuOuvertAilleurs then
 				montrerBanniere()
 			end
