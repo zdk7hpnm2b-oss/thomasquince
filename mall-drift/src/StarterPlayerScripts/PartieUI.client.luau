@@ -849,6 +849,12 @@ local function majFlouPages()
 	TweenService:Create(flouPages, TweenInfo.new(0.35), { Size = if ouverte and fondMenu.Visible then 14 else 0 }):Play()
 end
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(majFlouPages)
+-- Pendant le menu (et sa cinématique), aucune invite « Personnaliser mon kart » / « Conduire »
+-- ne doit apparaître : le personnage attend au garage pendant que la caméra filme le mall
+fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()
+	game:GetService("ProximityPromptService").Enabled = not fondMenu.Visible
+end)
+game:GetService("ProximityPromptService").Enabled = not fondMenu.Visible
 local function fenetre(nom: string, titreFenetre: string, _largeur: number, _hauteur: number, couleurBord: Color3): (Frame, TextLabel)
 	local f = Instance.new("Frame")
 	f.Name = nom
