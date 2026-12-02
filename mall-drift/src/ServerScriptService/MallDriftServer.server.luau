@@ -192,7 +192,7 @@ pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3)
 local HAUT_PLAFOND = 24 -- hauteur du rez-de-chaussée
 local ETAGE = HAUT_PLAFOND + 1 -- dessus du plancher du 1er étage
 local HAUT_PLAFOND_2 = ETAGE + 24 -- plafond du 1er étage
-local ATRIUM_X = 30 -- l'atrium va de x = -30 à 30 (au 1er étage, une galerie de 8 passe devant les boutiques)
+local ATRIUM_X = 22 -- l'atrium va de x = -22 à 22 (au 1er étage, une galerie LARGE de 16 passe devant les boutiques)
 local ATRIUM_Z = 124 -- ... et de z = -124 à 124 (hors passerelle)
 local PASSERELLE_Z = 13 -- la passerelle va de z = -13 à 13
 local COULEUR_PLANCHER = Color3.fromRGB(236, 234, 228)
@@ -869,8 +869,8 @@ local function rampe(xCentre: number, largeur: number, monte: boolean)
 	pancarte("PanneauRampe", Vector3.new(largeur, 2, 0.3), Vector3.new(xCentre, SOL + 4.5, RAMPE_BAS_Z + 1), Vector3.new(0, 0, 1), if monte then "⬆ MONTÉE · 1er ÉTAGE" else "⛔ SENS INTERDIT", if monte then Color3.fromRGB(30, 120, 60) else Color3.fromRGB(170, 30, 30), Color3.new(1, 1, 1), rampes)
 	pancarte("PanneauRampeHaut", Vector3.new(largeur, 2, 0.3), Vector3.new(xCentre, SOL + ETAGE + 4.5, RAMPE_HAUT_Z - 1), Vector3.new(0, 0, -1), if monte then "⛔ SENS INTERDIT" else "⬇ DESCENTE · REZ-DE-CHAUSSÉE", if monte then Color3.fromRGB(170, 30, 30) else Color3.fromRGB(30, 120, 60), Color3.new(1, 1, 1), rampes)
 end
-rampe(-22, 10, true) -- tapis qui monte
-rampe(22, 10, false) -- tapis qui descend
+rampe(-14, 14, true) -- tapis qui monte (14 de large : on y entre facilement, même en drift)
+rampe(14, 14, false) -- tapis qui descend
 
 -- Garde-corps vitrés autour de l'atrium au 1er étage (pour ne pas tomber)
 local function gardeCorps(x1: number, x2: number, z1: number, z2: number)
@@ -896,9 +896,9 @@ gardeCorps(-ATRIUM_X, ATRIUM_X, -ATRIUM_Z, -ATRIUM_Z)
 gardeCorps(-ATRIUM_X, ATRIUM_X, ATRIUM_Z, ATRIUM_Z)
 gardeCorps(-ATRIUM_X, ATRIUM_X, -PASSERELLE_Z, -PASSERELLE_Z)
 -- Côté sud de la passerelle : ouvert là où arrivent les rampes
-gardeCorps(-ATRIUM_X, -27, PASSERELLE_Z, PASSERELLE_Z)
-gardeCorps(-17, 17, PASSERELLE_Z, PASSERELLE_Z)
-gardeCorps(27, ATRIUM_X, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(-ATRIUM_X, -21.3, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(-6.7, 6.7, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(21.3, ATRIUM_X, PASSERELLE_Z, PASSERELLE_Z)
 pancarte("PanneauEtage", Vector3.new(16, 2.4, 0.3), Vector3.new(0, SOL + ETAGE + 6, 0), Vector3.new(0, 0, 1), "1er ÉTAGE ✦ BOUTIQUES", Color3.fromRGB(30, 30, 36), OR, rampes)
 
 -- Façades décoratives : mur nord (hors aquarium) et mur sud (hors entrée)
@@ -1005,7 +1005,6 @@ for _, z in ipairs({ -90, -60 }) do
 	banc(28, z)
 end
 kiosque(-75, "COQUES & CO", Color3.fromRGB(90, 160, 255))
-kiosque(75, "BARBE À PAPA", Color3.fromRGB(255, 150, 200))
 
 -- Des gens assis sur les bancs et un vendeur à chaque kiosque
 local function posteLibre(position: Vector3, versOu: Vector3, role: string, couleur: Color3, hauteurSiege: number?)
@@ -1049,10 +1048,10 @@ for i = 0, 12 do
 	end
 end
 -- Portique au-dessus de la piste
-for _, x in ipairs({ -12.4, 12.4 }) do
+for _, x in ipairs({ -30, 30 }) do -- (écartés : l'entrée des tapis roulants reste libre)
 	bloc("PilierPortique", Vector3.new(1, 15, 1), CFrame.new(x, SOL + 7.5, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart)
 end
-deco(bloc("PoutrePortique", Vector3.new(26, 1.4, 1.4), CFrame.new(0, SOL + 15, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart))
+deco(bloc("PoutrePortique", Vector3.new(61, 1.4, 1.4), CFrame.new(0, SOL + 15, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart))
 local bandeauDepart = deco(bloc("BandeauDepart", Vector3.new(14, 2.2, 0.4), CFrame.new(0, SOL + 16.8, LIGNE_Z - 3.4), Color3.fromRGB(20, 20, 24), Enum.Material.SmoothPlastic, ligneDepart))
 texte(bandeauDepart, Enum.NormalId.Back, "🏁 DÉPART 🏁", OR)
 -- Les 3 feux, tournés vers les karts (le script du joueur les allume)
@@ -2004,7 +2003,8 @@ do
 	-- (x ±13, z ±38 : atrium ouvert, loin des rampes x 17..27, des flaques, des panneaux et de la fontaine)
 	for _, x in ipairs({ -13, 13 }) do
 		for _, z in ipairs({ -38, 38 }) do
-			local pied = Vector3.new(x, SOL, z)
+			-- (au sud, les tapis roulants sont au milieu : les ballons vont sur les côtés)
+			local pied = Vector3.new(if z > 0 then x / 13 * 33 else x, SOL, z)
 			deco(bloc("PoidsBallons", Vector3.new(1.2, 1, 1.2), CFrame.new(pied + Vector3.new(0, 0.5, 0)), OR, Enum.Material.Foil, decor))
 			for k = 1, 7 do
 				nbBallons += 1
@@ -2299,7 +2299,7 @@ do
 	local COULEURS_PROJ = { Color3.fromRGB(255, 210, 120), Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 210, 120) }
 	local nProj = 0
 	for _, z in ipairs({ -92, -52, 52, 92 }) do
-		for _, x in ipairs({ -26, 26 }) do
+		for _, x in ipairs({ -16, 16 }) do
 			nProj += 1
 			local couleur = COULEURS_PROJ[(nProj - 1) % #COULEURS_PROJ + 1]
 			local tete = deco(bloc("Projecteur", Vector3.new(1.6, 1.6, 1.6), CFrame.new(x, SOL + HAUT_PLAFOND_2 - 1.5, z), Color3.fromRGB(25, 25, 30), Enum.Material.Metal, luxe))
@@ -3277,6 +3277,9 @@ local function accorderProduit(joueur: Player, profil: Profil, produit: { [strin
 	if produit.Id then
 		profil.Possessions.Produits[produit.Id] = true
 	end
+	if produit.Tenue then
+		profil.Possessions.Produits["Tenue" .. produit.Tenue] = true -- 🎅 la tenue du pilote (portée tout de suite)
+	end
 	if produit.Nom and Config.PeinturePremium(produit.Nom) then
 		profil.Possessions.Premium[produit.Nom] = true
 	end
@@ -3640,6 +3643,22 @@ do
 			if not tropRapide(joueur, "langue", 5) then
 				task.spawn(sauvegarder, joueur)
 			end
+		end
+	end)
+end
+
+do
+	-- 🎅 LA TENUE DE NOËL : bonnet + écharpe sur la tête du pilote (s'il l'a achetée)
+	task.spawn(function()
+		while true do
+			for _, j in ipairs(Players:GetPlayers()) do
+				local profil = profils[j]
+				local tete = j.Character and j.Character:FindFirstChild("Head")
+				if profil and tete and tete:IsA("BasePart") and profil.Possessions.Produits.TenueNoel == true and not tete:FindFirstChild("TenueNoel") then
+					pcall(KartBuilder.HabillerNoel, tete)
+				end
+			end
+			task.wait(1.5)
 		end
 	end)
 end

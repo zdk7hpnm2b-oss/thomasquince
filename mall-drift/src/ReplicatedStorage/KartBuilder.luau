@@ -142,6 +142,59 @@ end
 --   cf     : position / orientation
 --   apercu : true = kart de vitrine (fixe, sans physique ni effets)
 ---------------------------------------------------------------------
+-- 🎅 TENUE DE NOËL : bonnet rouge à pompon blanc + écharpe, soudés à une tête
+-- (la tête du joueur en jeu, ou la tête du mannequin dans le showroom)
+function KartBuilder.HabillerNoel(tete: BasePart): Model
+	local tenue = Instance.new("Model")
+	tenue.Name = "TenueNoel"
+	local h = tete.Size.Y
+	local l = math.max(tete.Size.X, tete.Size.Z)
+	local ROUGE = Color3.fromRGB(200, 25, 40)
+	local BLANC = Color3.fromRGB(248, 248, 250)
+	local function morceau(nom: string, taille: Vector3, decalage: CFrame, couleur: Color3, matiere: Enum.Material, forme: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.Shape = forme or Enum.PartType.Block
+		p.CFrame = tete.CFrame * decalage
+		p.Color = couleur
+		p.Material = matiere
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Anchored = tete.Anchored
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = tenue
+		if not tete.Anchored then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = tete
+			w.Part1 = p
+			w.Parent = p
+		end
+		return p
+	end
+	local CYL = Enum.PartType.Cylinder
+	local debout = CFrame.Angles(0, 0, math.rad(90)) -- (un cylindre Roblox est couché : on le redresse)
+	local haut = h / 2
+	-- Bord de fourrure blanche, puis le bonnet en 3 étages qui penche vers l'arrière
+	morceau("FourrureBonnet", Vector3.new(h * 0.22, l * 1.08, l * 1.08), CFrame.new(0, haut + h * 0.02, 0) * debout, BLANC, Enum.Material.Fabric, CYL)
+	morceau("Bonnet1", Vector3.new(h * 0.3, l * 0.95, l * 0.95), CFrame.new(0, haut + h * 0.24, h * 0.03) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Bonnet2", Vector3.new(h * 0.3, l * 0.68, l * 0.68), CFrame.new(0, haut + h * 0.48, h * 0.12) * CFrame.Angles(math.rad(14), 0, 0) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Bonnet3", Vector3.new(h * 0.28, l * 0.42, l * 0.42), CFrame.new(0, haut + h * 0.68, h * 0.3) * CFrame.Angles(math.rad(32), 0, 0) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Pompon", Vector3.new(l * 0.34, l * 0.34, l * 0.34), CFrame.new(0, haut + h * 0.8, h * 0.5), BLANC, Enum.Material.Fabric, Enum.PartType.Ball)
+	-- L'écharpe : un anneau rayé sous le menton + un pan qui tombe devant
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local raye = if i % 2 == 0 then ROUGE else Color3.fromRGB(30, 140, 70)
+		morceau("Echarpe", Vector3.new(l * 0.42, h * 0.26, l * 0.2), CFrame.new(math.sin(a) * l * 0.5, -haut - h * 0.08, math.cos(a) * l * 0.5) * CFrame.Angles(0, a, 0), raye, Enum.Material.Fabric)
+	end
+	morceau("PanEcharpe", Vector3.new(l * 0.3, h * 0.65, l * 0.12), CFrame.new(l * 0.22, -haut - h * 0.42, -l * 0.55) * CFrame.Angles(math.rad(-8), 0, math.rad(6)), ROUGE, Enum.Material.Fabric)
+	tenue.Parent = tete
+	return tenue
+end
+
 function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: boolean?): Model
 	local typeKart = Config.Karts[perso.Kart] and perso.Kart or "Basique"
 	local modele = Instance.new("Model")
@@ -434,6 +487,66 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 		end
 	end
 
+	-- 🎄 KART DE NOËL « Traîneau » : patins dorés recourbés à la place des roues,
+	-- flancs rouges bordés d'or, haut dossier, sac de cadeaux et clochettes
+	if typeKart == "Traineau" then
+		local ROUGE_NOEL = Color3.fromRGB(190, 20, 35)
+		local VERT_NOEL = Color3.fromRGB(20, 120, 55)
+		for _, p in ipairs(modele:GetChildren()) do
+			if p:IsA("BasePart") and (p.Name == "Roue" or p.Name == "Jante" or p.Name == "Fourche" or p.Name == "TeteFourche") then
+				p.Transparency = 1 -- (un traîneau glisse sur ses patins)
+			end
+		end
+		for _, cote in ipairs({ -1, 1 }) do
+			local x = cote * 1.75
+			-- Le patin et sa pointe recourbée à l'avant
+			piece("Patin", Vector3.new(0.22, 0.18, 6.6), CFrame.new(x, -0.62, 0.2), OR, nil, Enum.Material.Foil).Reflectance = 0.3
+			piece("PatinPointe", Vector3.new(0.22, 0.18, 1.2), CFrame.new(x, -0.3, -3.35) * CFrame.Angles(math.rad(50), 0, 0), OR, nil, Enum.Material.Foil)
+			piece("PatinBoucle", Vector3.new(0.22, 0.18, 0.9), CFrame.new(x, 0.25, -3.55) * CFrame.Angles(math.rad(110), 0, 0), OR, nil, Enum.Material.Foil)
+			local bout = arrondi("PatinBoule", Vector3.new(0.42, 0.42, 0.42), CFrame.new(x, 0.55, -3.35), OR, nil, Enum.Material.Foil)
+			bout.Reflectance = 0.3
+			for _, z in ipairs({ -1.8, 0.4, 2.6 }) do
+				piece("Montant", Vector3.new(0.16, 0.55, 0.16), CFrame.new(x, -0.3, z), OR, nil, Enum.Material.Foil)
+			end
+			-- Flanc rouge bordé d'or (forme de traîneau)
+			piece("FlancTraineau", Vector3.new(0.25, 0.95, 5.2), CFrame.new(cote * 1.9, 0.55, 0.1), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+			piece("FiletTraineau", Vector3.new(0.3, 0.14, 5.3), CFrame.new(cote * 1.9, 1.06, 0.1), OR, nil, Enum.Material.Foil)
+			-- Clochette dorée à l'avant
+			local cloche = arrondi("Clochette", Vector3.new(0.45, 0.45, 0.45), CFrame.new(cote * 1.95, 0.55, -2.6), Color3.fromRGB(255, 215, 80), nil, Enum.Material.Foil)
+			cloche.Reflectance = 0.45
+		end
+		-- Haut dossier recourbé (rouge et or) derrière le pilote
+		piece("DossierTraineau", Vector3.new(3.8, 1.9, 0.3), CFrame.new(0, 1.35, 2.75) * CFrame.Angles(math.rad(-12), 0, 0), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("FiletDossier", Vector3.new(3.9, 0.16, 0.36), CFrame.new(0, 2.28, 2.95) * CFrame.Angles(math.rad(-12), 0, 0), OR, nil, Enum.Material.Foil)
+		-- Le sac de cadeaux (avec deux paquets qui dépassent)
+		arrondi("SacCadeaux", Vector3.new(2.2, 1.9, 1.7), CFrame.new(0, 1.55, 3.55), Color3.fromRGB(120, 75, 40), nil, Enum.Material.Fabric)
+		piece("Cadeau", Vector3.new(0.8, 0.8, 0.8), CFrame.new(-0.45, 2.55, 3.45) * CFrame.Angles(0, math.rad(20), math.rad(10)), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("RubanCadeau", Vector3.new(0.84, 0.84, 0.16), CFrame.new(-0.45, 2.55, 3.45) * CFrame.Angles(0, math.rad(20), math.rad(10)), OR, nil, Enum.Material.Foil)
+		piece("Cadeau", Vector3.new(0.7, 0.7, 0.7), CFrame.new(0.5, 2.45, 3.65) * CFrame.Angles(0, math.rad(-25), math.rad(-8)), VERT_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("RubanCadeau", Vector3.new(0.16, 0.74, 0.74), CFrame.new(0.5, 2.45, 3.65) * CFrame.Angles(0, math.rad(-25), math.rad(-8)), Color3.fromRGB(240, 240, 245), nil, Enum.Material.SmoothPlastic)
+		-- Petite lanterne dorée devant + de la poudre de neige qui brille sous les patins
+		local lanterne = arrondi("Lanterne", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.9, -3.3), Color3.fromRGB(255, 220, 140), nil, Enum.Material.Neon)
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(255, 210, 140)
+		lumiere.Range = 9
+		lumiere.Brightness = 1.6
+		lumiere.Parent = lanterne
+		local poudre = Instance.new("ParticleEmitter")
+		poudre.Name = "PoudreNeige"
+		poudre.LightEmission = 0.6
+		poudre.Color = ColorSequence.new(Color3.fromRGB(240, 248, 255))
+		poudre.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
+		poudre.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		poudre.Lifetime = NumberRange.new(0.4, 0.9)
+		poudre.Speed = NumberRange.new(0.5, 2)
+		poudre.SpreadAngle = Vector2.new(120, 120)
+		poudre.Rate = 18
+		local attPoudre = Instance.new("Attachment")
+		attPoudre.Position = Vector3.new(0, -0.6, 2.8)
+		attPoudre.Parent = chassis
+		poudre.Parent = attPoudre
+	end
+
 	-- 🌈 TRAÎNÉE achetée : un ruban de couleur derrière le kart + des particules
 	local trainee = (not perso.Police) and Config.Trainee(perso.Trainee or "Aucune") or nil
 	-- (aussi sur le kart du garage : en tournant sur le plateau, il dessine un cercle de couleur)
@@ -473,6 +586,14 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 				emetteur.Acceleration = Vector3.new(0, 6, 0)
 				emetteur.Rate = 60
+			elseif trainee.Particules == "Flocons" then
+				-- ❄️ des flocons qui flottent et retombent doucement
+				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 0) })
+				emetteur.Lifetime = NumberRange.new(1.2, 1.9)
+				emetteur.Speed = NumberRange.new(1, 3)
+				emetteur.Acceleration = Vector3.new(0, -2.5, 0)
+				emetteur.RotSpeed = NumberRange.new(-60, 60)
+				emetteur.Rate = 45
 			elseif trainee.Particules == "Eclair" then
 				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
 				emetteur.Speed = NumberRange.new(6, 12)

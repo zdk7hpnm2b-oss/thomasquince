@@ -88,6 +88,14 @@ Config.Karts = {
 		VitesseMax = 76, Acceleration = 50, Freinage = 85,
 		Rotation = 2.9, RotationDrift = 2.4, Adherence = 3.2, AdherenceDrift = 0.26, Boost = 28,
 	},
+	-- 🎄 KART DE NOËL : le traîneau (patins dorés, clochettes, sac de cadeaux). En vente à Noël.
+	Traineau = {
+		Nom = "Traîneau de Noël", Niveau = 1, Ordre = 6,
+		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 199",
+		Description = "ÉDITION NOËL 🎄 Patins dorés, clochettes et sac de cadeaux !",
+		VitesseMax = 72, Acceleration = 46, Freinage = 82,
+		Rotation = 2.8, RotationDrift = 2.4, Adherence = 3, AdherenceDrift = 0.24, Boost = 26,
+	},
 }
 for id, k in pairs(Config.Karts) do
 	k.Kart = id -- (pratique pour les achats)
@@ -164,7 +172,16 @@ Config.Trainees = {
 	{ Nom = "Éclair", Icone = "⚡", Couleurs = sequence(Color3.fromRGB(220, 250, 255), Color3.fromRGB(60, 200, 255), Color3.fromRGB(40, 90, 255)), Particules = "Eclair" },
 	{ Nom = "Cœurs", Icone = "💖", Couleurs = sequence(Color3.fromRGB(255, 200, 230), Color3.fromRGB(255, 70, 170)), Particules = "Coeurs" },
 	{ Nom = "Galaxie", Icone = "🌌", Couleurs = sequence(Color3.fromRGB(255, 120, 230), Color3.fromRGB(130, 70, 255), Color3.fromRGB(20, 20, 80)), Particules = "Etoiles" },
+	{ Nom = "Flocons", Icone = "❄️", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255), Color3.fromRGB(120, 190, 255)), Particules = "Flocons" },
 }
+
+-- 🎄 NOËL : la boutique de Noël est ouverte du 1er décembre au 6 janvier
+-- (les objets achetés restent à toi pour toujours)
+local function noelEnCours(): boolean
+	local d = os.date("!*t")
+	return d.month == 12 or (d.month == 1 and d.day <= 6)
+end
+Config.Noel = { Actif = noelEnCours() }
 
 -- 🛒 LE MAGASIN (Robux). Catégories : Offres, Traînées, Roue, Pièces.
 -- Pour chaque offre : crée un « Produit pour développeurs » et mets son numéro dans ProduitId
@@ -175,6 +192,11 @@ Config.Boutique = {
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
 	{ Id = "PackLegende", Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
 	{ Id = "PackDemarrage", Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
+	-- 🎄 NOËL (seulement pendant les fêtes)
+	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
+	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
+	{ Id = "TraineeFlocons", Icone = "❄️", Couleur = Color3.fromRGB(90, 170, 255), Categorie = "Noël", Nom = "❄️ Traînée Flocons", Description = "Des flocons de neige derrière ton kart", Trainee = "Flocons", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
+	{ Id = "TenueNoel", Icone = "🎅", Couleur = Color3.fromRGB(30, 150, 70), Categorie = "Noël", Nom = "🎅 Tenue de Noël", Description = "Bonnet et écharpe de Noël pour ton pilote", Tenue = "Noel", ProduitId = 0, PrixAffiche = "R$ 49", Unique = true },
 	-- 🌈 TRAÎNÉES
 	{ Id = "TraineeFeu", Icone = "🔥", Couleur = Color3.fromRGB(255, 100, 20), Categorie = "Traînées", Nom = "🔥 Traînée de feu", Description = "Des flammes derrière ton kart", Trainee = "Feu", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
 	{ Id = "TraineeArcEnCiel", Icone = "🌈", Couleur = Color3.fromRGB(255, 80, 160), Categorie = "Traînées", Nom = "🌈 Traînée arc-en-ciel", Description = "Un arc-en-ciel qui te suit partout", Trainee = "Arc-en-ciel", ProduitId = 0, PrixAffiche = "R$ 99", Unique = true },
@@ -190,7 +212,7 @@ Config.Boutique = {
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 5 000 pièces", Description = "Le meilleur prix par pièce !", Pieces = 5000, ProduitId = 0, PrixAffiche = "R$ 199" },
 	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 15 000 pièces", Description = "Le coffre géant : tout le garage pour toi", Pieces = 15000, ProduitId = 0, PrixAffiche = "R$ 499" },
 }
-Config.CategoriesBoutique = { "Offres", "Traînées", "Roue", "Pièces" }
+Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Traînées", "Roue", "Pièces" } else { "Offres", "Traînées", "Roue", "Pièces" }
 
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.
 -- Importe-les dans Studio (Affichage > Gestionnaire de ressources > Importation groupée),
@@ -222,14 +244,14 @@ end
 -- ⏱ COURSE CHRONO : 3 tours du mall en passant par les portes lumineuses
 Config.Chrono = {
 	Tours = 3,
-	DureeMax = 240, -- secondes maximum pour une course
-	TourMinimum = 14, -- un tour plus rapide que ça est refusé (anti-triche)
+	DureeMax = 420, -- secondes maximum pour une course
+	TourMinimum = 24, -- un tour plus rapide que ça est refusé (anti-triche)
 	DistancePorte = 13, -- distance pour valider une porte
 	-- Médailles selon ton MEILLEUR tour (secondes) + pièces gagnées
 	Medailles = {
-		{ Nom = "OR", Icone = "🥇", Temps = 42, Pieces = 300 },
-		{ Nom = "ARGENT", Icone = "🥈", Temps = 52, Pieces = 150 },
-		{ Nom = "BRONZE", Icone = "🥉", Temps = 65, Pieces = 75 },
+		{ Nom = "OR", Icone = "🥇", Temps = 68, Pieces = 300 },
+		{ Nom = "ARGENT", Icone = "🥈", Temps = 84, Pieces = 150 },
+		{ Nom = "BRONZE", Icone = "🥉", Temps = 104, Pieces = 75 },
 	},
 	-- Récompenses du classement de la SEMAINE (Drift Battle) : 1er, 2e, 3e… 10e
 	RecompensesSemaine = { 5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 },

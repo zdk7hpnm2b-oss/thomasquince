@@ -34,7 +34,7 @@ end
 local function storeSemaine(n: number): OrderedDataStore?
 	return store("DriftBattle_Semaine_" .. n)
 end
-local storeChrono = store("Chrono_MeilleurTour_v1") -- (en millisecondes : plus petit = mieux)
+local storeChrono = store("Chrono_MeilleurTour_v2") -- (v2 : nouveau circuit sur 2 étages) -- (en millisecondes : plus petit = mieux)
 local paiements = (function()
 	local ok, s = pcall(function()
 		return DataStoreService:GetDataStore("Recompenses_Semaine_v1")
@@ -160,11 +160,20 @@ if TYPE == "Lobby" then
 	return -- (au lobby, on ne roule pas : la course se lance dans la place Entraînement)
 end
 
--- Les portes lumineuses, dans l'ordre (tour du mall par les allées)
+-- Les portes lumineuses, dans l'ordre : le tour du rez-de-chaussée, puis on MONTE
+-- par le tapis roulant, on fait le tour du 1er ÉTAGE et on REDESCEND (toute la carte !)
+local E = 25 -- hauteur du 1er étage
 local PORTES = C.Portes or {
+	-- Rez-de-chaussée
 	Vector3.new(60, 0, 137), Vector3.new(160, 0, 137), Vector3.new(173, 0, 40), Vector3.new(173, 0, -60),
 	Vector3.new(120, 0, -137), Vector3.new(0, 0, -137), Vector3.new(-120, 0, -137), Vector3.new(-173, 0, -60),
-	Vector3.new(-173, 0, 40), Vector3.new(-160, 0, 137), Vector3.new(-40, 0, 137),
+	Vector3.new(-173, 0, 40), Vector3.new(-160, 0, 137), Vector3.new(-50, 0, 137),
+	-- Le tapis qui monte (à l'ouest de l'atrium)
+	Vector3.new(-14, 0, 116), Vector3.new(-14, E, 2),
+	-- Le 1er étage : galerie ouest, allée nord, allée entre les îlots, allée centrale
+	Vector3.new(-30, E, -60), Vector3.new(0, E, -137), Vector3.new(99, E, -80), Vector3.new(70, E, 0),
+	-- Le tapis qui descend (à l'est de l'atrium)
+	Vector3.new(14, E, 6), Vector3.new(14, 0, 118),
 }
 local dossierPortes = Instance.new("Folder")
 dossierPortes.Name = "ChronoPortes"

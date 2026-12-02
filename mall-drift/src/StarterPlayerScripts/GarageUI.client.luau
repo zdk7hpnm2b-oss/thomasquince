@@ -795,17 +795,23 @@ local pageOffres = page()
 section(pageOffres, "⭐ OFFRES : clique pour ESSAYER sur ton kart", OR)
 local essaiEnCours: string? = nil
 local function offreDejaAchetee(offre): boolean
+	local p = profil and profil.Possessions
+	if offre.Pack then
+		return p ~= nil and p.Produits ~= nil and p.Produits[offre.Id] == true
+	end
 	if offre.Kart then
 		return possede("Karts", offre.Kart)
 	end
-	if offre.Categorie == "Traînées" and offre.Trainee then
+	if (offre.Categorie == "Traînées" or offre.Categorie == "Noël") and offre.Trainee then
 		return possede("Trainees", offre.Trainee)
 	end
-	local p = profil and profil.Possessions
+	if offre.Tenue then
+		return p ~= nil and p.Produits ~= nil and p.Produits["Tenue" .. offre.Tenue] == true
+	end
 	return p ~= nil and p.Produits ~= nil and p.Produits[offre.Id] == true
 end
 for _, offre in ipairs(Config.Boutique or {}) do
-	if offre.Categorie ~= "Offres" and offre.Categorie ~= "Traînées" then
+	if offre.Categorie ~= "Offres" and offre.Categorie ~= "Traînées" and not (offre.Categorie == "Noël" and Config.Noel.Actif) then
 		continue
 	end
 	local couleur: Color3 = offre.Couleur or Color3.fromRGB(120, 120, 140)

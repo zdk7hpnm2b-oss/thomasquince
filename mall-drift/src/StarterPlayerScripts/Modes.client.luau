@@ -425,7 +425,8 @@ if Chrono then
 		end
 		local cible = porteCible.PrimaryPart.Position
 		local ecart = Vector3.new(ch.Position.X - cible.X, 0, ch.Position.Z - cible.Z).Magnitude
-		if ecart < (C.DistancePorte or 13) then
+		-- (et au bon ÉTAGE : passer sous une porte du 1er étage ne compte pas)
+		if ecart < (C.DistancePorte or 13) and math.abs(ch.Position.Y - cible.Y) < 16 then
 			-- Écart avec le meilleur tour à cette porte
 			c.splits[c.porte] = tTour
 			local ref = c.meilleursSplits and c.meilleursSplits[c.porte]

@@ -236,6 +236,59 @@ end
 --   cf     : position / orientation
 --   apercu : true = kart de vitrine (fixe, sans physique ni effets)
 ---------------------------------------------------------------------
+-- 🎅 TENUE DE NOËL : bonnet rouge à pompon blanc + écharpe, soudés à une tête
+-- (la tête du joueur en jeu, ou la tête du mannequin dans le showroom)
+function KartBuilder.HabillerNoel(tete: BasePart): Model
+	local tenue = Instance.new("Model")
+	tenue.Name = "TenueNoel"
+	local h = tete.Size.Y
+	local l = math.max(tete.Size.X, tete.Size.Z)
+	local ROUGE = Color3.fromRGB(200, 25, 40)
+	local BLANC = Color3.fromRGB(248, 248, 250)
+	local function morceau(nom: string, taille: Vector3, decalage: CFrame, couleur: Color3, matiere: Enum.Material, forme: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.Shape = forme or Enum.PartType.Block
+		p.CFrame = tete.CFrame * decalage
+		p.Color = couleur
+		p.Material = matiere
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Anchored = tete.Anchored
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = tenue
+		if not tete.Anchored then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = tete
+			w.Part1 = p
+			w.Parent = p
+		end
+		return p
+	end
+	local CYL = Enum.PartType.Cylinder
+	local debout = CFrame.Angles(0, 0, math.rad(90)) -- (un cylindre Roblox est couché : on le redresse)
+	local haut = h / 2
+	-- Bord de fourrure blanche, puis le bonnet en 3 étages qui penche vers l'arrière
+	morceau("FourrureBonnet", Vector3.new(h * 0.22, l * 1.08, l * 1.08), CFrame.new(0, haut + h * 0.02, 0) * debout, BLANC, Enum.Material.Fabric, CYL)
+	morceau("Bonnet1", Vector3.new(h * 0.3, l * 0.95, l * 0.95), CFrame.new(0, haut + h * 0.24, h * 0.03) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Bonnet2", Vector3.new(h * 0.3, l * 0.68, l * 0.68), CFrame.new(0, haut + h * 0.48, h * 0.12) * CFrame.Angles(math.rad(14), 0, 0) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Bonnet3", Vector3.new(h * 0.28, l * 0.42, l * 0.42), CFrame.new(0, haut + h * 0.68, h * 0.3) * CFrame.Angles(math.rad(32), 0, 0) * debout, ROUGE, Enum.Material.Fabric, CYL)
+	morceau("Pompon", Vector3.new(l * 0.34, l * 0.34, l * 0.34), CFrame.new(0, haut + h * 0.8, h * 0.5), BLANC, Enum.Material.Fabric, Enum.PartType.Ball)
+	-- L'écharpe : un anneau rayé sous le menton + un pan qui tombe devant
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local raye = if i % 2 == 0 then ROUGE else Color3.fromRGB(30, 140, 70)
+		morceau("Echarpe", Vector3.new(l * 0.42, h * 0.26, l * 0.2), CFrame.new(math.sin(a) * l * 0.5, -haut - h * 0.08, math.cos(a) * l * 0.5) * CFrame.Angles(0, a, 0), raye, Enum.Material.Fabric)
+	end
+	morceau("PanEcharpe", Vector3.new(l * 0.3, h * 0.65, l * 0.12), CFrame.new(l * 0.22, -haut - h * 0.42, -l * 0.55) * CFrame.Angles(math.rad(-8), 0, math.rad(6)), ROUGE, Enum.Material.Fabric)
+	tenue.Parent = tete
+	return tenue
+end
+
 function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: boolean?): Model
 	local typeKart = Config.Karts[perso.Kart] and perso.Kart or "Basique"
 	local modele = Instance.new("Model")
@@ -528,6 +581,66 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 		end
 	end
 
+	-- 🎄 KART DE NOËL « Traîneau » : patins dorés recourbés à la place des roues,
+	-- flancs rouges bordés d'or, haut dossier, sac de cadeaux et clochettes
+	if typeKart == "Traineau" then
+		local ROUGE_NOEL = Color3.fromRGB(190, 20, 35)
+		local VERT_NOEL = Color3.fromRGB(20, 120, 55)
+		for _, p in ipairs(modele:GetChildren()) do
+			if p:IsA("BasePart") and (p.Name == "Roue" or p.Name == "Jante" or p.Name == "Fourche" or p.Name == "TeteFourche") then
+				p.Transparency = 1 -- (un traîneau glisse sur ses patins)
+			end
+		end
+		for _, cote in ipairs({ -1, 1 }) do
+			local x = cote * 1.75
+			-- Le patin et sa pointe recourbée à l'avant
+			piece("Patin", Vector3.new(0.22, 0.18, 6.6), CFrame.new(x, -0.62, 0.2), OR, nil, Enum.Material.Foil).Reflectance = 0.3
+			piece("PatinPointe", Vector3.new(0.22, 0.18, 1.2), CFrame.new(x, -0.3, -3.35) * CFrame.Angles(math.rad(50), 0, 0), OR, nil, Enum.Material.Foil)
+			piece("PatinBoucle", Vector3.new(0.22, 0.18, 0.9), CFrame.new(x, 0.25, -3.55) * CFrame.Angles(math.rad(110), 0, 0), OR, nil, Enum.Material.Foil)
+			local bout = arrondi("PatinBoule", Vector3.new(0.42, 0.42, 0.42), CFrame.new(x, 0.55, -3.35), OR, nil, Enum.Material.Foil)
+			bout.Reflectance = 0.3
+			for _, z in ipairs({ -1.8, 0.4, 2.6 }) do
+				piece("Montant", Vector3.new(0.16, 0.55, 0.16), CFrame.new(x, -0.3, z), OR, nil, Enum.Material.Foil)
+			end
+			-- Flanc rouge bordé d'or (forme de traîneau)
+			piece("FlancTraineau", Vector3.new(0.25, 0.95, 5.2), CFrame.new(cote * 1.9, 0.55, 0.1), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+			piece("FiletTraineau", Vector3.new(0.3, 0.14, 5.3), CFrame.new(cote * 1.9, 1.06, 0.1), OR, nil, Enum.Material.Foil)
+			-- Clochette dorée à l'avant
+			local cloche = arrondi("Clochette", Vector3.new(0.45, 0.45, 0.45), CFrame.new(cote * 1.95, 0.55, -2.6), Color3.fromRGB(255, 215, 80), nil, Enum.Material.Foil)
+			cloche.Reflectance = 0.45
+		end
+		-- Haut dossier recourbé (rouge et or) derrière le pilote
+		piece("DossierTraineau", Vector3.new(3.8, 1.9, 0.3), CFrame.new(0, 1.35, 2.75) * CFrame.Angles(math.rad(-12), 0, 0), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("FiletDossier", Vector3.new(3.9, 0.16, 0.36), CFrame.new(0, 2.28, 2.95) * CFrame.Angles(math.rad(-12), 0, 0), OR, nil, Enum.Material.Foil)
+		-- Le sac de cadeaux (avec deux paquets qui dépassent)
+		arrondi("SacCadeaux", Vector3.new(2.2, 1.9, 1.7), CFrame.new(0, 1.55, 3.55), Color3.fromRGB(120, 75, 40), nil, Enum.Material.Fabric)
+		piece("Cadeau", Vector3.new(0.8, 0.8, 0.8), CFrame.new(-0.45, 2.55, 3.45) * CFrame.Angles(0, math.rad(20), math.rad(10)), ROUGE_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("RubanCadeau", Vector3.new(0.84, 0.84, 0.16), CFrame.new(-0.45, 2.55, 3.45) * CFrame.Angles(0, math.rad(20), math.rad(10)), OR, nil, Enum.Material.Foil)
+		piece("Cadeau", Vector3.new(0.7, 0.7, 0.7), CFrame.new(0.5, 2.45, 3.65) * CFrame.Angles(0, math.rad(-25), math.rad(-8)), VERT_NOEL, nil, Enum.Material.SmoothPlastic)
+		piece("RubanCadeau", Vector3.new(0.16, 0.74, 0.74), CFrame.new(0.5, 2.45, 3.65) * CFrame.Angles(0, math.rad(-25), math.rad(-8)), Color3.fromRGB(240, 240, 245), nil, Enum.Material.SmoothPlastic)
+		-- Petite lanterne dorée devant + de la poudre de neige qui brille sous les patins
+		local lanterne = arrondi("Lanterne", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.9, -3.3), Color3.fromRGB(255, 220, 140), nil, Enum.Material.Neon)
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(255, 210, 140)
+		lumiere.Range = 9
+		lumiere.Brightness = 1.6
+		lumiere.Parent = lanterne
+		local poudre = Instance.new("ParticleEmitter")
+		poudre.Name = "PoudreNeige"
+		poudre.LightEmission = 0.6
+		poudre.Color = ColorSequence.new(Color3.fromRGB(240, 248, 255))
+		poudre.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
+		poudre.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		poudre.Lifetime = NumberRange.new(0.4, 0.9)
+		poudre.Speed = NumberRange.new(0.5, 2)
+		poudre.SpreadAngle = Vector2.new(120, 120)
+		poudre.Rate = 18
+		local attPoudre = Instance.new("Attachment")
+		attPoudre.Position = Vector3.new(0, -0.6, 2.8)
+		attPoudre.Parent = chassis
+		poudre.Parent = attPoudre
+	end
+
 	-- 🌈 TRAÎNÉE achetée : un ruban de couleur derrière le kart + des particules
 	local trainee = (not perso.Police) and Config.Trainee(perso.Trainee or "Aucune") or nil
 	-- (aussi sur le kart du garage : en tournant sur le plateau, il dessine un cercle de couleur)
@@ -567,6 +680,14 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 				emetteur.Acceleration = Vector3.new(0, 6, 0)
 				emetteur.Rate = 60
+			elseif trainee.Particules == "Flocons" then
+				-- ❄️ des flocons qui flottent et retombent doucement
+				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 0) })
+				emetteur.Lifetime = NumberRange.new(1.2, 1.9)
+				emetteur.Speed = NumberRange.new(1, 3)
+				emetteur.Acceleration = Vector3.new(0, -2.5, 0)
+				emetteur.RotSpeed = NumberRange.new(-60, 60)
+				emetteur.Rate = 45
 			elseif trainee.Particules == "Eclair" then
 				emetteur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
 				emetteur.Speed = NumberRange.new(6, 12)
@@ -836,6 +957,14 @@ Config.Karts = {
 		VitesseMax = 76, Acceleration = 50, Freinage = 85,
 		Rotation = 2.9, RotationDrift = 2.4, Adherence = 3.2, AdherenceDrift = 0.26, Boost = 28,
 	},
+	-- 🎄 KART DE NOËL : le traîneau (patins dorés, clochettes, sac de cadeaux). En vente à Noël.
+	Traineau = {
+		Nom = "Traîneau de Noël", Niveau = 1, Ordre = 6,
+		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 199",
+		Description = "ÉDITION NOËL 🎄 Patins dorés, clochettes et sac de cadeaux !",
+		VitesseMax = 72, Acceleration = 46, Freinage = 82,
+		Rotation = 2.8, RotationDrift = 2.4, Adherence = 3, AdherenceDrift = 0.24, Boost = 26,
+	},
 }
 for id, k in pairs(Config.Karts) do
 	k.Kart = id -- (pratique pour les achats)
@@ -912,7 +1041,16 @@ Config.Trainees = {
 	{ Nom = "Éclair", Icone = "⚡", Couleurs = sequence(Color3.fromRGB(220, 250, 255), Color3.fromRGB(60, 200, 255), Color3.fromRGB(40, 90, 255)), Particules = "Eclair" },
 	{ Nom = "Cœurs", Icone = "💖", Couleurs = sequence(Color3.fromRGB(255, 200, 230), Color3.fromRGB(255, 70, 170)), Particules = "Coeurs" },
 	{ Nom = "Galaxie", Icone = "🌌", Couleurs = sequence(Color3.fromRGB(255, 120, 230), Color3.fromRGB(130, 70, 255), Color3.fromRGB(20, 20, 80)), Particules = "Etoiles" },
+	{ Nom = "Flocons", Icone = "❄️", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255), Color3.fromRGB(120, 190, 255)), Particules = "Flocons" },
 }
+
+-- 🎄 NOËL : la boutique de Noël est ouverte du 1er décembre au 6 janvier
+-- (les objets achetés restent à toi pour toujours)
+local function noelEnCours(): boolean
+	local d = os.date("!*t")
+	return d.month == 12 or (d.month == 1 and d.day <= 6)
+end
+Config.Noel = { Actif = noelEnCours() }
 
 -- 🛒 LE MAGASIN (Robux). Catégories : Offres, Traînées, Roue, Pièces.
 -- Pour chaque offre : crée un « Produit pour développeurs » et mets son numéro dans ProduitId
@@ -923,6 +1061,11 @@ Config.Boutique = {
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
 	{ Id = "PackLegende", Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
 	{ Id = "PackDemarrage", Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
+	-- 🎄 NOËL (seulement pendant les fêtes)
+	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
+	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
+	{ Id = "TraineeFlocons", Icone = "❄️", Couleur = Color3.fromRGB(90, 170, 255), Categorie = "Noël", Nom = "❄️ Traînée Flocons", Description = "Des flocons de neige derrière ton kart", Trainee = "Flocons", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
+	{ Id = "TenueNoel", Icone = "🎅", Couleur = Color3.fromRGB(30, 150, 70), Categorie = "Noël", Nom = "🎅 Tenue de Noël", Description = "Bonnet et écharpe de Noël pour ton pilote", Tenue = "Noel", ProduitId = 0, PrixAffiche = "R$ 49", Unique = true },
 	-- 🌈 TRAÎNÉES
 	{ Id = "TraineeFeu", Icone = "🔥", Couleur = Color3.fromRGB(255, 100, 20), Categorie = "Traînées", Nom = "🔥 Traînée de feu", Description = "Des flammes derrière ton kart", Trainee = "Feu", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
 	{ Id = "TraineeArcEnCiel", Icone = "🌈", Couleur = Color3.fromRGB(255, 80, 160), Categorie = "Traînées", Nom = "🌈 Traînée arc-en-ciel", Description = "Un arc-en-ciel qui te suit partout", Trainee = "Arc-en-ciel", ProduitId = 0, PrixAffiche = "R$ 99", Unique = true },
@@ -938,7 +1081,7 @@ Config.Boutique = {
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 5 000 pièces", Description = "Le meilleur prix par pièce !", Pieces = 5000, ProduitId = 0, PrixAffiche = "R$ 199" },
 	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 15 000 pièces", Description = "Le coffre géant : tout le garage pour toi", Pieces = 15000, ProduitId = 0, PrixAffiche = "R$ 499" },
 }
-Config.CategoriesBoutique = { "Offres", "Traînées", "Roue", "Pièces" }
+Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Traînées", "Roue", "Pièces" } else { "Offres", "Traînées", "Roue", "Pièces" }
 
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.
 -- Importe-les dans Studio (Affichage > Gestionnaire de ressources > Importation groupée),
@@ -970,14 +1113,14 @@ end
 -- ⏱ COURSE CHRONO : 3 tours du mall en passant par les portes lumineuses
 Config.Chrono = {
 	Tours = 3,
-	DureeMax = 240, -- secondes maximum pour une course
-	TourMinimum = 14, -- un tour plus rapide que ça est refusé (anti-triche)
+	DureeMax = 420, -- secondes maximum pour une course
+	TourMinimum = 24, -- un tour plus rapide que ça est refusé (anti-triche)
 	DistancePorte = 13, -- distance pour valider une porte
 	-- Médailles selon ton MEILLEUR tour (secondes) + pièces gagnées
 	Medailles = {
-		{ Nom = "OR", Icone = "🥇", Temps = 42, Pieces = 300 },
-		{ Nom = "ARGENT", Icone = "🥈", Temps = 52, Pieces = 150 },
-		{ Nom = "BRONZE", Icone = "🥉", Temps = 65, Pieces = 75 },
+		{ Nom = "OR", Icone = "🥇", Temps = 68, Pieces = 300 },
+		{ Nom = "ARGENT", Icone = "🥈", Temps = 84, Pieces = 150 },
+		{ Nom = "BRONZE", Icone = "🥉", Temps = 104, Pieces = 75 },
 	},
 	-- Récompenses du classement de la SEMAINE (Drift Battle) : 1er, 2e, 3e… 10e
 	RecompensesSemaine = { 5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 },
@@ -1591,6 +1734,19 @@ local D: { { string } } = {
 	{ "%s · NIVEAU %d", "%s · LEVEL %d", "%s · NIVEL %d" },
 
 	-- MAGASIN -------------------------------------------------------------
+	{ "🎄 NOËL", "🎄 CHRISTMAS", "🎄 NAVIDAD" },
+	{ "NOËL", "CHRISTMAS", "NAVIDAD" },
+	{ "Traîneau de Noël", "Christmas Sleigh", "Trineo de Navidad" },
+	{ "🛷 Traîneau de Noël", "🛷 Christmas Sleigh", "🛷 Trineo de Navidad" },
+	{ "ÉDITION NOËL 🎄 Patins dorés, clochettes et sac de cadeaux !", "CHRISTMAS EDITION 🎄 Golden runners, bells and a sack of gifts!", "EDICIÓN NAVIDAD 🎄 ¡Patines dorados, cascabeles y saco de regalos!" },
+	{ "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", "Golden runners, bells and a sack of gifts: the holiday kart!", "Patines dorados, cascabeles y saco de regalos: ¡el kart de las fiestas!" },
+	{ "🎁 Pack Noël", "🎁 Christmas Pack", "🎁 Pack Navidad" },
+	{ "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", "The Christmas Sleigh + the Snowflake trail + the driver's Christmas outfit", "El Trineo de Navidad + la estela Copos + el traje navideño del piloto" },
+	{ "❄️ Traînée Flocons", "❄️ Snowflake trail", "❄️ Estela Copos" },
+	{ "Flocons", "Snowflakes", "Copos" },
+	{ "Des flocons de neige derrière ton kart", "Snowflakes behind your kart", "Copos de nieve detrás de tu kart" },
+	{ "🎅 Tenue de Noël", "🎅 Christmas outfit", "🎅 Traje de Navidad" },
+	{ "Bonnet et écharpe de Noël pour ton pilote", "Christmas hat and scarf for your driver", "Gorro y bufanda de Navidad para tu piloto" },
 	{ "🦄 Kart Licorne Galaxie", "🦄 Galaxy Unicorn Kart", "🦄 Kart Unicornio Galaxia" },
 	{ "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", "The EXCLUSIVE kart: animated rainbow, neon wings, glitter!", "El kart EXCLUSIVO: ¡arcoíris animado, alas de neón, brillos!" },
 	{ "MEILLEURE OFFRE", "BEST DEAL", "MEJOR OFERTA" },
@@ -2338,7 +2494,7 @@ pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3)
 local HAUT_PLAFOND = 24 -- hauteur du rez-de-chaussée
 local ETAGE = HAUT_PLAFOND + 1 -- dessus du plancher du 1er étage
 local HAUT_PLAFOND_2 = ETAGE + 24 -- plafond du 1er étage
-local ATRIUM_X = 30 -- l'atrium va de x = -30 à 30 (au 1er étage, une galerie de 8 passe devant les boutiques)
+local ATRIUM_X = 22 -- l'atrium va de x = -22 à 22 (au 1er étage, une galerie LARGE de 16 passe devant les boutiques)
 local ATRIUM_Z = 124 -- ... et de z = -124 à 124 (hors passerelle)
 local PASSERELLE_Z = 13 -- la passerelle va de z = -13 à 13
 local COULEUR_PLANCHER = Color3.fromRGB(236, 234, 228)
@@ -3015,8 +3171,8 @@ local function rampe(xCentre: number, largeur: number, monte: boolean)
 	pancarte("PanneauRampe", Vector3.new(largeur, 2, 0.3), Vector3.new(xCentre, SOL + 4.5, RAMPE_BAS_Z + 1), Vector3.new(0, 0, 1), if monte then "⬆ MONTÉE · 1er ÉTAGE" else "⛔ SENS INTERDIT", if monte then Color3.fromRGB(30, 120, 60) else Color3.fromRGB(170, 30, 30), Color3.new(1, 1, 1), rampes)
 	pancarte("PanneauRampeHaut", Vector3.new(largeur, 2, 0.3), Vector3.new(xCentre, SOL + ETAGE + 4.5, RAMPE_HAUT_Z - 1), Vector3.new(0, 0, -1), if monte then "⛔ SENS INTERDIT" else "⬇ DESCENTE · REZ-DE-CHAUSSÉE", if monte then Color3.fromRGB(170, 30, 30) else Color3.fromRGB(30, 120, 60), Color3.new(1, 1, 1), rampes)
 end
-rampe(-22, 10, true) -- tapis qui monte
-rampe(22, 10, false) -- tapis qui descend
+rampe(-14, 14, true) -- tapis qui monte (14 de large : on y entre facilement, même en drift)
+rampe(14, 14, false) -- tapis qui descend
 
 -- Garde-corps vitrés autour de l'atrium au 1er étage (pour ne pas tomber)
 local function gardeCorps(x1: number, x2: number, z1: number, z2: number)
@@ -3042,9 +3198,9 @@ gardeCorps(-ATRIUM_X, ATRIUM_X, -ATRIUM_Z, -ATRIUM_Z)
 gardeCorps(-ATRIUM_X, ATRIUM_X, ATRIUM_Z, ATRIUM_Z)
 gardeCorps(-ATRIUM_X, ATRIUM_X, -PASSERELLE_Z, -PASSERELLE_Z)
 -- Côté sud de la passerelle : ouvert là où arrivent les rampes
-gardeCorps(-ATRIUM_X, -27, PASSERELLE_Z, PASSERELLE_Z)
-gardeCorps(-17, 17, PASSERELLE_Z, PASSERELLE_Z)
-gardeCorps(27, ATRIUM_X, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(-ATRIUM_X, -21.3, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(-6.7, 6.7, PASSERELLE_Z, PASSERELLE_Z)
+gardeCorps(21.3, ATRIUM_X, PASSERELLE_Z, PASSERELLE_Z)
 pancarte("PanneauEtage", Vector3.new(16, 2.4, 0.3), Vector3.new(0, SOL + ETAGE + 6, 0), Vector3.new(0, 0, 1), "1er ÉTAGE ✦ BOUTIQUES", Color3.fromRGB(30, 30, 36), OR, rampes)
 
 -- Façades décoratives : mur nord (hors aquarium) et mur sud (hors entrée)
@@ -3151,7 +3307,6 @@ for _, z in ipairs({ -90, -60 }) do
 	banc(28, z)
 end
 kiosque(-75, "COQUES & CO", Color3.fromRGB(90, 160, 255))
-kiosque(75, "BARBE À PAPA", Color3.fromRGB(255, 150, 200))
 
 -- Des gens assis sur les bancs et un vendeur à chaque kiosque
 local function posteLibre(position: Vector3, versOu: Vector3, role: string, couleur: Color3, hauteurSiege: number?)
@@ -3195,10 +3350,10 @@ for i = 0, 12 do
 	end
 end
 -- Portique au-dessus de la piste
-for _, x in ipairs({ -12.4, 12.4 }) do
+for _, x in ipairs({ -30, 30 }) do -- (écartés : l'entrée des tapis roulants reste libre)
 	bloc("PilierPortique", Vector3.new(1, 15, 1), CFrame.new(x, SOL + 7.5, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart)
 end
-deco(bloc("PoutrePortique", Vector3.new(26, 1.4, 1.4), CFrame.new(0, SOL + 15, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart))
+deco(bloc("PoutrePortique", Vector3.new(61, 1.4, 1.4), CFrame.new(0, SOL + 15, LIGNE_Z - 4), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, ligneDepart))
 local bandeauDepart = deco(bloc("BandeauDepart", Vector3.new(14, 2.2, 0.4), CFrame.new(0, SOL + 16.8, LIGNE_Z - 3.4), Color3.fromRGB(20, 20, 24), Enum.Material.SmoothPlastic, ligneDepart))
 texte(bandeauDepart, Enum.NormalId.Back, "🏁 DÉPART 🏁", OR)
 -- Les 3 feux, tournés vers les karts (le script du joueur les allume)
@@ -4150,7 +4305,8 @@ do
 	-- (x ±13, z ±38 : atrium ouvert, loin des rampes x 17..27, des flaques, des panneaux et de la fontaine)
 	for _, x in ipairs({ -13, 13 }) do
 		for _, z in ipairs({ -38, 38 }) do
-			local pied = Vector3.new(x, SOL, z)
+			-- (au sud, les tapis roulants sont au milieu : les ballons vont sur les côtés)
+			local pied = Vector3.new(if z > 0 then x / 13 * 33 else x, SOL, z)
 			deco(bloc("PoidsBallons", Vector3.new(1.2, 1, 1.2), CFrame.new(pied + Vector3.new(0, 0.5, 0)), OR, Enum.Material.Foil, decor))
 			for k = 1, 7 do
 				nbBallons += 1
@@ -4445,7 +4601,7 @@ do
 	local COULEURS_PROJ = { Color3.fromRGB(255, 210, 120), Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 210, 120) }
 	local nProj = 0
 	for _, z in ipairs({ -92, -52, 52, 92 }) do
-		for _, x in ipairs({ -26, 26 }) do
+		for _, x in ipairs({ -16, 16 }) do
 			nProj += 1
 			local couleur = COULEURS_PROJ[(nProj - 1) % #COULEURS_PROJ + 1]
 			local tete = deco(bloc("Projecteur", Vector3.new(1.6, 1.6, 1.6), CFrame.new(x, SOL + HAUT_PLAFOND_2 - 1.5, z), Color3.fromRGB(25, 25, 30), Enum.Material.Metal, luxe))
@@ -5423,6 +5579,9 @@ local function accorderProduit(joueur: Player, profil: Profil, produit: { [strin
 	if produit.Id then
 		profil.Possessions.Produits[produit.Id] = true
 	end
+	if produit.Tenue then
+		profil.Possessions.Produits["Tenue" .. produit.Tenue] = true -- 🎅 la tenue du pilote (portée tout de suite)
+	end
 	if produit.Nom and Config.PeinturePremium(produit.Nom) then
 		profil.Possessions.Premium[produit.Nom] = true
 	end
@@ -5786,6 +5945,22 @@ do
 			if not tropRapide(joueur, "langue", 5) then
 				task.spawn(sauvegarder, joueur)
 			end
+		end
+	end)
+end
+
+do
+	-- 🎅 LA TENUE DE NOËL : bonnet + écharpe sur la tête du pilote (s'il l'a achetée)
+	task.spawn(function()
+		while true do
+			for _, j in ipairs(Players:GetPlayers()) do
+				local profil = profils[j]
+				local tete = j.Character and j.Character:FindFirstChild("Head")
+				if profil and tete and tete:IsA("BasePart") and profil.Possessions.Produits.TenueNoel == true and not tete:FindFirstChild("TenueNoel") then
+					pcall(KartBuilder.HabillerNoel, tete)
+				end
+			end
+			task.wait(1.5)
 		end
 	end)
 end
@@ -7325,7 +7500,7 @@ end
 local function storeSemaine(n: number): OrderedDataStore?
 	return store("DriftBattle_Semaine_" .. n)
 end
-local storeChrono = store("Chrono_MeilleurTour_v1") -- (en millisecondes : plus petit = mieux)
+local storeChrono = store("Chrono_MeilleurTour_v2") -- (v2 : nouveau circuit sur 2 étages) -- (en millisecondes : plus petit = mieux)
 local paiements = (function()
 	local ok, s = pcall(function()
 		return DataStoreService:GetDataStore("Recompenses_Semaine_v1")
@@ -7451,11 +7626,20 @@ if TYPE == "Lobby" then
 	return -- (au lobby, on ne roule pas : la course se lance dans la place Entraînement)
 end
 
--- Les portes lumineuses, dans l'ordre (tour du mall par les allées)
+-- Les portes lumineuses, dans l'ordre : le tour du rez-de-chaussée, puis on MONTE
+-- par le tapis roulant, on fait le tour du 1er ÉTAGE et on REDESCEND (toute la carte !)
+local E = 25 -- hauteur du 1er étage
 local PORTES = C.Portes or {
+	-- Rez-de-chaussée
 	Vector3.new(60, 0, 137), Vector3.new(160, 0, 137), Vector3.new(173, 0, 40), Vector3.new(173, 0, -60),
 	Vector3.new(120, 0, -137), Vector3.new(0, 0, -137), Vector3.new(-120, 0, -137), Vector3.new(-173, 0, -60),
-	Vector3.new(-173, 0, 40), Vector3.new(-160, 0, 137), Vector3.new(-40, 0, 137),
+	Vector3.new(-173, 0, 40), Vector3.new(-160, 0, 137), Vector3.new(-50, 0, 137),
+	-- Le tapis qui monte (à l'ouest de l'atrium)
+	Vector3.new(-14, 0, 116), Vector3.new(-14, E, 2),
+	-- Le 1er étage : galerie ouest, allée nord, allée entre les îlots, allée centrale
+	Vector3.new(-30, E, -60), Vector3.new(0, E, -137), Vector3.new(99, E, -80), Vector3.new(70, E, 0),
+	-- Le tapis qui descend (à l'est de l'atrium)
+	Vector3.new(14, E, 6), Vector3.new(14, 0, 118),
 }
 local dossierPortes = Instance.new("Folder")
 dossierPortes.Name = "ChronoPortes"
@@ -9897,17 +10081,23 @@ local pageOffres = page()
 section(pageOffres, "⭐ OFFRES : clique pour ESSAYER sur ton kart", OR)
 local essaiEnCours: string? = nil
 local function offreDejaAchetee(offre): boolean
+	local p = profil and profil.Possessions
+	if offre.Pack then
+		return p ~= nil and p.Produits ~= nil and p.Produits[offre.Id] == true
+	end
 	if offre.Kart then
 		return possede("Karts", offre.Kart)
 	end
-	if offre.Categorie == "Traînées" and offre.Trainee then
+	if (offre.Categorie == "Traînées" or offre.Categorie == "Noël") and offre.Trainee then
 		return possede("Trainees", offre.Trainee)
 	end
-	local p = profil and profil.Possessions
+	if offre.Tenue then
+		return p ~= nil and p.Produits ~= nil and p.Produits["Tenue" .. offre.Tenue] == true
+	end
 	return p ~= nil and p.Produits ~= nil and p.Produits[offre.Id] == true
 end
 for _, offre in ipairs(Config.Boutique or {}) do
-	if offre.Categorie ~= "Offres" and offre.Categorie ~= "Traînées" then
+	if offre.Categorie ~= "Offres" and offre.Categorie ~= "Traînées" and not (offre.Categorie == "Noël" and Config.Noel.Actif) then
 		continue
 	end
 	local couleur: Color3 = offre.Couleur or Color3.fromRGB(120, 120, 140)
@@ -12772,7 +12962,8 @@ if Chrono then
 		end
 		local cible = porteCible.PrimaryPart.Position
 		local ecart = Vector3.new(ch.Position.X - cible.X, 0, ch.Position.Z - cible.Z).Magnitude
-		if ecart < (C.DistancePorte or 13) then
+		-- (et au bon ÉTAGE : passer sous une porte du 1er étage ne compte pas)
+		if ecart < (C.DistancePorte or 13) and math.abs(ch.Position.Y - cible.Y) < 16 then
 			-- Écart avec le meilleur tour à cette porte
 			c.splits[c.porte] = tTour
 			local ref = c.meilleursSplits and c.meilleursSplits[c.porte]
@@ -14067,11 +14258,17 @@ local function dejaAchete(offre): boolean
 	if not p then
 		return false
 	end
+	if offre.Pack then
+		return p.Produits ~= nil and p.Produits[offre.Id] == true
+	end
 	if offre.Kart then
 		return p.Karts ~= nil and p.Karts[offre.Kart] == true
 	end
-	if offre.Categorie == "Traînées" and offre.Trainee then
+	if (offre.Categorie == "Traînées" or offre.Categorie == "Noël") and offre.Trainee then
 		return p.Trainees ~= nil and p.Trainees[offre.Trainee] == true
+	end
+	if offre.Tenue then
+		return p.Produits ~= nil and p.Produits["Tenue" .. offre.Tenue] == true
 	end
 	return offre.Unique == true and p.Produits ~= nil and p.Produits[offre.Id] == true
 end
@@ -14283,7 +14480,7 @@ local function montrerCategorie(cat: string)
 	end
 	listeMagasin.CanvasPosition = Vector2.zero
 end
-local ICONES_CATEGORIES = { Offres = "OFFRES", ["Traînées"] = "TRAÎNÉES", Roue = "ROUE", ["Pièces"] = "PIÈCES" }
+local ICONES_CATEGORIES = { ["Noël"] = "🎄 NOËL", Offres = "OFFRES", ["Traînées"] = "TRAÎNÉES", Roue = "ROUE", ["Pièces"] = "PIÈCES" }
 for i, cat in ipairs(Config.CategoriesBoutique or {}) do
 	local o = Instance.new("TextButton")
 	o.LayoutOrder = i
@@ -14305,7 +14502,7 @@ for i, cat in ipairs(Config.CategoriesBoutique or {}) do
 		montrerCategorie(cat)
 	end)
 end
-montrerCategorie("Offres")
+montrerCategorie(Config.CategoriesBoutique[1] or "Offres") -- (à Noël : l'onglet 🎄 NOËL d'abord)
 
 local function majProfilMenu(p)
 	if type(p) ~= "table" then
@@ -14677,6 +14874,27 @@ do
 			perso.Trainee = offre.Trainee
 		end
 		local ok, modele = pcall(KartBuilderApercu.Construire, perso, CFrame.new(CENTRE + Vector3.new(0, 2, 0)), true)
+		if ok and modele and offre.Tenue then
+			-- 🎅 Un pilote sur le kart pour montrer la tenue (bonnet + écharpe)
+			local ch = modele:FindFirstChild("Chassis") :: BasePart?
+			if ch then
+				local function corps(nom: string, taille: Vector3, decalage: CFrame, couleur: Color3, boule: boolean?): Part
+					local p = Instance.new("Part")
+					p.Name = nom
+					p.Size = taille
+					p.Shape = if boule then Enum.PartType.Ball else Enum.PartType.Block
+					p.CFrame = ch.CFrame * decalage
+					p.Color = couleur
+					p.Anchored = true
+					p.CanCollide = false
+					p.Parent = modele
+					return p
+				end
+				corps("CorpsPilote", Vector3.new(1.7, 1.6, 0.9), CFrame.new(0, 1.65, 1.35), Color3.fromRGB(190, 20, 35))
+				local tete = corps("TetePilote", Vector3.new(1.25, 1.25, 1.25), CFrame.new(0, 3.05, 1.25), Color3.fromRGB(240, 200, 160), true)
+				pcall(KartBuilderApercu.HabillerNoel, tete)
+			end
+		end
 		if ok and modele then
 			kartApercu = modele
 			modele.Parent = showroom

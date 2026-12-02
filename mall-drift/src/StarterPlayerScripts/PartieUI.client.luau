@@ -1050,11 +1050,17 @@ local function dejaAchete(offre): boolean
 	if not p then
 		return false
 	end
+	if offre.Pack then
+		return p.Produits ~= nil and p.Produits[offre.Id] == true
+	end
 	if offre.Kart then
 		return p.Karts ~= nil and p.Karts[offre.Kart] == true
 	end
-	if offre.Categorie == "Traînées" and offre.Trainee then
+	if (offre.Categorie == "Traînées" or offre.Categorie == "Noël") and offre.Trainee then
 		return p.Trainees ~= nil and p.Trainees[offre.Trainee] == true
+	end
+	if offre.Tenue then
+		return p.Produits ~= nil and p.Produits["Tenue" .. offre.Tenue] == true
 	end
 	return offre.Unique == true and p.Produits ~= nil and p.Produits[offre.Id] == true
 end
@@ -1266,7 +1272,7 @@ local function montrerCategorie(cat: string)
 	end
 	listeMagasin.CanvasPosition = Vector2.zero
 end
-local ICONES_CATEGORIES = { Offres = "OFFRES", ["Traînées"] = "TRAÎNÉES", Roue = "ROUE", ["Pièces"] = "PIÈCES" }
+local ICONES_CATEGORIES = { ["Noël"] = "🎄 NOËL", Offres = "OFFRES", ["Traînées"] = "TRAÎNÉES", Roue = "ROUE", ["Pièces"] = "PIÈCES" }
 for i, cat in ipairs(Config.CategoriesBoutique or {}) do
 	local o = Instance.new("TextButton")
 	o.LayoutOrder = i
@@ -1288,7 +1294,7 @@ for i, cat in ipairs(Config.CategoriesBoutique or {}) do
 		montrerCategorie(cat)
 	end)
 end
-montrerCategorie("Offres")
+montrerCategorie(Config.CategoriesBoutique[1] or "Offres") -- (à Noël : l'onglet 🎄 NOËL d'abord)
 
 local function majProfilMenu(p)
 	if type(p) ~= "table" then
@@ -1660,6 +1666,27 @@ do
 			perso.Trainee = offre.Trainee
 		end
 		local ok, modele = pcall(KartBuilderApercu.Construire, perso, CFrame.new(CENTRE + Vector3.new(0, 2, 0)), true)
+		if ok and modele and offre.Tenue then
+			-- 🎅 Un pilote sur le kart pour montrer la tenue (bonnet + écharpe)
+			local ch = modele:FindFirstChild("Chassis") :: BasePart?
+			if ch then
+				local function corps(nom: string, taille: Vector3, decalage: CFrame, couleur: Color3, boule: boolean?): Part
+					local p = Instance.new("Part")
+					p.Name = nom
+					p.Size = taille
+					p.Shape = if boule then Enum.PartType.Ball else Enum.PartType.Block
+					p.CFrame = ch.CFrame * decalage
+					p.Color = couleur
+					p.Anchored = true
+					p.CanCollide = false
+					p.Parent = modele
+					return p
+				end
+				corps("CorpsPilote", Vector3.new(1.7, 1.6, 0.9), CFrame.new(0, 1.65, 1.35), Color3.fromRGB(190, 20, 35))
+				local tete = corps("TetePilote", Vector3.new(1.25, 1.25, 1.25), CFrame.new(0, 3.05, 1.25), Color3.fromRGB(240, 200, 160), true)
+				pcall(KartBuilderApercu.HabillerNoel, tete)
+			end
+		end
 		if ok and modele then
 			kartApercu = modele
 			modele.Parent = showroom
