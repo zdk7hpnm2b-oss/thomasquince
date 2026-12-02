@@ -2536,14 +2536,14 @@ carteEntrainement.Activated:Connect(function()
 	remotes:WaitForChild("SortirKart"):FireServer()
 end)
 local function jouerEnLigne()
-	ouvrirMenu(false)
+	-- (on NE ferme PAS le menu : sinon on voyait le garage une demi-seconde.
+	--  L'écran de recherche — script « Recherche » — prend le relais par-dessus)
 	local prete = joueur:GetAttribute("Pret") == true
 	if (EN_LOBBY or DANS_UNE_PLACE_DE_JEU) and Voyage then
 		Voyage:FireServer({ mode = "PoliceFugitifs" }) -- file d'attente du matchmaking (au lobby)
 	else
 		Partie:FireServer({ type = "pret", valeur = not prete })
 	end
-	ajouterAuFil(if prete then "Tu as quitté la file d'attente." else "🌐 Tu es dans la file pour Police contre Fugitifs !", Color3.fromRGB(90, 150, 255))
 end
 carteEnLigne.Activated:Connect(jouerEnLigne)
 carteVedette.Activated:Connect(jouerEnLigne)
@@ -2611,10 +2611,14 @@ if Voyage then
 			return
 		end
 		if info.type == "file" and EN_LOBBY then
+			joueur:SetAttribute("FileN", info.n or 0) -- (pour l'écran de recherche)
+			joueur:SetAttribute("FileMin", info.min or 2)
 			texteBarre.Text = if joueur:GetAttribute("Pret")
 				then ("🌐 Dans la file Police vs Fugitifs : %d/%d joueurs… la partie arrive !"):format(info.n or 0, info.min or 2)
 				else ("🏠 LOBBY · Police vs Fugitifs : %d joueur(s) dans la file · ☰ MENU pour jouer"):format(info.n or 0)
 			texteBarre.TextColor3 = Color3.fromRGB(220, 220, 230)
+		elseif info.type == "depart" and info.trouve then
+			joueur:SetAttribute("PartieTrouvee", info.n or 2) -- (l'écran de recherche fait l'animation)
 		elseif info.type == "depart" then
 			texteVoyage.Text = info.texte or "Chargement…"
 			ecranVoyage.Visible = true
@@ -2623,6 +2627,7 @@ if Voyage then
 			end)
 		elseif info.type == "erreur" then
 			ecranVoyage.Visible = false
+			joueur:SetAttribute("PartieTrouvee", nil)
 			ajouterAuFil("⚠ " .. (info.texte or "Erreur de voyage"), Color3.fromRGB(255, 100, 100))
 		end
 	end)
@@ -2675,7 +2680,6 @@ task.spawn(function()
 		local donnees = TeleportService:GetLocalPlayerTeleportData()
 		if EN_LOBBY and type(donnees) == "table" and donnees.fileAuto and Voyage and not joueur:GetAttribute("Pret") then
 			Voyage:FireServer({ mode = "PoliceFugitifs" }) -- (demandé depuis un autre mode)
-			ajouterAuFil("🌐 Tu es dans la file pour Police contre Fugitifs !", Color3.fromRGB(90, 150, 255))
 		end
 	end
 end)
@@ -3055,6 +3059,8 @@ Partie.OnClientEvent:Connect(function(info)
 	end
 	if info.type == "etat" then
 		if info.etat == "attente" then
+			joueur:SetAttribute("FileN", info.joueurs or 0)
+			joueur:SetAttribute("FileMin", info.min or 2)
 			texteBarre.Text = if joueur:GetAttribute("Pret")
 				then ("✅ Prêt ! En attente de joueurs (%d/%d prêts)"):format(info.joueurs or 0, info.min or 2)
 				else ("🏁 ENTRAÎNEMENT · Police vs Fugitifs : %d/%d dans la file · ☰ MENU pour jouer en ligne"):format(info.joueurs or 0, info.min or 2)

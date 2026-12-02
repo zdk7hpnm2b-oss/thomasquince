@@ -559,6 +559,18 @@ local D: { { string } } = {
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
+	-- ÉCRAN DE RECHERCHE EN LIGNE ------------------------------------------------
+	{ "RECHERCHE DE JOUEURS", "SEARCHING FOR PLAYERS", "BUSCANDO JUGADORES" },
+	{ "PARTIE TROUVÉE !", "MATCH FOUND!", "¡PARTIDA ENCONTRADA!" },
+	{ "✕ ANNULER", "✕ CANCEL", "✕ CANCELAR" },
+	{ "%d joueurs · chargement de la partie…", "%d players · loading the match…", "%d jugadores · cargando la partida…" },
+	{ "%d / %d joueurs · la partie va commencer !", "%d / %d players · the match is about to start!", "%d / %d jugadores · ¡la partida va a empezar!" },
+	{ "%d / %d joueurs · il en faut au moins %d", "%d / %d players · at least %d needed", "%d / %d jugadores · se necesitan al menos %d" },
+	{ "Astuce : un drift qui dure longtemps donne un gros BOOST", "Tip: a long drift gives a big BOOST", "Consejo: un derrape largo da un gran TURBO" },
+	{ "Astuce : les fugitifs gagnent un boost d'évasion en drift", "Tip: runaways earn an escape boost by drifting", "Consejo: los fugitivos ganan un turbo de escape derrapando" },
+	{ "Astuce : cache-toi derrière les boutiques, la police ne voit pas à travers les murs", "Tip: hide behind the shops, the police can't see through walls", "Consejo: escóndete detrás de las tiendas, la policía no ve a través de las paredes" },
+	{ "Astuce : la police gagne de l'XP pour chaque arrestation", "Tip: the police earn XP for every arrest", "Consejo: la policía gana XP por cada arresto" },
+	{ "Astuce : monte au 1er étage par le tapis roulant pour semer la police", "Tip: take the escalator to the 1st floor to lose the police", "Consejo: sube a la 1.ª planta por la escalera mecánica para despistar a la policía" },
 }
 
 -- Slogans du mur végétal / des corniches (s'ils existent dans le décor)

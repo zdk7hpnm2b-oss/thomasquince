@@ -146,8 +146,9 @@ task.spawn(function()
 				table.insert(groupe, file[i])
 			end
 			for _, j in ipairs(groupe) do
+				-- (d'abord « trouvée », puis on quitte la file : l'écran de recherche ne clignote pas)
+				Voyage:FireClient(j, { type = "depart", trouve = true, n = #groupe, texte = ("🚓 Partie trouvée ! %d joueur%s, c'est parti…"):format(#groupe, if #groupe > 1 then "s" else "") })
 				retirerDeLaFile(j)
-				Voyage:FireClient(j, { type = "depart", texte = ("🚓 Partie trouvée ! %d joueur%s, c'est parti…"):format(#groupe, if #groupe > 1 then "s" else "") })
 			end
 			local ok, code = pcall(function()
 				return TeleportService:ReserveServer(Config.Places.PoliceFugitifs)
