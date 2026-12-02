@@ -440,6 +440,9 @@ local function terminerDrift(reussi: boolean)
 	elseif not reussi and points > 0 then
 		message(("OUPS ! DRIFT PERDU  -%d"):format(points), Color3.fromRGB(255, 90, 90), 1)
 	end
+	if points > 0 then
+		joueur:SetAttribute("TutoDriftFini", os.clock()) -- (pour le tuto : un drift relâché)
+	end
 	drift.actif = false
 	drift.points, drift.temps, drift.rotation, drift.horsDrift, drift.combo, drift.nb360 = 0, 0, 0, 0, 1, 0
 	blocDrift.Visible = false

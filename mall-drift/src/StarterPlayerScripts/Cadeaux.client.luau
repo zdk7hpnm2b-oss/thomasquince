@@ -224,13 +224,148 @@ dispoListe.SortOrder = Enum.SortOrder.LayoutOrder
 dispoListe.Parent = liste
 
 local etat: any = nil
-local vue = "" -- "temps" ou "serie"
+local vue = "" -- "temps", "serie" ou "tout" (après le tuto)
+local remplir: () -> () -- (définie plus bas)
 
 local function formatTemps(s: number): string
 	return ("%d:%02d"):format(s // 60, s % 60)
 end
 
-local function remplir()
+-- Les cadeaux de TEMPS DE JEU (dans un conteneur avec une grille)
+local function construireTemps(conteneur: Instance)
+	for i, c in ipairs(etat.temps or {}) do
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = i
+		b.BackgroundColor3 = if c.pret then VERT elseif c.pris then Color3.fromRGB(30, 30, 36) else Color3.fromRGB(26, 26, 32)
+		b.AutoButtonColor = c.pret
+		b.Text = ""
+		b.ZIndex = 42
+		b.Parent = conteneur
+		coins(b, 4)
+		local t = texte(b, UDim2.new(0.6, 0, 0, 24), UDim2.new(0, 14, 0, 8), Color3.new(1, 1, 1))
+		t.FontFace = POLICE
+		t.Text = c.texte
+		t.ZIndex = 43
+		local sous = texte(b, UDim2.new(0.6, 0, 0, 16), UDim2.new(0, 14, 0, 34), Color3.fromRGB(200, 200, 210), Enum.Font.GothamMedium)
+		sous.Text = ("Après %d min de jeu"):format(c.minutes)
+		sous.ZIndex = 43
+		local d = texte(b, UDim2.new(0.35, 0, 0, 26), UDim2.new(0.62, 0, 0, 16), Color3.new(1, 1, 1))
+		d.TextXAlignment = Enum.TextXAlignment.Right
+		d.Text = if c.pris then "✔ PRIS" elseif c.pret then "RÉCUPÉRER" else "⏳ " .. formatTemps(c.reste)
+		d.ZIndex = 43
+		if c.pret then
+			b.Activated:Connect(function()
+				etat = Cadeaux:InvokeServer("temps", i)
+				remplir()
+			end)
+		end
+	end
+end
+
+-- La SÉRIE DU JOUR (7 jours, le jour 7 = le gros cadeau)
+local function construireSerie(conteneur: Instance)
+	for i, c in ipairs(Config.Cadeaux.Serie or {}) do
+		local aujourdhui = i == etat.serieJour
+		local passe = i < (etat.serieJour or 1) or (aujourdhui and not etat.seriePrete)
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = i
+		b.BackgroundColor3 = if aujourdhui and etat.seriePrete then ROUGE elseif passe then VERT
+			elseif i == #Config.Cadeaux.Serie then Color3.fromRGB(120, 85, 10) else Color3.fromRGB(28, 28, 34)
+		b.AutoButtonColor = aujourdhui and etat.seriePrete
+		b.Text = ""
+		b.ZIndex = 42
+		b.Parent = conteneur
+		coins(b, 4)
+		local j = texte(b, UDim2.new(1, -10, 0, 20), UDim2.new(0, 5, 0, 8), Color3.new(1, 1, 1))
+		j.TextXAlignment = Enum.TextXAlignment.Center
+		j.FontFace = POLICE
+		j.Text = if i == #Config.Cadeaux.Serie then "🏆 JOUR " .. i else "JOUR " .. i
+		j.ZIndex = 43
+		local ic = texte(b, UDim2.new(1, -10, 0.25, 0), UDim2.new(0, 5, 0, 32), Color3.new(1, 1, 1))
+		ic.TextXAlignment = Enum.TextXAlignment.Center
+		ic.Text = if passe then "✔" elseif c.Tours then "🎡" else "💰"
+		ic.ZIndex = 43
+		local t = texte(b, UDim2.new(1, -10, 0.3, 0), UDim2.new(0, 5, 0.6, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
+		t.TextXAlignment = Enum.TextXAlignment.Center
+		t.TextWrapped = true
+		t.Text = Config.TexteCadeau(c)
+		t.ZIndex = 43
+		if aujourdhui and etat.seriePrete then
+			b.Activated:Connect(function()
+				etat = Cadeaux:InvokeServer("serie")
+				remplir()
+			end)
+		end
+	end
+end
+
+-- ⚡ JACKPOT DIRECT (payant) : tous les jours restants de la série tout de suite
+local function boutonJackpot(conteneur: Instance, position: UDim2, taille: UDim2)
+	local serie = Config.Cadeaux.Serie or {}
+	local debut = if etat.seriePrete then (etat.serieJour or 1) else (etat.serieJour or 1) + 1
+	local pieces, tours = 0, 0
+	for i = debut, #serie do
+		pieces += serie[i].Pieces or 0
+		tours += serie[i].Tours or 0
+	end
+	if pieces == 0 and tours == 0 then
+		return -- (série déjà complète)
+	end
+	local b = Instance.new("TextButton")
+	b.Size = taille
+	b.Position = position
+	b.BackgroundColor3 = Color3.fromRGB(255, 190, 30)
+	b.Text = ""
+	b.ZIndex = 42
+	b.Parent = conteneur
+	coins(b, 8)
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new(Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 150, 20))
+	degrade.Rotation = 90
+	degrade.Parent = b
+	local t = texte(b, UDim2.new(0.62, 0, 0.5, 0), UDim2.new(0, 14, 0.08, 0), Color3.fromRGB(40, 25, 0))
+	t.FontFace = POLICE
+	t.Text = "⚡ JACKPOT DIRECT"
+	t.ZIndex = 43
+	local s = texte(b, UDim2.new(0.62, 0, 0.32, 0), UDim2.new(0, 14, 0.58, 0), Color3.fromRGB(70, 45, 0), Enum.Font.GothamBold)
+	s.Text = ("Tous les jours restants d'un coup : %s"):format(Config.TexteCadeau({ Pieces = if pieces > 0 then pieces else nil, Tours = if tours > 0 then tours else nil }))
+	s.ZIndex = 43
+	local prix = texte(b, UDim2.new(0.3, 0, 0.6, 0), UDim2.new(0.68, 0, 0.2, 0), Color3.fromRGB(40, 25, 0))
+	prix.FontFace = POLICE
+	prix.TextXAlignment = Enum.TextXAlignment.Right
+	prix.Text = Config.Cadeaux.PrixJackpot or "R$ 49"
+	prix.ZIndex = 43
+	b.Activated:Connect(function()
+		local id = Config.Cadeaux.ProduitJackpot or 0
+		if id ~= 0 then
+			game:GetService("MarketplaceService"):PromptProductPurchase(joueur, id)
+		else
+			pcall(function() -- (pas encore de produit Roblox : gratuit dans Studio pour tester)
+				remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = "JackpotSerie" })
+			end)
+			etat = Cadeaux:InvokeServer("etat")
+			remplir()
+		end
+	end)
+end
+
+local function grille(nom: string, position: UDim2, taille: UDim2, cellule: UDim2): Frame
+	local f = Instance.new("Frame")
+	f.Name = nom
+	f.Position = position
+	f.Size = taille
+	f.BackgroundTransparency = 1
+	f.ZIndex = 41
+	f.Parent = liste
+	local g = Instance.new("UIGridLayout")
+	g.CellPadding = UDim2.fromOffset(8, 8)
+	g.CellSize = cellule
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = f
+	return f
+end
+
+remplir = function()
 	for _, e in ipairs(liste:GetChildren()) do
 		if e:IsA("GuiObject") then
 			e:Destroy()
@@ -239,71 +374,29 @@ local function remplir()
 	if not etat then
 		return
 	end
+	dispoListe.Parent = if vue == "temps" then liste else nil
 	if vue == "temps" then
 		titrePanneau.Text = "CADEAUX"
 		dispoListe.CellSize = UDim2.new(1, 0, 0, 70)
-		for i, c in ipairs(etat.temps or {}) do
-			local b = Instance.new("TextButton")
-			b.LayoutOrder = i
-			b.BackgroundColor3 = if c.pret then VERT elseif c.pris then Color3.fromRGB(30, 30, 36) else Color3.fromRGB(26, 26, 32)
-			b.AutoButtonColor = c.pret
-			b.Text = ""
-			b.ZIndex = 42
-			b.Parent = liste
-			coins(b, 4)
-			local t = texte(b, UDim2.new(0.6, 0, 0, 24), UDim2.new(0, 14, 0, 8), Color3.new(1, 1, 1))
-			t.FontFace = POLICE
-			t.Text = c.texte
-			t.ZIndex = 43
-			local s = texte(b, UDim2.new(0.6, 0, 0, 16), UDim2.new(0, 14, 0, 34), Color3.fromRGB(200, 200, 210), Enum.Font.GothamMedium)
-			s.Text = ("Après %d min de jeu"):format(c.minutes)
-			s.ZIndex = 43
-			local d = texte(b, UDim2.new(0.35, 0, 0, 26), UDim2.new(0.62, 0, 0, 16), Color3.new(1, 1, 1))
-			d.TextXAlignment = Enum.TextXAlignment.Right
-			d.Text = if c.pris then "✔ PRIS" elseif c.pret then "RÉCUPÉRER" else "⏳ " .. formatTemps(c.reste)
-			d.ZIndex = 43
-			if c.pret then
-				b.Activated:Connect(function()
-					etat = Cadeaux:InvokeServer("temps", i)
-					remplir()
-				end)
-			end
-		end
-	else
+		construireTemps(liste)
+	elseif vue == "serie" then
 		titrePanneau.Text = ("SÉRIE · JOUR %d"):format(etat.serieJour or 1)
-		dispoListe.CellSize = UDim2.new(0.25, -6, 0, 170)
-		for i, c in ipairs(Config.Cadeaux.Serie or {}) do
-			local aujourdhui = i == etat.serieJour
-			local passe = i < (etat.serieJour or 1) or (aujourdhui and not etat.seriePrete)
-			local b = Instance.new("TextButton")
-			b.LayoutOrder = i
-			b.BackgroundColor3 = if aujourdhui and etat.seriePrete then ROUGE elseif passe then VERT else Color3.fromRGB(28, 28, 34)
-			b.AutoButtonColor = aujourdhui and etat.seriePrete
-			b.Text = ""
-			b.ZIndex = 42
-			b.Parent = liste
-			coins(b, 4)
-			local j = texte(b, UDim2.new(1, -10, 0, 20), UDim2.new(0, 5, 0, 8), Color3.new(1, 1, 1))
-			j.TextXAlignment = Enum.TextXAlignment.Center
-			j.FontFace = POLICE
-			j.Text = "JOUR " .. i
-			j.ZIndex = 43
-			local ic = texte(b, UDim2.new(1, -10, 0, 34), UDim2.new(0, 5, 0, 32), Color3.new(1, 1, 1))
-			ic.TextXAlignment = Enum.TextXAlignment.Center
-			ic.Text = if passe then "✔" elseif c.Tours then "🎡" else "💰"
-			ic.ZIndex = 43
-			local t = texte(b, UDim2.new(1, -10, 0, 36), UDim2.new(0, 5, 0, 74), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
-			t.TextXAlignment = Enum.TextXAlignment.Center
-			t.TextWrapped = true
-			t.Text = Config.TexteCadeau(c)
-			t.ZIndex = 43
-			if aujourdhui and etat.seriePrete then
-				b.Activated:Connect(function()
-					etat = Cadeaux:InvokeServer("serie")
-					remplir()
-				end)
-			end
-		end
+		construireSerie(grille("Serie", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 170), UDim2.new(1 / 7, -7, 0, 170)))
+		boutonJackpot(liste, UDim2.new(0, 0, 0, 186), UDim2.new(1, 0, 0, 66))
+	else
+		-- APRÈS LE TUTO : tout ce qu'on peut gagner en jouant, sur une seule page
+		titrePanneau.Text = "🎁 CE QUE TU PEUX GAGNER"
+		local t1 = texte(liste, UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0, 0), Color3.fromRGB(0, 220, 180))
+		t1.FontFace = POLICE
+		t1.Text = "📅 SÉRIE DU JOUR · reviens chaque jour, le jour 7 est énorme"
+		t1.ZIndex = 42
+		construireSerie(grille("Serie", UDim2.new(0, 0, 0, 30), UDim2.new(1, 0, 0, 130), UDim2.new(1 / 7, -7, 0, 130)))
+		boutonJackpot(liste, UDim2.new(0, 0, 0, 170), UDim2.new(1, 0, 0, 62))
+		local t2 = texte(liste, UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0, 246), Color3.fromRGB(190, 120, 255))
+		t2.FontFace = POLICE
+		t2.Text = "🎁 CADEAUX EN JOUANT · plus tu restes, plus c'est gros"
+		t2.ZIndex = 42
+		construireTemps(grille("Temps", UDim2.new(0, 0, 0, 276), UDim2.new(1, 0, 1, -276), UDim2.new(0.5, -4, 0, 64)))
 	end
 end
 
@@ -406,5 +499,30 @@ task.spawn(function()
 			end
 		end
 		task.wait(1)
+	end
+end)
+
+-- Achat terminé (Jackpot direct…) : la page se met à jour toute seule
+remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function()
+	if panneau.Visible then
+		task.spawn(function()
+			etat = Cadeaux:InvokeServer("etat")
+			remplir()
+		end)
+	end
+end)
+
+-- Juste après le tuto : on montre tout ce qu'on peut gagner (au lieu du menu nu)
+joueur:GetAttributeChangedSignal("MontrerRecompenses"):Connect(function()
+	if not joueur:GetAttribute("MontrerRecompenses") then
+		return
+	end
+	joueur:SetAttribute("MontrerRecompenses", nil)
+	local debut = os.clock()
+	while not menu.Visible and os.clock() - debut < 8 do
+		task.wait(0.1)
+	end
+	if menu.Visible then
+		ouvrir("tout")
 	end
 end)

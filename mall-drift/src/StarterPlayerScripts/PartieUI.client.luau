@@ -2055,6 +2055,16 @@ local function ouvrirRoue()
 	majRoue()
 end
 
+-- La pop-up « tour de roue gratuit » ouvre la roue (script PopupRoue)
+joueur:GetAttributeChangedSignal("OuvrirRoue"):Connect(function()
+	if joueur:GetAttribute("OuvrirRoue") then
+		joueur:SetAttribute("OuvrirRoue", nil)
+		if not fondMenu.Visible then
+			ouvrirMenu(true)
+		end
+		ouvrirRoue()
+	end
+end)
 remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(majProfilMenu)
 task.spawn(function()
 	majProfilMenu(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
@@ -2665,7 +2675,16 @@ end)
 -- directement, avec la partie qui se joue en fond
 task.spawn(function()
 	if EN_LOBBY or TYPE == "ToutEnUn" then -- (dans les modes de jeu : bouton ☰ MENU)
-		-- Le menu s'affiche TOUT DE SUITE (on ne voit jamais le lobby ni le garage avant)
+		-- 1re venue dans le jeu : le TUTO se lance directement (pas de menu).
+		-- Les fois suivantes : le menu s'affiche tout de suite.
+		local attente = os.clock()
+		while joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 4 do
+			task.wait(0.05)
+		end
+		if joueur:GetAttribute("TutoFait") == false and not TeleportService:GetLocalPlayerTeleportData() then
+			joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe)
+			return
+		end
 		ouvrirMenu(true)
 		local donnees = TeleportService:GetLocalPlayerTeleportData()
 		if EN_LOBBY and type(donnees) == "table" and donnees.fileAuto and Voyage and not joueur:GetAttribute("Pret") then
@@ -3172,6 +3191,11 @@ end)
 carteTuto.Activated:Connect(function()
 	ouvrirMenu(false)
 	joueur:SetAttribute("RevoirTuto", true) -- le script Tutoriel s'en occupe
+end)
+-- Le tuto n'est plus proposé à ceux qui l'ont déjà vu (ou passé)
+carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
+joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
+	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
 end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)

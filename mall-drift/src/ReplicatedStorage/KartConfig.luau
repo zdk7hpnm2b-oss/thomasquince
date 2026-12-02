@@ -276,17 +276,20 @@ Config.Chrono = {
 Config.Cadeaux = {
 	-- Cadeaux de temps de jeu (à chaque partie) : plus on reste, plus c'est gros
 	TempsDeJeu = {
-		{ Minutes = 3, Pieces = 50 },
-		{ Minutes = 10, Pieces = 100 },
-		{ Minutes = 20, Pieces = 200 },
-		{ Minutes = 35, Tours = 1 },
-		{ Minutes = 60, Pieces = 500 },
+		{ Minutes = 5, Pieces = 25 },
+		{ Minutes = 15, Pieces = 60 },
+		{ Minutes = 30, Tours = 1 },
+		{ Minutes = 60, Pieces = 200 },
 	},
 	-- Série de connexion : 1 cadeau par jour, de plus en plus gros (jour 7 = énorme)
 	Serie = {
-		{ Pieces = 100 }, { Pieces = 150 }, { Tours = 1 }, { Pieces = 300 },
-		{ Pieces = 400 }, { Tours = 2 }, { Pieces = 1000, Tours = 3 },
+		{ Pieces = 30 }, { Pieces = 40 }, { Pieces = 60 }, { Pieces = 80 },
+		{ Tours = 1 }, { Pieces = 120 }, { Pieces = 400, Tours = 2 }, -- (jour 7 = le seul gros cadeau)
 	},
+	-- ⚡ JACKPOT DIRECT : on paie pour récupérer TOUT DE SUITE tous les jours restants de la série
+	-- (jusqu'au gros cadeau du jour 7). Produit pour développeurs : mets son numéro ici (0 = gratuit dans Studio).
+	ProduitJackpot = 0,
+	PrixJackpot = "R$ 49",
 	BonusAmi = 150, -- 💰 pour toi ET ton ami quand vous jouez ensemble (1 fois par serveur)
 	GroupeId = 0, -- numéro de ton groupe Roblox (0 = pas de bonus de groupe)
 	BonusGroupe = 500, -- 💰 une seule fois pour avoir rejoint le groupe

@@ -167,15 +167,20 @@ local pourcentage = texte(carte, UDim2.new(0, 60, 0, 14), UDim2.new(0, 30, 0, 12
 
 local boutonPasser = Instance.new("TextButton")
 boutonPasser.AnchorPoint = Vector2.new(1, 1)
-boutonPasser.Size = UDim2.new(0, 120, 0, 16)
-boutonPasser.Position = UDim2.new(0.5, 0, 1, -12)
-boutonPasser.BackgroundTransparency = 1
-boutonPasser.TextColor3 = Color3.fromRGB(150, 150, 160)
+boutonPasser.Size = UDim2.new(0, 110, 0, 26)
+boutonPasser.Position = UDim2.new(1, -14, 1, -10)
+boutonPasser.BackgroundTransparency = 0.2
+boutonPasser.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+boutonPasser.TextColor3 = Color3.fromRGB(230, 230, 235)
 boutonPasser.Font = Enum.Font.FredokaOne
 boutonPasser.TextScaled = true
-boutonPasser.TextXAlignment = Enum.TextXAlignment.Right
-boutonPasser.Text = "Passer le tuto ✕"
+boutonPasser.Text = "PASSER  ›"
 boutonPasser.Parent = carte
+coins(boutonPasser, 8)
+local margePasser = Instance.new("UIPadding")
+margePasser.PaddingTop = UDim.new(0, 4)
+margePasser.PaddingBottom = UDim.new(0, 4)
+margePasser.Parent = boutonPasser
 
 -- Écran de transition : on ne voit pas le garage, on arrive directement sur la piste
 local transition = Instance.new("Frame")
@@ -319,6 +324,8 @@ local distance = 0
 local dernierePosition: Vector3? = nil
 local debutEtape = 0
 local etoile1 = Config.Score.Etoiles[1]
+local CIBLE_DRIFT = math.min(90, etoile1) -- (≈ 3 s de drift)
+local banqueDrift, dernierDrift, meilleurDrift = 0, 0, 0
 
 type Etape = { titre: string, consigne: string, touches: { Touche }, progres: () -> number }
 local ETAPES: { Etape } = {
@@ -340,12 +347,12 @@ local ETAPES: { Etape } = {
 				end
 				dernierePosition = p
 			end
-			return distance / 160
+			return distance / 70 -- (≈ 2-3 s de route)
 		end,
 	},
 	{
 		titre = "DRIFTE !",
-		consigne = (if TACTILE then "Bouton DRIFT + tourne" else "Maintiens SHIFT en tournant") .. (" : atteins %d points ⭐"):format(etoile1),
+		consigne = if TACTILE then "Bouton DRIFT + tourne pour glisser !" else "Maintiens SHIFT en tournant pour glisser !",
 		touches = if TACTILE then {} else {
 			{ t = "SHIFT", test = function() return enfoncee(DRIFT) end },
 			{ t = "+" },
@@ -353,7 +360,14 @@ local ETAPES: { Etape } = {
 			{ t = "D", test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
-			return (joueur:GetAttribute("TutoDriftPoints") or 0) / etoile1
+			-- (les points de TOUS les drifts s'additionnent : si un drift s'arrête, la barre ne retombe pas)
+			local pts = joueur:GetAttribute("TutoDriftPoints") or 0
+			if pts < dernierDrift then
+				banqueDrift += dernierDrift
+			end
+			dernierDrift = pts
+			meilleurDrift = math.max(meilleurDrift, (banqueDrift + pts) / CIBLE_DRIFT)
+			return meilleurDrift
 		end,
 	},
 	{
@@ -362,7 +376,8 @@ local ETAPES: { Etape } = {
 		touches = if TACTILE then {} else { { t = "SHIFT", test = function() return enfoncee(DRIFT) end } },
 		progres = function()
 			local b = joueur:GetAttribute("TutoBoost")
-			return if type(b) == "number" and b > debutEtape then 1 else 0
+			local f = joueur:GetAttribute("TutoDriftFini")
+			return if (type(b) == "number" and b > debutEtape) or (type(f) == "number" and f > debutEtape) then 1 else 0
 		end,
 	},
 }
@@ -408,8 +423,8 @@ local function terminer(vu: boolean)
 		titre.Text = "TU ES PRÊT ! 🏁"
 		consigne.Text = astuce
 		afficherTouches({})
-		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 2.2)
-		task.wait(3)
+		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 1.6)
+		task.wait(2)
 	end
 	TweenService:Create(echelleCarte, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.3)
@@ -420,6 +435,7 @@ local function terminer(vu: boolean)
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
 		task.wait(1.5) -- (le temps de réapparaître au garage)
 		joueur:SetAttribute("RetourMenu", true)
+		joueur:SetAttribute("MontrerRecompenses", true) -- (script Cadeaux : ce qu'on peut gagner en jouant)
 	end
 end
 
@@ -434,8 +450,8 @@ local function etapeReussie()
 	echelleCarte.Scale = 1.08 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() -- la carte « saute » de joie
 	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	local bravo = ({ "BIEN JOUÉ !", "SUPER DRIFT !", "BOOST ! 🔥" })[actuelle] or "BRAVO !"
-	montrerGrandMessage("✔ " .. bravo, VERT, 1.1)
-	task.delay(1.3, function()
+	montrerGrandMessage("✔ " .. bravo, VERT, 0.9)
+	task.delay(0.9, function()
 		if not enCours then
 			return
 		end
@@ -460,6 +476,8 @@ local function lancer()
 	dernierePosition = nil
 	joueur:SetAttribute("TutoDriftPoints", 0)
 	joueur:SetAttribute("TutoBoost", 0)
+	joueur:SetAttribute("TutoDriftFini", 0)
+	banqueDrift, dernierDrift, meilleurDrift = 0, 0, 0
 	-- Écran de transition tout de suite (on ne voit pas le garage)
 	gui.Enabled = true
 	carte.Visible = false
@@ -530,8 +548,8 @@ local function lancer()
 end
 
 ---------------------------------------------------------------------
--- Au démarrage : pas de tuto automatique, c'est le MENU qui s'ouvre.
--- Le tuto se lance seulement avec le bouton « 📖 TUTO » du menu.
+-- Au démarrage : la 1re fois, PartieUI lance le tuto (attribut RevoirTuto) au lieu d'ouvrir le menu.
+-- Les fois suivantes : pas de tuto, le menu s'ouvre.
 ---------------------------------------------------------------------
 joueur:SetAttribute("IntroFinie", true) -- (les autres scripts attendent ce signal)
 
@@ -542,3 +560,8 @@ joueur:GetAttributeChangedSignal("RevoirTuto"):Connect(function()
 		task.spawn(lancer)
 	end
 end)
+-- (si PartieUI l'a demandé avant que ce script soit prêt)
+if joueur:GetAttribute("RevoirTuto") then
+	joueur:SetAttribute("RevoirTuto", false)
+	task.spawn(lancer)
+end

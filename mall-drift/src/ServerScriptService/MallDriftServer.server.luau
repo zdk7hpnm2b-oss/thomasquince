@@ -2682,6 +2682,9 @@ local function chargerProfil(joueur: Player)
 		end
 	end
 	profils[joueur] = profil
+	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
+	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -3271,6 +3274,13 @@ local function accorderProduit(joueur: Player, profil: Profil, produit: { [strin
 			profil.Pieces += 250 -- (la manche était finie : on dédommage en pièces)
 		end
 	end
+	if produit.Jackpot then
+		-- ⚡ JACKPOT DIRECT de la série du jour : géré dans le bloc des cadeaux
+		local sauter = game:GetService("ServerStorage"):FindFirstChild("SauterSerie") :: BindableFunction?
+		if sauter then
+			sauter:Invoke(joueur)
+		end
+	end
 	if produit.Kart and Config.Karts[produit.Kart] and Config.Karts[produit.Kart].Exclusif then
 		profil.Possessions.Karts[produit.Kart] = true -- kart exclusif débloqué
 	end
@@ -3302,6 +3312,10 @@ local function produitDepuisId(produitId: number): { [string]: any }?
 		if k.Exclusif and k.ProduitId ~= 0 and k.ProduitId == produitId then
 			return k
 		end
+	end
+	local jackpot = Config.Cadeaux and Config.Cadeaux.ProduitJackpot or 0
+	if jackpot ~= 0 and jackpot == produitId then
+		return { Jackpot = true, Nom = "Jackpot de la série" }
 	end
 	local vengeance = Config.Partie and Config.Partie.ProduitVengeance or 0
 	if vengeance ~= 0 and vengeance == produitId then
@@ -3342,6 +3356,9 @@ Acheter.OnServerInvoke = function(joueur: Player, info: any)
 					produit = offre
 				end
 			end
+		end
+		if not produit and info.nom == "JackpotSerie" then
+			produit = { Jackpot = true, Nom = "Jackpot de la série" }
 		end
 		if not produit and type(info.nom) == "string" and Config.Karts[info.nom] and Config.Karts[info.nom].Exclusif then
 			produit = Config.Karts[info.nom]
@@ -3499,6 +3516,33 @@ do
 			end
 			profil.DernierJourConnexion = aujourdhui
 		end
+	end
+
+	-- ⚡ JACKPOT DIRECT (acheté) : tous les jours restants de la série d'un coup, jusqu'au jour 7
+	local sauterSerie = Instance.new("BindableFunction")
+	sauterSerie.Name = "SauterSerie"
+	sauterSerie.Parent = game:GetService("ServerStorage")
+	sauterSerie.OnInvoke = function(joueur: Player)
+		local profil = profils[joueur]
+		local serie = C.Serie or {}
+		if not profil or #serie == 0 then
+			return false
+		end
+		majSerie(profil)
+		local debut = if profil.JourSeriePris == jourActuel() then profil.SerieJours + 1 else profil.SerieJours
+		local total = { Pieces = 0, Tours = 0 }
+		for i = math.max(debut, 1), #serie do
+			total.Pieces += serie[i].Pieces or 0
+			total.Tours += serie[i].Tours or 0
+		end
+		if total.Pieces == 0 and total.Tours == 0 then
+			total = { Pieces = serie[#serie].Pieces or 0, Tours = serie[#serie].Tours or 0 } -- (déjà au bout : on redonne le jackpot)
+		end
+		profil.SerieJours = #serie
+		profil.JourSeriePris = jourActuel()
+		profil.DernierJourConnexion = jourActuel()
+		donner(joueur, profil, { Pieces = if total.Pieces > 0 then total.Pieces else nil, Tours = if total.Tours > 0 then total.Tours else nil })
+		return true
 	end
 
 	local function etat(joueur: Player, profil: Profil)
@@ -3669,6 +3713,7 @@ TutoTermine.OnServerEvent:Connect(function(joueur: Player)
 		profil.TutoFait = true
 		task.spawn(sauvegarder, joueur)
 	end
+	joueur:SetAttribute("TutoFait", true)
 	if joueur:GetAttribute("EnTuto") then
 		joueur:SetAttribute("EnTuto", nil)
 		if TYPE == "Lobby" then

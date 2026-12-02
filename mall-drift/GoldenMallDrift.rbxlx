@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX23"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX24"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX24"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX25"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1341,17 +1341,20 @@ Config.Chrono = {
 Config.Cadeaux = {
 	-- Cadeaux de temps de jeu (à chaque partie) : plus on reste, plus c'est gros
 	TempsDeJeu = {
-		{ Minutes = 3, Pieces = 50 },
-		{ Minutes = 10, Pieces = 100 },
-		{ Minutes = 20, Pieces = 200 },
-		{ Minutes = 35, Tours = 1 },
-		{ Minutes = 60, Pieces = 500 },
+		{ Minutes = 5, Pieces = 25 },
+		{ Minutes = 15, Pieces = 60 },
+		{ Minutes = 30, Tours = 1 },
+		{ Minutes = 60, Pieces = 200 },
 	},
 	-- Série de connexion : 1 cadeau par jour, de plus en plus gros (jour 7 = énorme)
 	Serie = {
-		{ Pieces = 100 }, { Pieces = 150 }, { Tours = 1 }, { Pieces = 300 },
-		{ Pieces = 400 }, { Tours = 2 }, { Pieces = 1000, Tours = 3 },
+		{ Pieces = 30 }, { Pieces = 40 }, { Pieces = 60 }, { Pieces = 80 },
+		{ Tours = 1 }, { Pieces = 120 }, { Pieces = 400, Tours = 2 }, -- (jour 7 = le seul gros cadeau)
 	},
+	-- ⚡ JACKPOT DIRECT : on paie pour récupérer TOUT DE SUITE tous les jours restants de la série
+	-- (jusqu'au gros cadeau du jour 7). Produit pour développeurs : mets son numéro ici (0 = gratuit dans Studio).
+	ProduitJackpot = 0,
+	PrixJackpot = "R$ 49",
 	BonusAmi = 150, -- 💰 pour toi ET ton ami quand vous jouez ensemble (1 fois par serveur)
 	GroupeId = 0, -- numéro de ton groupe Roblox (0 = pas de bonus de groupe)
 	BonusGroupe = 500, -- 💰 une seule fois pour avoir rejoint le groupe
@@ -2283,6 +2286,20 @@ local D: { { string } } = {
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
+	-- PREMIÈRE MINUTE : tuto, récompenses, roue ------------------------------------
+	{ "TOUR GRATUIT !", "FREE SPIN!", "¡GIRO GRATIS!" },
+	{ "Ta roue du jour t'attend : tente le 🦄 JACKPOT", "Your daily wheel is waiting: go for the 🦄 JACKPOT", "Tu ruleta del día te espera: ve por el 🦄 JACKPOT" },
+	{ "TOURNER LA ROUE", "SPIN THE WHEEL", "GIRAR LA RULETA" },
+	{ "Plus tard", "Later", "Más tarde" },
+	{ "PASSER  ›", "SKIP  ›", "SALTAR  ›" },
+	{ "Bouton DRIFT + tourne pour glisser !", "DRIFT button + steer to slide!", "¡Botón DRIFT + gira para derrapar!" },
+	{ "Maintiens SHIFT en tournant pour glisser !", "Hold SHIFT while turning to slide!", "¡Mantén SHIFT mientras giras para derrapar!" },
+	{ "🎁 CE QUE TU PEUX GAGNER", "🎁 WHAT YOU CAN WIN", "🎁 LO QUE PUEDES GANAR" },
+	{ "📅 SÉRIE DU JOUR · reviens chaque jour, le jour 7 est énorme", "📅 DAILY STREAK · come back every day, day 7 is huge", "📅 RACHA DIARIA · vuelve cada día, el día 7 es enorme" },
+	{ "🎁 CADEAUX EN JOUANT · plus tu restes, plus c'est gros", "🎁 PLAYTIME GIFTS · the longer you stay, the bigger they get", "🎁 REGALOS POR JUGAR · cuanto más te quedas, más grandes son" },
+	{ "⚡ JACKPOT DIRECT", "⚡ INSTANT JACKPOT", "⚡ JACKPOT DIRECTO" },
+	{ "Tous les jours restants d'un coup : %s", "All remaining days at once: %s", "Todos los días restantes de golpe: %s" },
+	{ "🏆 JOUR %d", "🏆 DAY %d", "🏆 DÍA %d" },
 	-- ÉCRAN DE RECHERCHE EN LIGNE ------------------------------------------------
 	{ "RECHERCHE DE JOUEURS", "SEARCHING FOR PLAYERS", "BUSCANDO JUGADORES" },
 	{ "PARTIE TROUVÉE !", "MATCH FOUND!", "¡PARTIDA ENCONTRADA!" },
@@ -2523,7 +2540,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX25"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX26"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -5207,6 +5224,9 @@ local function chargerProfil(joueur: Player)
 		end
 	end
 	profils[joueur] = profil
+	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
+	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -5796,6 +5816,13 @@ local function accorderProduit(joueur: Player, profil: Profil, produit: { [strin
 			profil.Pieces += 250 -- (la manche était finie : on dédommage en pièces)
 		end
 	end
+	if produit.Jackpot then
+		-- ⚡ JACKPOT DIRECT de la série du jour : géré dans le bloc des cadeaux
+		local sauter = game:GetService("ServerStorage"):FindFirstChild("SauterSerie") :: BindableFunction?
+		if sauter then
+			sauter:Invoke(joueur)
+		end
+	end
 	if produit.Kart and Config.Karts[produit.Kart] and Config.Karts[produit.Kart].Exclusif then
 		profil.Possessions.Karts[produit.Kart] = true -- kart exclusif débloqué
 	end
@@ -5827,6 +5854,10 @@ local function produitDepuisId(produitId: number): { [string]: any }?
 		if k.Exclusif and k.ProduitId ~= 0 and k.ProduitId == produitId then
 			return k
 		end
+	end
+	local jackpot = Config.Cadeaux and Config.Cadeaux.ProduitJackpot or 0
+	if jackpot ~= 0 and jackpot == produitId then
+		return { Jackpot = true, Nom = "Jackpot de la série" }
 	end
 	local vengeance = Config.Partie and Config.Partie.ProduitVengeance or 0
 	if vengeance ~= 0 and vengeance == produitId then
@@ -5867,6 +5898,9 @@ Acheter.OnServerInvoke = function(joueur: Player, info: any)
 					produit = offre
 				end
 			end
+		end
+		if not produit and info.nom == "JackpotSerie" then
+			produit = { Jackpot = true, Nom = "Jackpot de la série" }
 		end
 		if not produit and type(info.nom) == "string" and Config.Karts[info.nom] and Config.Karts[info.nom].Exclusif then
 			produit = Config.Karts[info.nom]
@@ -6024,6 +6058,33 @@ do
 			end
 			profil.DernierJourConnexion = aujourdhui
 		end
+	end
+
+	-- ⚡ JACKPOT DIRECT (acheté) : tous les jours restants de la série d'un coup, jusqu'au jour 7
+	local sauterSerie = Instance.new("BindableFunction")
+	sauterSerie.Name = "SauterSerie"
+	sauterSerie.Parent = game:GetService("ServerStorage")
+	sauterSerie.OnInvoke = function(joueur: Player)
+		local profil = profils[joueur]
+		local serie = C.Serie or {}
+		if not profil or #serie == 0 then
+			return false
+		end
+		majSerie(profil)
+		local debut = if profil.JourSeriePris == jourActuel() then profil.SerieJours + 1 else profil.SerieJours
+		local total = { Pieces = 0, Tours = 0 }
+		for i = math.max(debut, 1), #serie do
+			total.Pieces += serie[i].Pieces or 0
+			total.Tours += serie[i].Tours or 0
+		end
+		if total.Pieces == 0 and total.Tours == 0 then
+			total = { Pieces = serie[#serie].Pieces or 0, Tours = serie[#serie].Tours or 0 } -- (déjà au bout : on redonne le jackpot)
+		end
+		profil.SerieJours = #serie
+		profil.JourSeriePris = jourActuel()
+		profil.DernierJourConnexion = jourActuel()
+		donner(joueur, profil, { Pieces = if total.Pieces > 0 then total.Pieces else nil, Tours = if total.Tours > 0 then total.Tours else nil })
+		return true
 	end
 
 	local function etat(joueur: Player, profil: Profil)
@@ -6194,6 +6255,7 @@ TutoTermine.OnServerEvent:Connect(function(joueur: Player)
 		profil.TutoFait = true
 		task.spawn(sauvegarder, joueur)
 	end
+	joueur:SetAttribute("TutoFait", true)
 	if joueur:GetAttribute("EnTuto") then
 		joueur:SetAttribute("EnTuto", nil)
 		if TYPE == "Lobby" then
@@ -9098,7 +9160,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX27"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX26"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX28"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX27"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -9324,13 +9386,148 @@ dispoListe.SortOrder = Enum.SortOrder.LayoutOrder
 dispoListe.Parent = liste
 
 local etat: any = nil
-local vue = "" -- "temps" ou "serie"
+local vue = "" -- "temps", "serie" ou "tout" (après le tuto)
+local remplir: () -> () -- (définie plus bas)
 
 local function formatTemps(s: number): string
 	return ("%d:%02d"):format(s // 60, s % 60)
 end
 
-local function remplir()
+-- Les cadeaux de TEMPS DE JEU (dans un conteneur avec une grille)
+local function construireTemps(conteneur: Instance)
+	for i, c in ipairs(etat.temps or {}) do
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = i
+		b.BackgroundColor3 = if c.pret then VERT elseif c.pris then Color3.fromRGB(30, 30, 36) else Color3.fromRGB(26, 26, 32)
+		b.AutoButtonColor = c.pret
+		b.Text = ""
+		b.ZIndex = 42
+		b.Parent = conteneur
+		coins(b, 4)
+		local t = texte(b, UDim2.new(0.6, 0, 0, 24), UDim2.new(0, 14, 0, 8), Color3.new(1, 1, 1))
+		t.FontFace = POLICE
+		t.Text = c.texte
+		t.ZIndex = 43
+		local sous = texte(b, UDim2.new(0.6, 0, 0, 16), UDim2.new(0, 14, 0, 34), Color3.fromRGB(200, 200, 210), Enum.Font.GothamMedium)
+		sous.Text = ("Après %d min de jeu"):format(c.minutes)
+		sous.ZIndex = 43
+		local d = texte(b, UDim2.new(0.35, 0, 0, 26), UDim2.new(0.62, 0, 0, 16), Color3.new(1, 1, 1))
+		d.TextXAlignment = Enum.TextXAlignment.Right
+		d.Text = if c.pris then "✔ PRIS" elseif c.pret then "RÉCUPÉRER" else "⏳ " .. formatTemps(c.reste)
+		d.ZIndex = 43
+		if c.pret then
+			b.Activated:Connect(function()
+				etat = Cadeaux:InvokeServer("temps", i)
+				remplir()
+			end)
+		end
+	end
+end
+
+-- La SÉRIE DU JOUR (7 jours, le jour 7 = le gros cadeau)
+local function construireSerie(conteneur: Instance)
+	for i, c in ipairs(Config.Cadeaux.Serie or {}) do
+		local aujourdhui = i == etat.serieJour
+		local passe = i < (etat.serieJour or 1) or (aujourdhui and not etat.seriePrete)
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = i
+		b.BackgroundColor3 = if aujourdhui and etat.seriePrete then ROUGE elseif passe then VERT
+			elseif i == #Config.Cadeaux.Serie then Color3.fromRGB(120, 85, 10) else Color3.fromRGB(28, 28, 34)
+		b.AutoButtonColor = aujourdhui and etat.seriePrete
+		b.Text = ""
+		b.ZIndex = 42
+		b.Parent = conteneur
+		coins(b, 4)
+		local j = texte(b, UDim2.new(1, -10, 0, 20), UDim2.new(0, 5, 0, 8), Color3.new(1, 1, 1))
+		j.TextXAlignment = Enum.TextXAlignment.Center
+		j.FontFace = POLICE
+		j.Text = if i == #Config.Cadeaux.Serie then "🏆 JOUR " .. i else "JOUR " .. i
+		j.ZIndex = 43
+		local ic = texte(b, UDim2.new(1, -10, 0.25, 0), UDim2.new(0, 5, 0, 32), Color3.new(1, 1, 1))
+		ic.TextXAlignment = Enum.TextXAlignment.Center
+		ic.Text = if passe then "✔" elseif c.Tours then "🎡" else "💰"
+		ic.ZIndex = 43
+		local t = texte(b, UDim2.new(1, -10, 0.3, 0), UDim2.new(0, 5, 0.6, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
+		t.TextXAlignment = Enum.TextXAlignment.Center
+		t.TextWrapped = true
+		t.Text = Config.TexteCadeau(c)
+		t.ZIndex = 43
+		if aujourdhui and etat.seriePrete then
+			b.Activated:Connect(function()
+				etat = Cadeaux:InvokeServer("serie")
+				remplir()
+			end)
+		end
+	end
+end
+
+-- ⚡ JACKPOT DIRECT (payant) : tous les jours restants de la série tout de suite
+local function boutonJackpot(conteneur: Instance, position: UDim2, taille: UDim2)
+	local serie = Config.Cadeaux.Serie or {}
+	local debut = if etat.seriePrete then (etat.serieJour or 1) else (etat.serieJour or 1) + 1
+	local pieces, tours = 0, 0
+	for i = debut, #serie do
+		pieces += serie[i].Pieces or 0
+		tours += serie[i].Tours or 0
+	end
+	if pieces == 0 and tours == 0 then
+		return -- (série déjà complète)
+	end
+	local b = Instance.new("TextButton")
+	b.Size = taille
+	b.Position = position
+	b.BackgroundColor3 = Color3.fromRGB(255, 190, 30)
+	b.Text = ""
+	b.ZIndex = 42
+	b.Parent = conteneur
+	coins(b, 8)
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new(Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 150, 20))
+	degrade.Rotation = 90
+	degrade.Parent = b
+	local t = texte(b, UDim2.new(0.62, 0, 0.5, 0), UDim2.new(0, 14, 0.08, 0), Color3.fromRGB(40, 25, 0))
+	t.FontFace = POLICE
+	t.Text = "⚡ JACKPOT DIRECT"
+	t.ZIndex = 43
+	local s = texte(b, UDim2.new(0.62, 0, 0.32, 0), UDim2.new(0, 14, 0.58, 0), Color3.fromRGB(70, 45, 0), Enum.Font.GothamBold)
+	s.Text = ("Tous les jours restants d'un coup : %s"):format(Config.TexteCadeau({ Pieces = if pieces > 0 then pieces else nil, Tours = if tours > 0 then tours else nil }))
+	s.ZIndex = 43
+	local prix = texte(b, UDim2.new(0.3, 0, 0.6, 0), UDim2.new(0.68, 0, 0.2, 0), Color3.fromRGB(40, 25, 0))
+	prix.FontFace = POLICE
+	prix.TextXAlignment = Enum.TextXAlignment.Right
+	prix.Text = Config.Cadeaux.PrixJackpot or "R$ 49"
+	prix.ZIndex = 43
+	b.Activated:Connect(function()
+		local id = Config.Cadeaux.ProduitJackpot or 0
+		if id ~= 0 then
+			game:GetService("MarketplaceService"):PromptProductPurchase(joueur, id)
+		else
+			pcall(function() -- (pas encore de produit Roblox : gratuit dans Studio pour tester)
+				remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = "JackpotSerie" })
+			end)
+			etat = Cadeaux:InvokeServer("etat")
+			remplir()
+		end
+	end)
+end
+
+local function grille(nom: string, position: UDim2, taille: UDim2, cellule: UDim2): Frame
+	local f = Instance.new("Frame")
+	f.Name = nom
+	f.Position = position
+	f.Size = taille
+	f.BackgroundTransparency = 1
+	f.ZIndex = 41
+	f.Parent = liste
+	local g = Instance.new("UIGridLayout")
+	g.CellPadding = UDim2.fromOffset(8, 8)
+	g.CellSize = cellule
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = f
+	return f
+end
+
+remplir = function()
 	for _, e in ipairs(liste:GetChildren()) do
 		if e:IsA("GuiObject") then
 			e:Destroy()
@@ -9339,71 +9536,29 @@ local function remplir()
 	if not etat then
 		return
 	end
+	dispoListe.Parent = if vue == "temps" then liste else nil
 	if vue == "temps" then
 		titrePanneau.Text = "CADEAUX"
 		dispoListe.CellSize = UDim2.new(1, 0, 0, 70)
-		for i, c in ipairs(etat.temps or {}) do
-			local b = Instance.new("TextButton")
-			b.LayoutOrder = i
-			b.BackgroundColor3 = if c.pret then VERT elseif c.pris then Color3.fromRGB(30, 30, 36) else Color3.fromRGB(26, 26, 32)
-			b.AutoButtonColor = c.pret
-			b.Text = ""
-			b.ZIndex = 42
-			b.Parent = liste
-			coins(b, 4)
-			local t = texte(b, UDim2.new(0.6, 0, 0, 24), UDim2.new(0, 14, 0, 8), Color3.new(1, 1, 1))
-			t.FontFace = POLICE
-			t.Text = c.texte
-			t.ZIndex = 43
-			local s = texte(b, UDim2.new(0.6, 0, 0, 16), UDim2.new(0, 14, 0, 34), Color3.fromRGB(200, 200, 210), Enum.Font.GothamMedium)
-			s.Text = ("Après %d min de jeu"):format(c.minutes)
-			s.ZIndex = 43
-			local d = texte(b, UDim2.new(0.35, 0, 0, 26), UDim2.new(0.62, 0, 0, 16), Color3.new(1, 1, 1))
-			d.TextXAlignment = Enum.TextXAlignment.Right
-			d.Text = if c.pris then "✔ PRIS" elseif c.pret then "RÉCUPÉRER" else "⏳ " .. formatTemps(c.reste)
-			d.ZIndex = 43
-			if c.pret then
-				b.Activated:Connect(function()
-					etat = Cadeaux:InvokeServer("temps", i)
-					remplir()
-				end)
-			end
-		end
-	else
+		construireTemps(liste)
+	elseif vue == "serie" then
 		titrePanneau.Text = ("SÉRIE · JOUR %d"):format(etat.serieJour or 1)
-		dispoListe.CellSize = UDim2.new(0.25, -6, 0, 170)
-		for i, c in ipairs(Config.Cadeaux.Serie or {}) do
-			local aujourdhui = i == etat.serieJour
-			local passe = i < (etat.serieJour or 1) or (aujourdhui and not etat.seriePrete)
-			local b = Instance.new("TextButton")
-			b.LayoutOrder = i
-			b.BackgroundColor3 = if aujourdhui and etat.seriePrete then ROUGE elseif passe then VERT else Color3.fromRGB(28, 28, 34)
-			b.AutoButtonColor = aujourdhui and etat.seriePrete
-			b.Text = ""
-			b.ZIndex = 42
-			b.Parent = liste
-			coins(b, 4)
-			local j = texte(b, UDim2.new(1, -10, 0, 20), UDim2.new(0, 5, 0, 8), Color3.new(1, 1, 1))
-			j.TextXAlignment = Enum.TextXAlignment.Center
-			j.FontFace = POLICE
-			j.Text = "JOUR " .. i
-			j.ZIndex = 43
-			local ic = texte(b, UDim2.new(1, -10, 0, 34), UDim2.new(0, 5, 0, 32), Color3.new(1, 1, 1))
-			ic.TextXAlignment = Enum.TextXAlignment.Center
-			ic.Text = if passe then "✔" elseif c.Tours then "🎡" else "💰"
-			ic.ZIndex = 43
-			local t = texte(b, UDim2.new(1, -10, 0, 36), UDim2.new(0, 5, 0, 74), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
-			t.TextXAlignment = Enum.TextXAlignment.Center
-			t.TextWrapped = true
-			t.Text = Config.TexteCadeau(c)
-			t.ZIndex = 43
-			if aujourdhui and etat.seriePrete then
-				b.Activated:Connect(function()
-					etat = Cadeaux:InvokeServer("serie")
-					remplir()
-				end)
-			end
-		end
+		construireSerie(grille("Serie", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 170), UDim2.new(1 / 7, -7, 0, 170)))
+		boutonJackpot(liste, UDim2.new(0, 0, 0, 186), UDim2.new(1, 0, 0, 66))
+	else
+		-- APRÈS LE TUTO : tout ce qu'on peut gagner en jouant, sur une seule page
+		titrePanneau.Text = "🎁 CE QUE TU PEUX GAGNER"
+		local t1 = texte(liste, UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0, 0), Color3.fromRGB(0, 220, 180))
+		t1.FontFace = POLICE
+		t1.Text = "📅 SÉRIE DU JOUR · reviens chaque jour, le jour 7 est énorme"
+		t1.ZIndex = 42
+		construireSerie(grille("Serie", UDim2.new(0, 0, 0, 30), UDim2.new(1, 0, 0, 130), UDim2.new(1 / 7, -7, 0, 130)))
+		boutonJackpot(liste, UDim2.new(0, 0, 0, 170), UDim2.new(1, 0, 0, 62))
+		local t2 = texte(liste, UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0, 246), Color3.fromRGB(190, 120, 255))
+		t2.FontFace = POLICE
+		t2.Text = "🎁 CADEAUX EN JOUANT · plus tu restes, plus c'est gros"
+		t2.ZIndex = 42
+		construireTemps(grille("Temps", UDim2.new(0, 0, 0, 276), UDim2.new(1, 0, 1, -276), UDim2.new(0.5, -4, 0, 64)))
 	end
 end
 
@@ -9506,6 +9661,31 @@ task.spawn(function()
 			end
 		end
 		task.wait(1)
+	end
+end)
+
+-- Achat terminé (Jackpot direct…) : la page se met à jour toute seule
+remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function()
+	if panneau.Visible then
+		task.spawn(function()
+			etat = Cadeaux:InvokeServer("etat")
+			remplir()
+		end)
+	end
+end)
+
+-- Juste après le tuto : on montre tout ce qu'on peut gagner (au lieu du menu nu)
+joueur:GetAttributeChangedSignal("MontrerRecompenses"):Connect(function()
+	if not joueur:GetAttribute("MontrerRecompenses") then
+		return
+	end
+	joueur:SetAttribute("MontrerRecompenses", nil)
+	local debut = os.clock()
+	while not menu.Visible and os.clock() - debut < 8 do
+		task.wait(0.1)
+	end
+	if menu.Visible then
+		ouvrir("tout")
 	end
 end)
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
@@ -11344,6 +11524,9 @@ local function terminerDrift(reussi: boolean)
 		majScore()
 	elseif not reussi and points > 0 then
 		message(("OUPS ! DRIFT PERDU  -%d"):format(points), Color3.fromRGB(255, 90, 90), 1)
+	end
+	if points > 0 then
+		joueur:SetAttribute("TutoDriftFini", os.clock()) -- (pour le tuto : un drift relâché)
 	end
 	drift.actif = false
 	drift.points, drift.temps, drift.rotation, drift.horsDrift, drift.combo, drift.nb360 = 0, 0, 0, 0, 1, 0
@@ -15476,6 +15659,16 @@ local function ouvrirRoue()
 	majRoue()
 end
 
+-- La pop-up « tour de roue gratuit » ouvre la roue (script PopupRoue)
+joueur:GetAttributeChangedSignal("OuvrirRoue"):Connect(function()
+	if joueur:GetAttribute("OuvrirRoue") then
+		joueur:SetAttribute("OuvrirRoue", nil)
+		if not fondMenu.Visible then
+			ouvrirMenu(true)
+		end
+		ouvrirRoue()
+	end
+end)
 remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(majProfilMenu)
 task.spawn(function()
 	majProfilMenu(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
@@ -16086,7 +16279,16 @@ end)
 -- directement, avec la partie qui se joue en fond
 task.spawn(function()
 	if EN_LOBBY or TYPE == "ToutEnUn" then -- (dans les modes de jeu : bouton ☰ MENU)
-		-- Le menu s'affiche TOUT DE SUITE (on ne voit jamais le lobby ni le garage avant)
+		-- 1re venue dans le jeu : le TUTO se lance directement (pas de menu).
+		-- Les fois suivantes : le menu s'affiche tout de suite.
+		local attente = os.clock()
+		while joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 4 do
+			task.wait(0.05)
+		end
+		if joueur:GetAttribute("TutoFait") == false and not TeleportService:GetLocalPlayerTeleportData() then
+			joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe)
+			return
+		end
 		ouvrirMenu(true)
 		local donnees = TeleportService:GetLocalPlayerTeleportData()
 		if EN_LOBBY and type(donnees) == "table" and donnees.fileAuto and Voyage and not joueur:GetAttribute("Pret") then
@@ -16594,8 +16796,175 @@ carteTuto.Activated:Connect(function()
 	ouvrirMenu(false)
 	joueur:SetAttribute("RevoirTuto", true) -- le script Tutoriel s'en occupe
 end)
+-- Le tuto n'est plus proposé à ceux qui l'ont déjà vu (ou passé)
+carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
+joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
+	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
+end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+	PopupRoue (LocalScript, dans StarterPlayerScripts)
+
+	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
+	une pop-up « 🎡 TOUR GRATUIT ! » sur le menu, avec le bouton TOURNER qui ouvre la roue.
+	  • joueur qui revient : dès que le menu s'affiche
+	  • 1re venue : après le tuto et la page des récompenses
+	Une seule fois par session.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
+local playerGui = joueur:WaitForChild("PlayerGui")
+local menu = playerGui:WaitForChild("PartieHUD"):WaitForChild("Menu") :: Frame
+
+local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "PopupRoue"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 40 -- (au-dessus du menu, sous l'écran de recherche)
+gui.Enabled = false
+gui.Parent = playerGui
+
+local voile = Instance.new("TextButton") -- (cliquer à côté = fermer)
+voile.Size = UDim2.fromScale(1, 1)
+voile.BackgroundColor3 = Color3.new(0, 0, 0)
+voile.BackgroundTransparency = 0.45
+voile.Text = ""
+voile.AutoButtonColor = false
+voile.Parent = gui
+
+local carte = Instance.new("Frame")
+carte.AnchorPoint = Vector2.new(0.5, 0.5)
+carte.Position = UDim2.fromScale(0.5, 0.5)
+carte.Size = UDim2.fromOffset(420, 300)
+carte.BackgroundColor3 = Color3.fromRGB(22, 20, 30)
+carte.Parent = gui
+Instance.new("UICorner", carte).CornerRadius = UDim.new(0, 18)
+local bord = Instance.new("UIStroke")
+bord.Color = Color3.fromRGB(255, 200, 60)
+bord.Thickness = 3
+bord.Parent = carte
+local echelle = Instance.new("UIScale")
+echelle.Parent = carte
+
+local function label(taille: UDim2, position: UDim2, texte: string, couleur: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.AnchorPoint = Vector2.new(0.5, 0)
+	l.Size = taille
+	l.Position = position
+	l.BackgroundTransparency = 1
+	l.FontFace = POLICE
+	l.TextScaled = true
+	l.TextColor3 = couleur
+	l.Text = texte
+	l.Parent = carte
+	return l
+end
+
+local icone = label(UDim2.fromOffset(110, 110), UDim2.new(0.5, 0, 0, -50), "🎡", Color3.new(1, 1, 1))
+label(UDim2.new(1, -40, 0, 46), UDim2.new(0.5, 0, 0, 70), "TOUR GRATUIT !", Color3.fromRGB(255, 205, 70))
+label(UDim2.new(1, -60, 0, 24), UDim2.new(0.5, 0, 0, 122), "Ta roue du jour t'attend : tente le 🦄 JACKPOT", Color3.fromRGB(220, 220, 230))
+
+local tourner = Instance.new("TextButton")
+tourner.AnchorPoint = Vector2.new(0.5, 0)
+tourner.Size = UDim2.fromOffset(260, 60)
+tourner.Position = UDim2.new(0.5, 0, 0, 168)
+tourner.BackgroundColor3 = Color3.fromRGB(235, 40, 55)
+tourner.FontFace = POLICE
+tourner.TextScaled = true
+tourner.TextColor3 = Color3.new(1, 1, 1)
+tourner.Text = "TOURNER LA ROUE"
+tourner.Parent = carte
+Instance.new("UICorner", tourner).CornerRadius = UDim.new(0, 12)
+local margeTourner = Instance.new("UIPadding")
+margeTourner.PaddingTop = UDim.new(0, 12)
+margeTourner.PaddingBottom = UDim.new(0, 12)
+margeTourner.Parent = tourner
+local echelleTourner = Instance.new("UIScale")
+echelleTourner.Parent = tourner
+
+local plusTard = Instance.new("TextButton")
+plusTard.AnchorPoint = Vector2.new(0.5, 0)
+plusTard.Size = UDim2.fromOffset(160, 28)
+plusTard.Position = UDim2.new(0.5, 0, 0, 242)
+plusTard.BackgroundTransparency = 1
+plusTard.FontFace = POLICE
+plusTard.TextScaled = true
+plusTard.TextColor3 = Color3.fromRGB(150, 150, 165)
+plusTard.Text = "Plus tard"
+plusTard.Parent = carte
+
+local dejaMontre = false
+local ouvert = false
+
+local function fermer()
+	if not ouvert then
+		return
+	end
+	ouvert = false
+	TweenService:Create(echelle, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
+	task.delay(0.2, function()
+		gui.Enabled = false
+	end)
+end
+
+local function montrer()
+	dejaMontre = true
+	ouvert = true
+	gui.Enabled = true
+	echelle.Scale = 0
+	TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = Ecran.Facteur() }):Play()
+	task.spawn(function()
+		local t = 0
+		while ouvert do
+			t += task.wait()
+			icone.Rotation = (t * 90) % 360
+			echelleTourner.Scale = 1 + 0.05 * math.sin(t * 6)
+		end
+	end)
+end
+
+tourner.Activated:Connect(function()
+	fermer()
+	joueur:SetAttribute("OuvrirRoue", true) -- (PartieUI ouvre la roue)
+end)
+plusTard.Activated:Connect(fermer)
+voile.Activated:Connect(fermer)
+
+-- Le bon moment : menu affiché, rien d'autre par-dessus, tuto fini
+local function autrePageOuverte(): boolean
+	for _, nom in ipairs({ "PageCadeaux", "Magasin", "RoueDuJour", "Apercu", "PageClassement" }) do
+		local p = menu:FindFirstChild(nom)
+		if p and p:IsA("GuiObject") and p.Visible then
+			return true
+		end
+	end
+	return false
+end
+
+task.spawn(function()
+	local pret = 0
+	while not dejaMontre do
+		task.wait(0.25)
+		local ok = menu.Visible
+			and joueur:GetAttribute("TutoFait") == true
+			and (tonumber(joueur:GetAttribute("ToursGratuits")) or 0) > 0
+			and not joueur:GetAttribute("EnTuto")
+			and not joueur:GetAttribute("Pret")
+			and not autrePageOuverte()
+		pret = if ok then pret + 0.25 else 0
+		if pret >= 1.25 then -- (le menu est là depuis un peu plus d'une seconde)
+			montrer()
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -17023,7 +17392,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -17628,7 +17997,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -17850,7 +18219,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -18019,15 +18388,20 @@ local pourcentage = texte(carte, UDim2.new(0, 60, 0, 14), UDim2.new(0, 30, 0, 12
 
 local boutonPasser = Instance.new("TextButton")
 boutonPasser.AnchorPoint = Vector2.new(1, 1)
-boutonPasser.Size = UDim2.new(0, 120, 0, 16)
-boutonPasser.Position = UDim2.new(0.5, 0, 1, -12)
-boutonPasser.BackgroundTransparency = 1
-boutonPasser.TextColor3 = Color3.fromRGB(150, 150, 160)
+boutonPasser.Size = UDim2.new(0, 110, 0, 26)
+boutonPasser.Position = UDim2.new(1, -14, 1, -10)
+boutonPasser.BackgroundTransparency = 0.2
+boutonPasser.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+boutonPasser.TextColor3 = Color3.fromRGB(230, 230, 235)
 boutonPasser.Font = Enum.Font.FredokaOne
 boutonPasser.TextScaled = true
-boutonPasser.TextXAlignment = Enum.TextXAlignment.Right
-boutonPasser.Text = "Passer le tuto ✕"
+boutonPasser.Text = "PASSER  ›"
 boutonPasser.Parent = carte
+coins(boutonPasser, 8)
+local margePasser = Instance.new("UIPadding")
+margePasser.PaddingTop = UDim.new(0, 4)
+margePasser.PaddingBottom = UDim.new(0, 4)
+margePasser.Parent = boutonPasser
 
 -- Écran de transition : on ne voit pas le garage, on arrive directement sur la piste
 local transition = Instance.new("Frame")
@@ -18171,6 +18545,8 @@ local distance = 0
 local dernierePosition: Vector3? = nil
 local debutEtape = 0
 local etoile1 = Config.Score.Etoiles[1]
+local CIBLE_DRIFT = math.min(90, etoile1) -- (≈ 3 s de drift)
+local banqueDrift, dernierDrift, meilleurDrift = 0, 0, 0
 
 type Etape = { titre: string, consigne: string, touches: { Touche }, progres: () -> number }
 local ETAPES: { Etape } = {
@@ -18192,12 +18568,12 @@ local ETAPES: { Etape } = {
 				end
 				dernierePosition = p
 			end
-			return distance / 160
+			return distance / 70 -- (≈ 2-3 s de route)
 		end,
 	},
 	{
 		titre = "DRIFTE !",
-		consigne = (if TACTILE then "Bouton DRIFT + tourne" else "Maintiens SHIFT en tournant") .. (" : atteins %d points ⭐"):format(etoile1),
+		consigne = if TACTILE then "Bouton DRIFT + tourne pour glisser !" else "Maintiens SHIFT en tournant pour glisser !",
 		touches = if TACTILE then {} else {
 			{ t = "SHIFT", test = function() return enfoncee(DRIFT) end },
 			{ t = "+" },
@@ -18205,7 +18581,14 @@ local ETAPES: { Etape } = {
 			{ t = "D", test = function() return enfoncee(DROITE) end },
 		},
 		progres = function()
-			return (joueur:GetAttribute("TutoDriftPoints") or 0) / etoile1
+			-- (les points de TOUS les drifts s'additionnent : si un drift s'arrête, la barre ne retombe pas)
+			local pts = joueur:GetAttribute("TutoDriftPoints") or 0
+			if pts < dernierDrift then
+				banqueDrift += dernierDrift
+			end
+			dernierDrift = pts
+			meilleurDrift = math.max(meilleurDrift, (banqueDrift + pts) / CIBLE_DRIFT)
+			return meilleurDrift
 		end,
 	},
 	{
@@ -18214,7 +18597,8 @@ local ETAPES: { Etape } = {
 		touches = if TACTILE then {} else { { t = "SHIFT", test = function() return enfoncee(DRIFT) end } },
 		progres = function()
 			local b = joueur:GetAttribute("TutoBoost")
-			return if type(b) == "number" and b > debutEtape then 1 else 0
+			local f = joueur:GetAttribute("TutoDriftFini")
+			return if (type(b) == "number" and b > debutEtape) or (type(f) == "number" and f > debutEtape) then 1 else 0
 		end,
 	},
 }
@@ -18260,8 +18644,8 @@ local function terminer(vu: boolean)
 		titre.Text = "TU ES PRÊT ! 🏁"
 		consigne.Text = astuce
 		afficherTouches({})
-		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 2.2)
-		task.wait(3)
+		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 1.6)
+		task.wait(2)
 	end
 	TweenService:Create(echelleCarte, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.3)
@@ -18272,6 +18656,7 @@ local function terminer(vu: boolean)
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
 		task.wait(1.5) -- (le temps de réapparaître au garage)
 		joueur:SetAttribute("RetourMenu", true)
+		joueur:SetAttribute("MontrerRecompenses", true) -- (script Cadeaux : ce qu'on peut gagner en jouant)
 	end
 end
 
@@ -18286,8 +18671,8 @@ local function etapeReussie()
 	echelleCarte.Scale = 1.08 * require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() -- la carte « saute » de joie
 	TweenService:Create(echelleCarte, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur() }):Play()
 	local bravo = ({ "BIEN JOUÉ !", "SUPER DRIFT !", "BOOST ! 🔥" })[actuelle] or "BRAVO !"
-	montrerGrandMessage("✔ " .. bravo, VERT, 1.1)
-	task.delay(1.3, function()
+	montrerGrandMessage("✔ " .. bravo, VERT, 0.9)
+	task.delay(0.9, function()
 		if not enCours then
 			return
 		end
@@ -18312,6 +18697,8 @@ local function lancer()
 	dernierePosition = nil
 	joueur:SetAttribute("TutoDriftPoints", 0)
 	joueur:SetAttribute("TutoBoost", 0)
+	joueur:SetAttribute("TutoDriftFini", 0)
+	banqueDrift, dernierDrift, meilleurDrift = 0, 0, 0
 	-- Écran de transition tout de suite (on ne voit pas le garage)
 	gui.Enabled = true
 	carte.Visible = false
@@ -18382,8 +18769,8 @@ local function lancer()
 end
 
 ---------------------------------------------------------------------
--- Au démarrage : pas de tuto automatique, c'est le MENU qui s'ouvre.
--- Le tuto se lance seulement avec le bouton « 📖 TUTO » du menu.
+-- Au démarrage : la 1re fois, PartieUI lance le tuto (attribut RevoirTuto) au lieu d'ouvrir le menu.
+-- Les fois suivantes : pas de tuto, le menu s'ouvre.
 ---------------------------------------------------------------------
 joueur:SetAttribute("IntroFinie", true) -- (les autres scripts attendent ce signal)
 
@@ -18394,4 +18781,9 @@ joueur:GetAttributeChangedSignal("RevoirTuto"):Connect(function()
 		task.spawn(lancer)
 	end
 end)
+-- (si PartieUI l'a demandé avant que ce script soit prêt)
+if joueur:GetAttribute("RevoirTuto") then
+	joueur:SetAttribute("RevoirTuto", false)
+	task.spawn(lancer)
+end
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
