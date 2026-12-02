@@ -220,15 +220,15 @@ Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Tra�
 -- (ou plus rapide : outils/envoyer_icones.py les envoie toutes et remplit les numéros tout seul)
 -- Tant que c'est 0, l'emoji s'affiche à la place. Icônes : Free Icon Pack de @gvesster (256 px, contour).
 Config.Icones = {
-	Garage = 0, Roue = 0, Magasin = 0, Tuto = 0,
-	Entrainement = 0, EnLigne = 0, Battle = 0,
-	Cadeau = 0, Serie = 0, Amis = 0, Notif = 0, Groupe = 0,
-	Pieces = 0, VIP = 0,
+	Garage = "rbxthumb://type=Asset&id=93209602679557&w=420&h=420", Roue = "rbxthumb://type=Asset&id=98220025859986&w=420&h=420", Magasin = "rbxthumb://type=Asset&id=75850903315052&w=420&h=420", Tuto = "rbxthumb://type=Asset&id=75636666962711&w=420&h=420",
+	Entrainement = "rbxthumb://type=Asset&id=103747337752209&w=420&h=420", EnLigne = "rbxthumb://type=Asset&id=140528398766312&w=420&h=420", Battle = "rbxthumb://type=Asset&id=125034148826038&w=420&h=420",
+	Cadeau = "rbxthumb://type=Asset&id=129820828401081&w=420&h=420", Serie = "rbxthumb://type=Asset&id=92665995781791&w=420&h=420", Amis = "rbxthumb://type=Asset&id=125223720437667&w=420&h=420", Notif = "rbxthumb://type=Asset&id=135297659007832&w=420&h=420", Groupe = "rbxthumb://type=Asset&id=131855437896807&w=420&h=420",
+	Pieces = "rbxthumb://type=Asset&id=113759238735484&w=420&h=420", VIP = "rbxthumb://type=Asset&id=127507071877163&w=420&h=420",
 	-- (icônes du pack, utilisées aussi DANS les textes : « 🏆 CLASSEMENT » → image + texte)
-	Trophee = 0, MedailleOr = 0, MedailleArgent = 0, MedailleBronze = 0, Etoile = 0,
-	Cadenas = 0, Eclair = 0, Attention = 0, Exclamation = 0, Croix = 0, Valide = 0,
-	Question = 0, Horloge = 0, Maison = 0, Coeur = 0, Crane = 0, De = 0, Diamant = 0,
-	Reapparaitre = 0, Robux = 0, Burger = 0, Pizza = 0, Chat = 0,
+	Trophee = "rbxthumb://type=Asset&id=105469411895224&w=420&h=420", MedailleOr = "rbxthumb://type=Asset&id=101552227499366&w=420&h=420", MedailleArgent = "rbxthumb://type=Asset&id=115954072483532&w=420&h=420", MedailleBronze = "rbxthumb://type=Asset&id=78345319626181&w=420&h=420", Etoile = "rbxthumb://type=Asset&id=82534751782280&w=420&h=420",
+	Cadenas = "rbxthumb://type=Asset&id=98399350311988&w=420&h=420", Eclair = "rbxthumb://type=Asset&id=81657059523909&w=420&h=420", Attention = "rbxthumb://type=Asset&id=74313790895721&w=420&h=420", Exclamation = "rbxthumb://type=Asset&id=124721515731311&w=420&h=420", Croix = "rbxthumb://type=Asset&id=138544387507989&w=420&h=420", Valide = "rbxthumb://type=Asset&id=129034327593910&w=420&h=420",
+	Question = "rbxthumb://type=Asset&id=128730507125392&w=420&h=420", Horloge = "rbxthumb://type=Asset&id=88359094160774&w=420&h=420", Maison = "rbxthumb://type=Asset&id=95119374681729&w=420&h=420", Coeur = "rbxthumb://type=Asset&id=135677699547016&w=420&h=420", Crane = "rbxthumb://type=Asset&id=87851975320269&w=420&h=420", De = "rbxthumb://type=Asset&id=80838159794231&w=420&h=420", Diamant = "rbxthumb://type=Asset&id=123353164082756&w=420&h=420",
+	Reapparaitre = "rbxthumb://type=Asset&id=86654199338846&w=420&h=420", Robux = "rbxthumb://type=Asset&id=129711292299779&w=420&h=420", Burger = "rbxthumb://type=Asset&id=77955740999813&w=420&h=420", Pizza = "rbxthumb://type=Asset&id=118900510675417&w=420&h=420", Chat = "rbxthumb://type=Asset&id=139370996003429&w=420&h=420",
 }
 -- L'emoji remplacé par chaque icône
 Config.IconeDeLEmoji = {
