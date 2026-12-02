@@ -3662,13 +3662,24 @@ ObtenirProfil.OnServerInvoke = function(joueur: Player)
 	return profil and versionPublique(profil) or nil
 end
 
--- TUTO SUR LA PISTE : le joueur reçoit un kart sur la ligne de départ (3, 2, 1)
+-- TUTO : le joueur reçoit un kart dans le PARKING P1 du mall (petit circuit à part, script ParkingTuto)
 DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	if not profils[joueur] or tropRapide(joueur, "tuto", 3) or joueur:GetAttribute("EnSalle") then
 		return
 	end
 	joueur:SetAttribute("EnTuto", true)
-	placerKart(joueur, false) -- directement sur la piste, sans décompte
+	local parking = workspace:FindFirstChild("ParkingTuto")
+	local depart = parking and parking:FindFirstChild("DepartTuto") :: BasePart?
+	if depart then
+		pcall(function() -- (on charge le parking chez le joueur avant d'y poser le kart)
+			joueur:RequestStreamAroundAsync(depart.Position, 4)
+		end)
+	end
+	local kart = placerKart(joueur, false) -- sans décompte
+	if kart and depart then
+		kart:PivotTo(depart.CFrame)
+		kart:SetAttribute("ProtegeJusqua", workspace:GetServerTimeNow() + 600) -- (pas de police dans le parking)
+	end
 end)
 
 do
@@ -3716,8 +3727,8 @@ TutoTermine.OnServerEvent:Connect(function(joueur: Player)
 	joueur:SetAttribute("TutoFait", true)
 	if joueur:GetAttribute("EnTuto") then
 		joueur:SetAttribute("EnTuto", nil)
-		if TYPE == "Lobby" then
-			-- Au lobby, on ne garde pas le kart : retour au garage pour choisir son mode
+		do
+			-- Le tuto est dans le parking : on enlève le kart et on revient dans le mall (le menu s'ouvre)
 			local kart = kartsJoueurs[joueur]
 			if kart then
 				kart:Destroy()

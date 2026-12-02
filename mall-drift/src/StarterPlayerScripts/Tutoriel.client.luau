@@ -6,8 +6,8 @@
 	  1. ACCÉLÈRE ET TOURNE   (rouler un peu)
 	  2. DRIFTE !             (un drift qui atteint ⭐)
 	  3. BOOST !              (relâche le drift : les étoiles donnent un boost)
-	Il se lance depuis le bouton « 📖 TUTO » du menu : le serveur donne un kart sur la ligne de départ
-	(3, 2, 1) et une petite carte en haut de l'écran guide le joueur : les touches
+	Il se lance tout seul à la 1re venue : le serveur pose un kart dans le PARKING P1 du mall
+	(petit circuit à part, script ParkingTuto) et une petite carte en haut de l'écran guide le joueur : les touches
 	s'allument quand on appuie, la barre se remplit, ✔ et confettis à chaque étape.
 	Au lobby, on revient au garage à la fin.
 ]]

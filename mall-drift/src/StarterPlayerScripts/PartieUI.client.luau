@@ -2442,7 +2442,7 @@ local function majMenu()
 	local enManche = joueur:GetAttribute("Role") ~= nil
 	local prete = joueur:GetAttribute("Pret") == true
 	local preteBattle = false
-	boutonMenu.Visible = not enManche and joueur:GetAttribute("IntroFinie") == true and not (joueur:GetAttribute("EnSalle") == true) and not joueur:GetAttribute("MenuGarage") and not fondMenu.Visible
+	boutonMenu.Visible = not enManche and joueur:GetAttribute("IntroFinie") == true and not (joueur:GetAttribute("EnSalle") == true) and not joueur:GetAttribute("MenuGarage") and not joueur:GetAttribute("EnTuto") and not fondMenu.Visible
 	if enManche then
 		fondMenu.Visible = false
 	end
@@ -2453,7 +2453,7 @@ local function majMenu()
 	boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
 	boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)
 end
-for _, nom in ipairs({ "Pret", "Role", "IntroFinie", "EnSalle", "MenuGarage" }) do
+for _, nom in ipairs({ "Pret", "Role", "IntroFinie", "EnSalle", "MenuGarage", "EnTuto" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(majMenu)
 end
 majMenu()

@@ -559,6 +559,9 @@ local D: { { string } } = {
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
+	{ "🏁 ÉCOLE DE DRIFT", "🏁 DRIFT SCHOOL", "🏁 ESCUELA DE DRIFT" },
+	{ "PARKING · NIVEAU P1", "PARKING · LEVEL P1", "PARKING · NIVEL P1" },
+	{ "GOLDEN MALL ✦ DUBAÏ", "GOLDEN MALL ✦ DUBAI", "GOLDEN MALL ✦ DUBÁI" },
 	-- PREMIÈRE MINUTE : tuto, récompenses, roue ------------------------------------
 	{ "TOUR GRATUIT !", "FREE SPIN!", "¡GIRO GRATIS!" },
 	{ "Ta roue du jour t'attend : tente le 🦄 JACKPOT", "Your daily wheel is waiting: go for the 🦄 JACKPOT", "Tu ruleta del día te espera: ve por el 🦄 JACKPOT" },

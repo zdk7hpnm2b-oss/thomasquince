@@ -547,9 +547,18 @@ echelleChiffre.Parent = chiffreDepart
 Ecran.Adapter(blocFeux)
 -- Pendant le compte à rebours : les autres scripts cachent ce qui gênerait les feux
 -- (cœurs, barre de la sécurité, « !! », panneau du chrono) ; ici, le niveau en haut à gauche
+-- Pendant le TUTO : seulement l'essentiel (pas de niveau, de pièces, de score ni d'aide clavier)
+local function majInfosHUD()
+	local tuto = joueur:GetAttribute("EnTuto") == true
+	blocNiveau.Visible = not blocFeux.Visible and not tuto
+	scoreLabel.Visible = not tuto
+	meilleurLabel.Visible = not tuto
+	aide.Visible = not tuto and not Ecran.Tactile()
+end
+joueur:GetAttributeChangedSignal("EnTuto"):Connect(majInfosHUD)
 blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
 	joueur:SetAttribute("Depart", blocFeux.Visible)
-	blocNiveau.Visible = not blocFeux.Visible
+	majInfosHUD()
 end)
 -- Un seul texte au centre à la fois : pendant « 3, 2, 1 » ou une grande carte (tirage,
 -- fin de manche…), les petits messages se cachent au lieu de passer dessous / dessus
