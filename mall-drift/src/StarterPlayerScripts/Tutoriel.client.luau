@@ -519,17 +519,19 @@ local function lancer()
 	TweenService:Create(barreTransition, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Size = UDim2.new(0, 260, 0, 5) }):Play()
 	-- Le serveur pose un kart dans le parking. S'il n'arrive pas (profil pas encore chargé,
 	-- personnage en train d'apparaître…), on redemande une 2e fois avant d'abandonner.
-	for essai = 1, 2 do
-		if essai == 2 then
-			task.wait(3.2) -- (le serveur refuse 2 demandes en moins de 3 s)
-		end
+	-- (on attend d'abord que le personnage soit là : sinon le serveur ne peut pas l'asseoir)
+	local attentePerso = os.clock()
+	while enCours and not (joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")) and os.clock() - attentePerso < 5 do
+		task.wait(0.05)
+	end
+	for _ = 1, 3 do
 		if not enCours or chassisDuKart() then
 			break
 		end
 		remotes:WaitForChild("DebutTuto"):FireServer()
 		local debut = os.clock()
-		while enCours and not chassisDuKart() and os.clock() - debut < 7 do
-			task.wait(0.1)
+		while enCours and not chassisDuKart() and os.clock() - debut < 3.3 do -- (le serveur accepte une demande toutes les 3 s)
+			task.wait(0.03)
 		end
 	end
 	if not enCours then
@@ -543,10 +545,10 @@ local function lancer()
 		terminer(false)
 		return
 	end
-	task.wait(0.4) -- (le temps que la caméra se place derrière le kart)
-	TweenService:Create(transition, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(texteTransition, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
-	task.delay(0.45, function()
+	task.wait(0.12) -- (le temps que la caméra se place derrière le kart)
+	TweenService:Create(transition, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(texteTransition, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+	task.delay(0.35, function()
 		transition.Visible = false
 	end)
 	if not enCours then

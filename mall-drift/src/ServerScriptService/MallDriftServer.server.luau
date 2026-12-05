@@ -2713,7 +2713,7 @@ local function asseoir(joueur: Player, kart: Model)
 		local perso = joueur.Character
 		if siege and perso and perso.Parent then
 			perso:PivotTo(siege.CFrame * CFrame.new(0, 3, 0))
-			task.wait(0.2)
+			task.wait(0.05)
 		end
 		for _ = 1, 6 do
 			local perso = joueur.Character
@@ -2731,7 +2731,7 @@ local function asseoir(joueur: Player, kart: Model)
 			if not siege.Occupant then
 				siege:Sit(humanoide)
 			end
-			task.wait(0.25)
+			task.wait(0.15)
 		end
 	end)
 end
@@ -3670,10 +3670,15 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	joueur:SetAttribute("EnTuto", true)
 	local parking = workspace:FindFirstChild("ParkingTuto")
 	local depart = parking and parking:FindFirstChild("DepartTuto") :: BasePart?
-	if depart then
+	if depart and workspace.StreamingEnabled then
 		pcall(function() -- (on charge le parking chez le joueur avant d'y poser le kart)
-			joueur:RequestStreamAroundAsync(depart.Position, 4)
+			joueur:RequestStreamAroundAsync(depart.Position, 2)
 		end)
+	end
+	-- (personnage pas encore apparu à l'arrivée dans le jeu : on l'attend un peu au lieu d'échouer)
+	local attentePerso = os.clock()
+	while joueur.Parent and not (joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")) and os.clock() - attentePerso < 4 do
+		task.wait(0.05)
 	end
 	if not depart then
 		warn("[Tuto] pièce DepartTuto introuvable : le parking n'est pas construit")
