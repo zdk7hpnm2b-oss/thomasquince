@@ -302,8 +302,9 @@ local function creerBot(nom: string, role: string, cf: CFrame)
 		end
 	end
 
-	-- Repère au-dessus du bot
+	-- Repère au-dessus du bot (le SEUL nom affiché : etiqueter ne rajoute rien par-dessus)
 	local repere = Instance.new("BillboardGui")
+	repere.Name = "RepereEquipe"
 	repere.Size = UDim2.new(0, 120, 0, 22) -- (discret, comme les joueurs)
 	repere.StudsOffset = Vector3.new(0, 3.6, 0)
 	repere.AlwaysOnTop = false -- (pas à travers les murs)
@@ -475,6 +476,10 @@ end
 
 local function remettreAZero(joueur: Player)
 	joueur:SetAttribute("Role", nil)
+	local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer -- (hors manche : le pseudo revient)
+	end
 	joueur:SetAttribute("Arrete", nil)
 	joueur:SetAttribute("Vies", nil)
 	joueur.Team = EQUIPE_VISITEURS
@@ -511,9 +516,16 @@ local function etiqueter(modele: Instance?, p: Participant)
 		return
 	end
 	modele:SetAttribute("Role", p.role)
+	-- UN SEUL nom par pilote : pendant la manche, le nom Roblox au-dessus de la tête est
+	-- caché (sinon : « 🚓 pseudo » sur le kart + le pseudo Roblox juste en dessous)
+	local j = p.joueur
+	local hum = j and j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
 	local support = (modele :: Model).PrimaryPart or modele:FindFirstChild("HumanoidRootPart") or modele:FindFirstChildWhichIsA("BasePart")
-	-- (les karts des joueurs ont déjà leur étiquette « RepereEquipe » : pas de doublon)
-	if not support or support:FindFirstChild("NomManche") or support:FindFirstChild("RepereEquipe") then
+	-- (les karts des joueurs et les bots ont déjà leur étiquette « RepereEquipe » : pas de doublon)
+	if not support or modele:FindFirstChild("NomManche", true) or modele:FindFirstChild("RepereEquipe", true) then
 		return
 	end
 	local panneau = Instance.new("BillboardGui")
