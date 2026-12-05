@@ -546,6 +546,23 @@ local function lancer()
 		return
 	end
 	task.wait(0.12) -- (le temps que la caméra se place derrière le kart)
+	-- On n'enlève l'écran noir que quand l'image est PRÊTE (3 s de plus au maximum) :
+	--   • la carte a fini d'arriver et les graphismes sont réglés (script Graphismes)
+	--   • les images sont chargées en vraie qualité (script Prechargement) → pas de flou
+	--   • le jeu tourne de façon fluide : 8 images de suite rapides → pas de saccades
+	-- (si tout est déjà prêt, ça ne rajoute presque rien)
+	do
+		local limite = os.clock() + 3
+		while enCours and os.clock() < limite
+			and not (joueur:GetAttribute("GraphismesPrets") and joueur:GetAttribute("ImagesPretes")) do
+			task.wait(0.05)
+		end
+		local fluides = 0
+		while enCours and os.clock() < limite and fluides < 8 do
+			local dt = RunService.Heartbeat:Wait()
+			fluides = if dt < 1 / 24 then fluides + 1 else 0 -- (téléphones à 30 images/s compris)
+		end
+	end
 	TweenService:Create(transition, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(texteTransition, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
 	task.delay(0.35, function()

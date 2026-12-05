@@ -47,26 +47,49 @@ local function appliquer()
 	if not carte then
 		return
 	end
-	for _, d in ipairs(carte:GetDescendants()) do
+	-- (par paquets, avec une pause entre chaque : sinon toute la carte d'un coup = l'image saccade)
+	for i, d in ipairs(carte:GetDescendants()) do
 		if d:IsA("SpotLight") or d:IsA("PointLight") then
-			if leger then
+			if leger and d.Shadows then
 				d.Shadows = false
 			end
 		elseif d:IsA("SurfaceLight") then
-			d.Enabled = not leger -- (les halos colorés des enseignes)
+			if d.Enabled == leger then
+				d.Enabled = not leger -- (les halos colorés des enseignes)
+			end
 		elseif d:IsA("ParticleEmitter") then
 			if not debitsParticules[d] then
 				debitsParticules[d] = d.Rate
 			end
-			d.Rate = if leger then debitsParticules[d] * 0.5 else debitsParticules[d]
+			local voulu = if leger then debitsParticules[d] * 0.5 else debitsParticules[d]
+			if d.Rate ~= voulu then
+				d.Rate = voulu
+			end
+		end
+		if i % 600 == 0 then
+			task.wait()
 		end
 	end
 end
 
+-- La carte est construite par le serveur et arrive par morceaux pendant les premières
+-- secondes : on attend qu'elle ait FINI d'arriver (plus rien de nouveau depuis 0,6 s),
+-- puis on règle les graphismes UNE fois. « GraphismesPrets » prévient le tuto.
 task.spawn(function()
-	workspace:WaitForChild("GoldenMall", 30)
-	task.wait(2) -- (le temps que la carte soit construite)
-	appliquer()
+	local carte = workspace:WaitForChild("GoldenMall", 30)
+	if carte then
+		local dernierAjout = os.clock()
+		local connexion = carte.DescendantAdded:Connect(function()
+			dernierAjout = os.clock()
+		end)
+		local debut = os.clock()
+		while os.clock() - dernierAjout < 0.6 and os.clock() - debut < 8 do
+			task.wait(0.1)
+		end
+		connexion:Disconnect()
+		appliquer()
+	end
+	joueur:SetAttribute("GraphismesPrets", true)
 end)
 reglagesRoblox:GetPropertyChangedSignal("SavedQualityLevel"):Connect(appliquer)
 
@@ -80,12 +103,19 @@ task.spawn(function()
 	if not carte then
 		return
 	end
-	task.wait(3) -- (le temps que la carte soit construite)
+	-- (après le réglage des graphismes : la carte est complète, et rien ne tombe en même temps)
+	local debutAttente = os.clock()
+	while not joueur:GetAttribute("GraphismesPrets") and os.clock() - debutAttente < 10 do
+		task.wait(0.1)
+	end
 	local enseignes: { { texte: TextLabel, mode: number, phase: number, couleur: Color3 } } = {}
 	local fonds: { { part: BasePart, phase: number, base: number } } = {}
 	local ballons: { { part: BasePart, phase: number, cf: CFrame } } = {}
 	local hasard = Random.new(7)
-	for _, d in ipairs(carte:GetDescendants()) do
+	for i, d in ipairs(carte:GetDescendants()) do
+		if i % 800 == 0 then
+			task.wait() -- (par paquets : pas d'à-coup)
+		end
 		if d:IsA("TextLabel") and d.Parent and d.Parent:IsA("SurfaceGui") then
 			local support = d.Parent.Parent
 			if support and support:IsA("BasePart") and (support.Name == "Enseigne" or support.Name == "EnseigneExterieure") then

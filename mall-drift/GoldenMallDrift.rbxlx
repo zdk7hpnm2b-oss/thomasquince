@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX25"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX26"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX26"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX27"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -2607,7 +2607,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX27"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX28"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -9615,7 +9615,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX29"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX28"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX30"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX29"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -11399,26 +11399,49 @@ local function appliquer()
 	if not carte then
 		return
 	end
-	for _, d in ipairs(carte:GetDescendants()) do
+	-- (par paquets, avec une pause entre chaque : sinon toute la carte d'un coup = l'image saccade)
+	for i, d in ipairs(carte:GetDescendants()) do
 		if d:IsA("SpotLight") or d:IsA("PointLight") then
-			if leger then
+			if leger and d.Shadows then
 				d.Shadows = false
 			end
 		elseif d:IsA("SurfaceLight") then
-			d.Enabled = not leger -- (les halos colorés des enseignes)
+			if d.Enabled == leger then
+				d.Enabled = not leger -- (les halos colorés des enseignes)
+			end
 		elseif d:IsA("ParticleEmitter") then
 			if not debitsParticules[d] then
 				debitsParticules[d] = d.Rate
 			end
-			d.Rate = if leger then debitsParticules[d] * 0.5 else debitsParticules[d]
+			local voulu = if leger then debitsParticules[d] * 0.5 else debitsParticules[d]
+			if d.Rate ~= voulu then
+				d.Rate = voulu
+			end
+		end
+		if i % 600 == 0 then
+			task.wait()
 		end
 	end
 end
 
+-- La carte est construite par le serveur et arrive par morceaux pendant les premières
+-- secondes : on attend qu'elle ait FINI d'arriver (plus rien de nouveau depuis 0,6 s),
+-- puis on règle les graphismes UNE fois. « GraphismesPrets » prévient le tuto.
 task.spawn(function()
-	workspace:WaitForChild("GoldenMall", 30)
-	task.wait(2) -- (le temps que la carte soit construite)
-	appliquer()
+	local carte = workspace:WaitForChild("GoldenMall", 30)
+	if carte then
+		local dernierAjout = os.clock()
+		local connexion = carte.DescendantAdded:Connect(function()
+			dernierAjout = os.clock()
+		end)
+		local debut = os.clock()
+		while os.clock() - dernierAjout < 0.6 and os.clock() - debut < 8 do
+			task.wait(0.1)
+		end
+		connexion:Disconnect()
+		appliquer()
+	end
+	joueur:SetAttribute("GraphismesPrets", true)
 end)
 reglagesRoblox:GetPropertyChangedSignal("SavedQualityLevel"):Connect(appliquer)
 
@@ -11432,12 +11455,19 @@ task.spawn(function()
 	if not carte then
 		return
 	end
-	task.wait(3) -- (le temps que la carte soit construite)
+	-- (après le réglage des graphismes : la carte est complète, et rien ne tombe en même temps)
+	local debutAttente = os.clock()
+	while not joueur:GetAttribute("GraphismesPrets") and os.clock() - debutAttente < 10 do
+		task.wait(0.1)
+	end
 	local enseignes: { { texte: TextLabel, mode: number, phase: number, couleur: Color3 } } = {}
 	local fonds: { { part: BasePart, phase: number, base: number } } = {}
 	local ballons: { { part: BasePart, phase: number, cf: CFrame } } = {}
 	local hasard = Random.new(7)
-	for _, d in ipairs(carte:GetDescendants()) do
+	for i, d in ipairs(carte:GetDescendants()) do
+		if i % 800 == 0 then
+			task.wait() -- (par paquets : pas d'à-coup)
+		end
 		if d:IsA("TextLabel") and d.Parent and d.Parent:IsA("SurfaceGui") then
 			local support = d.Parent.Parent
 			if support and support:IsA("BasePart") and (support.Name == "Enseigne" or support.Name == "EnseigneExterieure") then
@@ -17983,7 +18013,73 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+	Prechargement (LocalScript, dans StarterPlayerScripts)
+
+	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
+	(icônes du menu, textures et images de la carte, du parking du tuto) et les sons.
+	Sans ça, les premières secondes sont floues : Roblox affiche d'abord des versions
+	basse qualité, puis les vraies images arrivent une par une.
+	« ImagesPretes » prévient le tuto (il garde l'écran noir tant que ce n'est pas prêt,
+	avec une limite de temps).
+]]
+
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local joueur = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+
+local function precharger(liste: { any })
+	if #liste > 0 then
+		pcall(function()
+			ContentProvider:PreloadAsync(liste)
+		end)
+	end
+end
+
+task.spawn(function()
+	-- 1) Les icônes du menu et les sons (petite liste : tout de suite)
+	local liste: { any } = {}
+	for _, valeur in pairs(Config.Icones or {}) do
+		if type(valeur) == "string" and valeur ~= "" then
+			table.insert(liste, valeur)
+		elseif type(valeur) == "number" and valeur > 0 then
+			table.insert(liste, "rbxassetid://" .. valeur)
+		end
+	end
+	for _, valeur in pairs(Config.Sons or {}) do
+		if type(valeur) == "string" and valeur ~= "" then
+			table.insert(liste, valeur)
+		end
+	end
+	precharger(liste)
+
+	-- 2) Les images de la carte et du parking du tuto (dès qu'ils sont là)
+	local aCharger: { Instance } = {}
+	for _, nom in ipairs({ "ParkingTuto", "GoldenMall" }) do
+		local zone = workspace:WaitForChild(nom, 15)
+		if zone then
+			for i, d in ipairs(zone:GetDescendants()) do
+				if d:IsA("Decal") or d:IsA("Texture") or d:IsA("MeshPart") or d:IsA("SurfaceAppearance")
+					or d:IsA("ImageLabel") or d:IsA("ImageButton") or d:IsA("Sky") then
+					table.insert(aCharger, d)
+				end
+				if i % 1000 == 0 then
+					task.wait() -- (par paquets : pas d'à-coup)
+				end
+			end
+		end
+	end
+	local ciel = game:GetService("Lighting"):FindFirstChildOfClass("Sky")
+	if ciel then
+		table.insert(aCharger, ciel)
+	end
+	precharger(aCharger)
+	joueur:SetAttribute("ImagesPretes", true)
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -18472,7 +18568,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -19099,7 +19195,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -19321,7 +19417,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -19869,6 +19965,23 @@ local function lancer()
 		return
 	end
 	task.wait(0.12) -- (le temps que la caméra se place derrière le kart)
+	-- On n'enlève l'écran noir que quand l'image est PRÊTE (3 s de plus au maximum) :
+	--   • la carte a fini d'arriver et les graphismes sont réglés (script Graphismes)
+	--   • les images sont chargées en vraie qualité (script Prechargement) → pas de flou
+	--   • le jeu tourne de façon fluide : 8 images de suite rapides → pas de saccades
+	-- (si tout est déjà prêt, ça ne rajoute presque rien)
+	do
+		local limite = os.clock() + 3
+		while enCours and os.clock() < limite
+			and not (joueur:GetAttribute("GraphismesPrets") and joueur:GetAttribute("ImagesPretes")) do
+			task.wait(0.05)
+		end
+		local fluides = 0
+		while enCours and os.clock() < limite and fluides < 8 do
+			local dt = RunService.Heartbeat:Wait()
+			fluides = if dt < 1 / 24 then fluides + 1 else 0 -- (téléphones à 30 images/s compris)
+		end
+	end
 	TweenService:Create(transition, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(texteTransition, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
 	task.delay(0.35, function()
