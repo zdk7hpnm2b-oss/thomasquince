@@ -90,7 +90,7 @@ local function texte(part: BasePart, face: Enum.NormalId, txt: string, couleurTe
 	sg.LightInfluence = 0
 	sg.Brightness = 1.5 -- les textes lumineux « brillent » (halo du bloom)
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 30
+	sg.PixelsPerStud = 50 -- (texte net même de près)
 	sg.Parent = part
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)

@@ -608,12 +608,12 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		Lighting.OutdoorAmbient = Color3.fromRGB(60, 62, 92)
 		Lighting.ColorShift_Top = Color3.fromRGB(120, 140, 255)
 		Lighting.ColorShift_Bottom = Color3.fromRGB(40, 30, 80)
-		atmo.Density = 0.32
+		atmo.Density = 0.24
 		atmo.Offset = 0.1
 		atmo.Color = Color3.fromRGB(70, 80, 130)
 		atmo.Decay = Color3.fromRGB(40, 30, 90)
 		atmo.Glare = 0
-		atmo.Haze = 1.2
+		atmo.Haze = 0.5 -- (léger : l'image reste nette au loin)
 	else
 		Lighting.ClockTime = 15.2 -- soleil un peu bas : ombres longues, lumière dorée
 		Lighting.Brightness = 3
@@ -622,12 +622,12 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		Lighting.OutdoorAmbient = Color3.fromRGB(135, 128, 118)
 		Lighting.ColorShift_Top = Color3.fromRGB(255, 225, 170)
 		Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
-		atmo.Density = 0.3
+		atmo.Density = 0.2
 		atmo.Offset = 0.25
 		atmo.Color = Color3.fromRGB(235, 205, 160) -- brume de sable
 		atmo.Decay = Color3.fromRGB(150, 110, 75)
-		atmo.Glare = 0.4
-		atmo.Haze = 1.6
+		atmo.Glare = 0.25
+		atmo.Haze = 0.6 -- (léger : l'image reste nette au loin)
 	end
 	-- Effets d'image (créés une seule fois, réglés selon jour / nuit)
 	local function effet(classe: string, nom: string): any
@@ -640,8 +640,8 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		return e
 	end
 	local bloom = effet("BloomEffect", "HaloMallDrift")
-	bloom.Intensity = if nuit then 0.9 else 0.55
-	bloom.Size = 28
+	bloom.Intensity = if nuit then 0.7 else 0.4
+	bloom.Size = 20 -- (halo serré : les néons brillent sans « baver » sur l'image)
 	bloom.Threshold = if nuit then 0.85 else 1.1 -- les néons et enseignes « brillent »
 	local rayons = effet("SunRaysEffect", "RayonsMallDrift")
 	rayons.Intensity = if nuit then 0 else 0.07
@@ -652,9 +652,10 @@ function Config.AppliquerAmbiance(nuit: boolean)
 	cc.Brightness = if nuit then 0.02 else 0
 	cc.TintColor = if nuit then Color3.fromRGB(235, 238, 255) else Color3.fromRGB(255, 248, 238)
 	local flou = effet("DepthOfFieldEffect", "ProfondeurMallDrift")
-	flou.FarIntensity = 0.12 -- le fond lointain se floute un peu (effet « caméra »)
-	flou.FocusDistance = 60
-	flou.InFocusRadius = 70
+	-- Pas de profondeur de champ : elle floutait tout le décor (surtout sur téléphone).
+	-- Les jeux de course les plus joués gardent une image 100 % nette.
+	flou.Enabled = false
+	flou.FarIntensity = 0
 	flou.NearIntensity = 0
 	Lighting:SetAttribute("Nuit", nuit)
 end

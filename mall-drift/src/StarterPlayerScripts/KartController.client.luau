@@ -176,6 +176,11 @@ meilleurLabel.TextColor3 = Color3.fromRGB(255, 215, 80)
 
 local vitesseLabel = label("Vitesse", hud, UDim2.new(0, 220, 0, 48), UDim2.new(0, 16, 1, -120))
 vitesseLabel.TextXAlignment = Enum.TextXAlignment.Left
+if Ecran.Tactile() then
+	-- (téléphone / tablette : en bas au CENTRE, car en bas à gauche il y a le joystick)
+	vitesseLabel.Position = UDim2.new(0.5, -110, 1, -64)
+	vitesseLabel.TextXAlignment = Enum.TextXAlignment.Center
+end
 
 local aide = label("Aide", hud, UDim2.new(1, -32, 0, 18), UDim2.new(0, 16, 1, -30))
 aide.TextXAlignment = Enum.TextXAlignment.Left
@@ -432,7 +437,9 @@ local function terminerDrift(reussi: boolean)
 			-- FLASH : l'écran s'illumine d'un coup, puis s'efface
 			flashBoost.BackgroundTransparency = math.clamp(0.88 - 0.1 * puissance, 0.68, 0.88)
 			TweenService:Create(flashBoost, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
-			flouVitesse.Size = 6 + 3 * puissance -- (coup de flou, qui retombe tout seul)
+			if not joueur:GetAttribute("GraphismesLegers") then
+				flouVitesse.Size = 2 + puissance -- (petit coup de flou, qui retombe tout de suite)
+			end
 			camera.FieldOfView += 3 + 3 * puissance -- (le champ de vision « claque »)
 			joueur:SetAttribute("TutoBoost", os.clock()) -- (pour le tuto)
 			forceBoost = reglageBoost.Force * multiplicateur
@@ -875,6 +882,146 @@ local function activerToucheConduire(actif: boolean)
 end
 activerToucheConduire(true)
 
+---------------------------------------------------------------------
+-- 📱 COMMANDES TACTILES (téléphone / tablette)
+--   Joystick Roblox à gauche (accélérer + tourner), et à droite :
+--   un GRAND bouton DRIFT sous le pouce, CAM à sa gauche, ↺ (redresser) au-dessus.
+--   Taille selon l'écran, placés dans la zone sûre (jamais sous l'encoche),
+--   le bouton SAUTER de Roblox est caché en kart (il était sous le pouce).
+---------------------------------------------------------------------
+do
+	local tactileGui = Instance.new("ScreenGui")
+	tactileGui.Name = "CommandesTactiles"
+	tactileGui.ResetOnSpawn = false
+	tactileGui.IgnoreGuiInset = true
+	tactileGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	tactileGui.DisplayOrder = 5
+	tactileGui.Enabled = false
+	tactileGui.Parent = gui.Parent
+
+	local function rond(nom: string, texte: string, couleur: Color3): TextButton
+		local b = Instance.new("TextButton")
+		b.Name = nom
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.BackgroundColor3 = couleur
+		b.BackgroundTransparency = 0.15
+		b.AutoButtonColor = false
+		b.Font = Enum.Font.FredokaOne
+		b.TextScaled = true
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.Text = texte
+		b.Parent = tactileGui
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0.5, 0)
+		local bord = Instance.new("UIStroke")
+		bord.Name = "Bord"
+		bord.Thickness = 3
+		bord.Color = Color3.new(1, 1, 1)
+		bord.Transparency = 0.25
+		bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		bord.Parent = b
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0.24, 0)
+		marge.PaddingBottom = UDim.new(0.24, 0)
+		marge.PaddingLeft = UDim.new(0.12, 0)
+		marge.PaddingRight = UDim.new(0.12, 0)
+		marge.Parent = b
+		return b
+	end
+	local boutonDrift = rond("Drift", "DRIFT", Color3.fromRGB(235, 40, 55))
+	local boutonCam = rond("Camera", "🎥", Color3.fromRGB(30, 30, 40))
+	local boutonRedresser = rond("Redresser", "↺", Color3.fromRGB(30, 30, 40))
+
+	-- Placement : relatif à la taille de l'écran (même rendu sur tous les téléphones)
+	local function placerBoutons()
+		local vue = camera.ViewportSize
+		local d = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.15), 84, 150) -- (diamètre du DRIFT)
+		local p = math.floor(d * 0.52) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
+		local bord = math.clamp(vue.Y * 0.05, 14, 36)
+		local cx, cy = -bord - d / 2, -bord - d / 2
+		boutonDrift.Size = UDim2.fromOffset(d, d)
+		boutonDrift.Position = UDim2.new(1, cx, 1, cy)
+		boutonCam.Size = UDim2.fromOffset(p, p)
+		boutonCam.Position = UDim2.new(1, cx - d / 2 - 14 - p / 2, 1, cy + d * 0.12)
+		boutonRedresser.Size = UDim2.fromOffset(p, p)
+		boutonRedresser.Position = UDim2.new(1, cx - d * 0.12, 1, cy - d / 2 - 14 - p / 2)
+	end
+	placerBoutons()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerBoutons)
+
+	-- DRIFT : maintenu tant que le doigt est posé (même s'il glisse hors du bouton)
+	local doigtDrift: InputObject? = nil
+	local echelleDrift = Instance.new("UIScale")
+	echelleDrift.Parent = boutonDrift
+	local function lacherDrift()
+		doigtDrift = nil
+		actionDrift(nil, Enum.UserInputState.End)
+		boutonDrift.BackgroundTransparency = 0.15
+		echelleDrift.Scale = 1
+	end
+	boutonDrift.InputBegan:Connect(function(entree: InputObject)
+		if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
+			doigtDrift = entree
+			actionDrift(nil, Enum.UserInputState.Begin)
+			boutonDrift.BackgroundTransparency = 0
+			echelleDrift.Scale = 0.92
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(entree: InputObject)
+		if doigtDrift and (entree == doigtDrift or entree.UserInputType == doigtDrift.UserInputType and entree.UserInputType ~= Enum.UserInputType.Touch) then
+			lacherDrift()
+		end
+	end)
+	UserInputService.TouchEnded:Connect(function(entree: InputObject)
+		if entree == doigtDrift then
+			lacherDrift()
+		end
+	end)
+	boutonCam.Activated:Connect(function()
+		actionCamera(nil, Enum.UserInputState.Begin)
+	end)
+	boutonRedresser.Activated:Connect(function()
+		actionRedresser(nil, Enum.UserInputState.Begin)
+	end)
+
+	-- Le bouton SAUTER de Roblox (en bas à droite) : caché en kart, rendu à pied
+	local sautCache = false
+	local function boutonSauter(): GuiObject?
+		local touchGui = gui.Parent and gui.Parent:FindFirstChild("TouchGui")
+		local cadre = touchGui and touchGui:FindFirstChild("TouchControlFrame")
+		local saut = cadre and cadre:FindFirstChild("JumpButton")
+		return if saut and saut:IsA("GuiObject") then saut else nil
+	end
+
+	task.spawn(function()
+		local t = 0
+		while true do
+			t += task.wait(0.1)
+			local actif = kart ~= nil and Ecran.Tactile() and not menuAffiche()
+			tactileGui.Enabled = actif
+			if not actif and doigtDrift then
+				lacherDrift()
+			end
+			-- (pendant le tuto, le bouton DRIFT « appelle » le pouce)
+			local bord = boutonDrift:FindFirstChild("Bord") :: UIStroke?
+			if bord then
+				local appel = actif and joueur:GetAttribute("EnTuto") == true
+				bord.Color = if appel then Color3.fromRGB(255, 215, 60) else Color3.new(1, 1, 1)
+				bord.Thickness = if appel then 4 + 2 * math.abs(math.sin(t * 4)) else 3
+			end
+			local saut = boutonSauter()
+			if saut then
+				if kart ~= nil and Ecran.Tactile() then
+					saut.Visible = false
+					sautCache = true
+				elseif sautCache then
+					saut.Visible = true
+					sautCache = false
+				end
+			end
+		end
+	end)
+end
+
 local function sortirDuKart()
 	if not kart then
 		return
@@ -950,16 +1097,11 @@ local function entrerDansKart(siege: Seat)
 	derniereVitesse = 0
 	tempsBoost = 0
 
-	ContextActionService:BindActionAtPriority("MallDrift_Drift", actionDrift, true, Enum.ContextActionPriority.High.Value, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2)
-	ContextActionService:SetTitle("MallDrift_Drift", "DRIFT")
-	ContextActionService:SetPosition("MallDrift_Drift", UDim2.new(1, -170, 1, -150))
-	ContextActionService:BindAction("MallDrift_Camera", actionCamera, true, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
-	ContextActionService:SetTitle("MallDrift_Camera", "CAM")
-	ContextActionService:SetPosition("MallDrift_Camera", UDim2.new(1, -230, 1, -230))
+	-- (sur téléphone, les boutons sont ceux de « CommandesTactiles » : grands, nets, hors de l'encoche)
+	ContextActionService:BindActionAtPriority("MallDrift_Drift", actionDrift, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2)
+	ContextActionService:BindAction("MallDrift_Camera", actionCamera, false, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
 	ContextActionService:BindAction("MallDrift_Nuit", actionNuit, false, Enum.KeyCode.N)
-	ContextActionService:BindAction("MallDrift_Redresser", actionRedresser, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
-	ContextActionService:SetTitle("MallDrift_Redresser", "R")
-	ContextActionService:SetPosition("MallDrift_Redresser", UDim2.new(1, -290, 1, -150))
+	ContextActionService:BindAction("MallDrift_Redresser", actionRedresser, false, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 
 	hud.Visible = true
 	activerToucheConduire(false)
@@ -1373,7 +1515,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		l.Enabled = tempsBoost > 0
 	end
 	majLignesVitesse(math.clamp((vitesse - 45) / 40, 0, 0.7) + (if tempsBoost > 0 then 0.4 else 0), dt)
-	local flouVoulu = if tempsBoost > 0 then 5 elseif vitesse > 60 then 1.5 else 0
+	local flouVoulu = if tempsBoost > 0 then 1.2 else 0 -- (à peine : l'image reste nette, la vitesse se voit aux lignes et au champ de vision)
 	if workspace:GetAttribute("GraphismesLegers") or joueur:GetAttribute("GraphismesLegers") then
 		flouVoulu = 0
 	end

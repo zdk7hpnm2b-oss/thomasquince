@@ -799,8 +799,13 @@ local function ajusterDroite()
 	-- (même taille que la colonne de gauche ; plus petit sur téléphone)
 	echelleDroite.Scale = math.clamp(camera.ViewportSize.Y / 920, 0.5, 1)
 	echelleColonne.Scale = echelleDroite.Scale
+	-- (téléphone avec encoche : les colonnes sortent de la zone de l'encoche)
+	local g, d = require(ReplicatedStorage.Ecran).Marges()
+	colonne.Position = UDim2.new(0, math.max(46, g + 16), 0, 0)
+	colonneDroite.Position = UDim2.new(1, -math.max(30, d + 12), 0, 50)
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterDroite)
+task.delay(1, ajusterDroite) -- (la zone sûre est connue un peu après le lancement)
 ajusterDroite()
 -- Ligne du haut : pièces + bouton fermer
 local ligneHaut = Instance.new("Frame")
@@ -851,7 +856,7 @@ local function majFlouPages()
 			ouverte = true
 		end
 	end
-	TweenService:Create(flouPages, TweenInfo.new(0.35), { Size = if ouverte and fondMenu.Visible then 14 else 0 }):Play()
+	TweenService:Create(flouPages, TweenInfo.new(0.35), { Size = if ouverte and fondMenu.Visible then 8 else 0 }):Play()
 end
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(majFlouPages)
 -- Pendant le menu (et sa cinématique), aucune invite « Personnaliser mon kart » / « Conduire »

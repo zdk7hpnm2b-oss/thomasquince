@@ -230,7 +230,7 @@ local function enseigne(taille: Vector3, position: Vector3, face: Enum.NormalId,
 	cadre.Parent = p
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = face
-	sg.PixelsPerStud = 40
+	sg.PixelsPerStud = 50
 	sg.LightInfluence = 0
 	sg.Parent = p
 	local t = Instance.new("TextLabel")

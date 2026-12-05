@@ -4,8 +4,8 @@
 
 	Adapte les graphismes à l'appareil, pour que le jeu reste FLUIDE partout
 	(la majorité des joueurs Roblox sont sur téléphone : un jeu qui rame, ils partent) :
-	  • PC / console / graphismes élevés : rendu complet (ombres, profondeur de champ,
-	    rayons du soleil, flou de vitesse)
+	  • PC / console / graphismes élevés : rendu complet (ombres, rayons du soleil)
+	  • Jamais de profondeur de champ : l'image reste nette partout
 	  • Téléphone / graphismes bas : mode LÉGER (pas d'ombres des lampes, pas de flou,
 	    moins de particules) — l'image reste belle, mais tourne bien mieux
 	Ça se réajuste tout seul si le joueur change ses réglages graphiques Roblox.
@@ -33,7 +33,7 @@ local debitsParticules: { [ParticleEmitter]: number } = {}
 local function appliquer()
 	local leger = modeLeger()
 	joueur:SetAttribute("GraphismesLegers", leger)
-	for _, nom in ipairs({ "ProfondeurMallDrift", "RayonsMallDrift" }) do
+	for _, nom in ipairs({ "RayonsMallDrift" }) do
 		local e = Lighting:FindFirstChild(nom)
 		if e and e:IsA("PostEffect") then
 			e.Enabled = not leger
@@ -41,7 +41,7 @@ local function appliquer()
 	end
 	local halo = Lighting:FindFirstChild("HaloMallDrift")
 	if halo and halo:IsA("BloomEffect") then
-		halo.Size = if leger then 14 else 28
+		halo.Size = if leger then 12 else 20
 	end
 	local carte = workspace:FindFirstChild("GoldenMall")
 	if not carte then
