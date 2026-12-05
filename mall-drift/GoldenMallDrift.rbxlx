@@ -12015,12 +12015,25 @@ Ecran.Adapter(blocFeux)
 -- Pendant le TUTO : seulement l'essentiel (pas de niveau, de pièces, de score ni d'aide clavier)
 local function majInfosHUD()
 	local tuto = joueur:GetAttribute("EnTuto") == true
-	blocNiveau.Visible = not blocFeux.Visible and not tuto
+	-- (pas de niveau / XP / pièces par-dessus le menu d'accueil : le menu a les siens, à droite)
+	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	local menuOuvert = hudPartie and hudPartie:FindFirstChild("Menu")
+	local surMenu = (menuOuvert ~= nil and (menuOuvert :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
+	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
 	aide.Visible = not tuto and not Ecran.Tactile()
 end
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majInfosHUD)
+joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majInfosHUD)
+task.spawn(function()
+	local menuAccueil = joueur.PlayerGui:WaitForChild("PartieHUD", 30)
+	menuAccueil = menuAccueil and menuAccueil:WaitForChild("Menu", 30)
+	if menuAccueil then
+		menuAccueil:GetPropertyChangedSignal("Visible"):Connect(majInfosHUD)
+		majInfosHUD()
+	end
+end)
 blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
 	joueur:SetAttribute("Depart", blocFeux.Visible)
 	majInfosHUD()
