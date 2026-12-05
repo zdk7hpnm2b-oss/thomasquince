@@ -517,6 +517,24 @@ local function lancer()
 	texteTransition.TextTransparency = 0
 	barreTransition.Size = UDim2.new(0, 0, 0, 5)
 	TweenService:Create(barreTransition, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Size = UDim2.new(0, 260, 0, 5) }):Play()
+	-- PRÉ-CHAUFFE (derrière l'écran noir) : la caméra va DÉJÀ au parking du tuto. Roblox calcule
+	-- l'éclairage, les ombres et charge les détails autour de la caméra : avant, il ne le faisait
+	-- qu'au moment où le kart arrivait → les 2-3 premières secondes, lumière moins belle.
+	do
+		local parking = workspace:FindFirstChild("ParkingTuto")
+		local dep = parking and parking:FindFirstChild("DepartTuto")
+		if dep and dep:IsA("BasePart") then
+			local camera = workspace.CurrentCamera
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt((dep.CFrame * CFrame.new(0, 5, 13)).Position, dep.Position + Vector3.new(0, 1, 0))
+			camera.Focus = dep.CFrame
+			if workspace.StreamingEnabled then
+				task.spawn(pcall, function()
+					joueur:RequestStreamAroundAsync(dep.Position, 2)
+				end)
+			end
+		end
+	end
 	-- Le serveur pose un kart dans le parking. S'il n'arrive pas (profil pas encore chargé,
 	-- personnage en train d'apparaître…), on redemande une 2e fois avant d'abandonner.
 	-- (on attend d'abord que le personnage soit là : sinon le serveur ne peut pas l'asseoir)
@@ -542,6 +560,7 @@ local function lancer()
 		-- Échec : on ne laisse JAMAIS le joueur à pied au garage → retour propre au menu
 		-- (même chemin que « PASSER » : écran noir, réapparition, menu + récompenses)
 		warn("[Tutoriel] pas de kart reçu : tuto passé")
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom -- (fin de la pré-chauffe)
 		terminer(false)
 		return
 	end
@@ -552,13 +571,23 @@ local function lancer()
 	--   • le jeu tourne de façon fluide : 8 images de suite rapides → pas de saccades
 	-- (si tout est déjà prêt, ça ne rajoute presque rien)
 	do
-		local limite = os.clock() + 3
+		local limite = os.clock() + 3.5
 		while enCours and os.clock() < limite
 			and not (joueur:GetAttribute("GraphismesPrets") and joueur:GetAttribute("ImagesPretes")) do
 			task.wait(0.05)
 		end
+		-- Le kart doit être À TOI (physique calculée sur ton appareil : ReceiveAge = 0) et posé
+		-- au sol, immobile. Avant, on lâchait le joueur pendant que le serveur le pilotait encore
+		-- → le kart réagissait bizarrement (retard, à-coups) pendant 2-3 secondes.
+		local stable = 0
+		while enCours and os.clock() < limite and stable < 0.3 do
+			local dt = RunService.Heartbeat:Wait()
+			local ch = chassisDuKart()
+			local pret = ch ~= nil and ch.ReceiveAge == 0 and ch.AssemblyLinearVelocity.Magnitude < 2
+			stable = if pret then stable + dt else 0
+		end
 		local fluides = 0
-		while enCours and os.clock() < limite and fluides < 8 do
+		while enCours and os.clock() < limite and fluides < 15 do
 			local dt = RunService.Heartbeat:Wait()
 			fluides = if dt < 1 / 24 then fluides + 1 else 0 -- (téléphones à 30 images/s compris)
 		end

@@ -216,7 +216,7 @@ Chrono.Parent = remotes
 local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
 local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
 local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local TOURS = C.Tours or 3
+local TOURS = C.Tours or 1
 local DUREE_MAX = C.DureeMax or 240
 local TOUR_MIN = C.TourMinimum or 14 -- (un tour plus rapide que ça = triche)
 
@@ -240,7 +240,7 @@ local function finCourse(joueur: Player, abandon: boolean)
 		end)
 		local medaille = nil
 		if not abandon then
-			AjouterXP:Fire(joueur, 100 + c.tours * 40)
+			AjouterXP:Fire(joueur, 160 + c.tours * 40) -- (course plus courte : un peu plus d'XP de base)
 			-- Médaille selon le meilleur tour (et des pièces)
 			for _, m in ipairs(C.Medailles or {}) do
 				if c.meilleur and c.meilleur <= m.Temps * 1000 then

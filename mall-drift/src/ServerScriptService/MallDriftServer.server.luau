@@ -3004,7 +3004,7 @@ local function placerKart(joueur: Player, avecDepart: boolean, departCourt: bool
 	end
 	asseoir(joueur, kart)
 	-- Sécurité : on redonne le contrôle du kart au joueur (sinon il ne pourrait pas rouler)
-	task.delay(1, function()
+	task.delay(0.3, function()
 		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
 		if kart.Parent and kart.PrimaryPart and h and h.SeatPart and h.SeatPart:IsDescendantOf(kart) then
 			pcall(function()

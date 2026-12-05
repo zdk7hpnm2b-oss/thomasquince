@@ -314,7 +314,7 @@ if Chrono then
 			local portes = portesDansLOrdre()
 			local depart = os.clock() + 3.2 -- (après le 3, 2, 1)
 			course = {
-				depart = depart, debutTour = depart, tour = 1, porte = 1, tours = info.tours or 3, portes = portes,
+				depart = depart, debutTour = depart, tour = 1, porte = 1, tours = info.tours or 1, portes = portes,
 				meilleur = nil, record = if type(info.record) == "number" then info.record / 1000 else nil, temps = {},
 				splits = {}, meilleursSplits = splitsSession,
 				trace = {}, meilleureTrace = fantomeSession, prochainEchantillon = 0,

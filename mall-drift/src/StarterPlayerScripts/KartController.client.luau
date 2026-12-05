@@ -1423,6 +1423,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not kart then
 		return
 	end
+	-- (une image qui « saute » au chargement ne doit pas donner une énorme poussée d'un coup)
+	dt = math.min(dt, 1 / 20)
 	local ch = kart.chassis
 	if not ch.Parent then
 		sortirDuKart()

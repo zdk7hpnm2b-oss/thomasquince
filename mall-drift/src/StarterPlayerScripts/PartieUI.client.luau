@@ -659,7 +659,7 @@ dispoModes.Parent = listeModes
 local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Color3.fromRGB(40, 220, 110), false, listeModes, true)
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
-local carteChrono = carteMode("⏱️", "CHRONO", "3 tours, bats ton record", Color3.fromRGB(255, 200, 40), false, listeModes, true)
+local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
 local HAUTEUR_MODES = 4 * 48 + 3 * 6 + 2
 local modesOuverts = false
 local function ouvrirModes(ouvert: boolean)

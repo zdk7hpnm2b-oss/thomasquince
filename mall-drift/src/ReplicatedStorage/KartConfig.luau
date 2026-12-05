@@ -276,8 +276,8 @@ end
 
 -- ⏱ COURSE CHRONO : 3 tours du mall en passant par les portes lumineuses
 Config.Chrono = {
-	Tours = 3,
-	DureeMax = 420, -- secondes maximum pour une course
+	Tours = 1, -- 1 seul tour : rez-de-chaussée, montée au 1er étage, tour de l'étage, redescente
+	DureeMax = 180, -- secondes maximum pour une course
 	TourMinimum = 24, -- un tour plus rapide que ça est refusé (anti-triche)
 	DistancePorte = 13, -- distance pour valider une porte
 	-- Médailles selon ton MEILLEUR tour (secondes) + pièces gagnées

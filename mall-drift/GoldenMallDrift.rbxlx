@@ -1400,8 +1400,8 @@ end
 
 -- ⏱ COURSE CHRONO : 3 tours du mall en passant par les portes lumineuses
 Config.Chrono = {
-	Tours = 3,
-	DureeMax = 420, -- secondes maximum pour une course
+	Tours = 1, -- 1 seul tour : rez-de-chaussée, montée au 1er étage, tour de l'étage, redescente
+	DureeMax = 180, -- secondes maximum pour une course
 	TourMinimum = 24, -- un tour plus rapide que ça est refusé (anti-triche)
 	DistancePorte = 13, -- distance pour valider une porte
 	-- Médailles selon ton MEILLEUR tour (secondes) + pièces gagnées
@@ -1840,7 +1840,7 @@ local D: { { string } } = {
 	{ "DRIFT BATTLE", "DRIFT BATTLE", "DRIFT BATTLE" },
 	{ "1 minute, meilleur score", "1 minute, best score", "1 minuto, mejor puntuación" },
 	{ "CHRONO", "TIME TRIAL", "CONTRARRELOJ" },
-	{ "3 tours, bats ton record", "3 laps, beat your record", "3 vueltas, supera tu récord" },
+	{ "1 tour du mall + l'étage", "1 lap of the mall + upper floor", "1 vuelta al centro + la planta alta" },
 	{ "RETOUR AU LOBBY", "BACK TO LOBBY", "VOLVER AL LOBBY" },
 	{ "Change de mode ou personnalise ton kart", "Change mode or customize your kart", "Cambia de modo o personaliza tu kart" },
 	{ "GARAGE", "GARAGE", "GARAJE" },
@@ -5641,7 +5641,7 @@ local function placerKart(joueur: Player, avecDepart: boolean, departCourt: bool
 	end
 	asseoir(joueur, kart)
 	-- Sécurité : on redonne le contrôle du kart au joueur (sinon il ne pourrait pas rouler)
-	task.delay(1, function()
+	task.delay(0.3, function()
 		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
 		if kart.Parent and kart.PrimaryPart and h and h.SeatPart and h.SeatPart:IsDescendantOf(kart) then
 			pcall(function()
@@ -8289,7 +8289,7 @@ Chrono.Parent = remotes
 local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
 local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
 local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local TOURS = C.Tours or 3
+local TOURS = C.Tours or 1
 local DUREE_MAX = C.DureeMax or 240
 local TOUR_MIN = C.TourMinimum or 14 -- (un tour plus rapide que ça = triche)
 
@@ -8313,7 +8313,7 @@ local function finCourse(joueur: Player, abandon: boolean)
 		end)
 		local medaille = nil
 		if not abandon then
-			AjouterXP:Fire(joueur, 100 + c.tours * 40)
+			AjouterXP:Fire(joueur, 160 + c.tours * 40) -- (course plus courte : un peu plus d'XP de base)
 			-- Médaille selon le meilleur tour (et des pièces)
 			for _, m in ipairs(C.Medailles or {}) do
 				if c.meilleur and c.meilleur <= m.Temps * 1000 then
@@ -13185,6 +13185,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not kart then
 		return
 	end
+	-- (une image qui « saute » au chargement ne doit pas donner une énorme poussée d'un coup)
+	dt = math.min(dt, 1 / 20)
 	local ch = kart.chassis
 	if not ch.Parent then
 		sortirDuKart()
@@ -14364,7 +14366,7 @@ if Chrono then
 			local portes = portesDansLOrdre()
 			local depart = os.clock() + 3.2 -- (après le 3, 2, 1)
 			course = {
-				depart = depart, debutTour = depart, tour = 1, porte = 1, tours = info.tours or 3, portes = portes,
+				depart = depart, debutTour = depart, tour = 1, porte = 1, tours = info.tours or 1, portes = portes,
 				meilleur = nil, record = if type(info.record) == "number" then info.record / 1000 else nil, temps = {},
 				splits = {}, meilleursSplits = splitsSession,
 				trace = {}, meilleureTrace = fantomeSession, prochainEchantillon = 0,
@@ -15380,7 +15382,7 @@ dispoModes.Parent = listeModes
 local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Color3.fromRGB(40, 220, 110), false, listeModes, true)
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
-local carteChrono = carteMode("⏱️", "CHRONO", "3 tours, bats ton record", Color3.fromRGB(255, 200, 40), false, listeModes, true)
+local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
 local HAUTEUR_MODES = 4 * 48 + 3 * 6 + 2
 local modesOuverts = false
 local function ouvrirModes(ouvert: boolean)
@@ -20173,6 +20175,24 @@ local function lancer()
 	texteTransition.TextTransparency = 0
 	barreTransition.Size = UDim2.new(0, 0, 0, 5)
 	TweenService:Create(barreTransition, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Size = UDim2.new(0, 260, 0, 5) }):Play()
+	-- PRÉ-CHAUFFE (derrière l'écran noir) : la caméra va DÉJÀ au parking du tuto. Roblox calcule
+	-- l'éclairage, les ombres et charge les détails autour de la caméra : avant, il ne le faisait
+	-- qu'au moment où le kart arrivait → les 2-3 premières secondes, lumière moins belle.
+	do
+		local parking = workspace:FindFirstChild("ParkingTuto")
+		local dep = parking and parking:FindFirstChild("DepartTuto")
+		if dep and dep:IsA("BasePart") then
+			local camera = workspace.CurrentCamera
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt((dep.CFrame * CFrame.new(0, 5, 13)).Position, dep.Position + Vector3.new(0, 1, 0))
+			camera.Focus = dep.CFrame
+			if workspace.StreamingEnabled then
+				task.spawn(pcall, function()
+					joueur:RequestStreamAroundAsync(dep.Position, 2)
+				end)
+			end
+		end
+	end
 	-- Le serveur pose un kart dans le parking. S'il n'arrive pas (profil pas encore chargé,
 	-- personnage en train d'apparaître…), on redemande une 2e fois avant d'abandonner.
 	-- (on attend d'abord que le personnage soit là : sinon le serveur ne peut pas l'asseoir)
@@ -20198,6 +20218,7 @@ local function lancer()
 		-- Échec : on ne laisse JAMAIS le joueur à pied au garage → retour propre au menu
 		-- (même chemin que « PASSER » : écran noir, réapparition, menu + récompenses)
 		warn("[Tutoriel] pas de kart reçu : tuto passé")
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom -- (fin de la pré-chauffe)
 		terminer(false)
 		return
 	end
@@ -20208,13 +20229,23 @@ local function lancer()
 	--   • le jeu tourne de façon fluide : 8 images de suite rapides → pas de saccades
 	-- (si tout est déjà prêt, ça ne rajoute presque rien)
 	do
-		local limite = os.clock() + 3
+		local limite = os.clock() + 3.5
 		while enCours and os.clock() < limite
 			and not (joueur:GetAttribute("GraphismesPrets") and joueur:GetAttribute("ImagesPretes")) do
 			task.wait(0.05)
 		end
+		-- Le kart doit être À TOI (physique calculée sur ton appareil : ReceiveAge = 0) et posé
+		-- au sol, immobile. Avant, on lâchait le joueur pendant que le serveur le pilotait encore
+		-- → le kart réagissait bizarrement (retard, à-coups) pendant 2-3 secondes.
+		local stable = 0
+		while enCours and os.clock() < limite and stable < 0.3 do
+			local dt = RunService.Heartbeat:Wait()
+			local ch = chassisDuKart()
+			local pret = ch ~= nil and ch.ReceiveAge == 0 and ch.AssemblyLinearVelocity.Magnitude < 2
+			stable = if pret then stable + dt else 0
+		end
 		local fluides = 0
-		while enCours and os.clock() < limite and fluides < 8 do
+		while enCours and os.clock() < limite and fluides < 15 do
 			local dt = RunService.Heartbeat:Wait()
 			fluides = if dt < 1 / 24 then fluides + 1 else 0 -- (téléphones à 30 images/s compris)
 		end

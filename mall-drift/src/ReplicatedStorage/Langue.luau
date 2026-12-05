@@ -34,7 +34,7 @@ local D: { { string } } = {
 	{ "DRIFT BATTLE", "DRIFT BATTLE", "DRIFT BATTLE" },
 	{ "1 minute, meilleur score", "1 minute, best score", "1 minuto, mejor puntuación" },
 	{ "CHRONO", "TIME TRIAL", "CONTRARRELOJ" },
-	{ "3 tours, bats ton record", "3 laps, beat your record", "3 vueltas, supera tu récord" },
+	{ "1 tour du mall + l'étage", "1 lap of the mall + upper floor", "1 vuelta al centro + la planta alta" },
 	{ "RETOUR AU LOBBY", "BACK TO LOBBY", "VOLVER AL LOBBY" },
 	{ "Change de mode ou personnalise ton kart", "Change mode or customize your kart", "Cambia de modo o personaliza tu kart" },
 	{ "GARAGE", "GARAGE", "GARAJE" },
