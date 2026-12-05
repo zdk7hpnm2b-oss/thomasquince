@@ -10033,11 +10033,24 @@ local function construireSerie(conteneur: Instance)
 		ic.TextXAlignment = Enum.TextXAlignment.Center
 		ic.Text = if passe then "✔" elseif c.Tours then "🎡" else "💰"
 		ic.ZIndex = 43
-		local t = texte(b, UDim2.new(1, -10, 0.3, 0), UDim2.new(0, 5, 0.6, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
-		t.TextXAlignment = Enum.TextXAlignment.Center
-		t.TextWrapped = true
-		t.Text = Config.TexteCadeau(c)
-		t.ZIndex = 43
+		if c.Pieces and c.Tours then
+			-- (2 cadeaux : une ligne chacun. Sur une seule ligne coupée en deux, les icônes 💰 🎡
+			-- se posaient par-dessus le texte)
+			local t1 = texte(b, UDim2.new(1, -10, 0.17, 0), UDim2.new(0, 5, 0.58, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
+			t1.TextXAlignment = Enum.TextXAlignment.Center
+			t1.Text = ("%d 💰"):format(c.Pieces)
+			t1.ZIndex = 43
+			local t2 = texte(b, UDim2.new(1, -10, 0.17, 0), UDim2.new(0, 5, 0.78, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
+			t2.TextXAlignment = Enum.TextXAlignment.Center
+			t2.Text = ("+%d 🎡"):format(c.Tours)
+			t2.ZIndex = 43
+		else
+			local t = texte(b, UDim2.new(1, -10, 0.3, 0), UDim2.new(0, 5, 0.6, 0), Color3.fromRGB(230, 230, 235), Enum.Font.FredokaOne)
+			t.TextXAlignment = Enum.TextXAlignment.Center
+			t.TextWrapped = true
+			t.Text = Config.TexteCadeau(c)
+			t.ZIndex = 43
+		end
 		if aujourdhui and etat.seriePrete then
 			b.Activated:Connect(function()
 				etat = Cadeaux:InvokeServer("serie")
