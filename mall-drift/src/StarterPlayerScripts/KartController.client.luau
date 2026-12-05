@@ -1035,6 +1035,55 @@ do
 	end)
 end
 
+---------------------------------------------------------------------
+-- 🏷️ MON PSEUDO : caché pour MOI (il passait devant la caméra, surtout en vue GoPro).
+--   Les autres joueurs voient toujours mon pseudo, et je vois toujours le leur.
+---------------------------------------------------------------------
+do
+	local NOMS_ETIQUETTES = { TitreJoueur = true, RepereEquipe = true }
+	local function cacherSiMienne(objet: Instance)
+		if objet:IsA("BillboardGui") and NOMS_ETIQUETTES[objet.Name] then
+			objet.Enabled = false
+		end
+	end
+	local function surveiller(racine: Instance)
+		for _, d in ipairs(racine:GetDescendants()) do
+			cacherSiMienne(d)
+		end
+		racine.DescendantAdded:Connect(cacherSiMienne)
+	end
+	local function surPersonnage(perso: Model)
+		surveiller(perso)
+		local h = perso:WaitForChild("Humanoid", 10) :: Humanoid?
+		if h then
+			h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- (le nom Roblox, au cas où)
+		end
+	end
+	if joueur.Character then
+		task.spawn(surPersonnage, joueur.Character)
+	end
+	joueur.CharacterAdded:Connect(surPersonnage)
+	-- Mon kart (le repère « 🚓 / 🏃 pseudo » des parties en ligne)
+	task.spawn(function()
+		local dossierKarts = workspace:WaitForChild("KartsJoueurs", 60)
+		if not dossierKarts then
+			return
+		end
+		local function surKart(k: Instance)
+			if k:GetAttribute("Proprietaire") == joueur.UserId then
+				surveiller(k)
+			end
+		end
+		for _, k in ipairs(dossierKarts:GetChildren()) do
+			surKart(k)
+		end
+		dossierKarts.ChildAdded:Connect(function(k)
+			task.wait() -- (l'attribut Proprietaire arrive avec le modèle)
+			surKart(k)
+		end)
+	end)
+end
+
 local function sortirDuKart()
 	if not kart then
 		return
