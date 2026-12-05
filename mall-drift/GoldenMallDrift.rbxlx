@@ -2343,6 +2343,8 @@ local D: { { string } } = {
 	{ "MENU MAXI 7€", "MAXI MEAL 7€", "MENÚ MAXI 7€" },
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
+	{ "🚔 ARRÊTÉ !", "🚔 ARRESTED!", "🚔 ¡ARRESTADO!" },
+	{ "%s est arrêté · +%d XP", "%s is arrested · +%d XP", "%s está arrestado · +%d XP" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -7112,6 +7114,46 @@ AppliquerVengeance.Parent = ServerStorage
 ---------------------------------------------------------------------
 -- Une manche
 ---------------------------------------------------------------------
+-- 🚔 UNE ARRESTATION : vérifie tout, puis le fugitif perd une vie.
+--   tolerance = marge en plus (contact signalé par le policier : son écran est en avance
+--   sur le serveur de quelques dixièmes de seconde, surtout à pleine vitesse)
+local function tenterArrestation(flic: Participant, fugitif: Participant, tolerance: number): boolean
+	if flic.role ~= "Police" or fugitif.role ~= "Fugitif" then
+		return false
+	end
+	if not present(flic) or flic.arrete or flic.attente or not auVolant(flic) then
+		return false
+	end
+	if not present(fugitif) or fugitif.arrete or fugitif.attente or not auVolant(fugitif) then
+		return false
+	end
+	if fugitif.protegeJusqua and os.clock() < fugitif.protegeJusqua then
+		return false
+	end
+	if not workspace:GetAttribute("MancheEnCours") then
+		return false
+	end
+	local posFlic, posFugitif = positionKart(flic), positionKart(fugitif)
+	if not posFlic or not posFugitif then
+		return false
+	end
+	if distanceAPlat(posFugitif, posFlic) >= DISTANCE_ARRESTATION + tolerance or math.abs(posFugitif.Y - posFlic.Y) >= 3.5 + tolerance * 0.2 then
+		return false
+	end
+	if not rienEntre(posFlic, posFugitif) then
+		return false
+	end
+	if flic.joueur then
+		AjouterXP:Fire(flic.joueur, P.XPArrestation or 100)
+	end
+	envoyerATous({
+		type = "arrestation", policier = flic.nom, fugitif = fugitif.nom,
+		policierId = flic.joueur and flic.joueur.UserId or nil, xp = P.XPArrestation or 100,
+	})
+	perdreVie(fugitif, flic)
+	return true
+end
+
 local function jouerManche(participants: { Participant })
 	-- 1) Tirage au sort
 	for i = #participants, 2, -1 do
@@ -7187,24 +7229,14 @@ local function jouerManche(participants: { Participant })
 	local prochainEnvoi = 0
 	local prochainRadar = os.clock() + DUREE_DEPART + AVANCE + 20
 	while not gagnant do
-		task.wait(0.1)
+		task.wait(0.05)
 		local maintenant = os.clock()
 
-		-- Arrestations : un policier au volant tout près d'un fugitif libre
+		-- Arrestations vues par le serveur (les bots, et en secours pour les joueurs :
+		-- les contacts des joueurs policiers arrivent aussi tout de suite par « contact »)
 		for _, flic in ipairs(police) do
-			local posFlic = present(flic) and not flic.arrete and not flic.attente and auVolant(flic) and positionKart(flic)
-			if posFlic then
-				for _, fugitif in ipairs(fugitifs) do
-					local protege = fugitif.protegeJusqua and os.clock() < fugitif.protegeJusqua
-					local posFugitif = present(fugitif) and not fugitif.arrete and not fugitif.attente and not protege and auVolant(fugitif) and positionKart(fugitif)
-					if posFugitif and distanceAPlat(posFugitif, posFlic) < DISTANCE_ARRESTATION and math.abs(posFugitif.Y - posFlic.Y) < 3.5 and rienEntre(posFlic, posFugitif) then
-						if flic.joueur then
-							AjouterXP:Fire(flic.joueur, P.XPArrestation or 100)
-						end
-						envoyerATous({ type = "arrestation", policier = flic.nom, fugitif = fugitif.nom })
-						perdreVie(fugitif, flic)
-					end
-				end
+			for _, fugitif in ipairs(fugitifs) do
+				tenterArrestation(flic, fugitif, 0)
 			end
 		end
 
@@ -7527,6 +7559,35 @@ end)
 -- La file d'attente (choisie dans le menu) : « Pret » = Police contre Fugitifs
 -- (le Drift Battle, lui, se lance tout de suite, en solo)
 ---------------------------------------------------------------------
+-- Contacts signalés par un policier (ce qu'il voit sur son écran, sans retard réseau)
+local derniersContacts: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(j)
+	derniersContacts[j] = nil
+end)
+Partie.OnServerEvent:Connect(function(joueur: Player, info)
+	if type(info) ~= "table" or info.type ~= "contact" then
+		return
+	end
+	local maintenant = os.clock()
+	if maintenant - (derniersContacts[joueur] or 0) < 0.12 then
+		return -- (anti-spam)
+	end
+	derniersContacts[joueur] = maintenant
+	local flic = participantDe(joueur)
+	if not flic or flic.role ~= "Police" then
+		return
+	end
+	for _, fugitif in ipairs(participantsManche) do
+		local bon = (type(info.cibleId) == "number" and fugitif.joueur ~= nil and fugitif.joueur.UserId == info.cibleId)
+			or (type(info.cibleBot) == "string" and fugitif.bot ~= nil and fugitif.bot.modele.Name == info.cibleBot)
+		if bon then
+			-- (marge de 7 studs : le retard réseau à pleine vitesse ; au-delà, c'est refusé)
+			tenterArrestation(flic, fugitif, 7)
+			return
+		end
+	end
+end)
+
 Partie.OnServerEvent:Connect(function(joueur: Player, info)
 	-- Pendant la manche : le choix après avoir perdu une vie
 	if type(info) == "table" and info.type == "reapparaitre" then
@@ -12569,6 +12630,154 @@ do
 		dossierKarts.ChildAdded:Connect(function(k)
 			task.wait() -- (l'attribut Proprietaire arrive avec le modèle)
 			surKart(k)
+		end)
+	end)
+end
+
+---------------------------------------------------------------------
+-- 🚔 POLICIER : ARRESTATIONS
+--   • le CONTACT est détecté ici, sur l'écran du policier (sans retard réseau) et envoyé
+--     au serveur, qui vérifie (distance, rien entre les deux, protections…)
+--   • quand TU arrêtes quelqu'un : flash rouge/bleu, tampon « ARRÊTÉ ! », +XP, secousse
+---------------------------------------------------------------------
+do
+	local DISTANCE_CONTACT = ((Config.Partie or {}).DistanceArrestation or 8) + 1
+	local derniersEnvois: { [Instance]: number } = {}
+	RunService.Heartbeat:Connect(function()
+		if not kart or not kart.chassis.Parent or joueur:GetAttribute("Role") ~= "Police" or not workspace:GetAttribute("MancheEnCours") then
+			return
+		end
+		local partie = remotes:FindFirstChild("Partie") :: RemoteEvent?
+		if not partie then
+			return
+		end
+		local moi = kart.chassis.Position
+		local maintenant = os.clock()
+		for _, nomDossier in ipairs({ "KartsJoueurs", "BotsManche" }) do
+			local dossier = workspace:FindFirstChild(nomDossier)
+			if dossier then
+				for _, m in ipairs(dossier:GetChildren()) do
+					if m:IsA("Model") and m:GetAttribute("Role") == "Fugitif" and maintenant - (derniersEnvois[m] or 0) > 0.3 then
+						local pos = m:GetPivot().Position
+						local ecart = pos - moi
+						if Vector3.new(ecart.X, 0, ecart.Z).Magnitude < DISTANCE_CONTACT and math.abs(ecart.Y) < 4.5 then
+							derniersEnvois[m] = maintenant
+							local proprio = m:GetAttribute("Proprietaire")
+							if nomDossier == "KartsJoueurs" and type(proprio) == "number" then
+								partie:FireServer({ type = "contact", cibleId = proprio })
+							elseif nomDossier == "BotsManche" then
+								partie:FireServer({ type = "contact", cibleBot = m.Name })
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- L'effet « ARRÊTÉ ! » chez le policier
+	local cadreArrestation = Instance.new("Frame")
+	cadreArrestation.Name = "EffetArrestation"
+	cadreArrestation.Size = UDim2.fromScale(1, 1)
+	cadreArrestation.BackgroundTransparency = 1
+	cadreArrestation.ZIndex = 12
+	cadreArrestation.Visible = false
+	cadreArrestation.Parent = gui
+	local bordEcran = Instance.new("UIStroke")
+	bordEcran.Thickness = 18
+	bordEcran.Transparency = 1
+	bordEcran.Parent = cadreArrestation
+	local tamponFlic = Instance.new("TextLabel")
+	tamponFlic.AnchorPoint = Vector2.new(0.5, 0.5)
+	tamponFlic.Size = UDim2.new(0, 560, 0, 96)
+	tamponFlic.Position = UDim2.fromScale(0.5, 0.34)
+	tamponFlic.BackgroundTransparency = 1
+	tamponFlic.Font = Enum.Font.FredokaOne
+	tamponFlic.TextScaled = true
+	tamponFlic.TextColor3 = Color3.fromRGB(90, 160, 255)
+	tamponFlic.Text = "🚔 ARRÊTÉ !"
+	tamponFlic.ZIndex = 13
+	tamponFlic.Parent = cadreArrestation
+	local contourFlic = Instance.new("UIStroke")
+	contourFlic.Thickness = 5
+	contourFlic.Color = Color3.new(1, 1, 1)
+	contourFlic.Parent = tamponFlic
+	local echelleFlic = Instance.new("UIScale")
+	echelleFlic.Parent = tamponFlic
+	local sousFlic = Instance.new("TextLabel")
+	sousFlic.AnchorPoint = Vector2.new(0.5, 0)
+	sousFlic.Size = UDim2.new(0, 520, 0, 34)
+	sousFlic.Position = UDim2.new(0.5, 0, 0.34, 56)
+	sousFlic.BackgroundTransparency = 1
+	sousFlic.Font = Enum.Font.FredokaOne
+	sousFlic.TextScaled = true
+	sousFlic.TextColor3 = Color3.fromRGB(255, 215, 80)
+	sousFlic.ZIndex = 13
+	sousFlic.Parent = cadreArrestation
+	local contourSousFlic = Instance.new("UIStroke")
+	contourSousFlic.Thickness = 3
+	contourSousFlic.Parent = sousFlic
+	local echelleSousFlic = Instance.new("UIScale")
+	echelleSousFlic.Parent = sousFlic
+	local numeroEffet = 0
+
+	task.spawn(function()
+		local partie = remotes:WaitForChild("Partie", 30) :: RemoteEvent?
+		if not partie then
+			return
+		end
+		partie.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" or info.type ~= "arrestation" or info.policierId ~= joueur.UserId then
+				return
+			end
+			numeroEffet += 1
+			local numero = numeroEffet
+			local f = Ecran.Facteur()
+			cadreArrestation.Visible = true
+			sousFlic.Text = ("%s est arrêté · +%d XP"):format(tostring(info.fugitif or "?"), tonumber(info.xp) or 100)
+			-- le tampon s'écrase (très gros → normal, penché), puis le texte du dessous
+			tamponFlic.TextTransparency = 0
+			contourFlic.Transparency = 0
+			tamponFlic.Rotation = -12
+			echelleFlic.Scale = 2.8 * f
+			TweenService:Create(echelleFlic, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = f }):Play()
+			TweenService:Create(tamponFlic, TweenInfo.new(0.2), { Rotation = -6 }):Play()
+			sousFlic.TextTransparency = 0
+			contourSousFlic.Transparency = 0
+			echelleSousFlic.Scale = 0
+			task.delay(0.18, function()
+				TweenService:Create(echelleSousFlic, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
+			end)
+			-- choc : secousse + le champ de vision « claque »
+			secousseImpact = math.max(secousseImpact, 0.55)
+			camera.FieldOfView += 6
+			-- gyrophares sur les bords de l'écran (rouge / bleu)
+			task.spawn(function()
+				local t0 = os.clock()
+				while numero == numeroEffet and os.clock() - t0 < 1.2 do
+					local t = os.clock() - t0
+					bordEcran.Color = if math.floor(t * 8) % 2 == 0 then Color3.fromRGB(255, 40, 40) else Color3.fromRGB(40, 90, 255)
+					bordEcran.Transparency = 0.15 + 0.85 * (t / 1.2)
+					task.wait()
+				end
+				if numero == numeroEffet then
+					bordEcran.Transparency = 1
+				end
+			end)
+			task.delay(1.6, function()
+				if numero ~= numeroEffet then
+					return
+				end
+				local info2 = TweenInfo.new(0.35)
+				TweenService:Create(tamponFlic, info2, { TextTransparency = 1 }):Play()
+				TweenService:Create(contourFlic, info2, { Transparency = 1 }):Play()
+				TweenService:Create(sousFlic, info2, { TextTransparency = 1 }):Play()
+				TweenService:Create(contourSousFlic, info2, { Transparency = 1 }):Play()
+				task.wait(0.4)
+				if numero == numeroEffet then
+					cadreArrestation.Visible = false
+				end
+			end)
 		end)
 	end)
 end

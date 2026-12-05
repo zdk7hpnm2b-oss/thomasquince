@@ -558,6 +558,8 @@ local D: { { string } } = {
 	{ "MENU MAXI 7€", "MAXI MEAL 7€", "MENÚ MAXI 7€" },
 	{ "MENU 9€", "MEAL 9€", "MENÚ 9€" },
 	{ "MENU 8€", "MEAL 8€", "MENÚ 8€" },
+	{ "🚔 ARRÊTÉ !", "🚔 ARRESTED!", "🚔 ¡ARRESTADO!" },
+	{ "%s est arrêté · +%d XP", "%s is arrested · +%d XP", "%s está arrestado · +%d XP" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },

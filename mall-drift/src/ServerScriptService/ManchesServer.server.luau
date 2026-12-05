@@ -698,6 +698,46 @@ AppliquerVengeance.Parent = ServerStorage
 ---------------------------------------------------------------------
 -- Une manche
 ---------------------------------------------------------------------
+-- 🚔 UNE ARRESTATION : vérifie tout, puis le fugitif perd une vie.
+--   tolerance = marge en plus (contact signalé par le policier : son écran est en avance
+--   sur le serveur de quelques dixièmes de seconde, surtout à pleine vitesse)
+local function tenterArrestation(flic: Participant, fugitif: Participant, tolerance: number): boolean
+	if flic.role ~= "Police" or fugitif.role ~= "Fugitif" then
+		return false
+	end
+	if not present(flic) or flic.arrete or flic.attente or not auVolant(flic) then
+		return false
+	end
+	if not present(fugitif) or fugitif.arrete or fugitif.attente or not auVolant(fugitif) then
+		return false
+	end
+	if fugitif.protegeJusqua and os.clock() < fugitif.protegeJusqua then
+		return false
+	end
+	if not workspace:GetAttribute("MancheEnCours") then
+		return false
+	end
+	local posFlic, posFugitif = positionKart(flic), positionKart(fugitif)
+	if not posFlic or not posFugitif then
+		return false
+	end
+	if distanceAPlat(posFugitif, posFlic) >= DISTANCE_ARRESTATION + tolerance or math.abs(posFugitif.Y - posFlic.Y) >= 3.5 + tolerance * 0.2 then
+		return false
+	end
+	if not rienEntre(posFlic, posFugitif) then
+		return false
+	end
+	if flic.joueur then
+		AjouterXP:Fire(flic.joueur, P.XPArrestation or 100)
+	end
+	envoyerATous({
+		type = "arrestation", policier = flic.nom, fugitif = fugitif.nom,
+		policierId = flic.joueur and flic.joueur.UserId or nil, xp = P.XPArrestation or 100,
+	})
+	perdreVie(fugitif, flic)
+	return true
+end
+
 local function jouerManche(participants: { Participant })
 	-- 1) Tirage au sort
 	for i = #participants, 2, -1 do
@@ -773,24 +813,14 @@ local function jouerManche(participants: { Participant })
 	local prochainEnvoi = 0
 	local prochainRadar = os.clock() + DUREE_DEPART + AVANCE + 20
 	while not gagnant do
-		task.wait(0.1)
+		task.wait(0.05)
 		local maintenant = os.clock()
 
-		-- Arrestations : un policier au volant tout près d'un fugitif libre
+		-- Arrestations vues par le serveur (les bots, et en secours pour les joueurs :
+		-- les contacts des joueurs policiers arrivent aussi tout de suite par « contact »)
 		for _, flic in ipairs(police) do
-			local posFlic = present(flic) and not flic.arrete and not flic.attente and auVolant(flic) and positionKart(flic)
-			if posFlic then
-				for _, fugitif in ipairs(fugitifs) do
-					local protege = fugitif.protegeJusqua and os.clock() < fugitif.protegeJusqua
-					local posFugitif = present(fugitif) and not fugitif.arrete and not fugitif.attente and not protege and auVolant(fugitif) and positionKart(fugitif)
-					if posFugitif and distanceAPlat(posFugitif, posFlic) < DISTANCE_ARRESTATION and math.abs(posFugitif.Y - posFlic.Y) < 3.5 and rienEntre(posFlic, posFugitif) then
-						if flic.joueur then
-							AjouterXP:Fire(flic.joueur, P.XPArrestation or 100)
-						end
-						envoyerATous({ type = "arrestation", policier = flic.nom, fugitif = fugitif.nom })
-						perdreVie(fugitif, flic)
-					end
-				end
+			for _, fugitif in ipairs(fugitifs) do
+				tenterArrestation(flic, fugitif, 0)
 			end
 		end
 
@@ -1113,6 +1143,35 @@ end)
 -- La file d'attente (choisie dans le menu) : « Pret » = Police contre Fugitifs
 -- (le Drift Battle, lui, se lance tout de suite, en solo)
 ---------------------------------------------------------------------
+-- Contacts signalés par un policier (ce qu'il voit sur son écran, sans retard réseau)
+local derniersContacts: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(j)
+	derniersContacts[j] = nil
+end)
+Partie.OnServerEvent:Connect(function(joueur: Player, info)
+	if type(info) ~= "table" or info.type ~= "contact" then
+		return
+	end
+	local maintenant = os.clock()
+	if maintenant - (derniersContacts[joueur] or 0) < 0.12 then
+		return -- (anti-spam)
+	end
+	derniersContacts[joueur] = maintenant
+	local flic = participantDe(joueur)
+	if not flic or flic.role ~= "Police" then
+		return
+	end
+	for _, fugitif in ipairs(participantsManche) do
+		local bon = (type(info.cibleId) == "number" and fugitif.joueur ~= nil and fugitif.joueur.UserId == info.cibleId)
+			or (type(info.cibleBot) == "string" and fugitif.bot ~= nil and fugitif.bot.modele.Name == info.cibleBot)
+		if bon then
+			-- (marge de 7 studs : le retard réseau à pleine vitesse ; au-delà, c'est refusé)
+			tenterArrestation(flic, fugitif, 7)
+			return
+		end
+	end
+end)
+
 Partie.OnServerEvent:Connect(function(joueur: Player, info)
 	-- Pendant la manche : le choix après avoir perdu une vie
 	if type(info) == "table" and info.type == "reapparaitre" then

@@ -1094,6 +1094,154 @@ do
 	end)
 end
 
+---------------------------------------------------------------------
+-- 🚔 POLICIER : ARRESTATIONS
+--   • le CONTACT est détecté ici, sur l'écran du policier (sans retard réseau) et envoyé
+--     au serveur, qui vérifie (distance, rien entre les deux, protections…)
+--   • quand TU arrêtes quelqu'un : flash rouge/bleu, tampon « ARRÊTÉ ! », +XP, secousse
+---------------------------------------------------------------------
+do
+	local DISTANCE_CONTACT = ((Config.Partie or {}).DistanceArrestation or 8) + 1
+	local derniersEnvois: { [Instance]: number } = {}
+	RunService.Heartbeat:Connect(function()
+		if not kart or not kart.chassis.Parent or joueur:GetAttribute("Role") ~= "Police" or not workspace:GetAttribute("MancheEnCours") then
+			return
+		end
+		local partie = remotes:FindFirstChild("Partie") :: RemoteEvent?
+		if not partie then
+			return
+		end
+		local moi = kart.chassis.Position
+		local maintenant = os.clock()
+		for _, nomDossier in ipairs({ "KartsJoueurs", "BotsManche" }) do
+			local dossier = workspace:FindFirstChild(nomDossier)
+			if dossier then
+				for _, m in ipairs(dossier:GetChildren()) do
+					if m:IsA("Model") and m:GetAttribute("Role") == "Fugitif" and maintenant - (derniersEnvois[m] or 0) > 0.3 then
+						local pos = m:GetPivot().Position
+						local ecart = pos - moi
+						if Vector3.new(ecart.X, 0, ecart.Z).Magnitude < DISTANCE_CONTACT and math.abs(ecart.Y) < 4.5 then
+							derniersEnvois[m] = maintenant
+							local proprio = m:GetAttribute("Proprietaire")
+							if nomDossier == "KartsJoueurs" and type(proprio) == "number" then
+								partie:FireServer({ type = "contact", cibleId = proprio })
+							elseif nomDossier == "BotsManche" then
+								partie:FireServer({ type = "contact", cibleBot = m.Name })
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- L'effet « ARRÊTÉ ! » chez le policier
+	local cadreArrestation = Instance.new("Frame")
+	cadreArrestation.Name = "EffetArrestation"
+	cadreArrestation.Size = UDim2.fromScale(1, 1)
+	cadreArrestation.BackgroundTransparency = 1
+	cadreArrestation.ZIndex = 12
+	cadreArrestation.Visible = false
+	cadreArrestation.Parent = gui
+	local bordEcran = Instance.new("UIStroke")
+	bordEcran.Thickness = 18
+	bordEcran.Transparency = 1
+	bordEcran.Parent = cadreArrestation
+	local tamponFlic = Instance.new("TextLabel")
+	tamponFlic.AnchorPoint = Vector2.new(0.5, 0.5)
+	tamponFlic.Size = UDim2.new(0, 560, 0, 96)
+	tamponFlic.Position = UDim2.fromScale(0.5, 0.34)
+	tamponFlic.BackgroundTransparency = 1
+	tamponFlic.Font = Enum.Font.FredokaOne
+	tamponFlic.TextScaled = true
+	tamponFlic.TextColor3 = Color3.fromRGB(90, 160, 255)
+	tamponFlic.Text = "🚔 ARRÊTÉ !"
+	tamponFlic.ZIndex = 13
+	tamponFlic.Parent = cadreArrestation
+	local contourFlic = Instance.new("UIStroke")
+	contourFlic.Thickness = 5
+	contourFlic.Color = Color3.new(1, 1, 1)
+	contourFlic.Parent = tamponFlic
+	local echelleFlic = Instance.new("UIScale")
+	echelleFlic.Parent = tamponFlic
+	local sousFlic = Instance.new("TextLabel")
+	sousFlic.AnchorPoint = Vector2.new(0.5, 0)
+	sousFlic.Size = UDim2.new(0, 520, 0, 34)
+	sousFlic.Position = UDim2.new(0.5, 0, 0.34, 56)
+	sousFlic.BackgroundTransparency = 1
+	sousFlic.Font = Enum.Font.FredokaOne
+	sousFlic.TextScaled = true
+	sousFlic.TextColor3 = Color3.fromRGB(255, 215, 80)
+	sousFlic.ZIndex = 13
+	sousFlic.Parent = cadreArrestation
+	local contourSousFlic = Instance.new("UIStroke")
+	contourSousFlic.Thickness = 3
+	contourSousFlic.Parent = sousFlic
+	local echelleSousFlic = Instance.new("UIScale")
+	echelleSousFlic.Parent = sousFlic
+	local numeroEffet = 0
+
+	task.spawn(function()
+		local partie = remotes:WaitForChild("Partie", 30) :: RemoteEvent?
+		if not partie then
+			return
+		end
+		partie.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" or info.type ~= "arrestation" or info.policierId ~= joueur.UserId then
+				return
+			end
+			numeroEffet += 1
+			local numero = numeroEffet
+			local f = Ecran.Facteur()
+			cadreArrestation.Visible = true
+			sousFlic.Text = ("%s est arrêté · +%d XP"):format(tostring(info.fugitif or "?"), tonumber(info.xp) or 100)
+			-- le tampon s'écrase (très gros → normal, penché), puis le texte du dessous
+			tamponFlic.TextTransparency = 0
+			contourFlic.Transparency = 0
+			tamponFlic.Rotation = -12
+			echelleFlic.Scale = 2.8 * f
+			TweenService:Create(echelleFlic, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = f }):Play()
+			TweenService:Create(tamponFlic, TweenInfo.new(0.2), { Rotation = -6 }):Play()
+			sousFlic.TextTransparency = 0
+			contourSousFlic.Transparency = 0
+			echelleSousFlic.Scale = 0
+			task.delay(0.18, function()
+				TweenService:Create(echelleSousFlic, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
+			end)
+			-- choc : secousse + le champ de vision « claque »
+			secousseImpact = math.max(secousseImpact, 0.55)
+			camera.FieldOfView += 6
+			-- gyrophares sur les bords de l'écran (rouge / bleu)
+			task.spawn(function()
+				local t0 = os.clock()
+				while numero == numeroEffet and os.clock() - t0 < 1.2 do
+					local t = os.clock() - t0
+					bordEcran.Color = if math.floor(t * 8) % 2 == 0 then Color3.fromRGB(255, 40, 40) else Color3.fromRGB(40, 90, 255)
+					bordEcran.Transparency = 0.15 + 0.85 * (t / 1.2)
+					task.wait()
+				end
+				if numero == numeroEffet then
+					bordEcran.Transparency = 1
+				end
+			end)
+			task.delay(1.6, function()
+				if numero ~= numeroEffet then
+					return
+				end
+				local info2 = TweenInfo.new(0.35)
+				TweenService:Create(tamponFlic, info2, { TextTransparency = 1 }):Play()
+				TweenService:Create(contourFlic, info2, { Transparency = 1 }):Play()
+				TweenService:Create(sousFlic, info2, { TextTransparency = 1 }):Play()
+				TweenService:Create(contourSousFlic, info2, { Transparency = 1 }):Play()
+				task.wait(0.4)
+				if numero == numeroEffet then
+					cadreArrestation.Visible = false
+				end
+			end)
+		end)
+	end)
+end
+
 local function sortirDuKart()
 	if not kart then
 		return
