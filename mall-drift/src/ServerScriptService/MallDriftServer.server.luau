@@ -2929,7 +2929,7 @@ end
 
 -- Mettre le joueur au volant de son kart, sur la bonne place de départ.
 -- avecDepart = true : survol de la map + feux 3, 2, 1, PARTEZ !
-local function placerKart(joueur: Player, avecDepart: boolean, departCourt: boolean?): Model?
+local function placerKart(joueur: Player, avecDepart: boolean, departCourt: boolean?, cfImpose: CFrame?): Model?
 	local profil = profils[joueur]
 	if not profil or joueur:GetAttribute("Arrete") then
 		return nil -- (un fugitif arrêté attend la fin de la manche)
@@ -2944,7 +2944,7 @@ local function placerKart(joueur: Player, avecDepart: boolean, departCourt: bool
 		humanoide.Sit = false
 	end
 	local role = joueur:GetAttribute("Role")
-	local cf = placeLibre(role)
+	local cf = cfImpose or placeLibre(role) -- (tuto : le kart naît directement dans le parking)
 	local kart = creerKart(joueur, cf, if role == "Police" then persoPolice(profil.Perso) else nil)
 	if avecDepart then
 		kart:SetAttribute("DepartHall", true)
@@ -3675,25 +3675,34 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 			joueur:RequestStreamAroundAsync(depart.Position, 4)
 		end)
 	end
-	local kart = placerKart(joueur, false) -- sans décompte
-	if kart and depart then
-		-- (plusieurs nouveaux joueurs en même temps : chacun sa place sur la grille du parking)
-		local places = { Vector3.zero, Vector3.new(0, 0, -11), Vector3.new(0, 0, 11), Vector3.new(-12, 0, 0), Vector3.new(-12, 0, -11), Vector3.new(-12, 0, 11) }
-		local cf = depart.CFrame
-		for _, decalage in ipairs(places) do
-			local essai = depart.CFrame * CFrame.new(decalage.Z, 0, -decalage.X) -- (x = vers l'avant, z = sur le côté)
-			local libre = true
-			for j, k in pairs(kartsJoueurs) do
-				if j ~= joueur and k.Parent and k.PrimaryPart and (k.PrimaryPart.Position - essai.Position).Magnitude < 7 then
-					libre = false
-				end
-			end
-			if libre then
-				cf = essai
-				break
+	if not depart then
+		warn("[Tuto] pièce DepartTuto introuvable : le parking n'est pas construit")
+		return
+	end
+	-- (plusieurs nouveaux joueurs en même temps : chacun sa place sur la grille du parking)
+	local places = { Vector3.zero, Vector3.new(0, 0, -11), Vector3.new(0, 0, 11), Vector3.new(-12, 0, 0), Vector3.new(-12, 0, -11), Vector3.new(-12, 0, 11) }
+	local cf = depart.CFrame
+	for _, decalage in ipairs(places) do
+		local essai = depart.CFrame * CFrame.new(decalage.Z, 0, -decalage.X) -- (x = vers l'avant, z = sur le côté)
+		local libre = true
+		for j, k in pairs(kartsJoueurs) do
+			if j ~= joueur and k.Parent and k.PrimaryPart and (k.PrimaryPart.Position - essai.Position).Magnitude < 7 then
+				libre = false
 			end
 		end
-		kart:PivotTo(cf)
+		if libre then
+			cf = essai
+			break
+		end
+	end
+	-- Le personnage va D'ABORD dans le parking, puis le kart naît sous lui (avant, le kart partait
+	-- seul au parking et le joueur restait à pied au garage → écran noir puis tuto annulé)
+	local perso = joueur.Character
+	if perso and perso.Parent then
+		perso:PivotTo(cf * CFrame.new(0, 4, 0))
+	end
+	local kart = placerKart(joueur, false, nil, cf) -- sans décompte
+	if kart then
 		kart:SetAttribute("ProtegeJusqua", workspace:GetServerTimeNow() + 600) -- (pas de police dans le parking)
 	end
 end)

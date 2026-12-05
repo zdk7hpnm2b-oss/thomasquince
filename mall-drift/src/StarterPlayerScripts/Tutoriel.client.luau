@@ -517,21 +517,30 @@ local function lancer()
 	texteTransition.TextTransparency = 0
 	barreTransition.Size = UDim2.new(0, 0, 0, 5)
 	TweenService:Create(barreTransition, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Size = UDim2.new(0, 260, 0, 5) }):Play()
-	remotes:WaitForChild("DebutTuto"):FireServer() -- le serveur pose un kart directement sur la piste
-	local debut = os.clock()
-	while enCours and not chassisDuKart() and os.clock() - debut < 8 do
-		task.wait(0.1)
+	-- Le serveur pose un kart dans le parking. S'il n'arrive pas (profil pas encore chargé,
+	-- personnage en train d'apparaître…), on redemande une 2e fois avant d'abandonner.
+	for essai = 1, 2 do
+		if essai == 2 then
+			task.wait(3.2) -- (le serveur refuse 2 demandes en moins de 3 s)
+		end
+		if not enCours or chassisDuKart() then
+			break
+		end
+		remotes:WaitForChild("DebutTuto"):FireServer()
+		local debut = os.clock()
+		while enCours and not chassisDuKart() and os.clock() - debut < 7 do
+			task.wait(0.1)
+		end
 	end
 	if not enCours then
 		transition.Visible = false
 		return
 	end
 	if not chassisDuKart() then
-		warn("[Tutoriel] pas de kart reçu : tuto annulé")
-		enCours = false
-		transition.Visible = false
-		gui.Enabled = false
-		remotes:WaitForChild("TutoTermine"):FireServer()
+		-- Échec : on ne laisse JAMAIS le joueur à pied au garage → retour propre au menu
+		-- (même chemin que « PASSER » : écran noir, réapparition, menu + récompenses)
+		warn("[Tutoriel] pas de kart reçu : tuto passé")
+		terminer(false)
 		return
 	end
 	task.wait(0.4) -- (le temps que la caméra se place derrière le kart)
@@ -552,6 +561,7 @@ local function lancer()
 
 	local temps = 0
 	local horsDuKart = 0
+	local derniereRepose = os.clock()
 	connexion = RunService.RenderStepped:Connect(function(dt)
 		temps += dt
 		for _, t in ipairs(touchesAffichees) do
@@ -570,10 +580,12 @@ local function lancer()
 				etapeReussie()
 			end
 		end
-		-- Descendu du kart pendant plus de 2 s : le tuto s'arrête
+		-- Descendu du kart (touche Espace, chute…) : on lui redonne un kart dans le parking
+		-- au lieu d'arrêter le tuto (pour quitter, il y a le bouton PASSER)
 		horsDuKart = if chassisDuKart() then 0 else horsDuKart + dt
-		if horsDuKart > 2 then
-			task.spawn(terminer, false)
+		if horsDuKart > 1.5 and os.clock() - derniereRepose > 4 then
+			derniereRepose = os.clock()
+			remotes:WaitForChild("DebutTuto"):FireServer()
 		end
 	end)
 end
