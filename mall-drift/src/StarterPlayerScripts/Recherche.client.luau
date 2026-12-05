@@ -283,8 +283,13 @@ local function doitSafficher(): boolean
 	if joueur:GetAttribute("PartieTrouvee") then
 		return true
 	end
-	return joueur:GetAttribute("Pret") == true and joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle")
+	-- (la salle d'attente du serveur — EnSalle — fait partie de la recherche : l'écran reste
+	--  affiché jusqu'au tirage au sort, sinon il se fermait au bout d'1 ou 2 s)
+	return joueur:GetAttribute("Pret") == true and joueur:GetAttribute("Role") == nil
 end
+
+-- Compte à rebours de la salle d'attente (place « tout en un » / test dans Studio)
+local salle: { temps: number, recu: number, bots: number }? = nil
 
 local function majOuverture()
 	local voulu = doitSafficher()
@@ -295,6 +300,9 @@ local function majOuverture()
 	if ouvert then
 		debut = os.clock()
 		phaseTrouvee = false
+		salle = nil
+		etat:SetAttribute("Mode", nil)
+		etat.Text = "RECHERCHE DE JOUEURS"
 		gui.Enabled = true
 		cacherMenu(true)
 		-- Entrée : le bloc apparaît en zoomant doucement
@@ -309,6 +317,7 @@ local function majOuverture()
 		flash.BackgroundTransparency = 1
 		annuler.Visible = true
 	else
+		salle = nil
 		gui.Enabled = false
 		cacherMenu(false)
 	end
@@ -350,6 +359,11 @@ end
 
 for _, nom in ipairs({ "Pret", "Role", "EnSalle", "PartieTrouvee" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
+		-- (place « tout en un » : la manche commence → on rend la main à l'écran du tirage)
+		if nom == "Role" and joueur:GetAttribute("Role") ~= nil and joueur:GetAttribute("PartieTrouvee") then
+			joueur:SetAttribute("PartieTrouvee", nil)
+			return
+		end
 		majOuverture()
 		local n = joueur:GetAttribute("PartieTrouvee")
 		if n and ouvert then
@@ -403,6 +417,31 @@ RunService.RenderStepped:Connect(function()
 	if phaseTrouvee then
 		return
 	end
+	if salle then
+		-- Salle d'attente : la partie est trouvée, départ imminent
+		local reste = math.max(0, math.ceil(salle.temps - (os.clock() - salle.recu)))
+		local nSalle = math.clamp((tonumber(joueur:GetAttribute("FileN")) or 1) + salle.bots, 1, MAX_JOUEURS)
+		if etat:GetAttribute("Mode") ~= "salle" then -- (une seule fois : le texte est ensuite traduit)
+			etat:SetAttribute("Mode", "salle")
+			etat.Text = "PARTIE TROUVÉE !"
+			points.Text = ""
+		end
+		etat.TextColor3 = VERT
+		bordRadar.Color = VERT
+		for i, p in ipairs(pastilles) do
+			p.BackgroundColor3 = if i <= nSalle then VERT else Color3.fromRGB(40, 44, 58)
+		end
+		compte.Text = ("%d joueurs · départ dans %d s"):format(nSalle, reste)
+			.. (if salle.bots > 0 then ("  (+%d bot de test 🤖)"):format(salle.bots) else "")
+		local s = math.floor(t)
+		chrono.Text = ("⏱ %d:%02d"):format(s // 60, s % 60)
+		astuce.Text = ASTUCES[math.floor(t / 5) % #ASTUCES + 1]
+		return
+	end
+	if etat:GetAttribute("Mode") == "salle" then
+		etat:SetAttribute("Mode", nil)
+		etat.Text = "RECHERCHE DE JOUEURS"
+	end
 	etat.TextColor3 = Color3.new(1, 1, 1)
 	bordRadar.Color = BLEU
 	points.Text = string.rep(".", math.floor(t * 2) % 4)
@@ -418,6 +457,28 @@ RunService.RenderStepped:Connect(function()
 	chrono.Text = ("⏱ %d:%02d"):format(s // 60, s % 60)
 	astuce.Text = ASTUCES[math.floor(t / 5) % #ASTUCES + 1]
 end)
+
+-- Place « tout en un » : la manche se prépare sur ce serveur (salle d'attente → tirage)
+do
+	local Partie = remotes:WaitForChild("Partie", 10) :: RemoteEvent?
+	if Partie then
+		Partie.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" or info.type ~= "etat" then
+				return
+			end
+			if info.etat == "intermission" and ouvert and not phaseTrouvee then
+				salle = { temps = tonumber(info.temps) or 0, recu = os.clock(), bots = tonumber(info.bots) or 0 }
+				if (tonumber(info.temps) or 0) <= 1 then
+					-- dernière seconde : flash « PARTIE TROUVÉE » + fondu au noir jusqu'au tirage
+					local n = math.clamp((tonumber(joueur:GetAttribute("FileN")) or 1) + salle.bots, 2, MAX_JOUEURS)
+					joueur:SetAttribute("PartieTrouvee", n)
+				end
+			elseif info.etat == "attente" then
+				salle = nil -- (départ annulé : on recherche à nouveau)
+			end
+		end)
+	end
+end
 
 -- Taille selon l'écran
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()

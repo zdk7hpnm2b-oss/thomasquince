@@ -248,7 +248,8 @@ local function surSalle()
 		return
 	end
 	enSalle = doitEtreEnSalle
-	page.Visible = enSalle
+	-- (pendant la recherche de partie, c'est l'écran de recherche qui s'affiche, pas cette page)
+	page.Visible = enSalle and not (joueur:GetAttribute("Pret") == true and joueur:GetAttribute("Role") == nil)
 	if enSalle then
 		controles:Disable()
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -262,6 +263,11 @@ local function surSalle()
 	end
 end
 joueur:GetAttributeChangedSignal("EnSalle"):Connect(surSalle)
+joueur:GetAttributeChangedSignal("Role"):Connect(function()
+	if enSalle then -- (tirage au sort : la page revient sous l'animation de l'équipe)
+		page.Visible = not (joueur:GetAttribute("Pret") == true and joueur:GetAttribute("Role") == nil)
+	end
+end)
 joueur:GetAttributeChangedSignal("IntroFinie"):Connect(surSalle)
 Players.PlayerAdded:Connect(majListe)
 Players.PlayerRemoving:Connect(function()
