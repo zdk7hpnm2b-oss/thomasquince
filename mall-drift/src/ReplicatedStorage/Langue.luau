@@ -440,7 +440,7 @@ local D: { { string } } = {
 	{ "💀 ÉLIMINÉ PAR %s", "💀 ELIMINATED BY %s", "💀 ELIMINADO POR %s" },
 	{ "LA POLICE", "THE POLICE", "LA POLICÍA" },
 	{ "PLUS DE VIES !", "NO LIVES LEFT!", "¡SIN VIDAS!" },
-	{ "Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", "You're watching the end of the round from the garage. Go team!", "Ves el final de la ronda desde el garaje. ¡Ánimo a tu equipo!" },
+	{ "Tu regardes la fin de la manche en spectateur. Courage à ton équipe !", "You're spectating the end of the round. Go team!", "Ves el final de la ronda como espectador. ¡Ánimo a tu equipo!" },
 	{ "🏆 VICTOIRE ! +%d XP", "🏆 VICTORY! +%d XP", "🏆 ¡VICTORIA! +%d XP" },
 	{ "Dommage... la prochaine sera la bonne !", "Too bad... you'll get the next one!", "Lástima... ¡la próxima será la buena!" },
 	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },

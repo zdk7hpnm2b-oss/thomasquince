@@ -564,6 +564,28 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 			task.wait(0.6) -- (le temps que le serveur te sorte du kart)
 			joueur:SetAttribute("RetourMenu", "direct")
 			task.wait(0.4)
+		elseif joueur:GetAttribute("Role") ~= nil then
+			-- EN LIGNE : pendant le choix (réapparaître / vengeance) et avant le mode spectateur,
+			-- la caméra reste en hauteur et tourne lentement au-dessus de la scène de
+			-- l'arrestation. On ne voit JAMAIS le garage (le personnage y attend, à l'abri).
+			local debutAttente = os.clock()
+			local centre = moi0
+			camera.CameraType = Enum.CameraType.Scriptable
+			RunService:BindToRenderStep("CameraAttenteArrestation", Enum.RenderPriority.Camera.Value + 25, function()
+				local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+				local auVolant = h ~= nil and h.SeatPart ~= nil
+				if auVolant or joueur:GetAttribute("Role") == nil or joueur:GetAttribute("Spectateur") or os.clock() - debutAttente > 30 then
+					RunService:UnbindFromRenderStep("CameraAttenteArrestation")
+					if not auVolant and not joueur:GetAttribute("Spectateur") then
+						camera.CameraType = Enum.CameraType.Custom
+					end
+					return
+				end
+				local a = (os.clock() - debutAttente) * 0.12
+				camera.CameraType = Enum.CameraType.Scriptable
+				camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 30, 24, math.sin(a) * 30), centre)
+			end)
+			task.wait(0.3) -- (la caméra est en place avant que le noir s'efface)
 		end
 		TweenService:Create(noir, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		enArrestation = false

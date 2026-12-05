@@ -588,6 +588,33 @@ local function reapparaitre(p: Participant)
 	end
 end
 
+-- Arrêté : le kart reste FIGÉ sur place pendant la cinématique (la caméra du joueur filme
+-- l'arrestation), puis il disparaît pendant le fondu au noir. Avant, le joueur était
+-- téléporté au garage tout de suite : la cinématique filmait le garage.
+local function sortirApresCinematique(j: Player)
+	local kart: Model? = nil
+	for _, k in ipairs(dossierKarts:GetChildren()) do
+		if k:IsA("Model") and k:GetAttribute("Proprietaire") == j.UserId then
+			kart = k
+		end
+	end
+	if kart and kart.PrimaryPart then
+		kart.PrimaryPart.Anchored = true
+	end
+	task.delay(3.7, function()
+		-- (si le joueur a déjà reçu un nouveau kart entre-temps, on ne touche à rien)
+		if not j.Parent or (kart and not kart.Parent) then
+			return
+		end
+		RetirerKart:Invoke(j)
+		local cf = apparitionGarage() -- (le personnage attend à l'abri ; sa caméra reste sur la scène)
+		task.wait(0.1)
+		if cf and j.Character then
+			j.Character:PivotTo(cf)
+		end
+	end)
+end
+
 -- Perdre une vie (arrêté par la police, ou victime d'une VENGEANCE)
 perdreVie = function(p: Participant, parQui: Participant)
 	if p.arrete or p.attente then
@@ -605,15 +632,7 @@ perdreVie = function(p: Participant, parQui: Participant)
 		p.arrete = true
 		if j then
 			j:SetAttribute("Arrete", true)
-			RetirerKart:Invoke(j)
-			local cf = apparitionGarage()
-			if cf then
-				task.delay(0.15, function()
-					if j.Character then
-						j.Character:PivotTo(cf)
-					end
-				end)
-			end
+			sortirApresCinematique(j)
 			Partie:FireClient(j, { type = "arrete", par = parQui.nom })
 		elseif p.bot then
 			p.bot.modele:Destroy()
@@ -624,15 +643,7 @@ perdreVie = function(p: Participant, parQui: Participant)
 	-- Il reste des vies : le joueur choisit (réapparaître gratuitement, ou VENGEANCE)
 	p.attente = true
 	if j then
-		RetirerKart:Invoke(j)
-		local cf = apparitionGarage()
-		if cf then
-			task.delay(0.05, function()
-				if j.Character then
-					j.Character:PivotTo(cf)
-				end
-			end)
-		end
+		sortirApresCinematique(j)
 		Partie:FireClient(j, {
 			type = "perdu", par = parQui.nom, vies = p.vies, delai = P.DelaiChoix or 12,
 			prix = P.PrixVengeance or "R$ 25", produit = P.ProduitVengeance or 0,

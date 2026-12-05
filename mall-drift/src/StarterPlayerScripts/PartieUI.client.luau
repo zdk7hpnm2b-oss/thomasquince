@@ -318,6 +318,7 @@ local function creerEcranChargement(parent: Instance): (Frame, TextLabel)
 	return f, t2
 end
 local ecranVoyage, texteVoyage = creerEcranChargement(gui)
+ecranVoyage.Name = "EcranVoyage" -- (KartController cache le bouton CONDUIRE pendant ce chargement)
 ecranVoyage.Visible = false
 -- (le même écran reste affiché pendant la téléportation)
 local guiTeleport = Instance.new("ScreenGui")
@@ -3134,6 +3135,7 @@ flecheSpectateur("▶", 1, 1)
 local function arreterSpectateur()
 	if spectateur then
 		spectateur = false
+		joueur:SetAttribute("Spectateur", nil)
 		barreSpectateur.Visible = false
 		cfSpectateur = nil
 		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
@@ -3179,6 +3181,7 @@ local function demarrerSpectateur()
 		return -- (la manche est déjà finie, ou une nouvelle a commencé)
 	end
 	spectateur = true
+	joueur:SetAttribute("Spectateur", true) -- (SecuriteUI arrête sa caméra d'attente)
 	cfSpectateur = nil
 	barreSpectateur.Visible = true
 end
@@ -3275,7 +3278,7 @@ Partie.OnClientEvent:Connect(function(info)
 		joueur:SetAttribute("AnimArrestation", ("%s|%f"):format(tostring(info.par or "?"), os.clock()))
 		task.delay(3.8, function() -- (après la cinématique)
 			montrerCarte("💀 ÉLIMINÉ PAR " .. string.upper(info.par or "LA POLICE"), "PLUS DE VIES !",
-				"Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", Color3.fromRGB(255, 70, 70), 4)
+				"Tu regardes la fin de la manche en spectateur. Courage à ton équipe !", Color3.fromRGB(255, 70, 70), 4)
 		end)
 		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then

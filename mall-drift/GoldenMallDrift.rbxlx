@@ -2225,7 +2225,7 @@ local D: { { string } } = {
 	{ "💀 ÉLIMINÉ PAR %s", "💀 ELIMINATED BY %s", "💀 ELIMINADO POR %s" },
 	{ "LA POLICE", "THE POLICE", "LA POLICÍA" },
 	{ "PLUS DE VIES !", "NO LIVES LEFT!", "¡SIN VIDAS!" },
-	{ "Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", "You're watching the end of the round from the garage. Go team!", "Ves el final de la ronda desde el garaje. ¡Ánimo a tu equipo!" },
+	{ "Tu regardes la fin de la manche en spectateur. Courage à ton équipe !", "You're spectating the end of the round. Go team!", "Ves el final de la ronda como espectador. ¡Ánimo a tu equipo!" },
 	{ "🏆 VICTOIRE ! +%d XP", "🏆 VICTORY! +%d XP", "🏆 ¡VICTORIA! +%d XP" },
 	{ "Dommage... la prochaine sera la bonne !", "Too bad... you'll get the next one!", "Lástima... ¡la próxima será la buena!" },
 	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
@@ -7002,6 +7002,33 @@ local function reapparaitre(p: Participant)
 	end
 end
 
+-- Arrêté : le kart reste FIGÉ sur place pendant la cinématique (la caméra du joueur filme
+-- l'arrestation), puis il disparaît pendant le fondu au noir. Avant, le joueur était
+-- téléporté au garage tout de suite : la cinématique filmait le garage.
+local function sortirApresCinematique(j: Player)
+	local kart: Model? = nil
+	for _, k in ipairs(dossierKarts:GetChildren()) do
+		if k:IsA("Model") and k:GetAttribute("Proprietaire") == j.UserId then
+			kart = k
+		end
+	end
+	if kart and kart.PrimaryPart then
+		kart.PrimaryPart.Anchored = true
+	end
+	task.delay(3.7, function()
+		-- (si le joueur a déjà reçu un nouveau kart entre-temps, on ne touche à rien)
+		if not j.Parent or (kart and not kart.Parent) then
+			return
+		end
+		RetirerKart:Invoke(j)
+		local cf = apparitionGarage() -- (le personnage attend à l'abri ; sa caméra reste sur la scène)
+		task.wait(0.1)
+		if cf and j.Character then
+			j.Character:PivotTo(cf)
+		end
+	end)
+end
+
 -- Perdre une vie (arrêté par la police, ou victime d'une VENGEANCE)
 perdreVie = function(p: Participant, parQui: Participant)
 	if p.arrete or p.attente then
@@ -7019,15 +7046,7 @@ perdreVie = function(p: Participant, parQui: Participant)
 		p.arrete = true
 		if j then
 			j:SetAttribute("Arrete", true)
-			RetirerKart:Invoke(j)
-			local cf = apparitionGarage()
-			if cf then
-				task.delay(0.15, function()
-					if j.Character then
-						j.Character:PivotTo(cf)
-					end
-				end)
-			end
+			sortirApresCinematique(j)
 			Partie:FireClient(j, { type = "arrete", par = parQui.nom })
 		elseif p.bot then
 			p.bot.modele:Destroy()
@@ -7038,15 +7057,7 @@ perdreVie = function(p: Participant, parQui: Participant)
 	-- Il reste des vies : le joueur choisit (réapparaître gratuitement, ou VENGEANCE)
 	p.attente = true
 	if j then
-		RetirerKart:Invoke(j)
-		local cf = apparitionGarage()
-		if cf then
-			task.delay(0.05, function()
-				if j.Character then
-					j.Character:PivotTo(cf)
-				end
-			end)
-		end
+		sortirApresCinematique(j)
 		Partie:FireClient(j, {
 			type = "perdu", par = parQui.nom, vies = p.vies, delai = P.DelaiChoix or 12,
 			prix = P.PrixVengeance or "R$ 25", produit = P.ProduitVengeance or 0,
@@ -12313,8 +12324,18 @@ local function menuAffiche(): boolean
 	return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
 		or joueur:GetAttribute("EnTuto") == true or joueur:GetAttribute("TutoFait") == false -- (tuto en cours / à venir)
 end
+-- Le bouton CONDUIRE (F) : en plus du menu, jamais pendant une partie en ligne
+-- (recherche, écran de chargement, attente du groupe, manche : c'est le serveur qui donne le kart)
+local function conduireInterdit(): boolean
+	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	local chargement = hudPartie and hudPartie:FindFirstChild("EcranVoyage")
+	return menuAffiche()
+		or joueur:GetAttribute("Pret") == true or joueur:GetAttribute("PartieTrouvee") ~= nil
+		or joueur:GetAttribute("EnSalle") == true or joueur:GetAttribute("Role") ~= nil
+		or (chargement ~= nil and (chargement :: GuiObject).Visible)
+end
 local function demanderKart()
-	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or menuAffiche() then
+	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or conduireInterdit() then
 		return -- pas pendant l'intro, le menu du garage ou la page d'attente
 	end
 	boutonConduire.Text = "⏳ ..."
@@ -12329,7 +12350,7 @@ local conduireDisponible = false
 task.spawn(function()
 	while true do
 		task.wait(0.2)
-		boutonConduire.Visible = conduireDisponible and not menuAffiche()
+		boutonConduire.Visible = conduireDisponible and not conduireInterdit()
 	end
 end)
 local function activerToucheConduire(actif: boolean)
@@ -12337,7 +12358,7 @@ local function activerToucheConduire(actif: boolean)
 		actif = false -- dans le lobby, on choisit son mode dans le menu (pas de kart)
 	end
 	conduireDisponible = actif
-	boutonConduire.Visible = actif and not menuAffiche()
+	boutonConduire.Visible = actif and not conduireInterdit()
 	if actif then
 		ContextActionService:BindAction("MallDrift_Conduire", function(_, etat)
 			if etat == Enum.UserInputState.Begin then
@@ -14575,6 +14596,7 @@ local function creerEcranChargement(parent: Instance): (Frame, TextLabel)
 	return f, t2
 end
 local ecranVoyage, texteVoyage = creerEcranChargement(gui)
+ecranVoyage.Name = "EcranVoyage" -- (KartController cache le bouton CONDUIRE pendant ce chargement)
 ecranVoyage.Visible = false
 -- (le même écran reste affiché pendant la téléportation)
 local guiTeleport = Instance.new("ScreenGui")
@@ -17391,6 +17413,7 @@ flecheSpectateur("▶", 1, 1)
 local function arreterSpectateur()
 	if spectateur then
 		spectateur = false
+		joueur:SetAttribute("Spectateur", nil)
 		barreSpectateur.Visible = false
 		cfSpectateur = nil
 		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
@@ -17436,6 +17459,7 @@ local function demarrerSpectateur()
 		return -- (la manche est déjà finie, ou une nouvelle a commencé)
 	end
 	spectateur = true
+	joueur:SetAttribute("Spectateur", true) -- (SecuriteUI arrête sa caméra d'attente)
 	cfSpectateur = nil
 	barreSpectateur.Visible = true
 end
@@ -17532,7 +17556,7 @@ Partie.OnClientEvent:Connect(function(info)
 		joueur:SetAttribute("AnimArrestation", ("%s|%f"):format(tostring(info.par or "?"), os.clock()))
 		task.delay(3.8, function() -- (après la cinématique)
 			montrerCarte("💀 ÉLIMINÉ PAR " .. string.upper(info.par or "LA POLICE"), "PLUS DE VIES !",
-				"Tu regardes la fin de la manche depuis le garage. Courage à ton équipe !", Color3.fromRGB(255, 70, 70), 4)
+				"Tu regardes la fin de la manche en spectateur. Courage à ton équipe !", Color3.fromRGB(255, 70, 70), 4)
 		end)
 		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then
@@ -18793,6 +18817,28 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 			task.wait(0.6) -- (le temps que le serveur te sorte du kart)
 			joueur:SetAttribute("RetourMenu", "direct")
 			task.wait(0.4)
+		elseif joueur:GetAttribute("Role") ~= nil then
+			-- EN LIGNE : pendant le choix (réapparaître / vengeance) et avant le mode spectateur,
+			-- la caméra reste en hauteur et tourne lentement au-dessus de la scène de
+			-- l'arrestation. On ne voit JAMAIS le garage (le personnage y attend, à l'abri).
+			local debutAttente = os.clock()
+			local centre = moi0
+			camera.CameraType = Enum.CameraType.Scriptable
+			RunService:BindToRenderStep("CameraAttenteArrestation", Enum.RenderPriority.Camera.Value + 25, function()
+				local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+				local auVolant = h ~= nil and h.SeatPart ~= nil
+				if auVolant or joueur:GetAttribute("Role") == nil or joueur:GetAttribute("Spectateur") or os.clock() - debutAttente > 30 then
+					RunService:UnbindFromRenderStep("CameraAttenteArrestation")
+					if not auVolant and not joueur:GetAttribute("Spectateur") then
+						camera.CameraType = Enum.CameraType.Custom
+					end
+					return
+				end
+				local a = (os.clock() - debutAttente) * 0.12
+				camera.CameraType = Enum.CameraType.Scriptable
+				camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 30, 24, math.sin(a) * 30), centre)
+			end)
+			task.wait(0.3) -- (la caméra est en place avant que le noir s'efface)
 		end
 		TweenService:Create(noir, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		enArrestation = false

@@ -857,8 +857,18 @@ local function menuAffiche(): boolean
 	return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
 		or joueur:GetAttribute("EnTuto") == true or joueur:GetAttribute("TutoFait") == false -- (tuto en cours / à venir)
 end
+-- Le bouton CONDUIRE (F) : en plus du menu, jamais pendant une partie en ligne
+-- (recherche, écran de chargement, attente du groupe, manche : c'est le serveur qui donne le kart)
+local function conduireInterdit(): boolean
+	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	local chargement = hudPartie and hudPartie:FindFirstChild("EcranVoyage")
+	return menuAffiche()
+		or joueur:GetAttribute("Pret") == true or joueur:GetAttribute("PartieTrouvee") ~= nil
+		or joueur:GetAttribute("EnSalle") == true or joueur:GetAttribute("Role") ~= nil
+		or (chargement ~= nil and (chargement :: GuiObject).Visible)
+end
 local function demanderKart()
-	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or menuAffiche() then
+	if kart or not joueur:GetAttribute("IntroFinie") or joueur:GetAttribute("MenuGarage") or joueur:GetAttribute("EnSalle") or conduireInterdit() then
 		return -- pas pendant l'intro, le menu du garage ou la page d'attente
 	end
 	boutonConduire.Text = "⏳ ..."
@@ -873,7 +883,7 @@ local conduireDisponible = false
 task.spawn(function()
 	while true do
 		task.wait(0.2)
-		boutonConduire.Visible = conduireDisponible and not menuAffiche()
+		boutonConduire.Visible = conduireDisponible and not conduireInterdit()
 	end
 end)
 local function activerToucheConduire(actif: boolean)
@@ -881,7 +891,7 @@ local function activerToucheConduire(actif: boolean)
 		actif = false -- dans le lobby, on choisit son mode dans le menu (pas de kart)
 	end
 	conduireDisponible = actif
-	boutonConduire.Visible = actif and not menuAffiche()
+	boutonConduire.Visible = actif and not conduireInterdit()
 	if actif then
 		ContextActionService:BindAction("MallDrift_Conduire", function(_, etat)
 			if etat == Enum.UserInputState.Begin then
