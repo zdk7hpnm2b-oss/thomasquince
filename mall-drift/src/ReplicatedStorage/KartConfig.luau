@@ -324,16 +324,17 @@ function Config.TexteCadeau(c): string
 end
 
 -- 🎡 LA ROUE DU JOUR : 1 tour gratuit par jour (2 avec le Pass VIP) + les tours achetés.
--- Poids = chances relatives (affichées en % dans le jeu, c'est obligatoire sur Roblox).
+-- Poids = chances en % (total 100, affichées dans le jeu : c'est obligatoire sur Roblox).
+-- 82 % de petits gains · 500 💰 = 1 chance sur 50 · traînée + jackpot = 1 chance sur 50 à eux deux.
 Config.Roue = {
-	{ Nom = "25 💰", Type = "Pieces", Valeur = 25, Poids = 26, Couleur = Color3.fromRGB(60, 130, 230) },
-	{ Nom = "75 💰", Type = "Pieces", Valeur = 75, Poids = 20, Couleur = Color3.fromRGB(230, 60, 70) },
-	{ Nom = "300 XP", Type = "XP", Valeur = 300, Poids = 16, Couleur = Color3.fromRGB(60, 190, 110) },
-	{ Nom = "COULEUR 🎨", Type = "Couleur", Valeur = 200, Poids = 14, Couleur = Color3.fromRGB(240, 150, 30) },
-	{ Nom = "200 💰", Type = "Pieces", Valeur = 200, Poids = 10, Couleur = Color3.fromRGB(150, 70, 220) },
-	{ Nom = "500 💰", Type = "Pieces", Valeur = 500, Poids = 7, Couleur = Color3.fromRGB(230, 60, 160) },
-	{ Nom = "TRAÎNÉE ✨", Type = "Trainee", Valeur = 1500, Poids = 3, Couleur = Color3.fromRGB(40, 190, 210) },
-	{ Nom = "🦄 JACKPOT", Type = "Kart", Valeur = 3000, Poids = 1, Couleur = Color3.fromRGB(255, 200, 40) },
+	{ Nom = "25 💰", Type = "Pieces", Valeur = 25, Poids = 45, Couleur = Color3.fromRGB(60, 130, 230) },
+	{ Nom = "75 💰", Type = "Pieces", Valeur = 75, Poids = 25, Couleur = Color3.fromRGB(230, 60, 70) },
+	{ Nom = "300 XP", Type = "XP", Valeur = 300, Poids = 12, Couleur = Color3.fromRGB(60, 190, 110) },
+	{ Nom = "COULEUR 🎨", Type = "Couleur", Valeur = 200, Poids = 8, Couleur = Color3.fromRGB(240, 150, 30) },
+	{ Nom = "200 💰", Type = "Pieces", Valeur = 200, Poids = 6, Couleur = Color3.fromRGB(150, 70, 220) },
+	{ Nom = "500 💰", Type = "Pieces", Valeur = 500, Poids = 2, Couleur = Color3.fromRGB(230, 60, 160) },
+	{ Nom = "TRAÎNÉE ✨", Type = "Trainee", Valeur = 1500, Poids = 1.5, Couleur = Color3.fromRGB(40, 190, 210) },
+	{ Nom = "🦄 JACKPOT", Type = "Kart", Valeur = 3000, Poids = 0.5, Couleur = Color3.fromRGB(255, 200, 40) },
 }
 -- (Valeur des cadeaux « objet » : pièces données à la place si on l'a déjà)
 
