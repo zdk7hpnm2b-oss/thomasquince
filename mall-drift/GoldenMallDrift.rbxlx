@@ -16638,6 +16638,16 @@ local function changerAvecFondu()
 end
 
 RunService.RenderStepped:Connect(function(dt)
+	-- Menu fermé (ex. : la manche en ligne commence et cache le menu d'un coup) ou en manche :
+	-- la caméra « EN DIRECT » du menu s'arrête TOUT DE SUITE. Avant, elle continuait à filmer
+	-- les karts des autres : on avait l'impression d'être spectateur au lieu de jouer.
+	if cameraMenu and (not fondMenu.Visible or joueur:GetAttribute("Role") ~= nil) then
+		cameraMenu = false
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if not (h and h.SeatPart) and not joueur:GetAttribute("EnSalle") then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end
 	if not cameraMenu then
 		badgeDirect.Visible = false
 		if dossierDemo then
