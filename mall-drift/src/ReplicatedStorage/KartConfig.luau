@@ -61,13 +61,13 @@ Config.Karts = {
 		Rotation = 2.5, RotationDrift = 2.1, Adherence = 2.6, AdherenceDrift = 0.35, Boost = 16,
 	},
 	Chariot = {
-		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2, Prix = 2500,
+		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2, Prix = 1500,
 		Description = "Un caddie motorisé. Glisse énormément !",
 		VitesseMax = 46, Acceleration = 30, Freinage = 60,
 		Rotation = 3.1, RotationDrift = 2.3, Adherence = 1.8, AdherenceDrift = 0.2, Boost = 15,
 	},
 	Bolide = {
-		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 8000,
+		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 6000,
 		Description = "Rapide et précis, avec un aileron.",
 		VitesseMax = 66, Acceleration = 42, Freinage = 80,
 		Rotation = 2.6, RotationDrift = 2.2, Adherence = 3, AdherenceDrift = 0.3, Boost = 22,
@@ -208,10 +208,28 @@ Config.Boutique = {
 	{ Id = "Tours3", Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
-	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "De quoi t'offrir de nouvelles couleurs", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Chariot Turbo tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
+	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
+	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Bolide Sport tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
 	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 25 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï et plus !", Pieces = 25000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
+-- 👑 PASS VIP en GAME PASS (recommandé) : crée un « Pass » sur le Creator Hub (ton expérience >
+-- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
+-- « Boutique » de la page du jeu (les joueurs peuvent l'acheter avant même d'entrer).
+-- Tant que c'est 0, on utilise le ProduitId de l'offre « PassVIP » ci-dessus.
+Config.GamePassVIP = 0
+
+-- 💰 1er ACHAT DE PIÈCES : pièces x2 (une seule fois par joueur). Le plus dur, c'est le
+-- premier achat : un vrai bonus clair (sans faux compte à rebours) aide à le déclencher.
+Config.MultiplicateurPremierAchat = 2
+
+-- ⭐ ABONNÉS ROBLOX PREMIUM : +1 tour de roue gratuit par jour (petit bonus honnête ;
+-- Roblox rémunère aussi le temps de jeu des abonnés Premium via les Creator Rewards).
+Config.ToursBonusPremium = 1
+
+-- ❤️ Proposer de mettre le jeu en FAVORI (une fois par session, après X minutes de jeu,
+-- SANS récompense : récompenser un favori ou un like est interdit par Roblox)
+Config.MinutesAvantFavori = 12
+
 Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Traînées", "Roue", "Pièces" } else { "Offres", "Traînées", "Roue", "Pièces" }
 
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.

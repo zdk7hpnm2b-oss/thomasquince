@@ -1081,6 +1081,10 @@ local function acheterOffre(offre): (boolean?, string)
 	if achatEnCours then
 		return nil, "Patiente un instant…"
 	end
+	if offre.Id == "PassVIP" and (Config.GamePassVIP or 0) ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(joueur, Config.GamePassVIP) -- (👑 VIP = vrai Game Pass)
+		return nil, "Fenêtre d'achat Roblox ouverte…"
+	end
 	if (offre.ProduitId or 0) ~= 0 then
 		MarketplaceService:PromptProductPurchase(joueur, offre.ProduitId)
 		return nil, "Fenêtre d'achat Roblox ouverte…"
@@ -1231,7 +1235,17 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 	margePrix.PaddingBottom = UDim.new(0, 10)
 	margePrix.Parent = prix
 	local vraiPrix = offre.PrixAffiche
-	if (offre.ProduitId or 0) ~= 0 then
+	if offre.Id == "PassVIP" and (Config.GamePassVIP or 0) ~= 0 then
+		task.spawn(function()
+			local ok, infos = pcall(function()
+				return MarketplaceService:GetProductInfo(Config.GamePassVIP, Enum.InfoType.GamePass)
+			end)
+			if ok and infos and infos.PriceInRobux then
+				vraiPrix = "R$ " .. tostring(infos.PriceInRobux)
+				prix.Text = vraiPrix
+			end
+		end)
+	elseif (offre.ProduitId or 0) ~= 0 then
 		task.spawn(function()
 			local ok, infos = pcall(function()
 				return MarketplaceService:GetProductInfo(offre.ProduitId, Enum.InfoType.Product)
@@ -1242,8 +1256,33 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 			end
 		end)
 	end
+	-- 💰 Packs de pièces : pastille « 1er ACHAT x2 » tant que le joueur n'a jamais acheté de pièces
+	local pastilleX2: TextLabel? = nil
+	if offre.Categorie == "Pièces" then
+		local px = Instance.new("TextLabel")
+		px.Size = UDim2.fromOffset(104, 22) -- (autocollant sous l'icône : ne gêne pas le texte, même sur téléphone)
+		px.Position = UDim2.new(0, 12, 0.5, 38) -- (l'icône est centrée en hauteur, 100 px de haut)
+		px.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
+		px.TextColor3 = Color3.fromRGB(40, 25, 0)
+		px.Font = Enum.Font.FredokaOne
+		px.TextScaled = true
+		px.Text = "1er ACHAT x2"
+		px.ZIndex = 37
+		px.Visible = false
+		px.Parent = b
+		Instance.new("UICorner", px).CornerRadius = UDim.new(0, 11)
+		local margePx = Instance.new("UIPadding")
+		margePx.PaddingTop = UDim.new(0, 3)
+		margePx.PaddingBottom = UDim.new(0, 3)
+		margePx.Parent = px
+		pastilleX2 = px
+	end
 	table.insert(majMagasin, function()
 		local achete = dejaAchete(offre)
+		if pastilleX2 then
+			local p = profilMenu and profilMenu.Possessions
+			pastilleX2.Visible = p ~= nil and not (p.Produits and p.Produits.PremierAchatPieces)
+		end
 		prix.Text = if achete then "✔ ACHETÉ" else vraiPrix
 		prix.BackgroundColor3 = if achete then Color3.fromRGB(40, 140, 70) else Color3.fromRGB(225, 30, 45)
 	end)
@@ -1419,6 +1458,12 @@ do
 	-- Résultat d'un vrai achat Robux (fenêtre Roblox)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(idJoueur, _, achete)
 		if idJoueur == joueur.UserId and pageApercu.Visible then
+			statutAchat.Text = if achete then "✔ Merci ! C'est à toi" else "Achat annulé"
+			statutAchat.TextColor3 = if achete then Color3.fromRGB(140, 255, 160) else Color3.fromRGB(255, 160, 160)
+		end
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(qui, _, achete)
+		if qui == joueur and pageApercu.Visible then
 			statutAchat.Text = if achete then "✔ Merci ! C'est à toi" else "Achat annulé"
 			statutAchat.TextColor3 = if achete then Color3.fromRGB(140, 255, 160) else Color3.fromRGB(255, 160, 160)
 		end

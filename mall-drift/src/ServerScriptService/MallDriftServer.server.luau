@@ -2541,6 +2541,7 @@ type Profil = {
 	DernierJourConnexion: number,
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
+	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
 local kartsJoueurs: { [Player]: Model } = {}
@@ -2560,6 +2561,9 @@ local function jourActuel(): number
 end
 local function toursGratuitsRestants(profil: Profil): number
 	local parJour = if profil.Possessions.Produits.PassVIP then 2 else 1
+	if profil.Premium then
+		parJour += Config.ToursBonusPremium or 1 -- ⭐ bonus des abonnés Roblox Premium
+	end
 	if profil.DernierJourRoue ~= jourActuel() then
 		return parJour
 	end
@@ -2681,6 +2685,7 @@ local function chargerProfil(joueur: Player)
 			warn("[Golden Mall] Chargement impossible pour " .. joueur.Name .. " : " .. tostring(donnees))
 		end
 	end
+	profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
 	profils[joueur] = profil
 	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
@@ -3252,7 +3257,14 @@ Acheter.Parent = remotes
 
 local function accorderProduit(joueur: Player, profil: Profil, produit: { [string]: any })
 	if produit.Pieces then
-		profil.Pieces += produit.Pieces
+		local pieces = produit.Pieces
+		-- 💰 1er achat d'un pack de pièces : x2 (une seule fois)
+		if produit.Categorie == "Pièces" and not profil.Possessions.Produits.PremierAchatPieces then
+			profil.Possessions.Produits.PremierAchatPieces = true
+			pieces *= (Config.MultiplicateurPremierAchat or 2)
+			Alerte:FireClient(joueur, { etat = "message", texte = ("💰 1er achat de pièces : x2 ! +%d 💰"):format(pieces) })
+		end
+		profil.Pieces += pieces
 	end
 	if produit.Premium then
 		profil.Possessions.Premium[produit.Premium] = true
@@ -3671,6 +3683,64 @@ MarketplaceService.ProcessReceipt = function(recu)
 	end
 	local ok = pcall(sauvegarder, joueur)
 	return if ok then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+-- 👑 PASS VIP en GAME PASS + ⭐ bonus ROBLOX PREMIUM
+do
+	local function accorderVIP(joueur: Player)
+		local profil = profils[joueur]
+		if not profil or profil.Possessions.Produits.PassVIP then
+			return
+		end
+		profil.Possessions.Produits.PassVIP = true
+		joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+		ProfilMisAJour:FireClient(joueur, versionPublique(profil))
+		Alerte:FireClient(joueur, { etat = "message", texte = "👑 VIP activé : pièces x2 !" })
+		pcall(sauvegarder, joueur)
+	end
+	local function verifierArrivee(joueur: Player)
+		local debut = os.clock()
+		while joueur.Parent and not profils[joueur] and os.clock() - debut < 30 do
+			task.wait(0.5)
+		end
+		local profil = profils[joueur]
+		if not profil then
+			return
+		end
+		local idPass = Config.GamePassVIP or 0
+		if idPass ~= 0 then
+			local ok, possede = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, idPass)
+			end)
+			if ok and possede then
+				accorderVIP(joueur)
+			end
+		end
+		if profil.Premium then
+			task.wait(8) -- (après l'écran d'arrivée)
+			if joueur.Parent then
+				Alerte:FireClient(joueur, { etat = "message", texte = "⭐ Premium : +1 tour de roue gratuit chaque jour !" })
+			end
+		end
+	end
+	Players.PlayerAdded:Connect(verifierArrivee)
+	for _, j in ipairs(Players:GetPlayers()) do
+		task.spawn(verifierArrivee, j)
+	end
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur: Player, idPass: number, achete: boolean)
+		if achete and idPass == (Config.GamePassVIP or 0) and idPass ~= 0 then
+			accorderVIP(joueur)
+		end
+	end)
+	-- (un joueur qui s'abonne à Premium pendant la partie reçoit le bonus tout de suite)
+	Players.PlayerMembershipChanged:Connect(function(joueur: Player)
+		local profil = profils[joueur]
+		if profil then
+			profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
+			joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+			ProfilMisAJour:FireClient(joueur, versionPublique(profil))
+		end
+	end)
 end
 
 ObtenirProfil.OnServerInvoke = function(joueur: Player)

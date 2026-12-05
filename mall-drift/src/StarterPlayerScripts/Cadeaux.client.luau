@@ -526,3 +526,31 @@ joueur:GetAttributeChangedSignal("MontrerRecompenses"):Connect(function()
 		ouvrir("tout")
 	end
 end)
+
+-- ❤️ FAVORI : après quelques minutes de jeu, Roblox propose (UNE fois par session) d'ajouter
+-- le jeu aux favoris. Pas de récompense (interdit par Roblox), et jamais pendant une manche
+-- ou le tuto. Les favoris aident le jeu à remonter dans les recherches et les recommandations.
+task.spawn(function()
+	task.wait((Config.MinutesAvantFavori or 12) * 60)
+	local AvatarEditorService = game:GetService("AvatarEditorService")
+	local okLu, dejaFavori = pcall(function()
+		return AvatarEditorService:GetFavorite(game.PlaceId, Enum.AvatarItemType.Asset)
+	end)
+	if okLu and dejaFavori then
+		return
+	end
+	-- (on attend un moment calme : pas en manche, pas au tuto, pas en recherche)
+	local limite = os.clock() + 20 * 60
+	while os.clock() < limite do
+		if not joueur:GetAttribute("Role") and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("Pret")
+			and not joueur:GetAttribute("Arrete") then
+			break
+		end
+		task.wait(5)
+	end
+	if os.clock() < limite then
+		pcall(function()
+			AvatarEditorService:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
+	end
+end)

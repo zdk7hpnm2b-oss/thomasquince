@@ -1185,13 +1185,13 @@ Config.Karts = {
 		Rotation = 2.5, RotationDrift = 2.1, Adherence = 2.6, AdherenceDrift = 0.35, Boost = 16,
 	},
 	Chariot = {
-		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2, Prix = 2500,
+		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2, Prix = 1500,
 		Description = "Un caddie motorisé. Glisse énormément !",
 		VitesseMax = 46, Acceleration = 30, Freinage = 60,
 		Rotation = 3.1, RotationDrift = 2.3, Adherence = 1.8, AdherenceDrift = 0.2, Boost = 15,
 	},
 	Bolide = {
-		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 8000,
+		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 6000,
 		Description = "Rapide et précis, avec un aileron.",
 		VitesseMax = 66, Acceleration = 42, Freinage = 80,
 		Rotation = 2.6, RotationDrift = 2.2, Adherence = 3, AdherenceDrift = 0.3, Boost = 22,
@@ -1332,10 +1332,28 @@ Config.Boutique = {
 	{ Id = "Tours3", Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
-	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "De quoi t'offrir de nouvelles couleurs", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Chariot Turbo tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
+	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
+	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Bolide Sport tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
 	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 25 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï et plus !", Pieces = 25000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
+-- 👑 PASS VIP en GAME PASS (recommandé) : crée un « Pass » sur le Creator Hub (ton expérience >
+-- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
+-- « Boutique » de la page du jeu (les joueurs peuvent l'acheter avant même d'entrer).
+-- Tant que c'est 0, on utilise le ProduitId de l'offre « PassVIP » ci-dessus.
+Config.GamePassVIP = 0
+
+-- 💰 1er ACHAT DE PIÈCES : pièces x2 (une seule fois par joueur). Le plus dur, c'est le
+-- premier achat : un vrai bonus clair (sans faux compte à rebours) aide à le déclencher.
+Config.MultiplicateurPremierAchat = 2
+
+-- ⭐ ABONNÉS ROBLOX PREMIUM : +1 tour de roue gratuit par jour (petit bonus honnête ;
+-- Roblox rémunère aussi le temps de jeu des abonnés Premium via les Creator Rewards).
+Config.ToursBonusPremium = 1
+
+-- ❤️ Proposer de mettre le jeu en FAVORI (une fois par session, après X minutes de jeu,
+-- SANS récompense : récompenser un favori ou un like est interdit par Roblox)
+Config.MinutesAvantFavori = 12
+
 Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Traînées", "Roue", "Pièces" } else { "Offres", "Traînées", "Roue", "Pièces" }
 
 -- 🖼️ ICÔNES du menu : les images PNG sont dans le dossier « icones » du projet.
@@ -2053,9 +2071,9 @@ local D: { { string } } = {
 	{ "💰 1 500 pièces", "💰 1,500 coins", "💰 1 500 monedas" },
 	{ "💰 6 000 pièces", "💰 6,000 coins", "💰 6 000 monedas" },
 	{ "💰 25 000 pièces", "💰 25,000 coins", "💰 25 000 monedas" },
-	{ "De quoi t'offrir de nouvelles couleurs", "Enough for new colors", "Para nuevos colores" },
+	{ "Le Chariot Turbo tout de suite !", "The Turbo Cart right away!", "¡El Carrito Turbo ya mismo!" },
 	{ "POPULAIRE", "POPULAR", "POPULAR" },
-	{ "Le Chariot Turbo tout de suite, et plus !", "The Turbo Cart right away, and more!", "¡El Carrito Turbo ya mismo, y más!" },
+	{ "Le Bolide Sport tout de suite, et plus !", "The Sports Racer right away, and more!", "¡El Bólido Sport ya mismo, y más!" },
 	{ "+ DE VALEUR", "BEST VALUE", "+ VALOR" },
 	{ "Le coffre géant : le Kart Pro Dubaï et plus !", "The giant chest: the Pro Dubai Kart and more!", "El cofre gigante: ¡el Kart Pro Dubái y más!" },
 	{ "ROUE", "WHEEL", "RULETA" },
@@ -2350,6 +2368,10 @@ local D: { { string } } = {
 	{ "%s acheté ! -%d 💰", "%s bought! -%d 💰", "¡%s comprado! -%d 💰" },
 	{ "Il te manque %d 💰 : drifte ou passe au magasin !", "You need %d more 💰: drift or visit the shop!", "Te faltan %d 💰: ¡derrapa o visita la tienda!" },
 	{ "🔒 %s : à acheter %d 💰 (reclique pour l'acheter)", "🔒 %s: buy for %d 💰 (click again to buy)", "🔒 %s: cómpralo por %d 💰 (haz clic otra vez)" },
+	{ "1er ACHAT x2", "1st BUY x2", "1ª COMPRA x2" },
+	{ "💰 1er achat de pièces : x2 ! +%d 💰", "💰 First coin purchase: x2! +%d 💰", "💰 Primera compra de monedas: ¡x2! +%d 💰" },
+	{ "⭐ Premium : +1 tour de roue gratuit chaque jour !", "⭐ Premium: +1 free wheel spin every day!", "⭐ Premium: ¡+1 giro de ruleta gratis cada día!" },
+	{ "👑 VIP activé : pièces x2 !", "👑 VIP activated: x2 coins!", "👑 VIP activado: ¡monedas x2!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -5155,6 +5177,7 @@ type Profil = {
 	DernierJourConnexion: number,
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
+	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
 local kartsJoueurs: { [Player]: Model } = {}
@@ -5174,6 +5197,9 @@ local function jourActuel(): number
 end
 local function toursGratuitsRestants(profil: Profil): number
 	local parJour = if profil.Possessions.Produits.PassVIP then 2 else 1
+	if profil.Premium then
+		parJour += Config.ToursBonusPremium or 1 -- ⭐ bonus des abonnés Roblox Premium
+	end
 	if profil.DernierJourRoue ~= jourActuel() then
 		return parJour
 	end
@@ -5295,6 +5321,7 @@ local function chargerProfil(joueur: Player)
 			warn("[Golden Mall] Chargement impossible pour " .. joueur.Name .. " : " .. tostring(donnees))
 		end
 	end
+	profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
 	profils[joueur] = profil
 	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
@@ -5866,7 +5893,14 @@ Acheter.Parent = remotes
 
 local function accorderProduit(joueur: Player, profil: Profil, produit: { [string]: any })
 	if produit.Pieces then
-		profil.Pieces += produit.Pieces
+		local pieces = produit.Pieces
+		-- 💰 1er achat d'un pack de pièces : x2 (une seule fois)
+		if produit.Categorie == "Pièces" and not profil.Possessions.Produits.PremierAchatPieces then
+			profil.Possessions.Produits.PremierAchatPieces = true
+			pieces *= (Config.MultiplicateurPremierAchat or 2)
+			Alerte:FireClient(joueur, { etat = "message", texte = ("💰 1er achat de pièces : x2 ! +%d 💰"):format(pieces) })
+		end
+		profil.Pieces += pieces
 	end
 	if produit.Premium then
 		profil.Possessions.Premium[produit.Premium] = true
@@ -6285,6 +6319,64 @@ MarketplaceService.ProcessReceipt = function(recu)
 	end
 	local ok = pcall(sauvegarder, joueur)
 	return if ok then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+-- 👑 PASS VIP en GAME PASS + ⭐ bonus ROBLOX PREMIUM
+do
+	local function accorderVIP(joueur: Player)
+		local profil = profils[joueur]
+		if not profil or profil.Possessions.Produits.PassVIP then
+			return
+		end
+		profil.Possessions.Produits.PassVIP = true
+		joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+		ProfilMisAJour:FireClient(joueur, versionPublique(profil))
+		Alerte:FireClient(joueur, { etat = "message", texte = "👑 VIP activé : pièces x2 !" })
+		pcall(sauvegarder, joueur)
+	end
+	local function verifierArrivee(joueur: Player)
+		local debut = os.clock()
+		while joueur.Parent and not profils[joueur] and os.clock() - debut < 30 do
+			task.wait(0.5)
+		end
+		local profil = profils[joueur]
+		if not profil then
+			return
+		end
+		local idPass = Config.GamePassVIP or 0
+		if idPass ~= 0 then
+			local ok, possede = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, idPass)
+			end)
+			if ok and possede then
+				accorderVIP(joueur)
+			end
+		end
+		if profil.Premium then
+			task.wait(8) -- (après l'écran d'arrivée)
+			if joueur.Parent then
+				Alerte:FireClient(joueur, { etat = "message", texte = "⭐ Premium : +1 tour de roue gratuit chaque jour !" })
+			end
+		end
+	end
+	Players.PlayerAdded:Connect(verifierArrivee)
+	for _, j in ipairs(Players:GetPlayers()) do
+		task.spawn(verifierArrivee, j)
+	end
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur: Player, idPass: number, achete: boolean)
+		if achete and idPass == (Config.GamePassVIP or 0) and idPass ~= 0 then
+			accorderVIP(joueur)
+		end
+	end)
+	-- (un joueur qui s'abonne à Premium pendant la partie reçoit le bonus tout de suite)
+	Players.PlayerMembershipChanged:Connect(function(joueur: Player)
+		local profil = profils[joueur]
+		if profil then
+			profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
+			joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
+			ProfilMisAJour:FireClient(joueur, versionPublique(profil))
+		end
+	end)
 end
 
 ObtenirProfil.OnServerInvoke = function(joueur: Player)
@@ -10166,6 +10258,34 @@ joueur:GetAttributeChangedSignal("MontrerRecompenses"):Connect(function()
 	end
 	if menu.Visible then
 		ouvrir("tout")
+	end
+end)
+
+-- ❤️ FAVORI : après quelques minutes de jeu, Roblox propose (UNE fois par session) d'ajouter
+-- le jeu aux favoris. Pas de récompense (interdit par Roblox), et jamais pendant une manche
+-- ou le tuto. Les favoris aident le jeu à remonter dans les recherches et les recommandations.
+task.spawn(function()
+	task.wait((Config.MinutesAvantFavori or 12) * 60)
+	local AvatarEditorService = game:GetService("AvatarEditorService")
+	local okLu, dejaFavori = pcall(function()
+		return AvatarEditorService:GetFavorite(game.PlaceId, Enum.AvatarItemType.Asset)
+	end)
+	if okLu and dejaFavori then
+		return
+	end
+	-- (on attend un moment calme : pas en manche, pas au tuto, pas en recherche)
+	local limite = os.clock() + 20 * 60
+	while os.clock() < limite do
+		if not joueur:GetAttribute("Role") and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("Pret")
+			and not joueur:GetAttribute("Arrete") then
+			break
+		end
+		task.wait(5)
+	end
+	if os.clock() < limite then
+		pcall(function()
+			AvatarEditorService:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
 	end
 end)
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
@@ -15655,6 +15775,10 @@ local function acheterOffre(offre): (boolean?, string)
 	if achatEnCours then
 		return nil, "Patiente un instant…"
 	end
+	if offre.Id == "PassVIP" and (Config.GamePassVIP or 0) ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(joueur, Config.GamePassVIP) -- (👑 VIP = vrai Game Pass)
+		return nil, "Fenêtre d'achat Roblox ouverte…"
+	end
 	if (offre.ProduitId or 0) ~= 0 then
 		MarketplaceService:PromptProductPurchase(joueur, offre.ProduitId)
 		return nil, "Fenêtre d'achat Roblox ouverte…"
@@ -15805,7 +15929,17 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 	margePrix.PaddingBottom = UDim.new(0, 10)
 	margePrix.Parent = prix
 	local vraiPrix = offre.PrixAffiche
-	if (offre.ProduitId or 0) ~= 0 then
+	if offre.Id == "PassVIP" and (Config.GamePassVIP or 0) ~= 0 then
+		task.spawn(function()
+			local ok, infos = pcall(function()
+				return MarketplaceService:GetProductInfo(Config.GamePassVIP, Enum.InfoType.GamePass)
+			end)
+			if ok and infos and infos.PriceInRobux then
+				vraiPrix = "R$ " .. tostring(infos.PriceInRobux)
+				prix.Text = vraiPrix
+			end
+		end)
+	elseif (offre.ProduitId or 0) ~= 0 then
 		task.spawn(function()
 			local ok, infos = pcall(function()
 				return MarketplaceService:GetProductInfo(offre.ProduitId, Enum.InfoType.Product)
@@ -15816,8 +15950,33 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 			end
 		end)
 	end
+	-- 💰 Packs de pièces : pastille « 1er ACHAT x2 » tant que le joueur n'a jamais acheté de pièces
+	local pastilleX2: TextLabel? = nil
+	if offre.Categorie == "Pièces" then
+		local px = Instance.new("TextLabel")
+		px.Size = UDim2.fromOffset(104, 22) -- (autocollant sous l'icône : ne gêne pas le texte, même sur téléphone)
+		px.Position = UDim2.new(0, 12, 0.5, 38) -- (l'icône est centrée en hauteur, 100 px de haut)
+		px.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
+		px.TextColor3 = Color3.fromRGB(40, 25, 0)
+		px.Font = Enum.Font.FredokaOne
+		px.TextScaled = true
+		px.Text = "1er ACHAT x2"
+		px.ZIndex = 37
+		px.Visible = false
+		px.Parent = b
+		Instance.new("UICorner", px).CornerRadius = UDim.new(0, 11)
+		local margePx = Instance.new("UIPadding")
+		margePx.PaddingTop = UDim.new(0, 3)
+		margePx.PaddingBottom = UDim.new(0, 3)
+		margePx.Parent = px
+		pastilleX2 = px
+	end
 	table.insert(majMagasin, function()
 		local achete = dejaAchete(offre)
+		if pastilleX2 then
+			local p = profilMenu and profilMenu.Possessions
+			pastilleX2.Visible = p ~= nil and not (p.Produits and p.Produits.PremierAchatPieces)
+		end
 		prix.Text = if achete then "✔ ACHETÉ" else vraiPrix
 		prix.BackgroundColor3 = if achete then Color3.fromRGB(40, 140, 70) else Color3.fromRGB(225, 30, 45)
 	end)
@@ -15993,6 +16152,12 @@ do
 	-- Résultat d'un vrai achat Robux (fenêtre Roblox)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(idJoueur, _, achete)
 		if idJoueur == joueur.UserId and pageApercu.Visible then
+			statutAchat.Text = if achete then "✔ Merci ! C'est à toi" else "Achat annulé"
+			statutAchat.TextColor3 = if achete then Color3.fromRGB(140, 255, 160) else Color3.fromRGB(255, 160, 160)
+		end
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(qui, _, achete)
+		if qui == joueur and pageApercu.Visible then
 			statutAchat.Text = if achete then "✔ Merci ! C'est à toi" else "Achat annulé"
 			statutAchat.TextColor3 = if achete then Color3.fromRGB(140, 255, 160) else Color3.fromRGB(255, 160, 160)
 		end
