@@ -625,6 +625,9 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	siege.Material = Enum.Material.Fabric
 	siege.CanCollide = false
 	siege.Massless = true
+	-- (pas d'assise « en touchant » : sinon, sur la grille de départ, on tombait dans le kart
+	--  d'un AUTRE joueur et la caméra le suivait. On s'assoit seulement par le serveur : Seat:Sit)
+	siege.CanTouch = false
 	siege.TopSurface = Enum.SurfaceType.Smooth
 	siege:SetAttribute("Peinture", "Siege")
 	if apercu then

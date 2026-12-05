@@ -1129,6 +1129,12 @@ local function brancherPersonnage(perso: Model)
 	local humanoide = perso:WaitForChild("Humanoid") :: Humanoid
 	humanoide.Seated:Connect(function(assis: boolean, siege: BasePart?)
 		if assis and siege and siege:IsA("Seat") then
+			-- Seulement MON kart : la caméra et les commandes ne suivent jamais le kart d'un autre
+			local proprio = siege.Parent and siege.Parent:GetAttribute("Proprietaire")
+			if proprio ~= nil and proprio ~= joueur.UserId then
+				humanoide.Sit = false
+				return
+			end
 			entrerDansKart(siege)
 		else
 			sortirDuKart()

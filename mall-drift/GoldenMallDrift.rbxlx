@@ -969,6 +969,9 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	siege.Material = Enum.Material.Fabric
 	siege.CanCollide = false
 	siege.Massless = true
+	-- (pas d'assise « en touchant » : sinon, sur la grille de départ, on tombait dans le kart
+	--  d'un AUTRE joueur et la caméra le suivait. On s'assoit seulement par le serveur : Seat:Sit)
+	siege.CanTouch = false
 	siege.TopSurface = Enum.SurfaceType.Smooth
 	siege:SetAttribute("Peinture", "Siege")
 	if apercu then
@@ -12577,6 +12580,12 @@ local function brancherPersonnage(perso: Model)
 	local humanoide = perso:WaitForChild("Humanoid") :: Humanoid
 	humanoide.Seated:Connect(function(assis: boolean, siege: BasePart?)
 		if assis and siege and siege:IsA("Seat") then
+			-- Seulement MON kart : la caméra et les commandes ne suivent jamais le kart d'un autre
+			local proprio = siege.Parent and siege.Parent:GetAttribute("Proprietaire")
+			if proprio ~= nil and proprio ~= joueur.UserId then
+				humanoide.Sit = false
+				return
+			end
 			entrerDansKart(siege)
 		else
 			sortirDuKart()
@@ -17306,11 +17315,22 @@ local function arreterSpectateur()
 	if spectateur then
 		spectateur = false
 		barreSpectateur.Visible = false
-		camera.CameraType = Enum.CameraType.Custom
+		cfSpectateur = nil
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if not (h and h.SeatPart) then
+			camera.CameraType = Enum.CameraType.Custom -- (au volant, c'est la caméra du kart qui commande)
+		end
 	end
 end
 RunService.RenderStepped:Connect(function(dt)
 	if not spectateur then
+		return
+	end
+	-- Spectateur UNIQUEMENT si je suis éliminé dans une manche en cours : sinon on arrête tout de suite
+	-- (avant, il pouvait rester allumé à la manche suivante : la caméra suivait un adversaire)
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if joueur:GetAttribute("Arrete") ~= true or joueur:GetAttribute("Role") == nil or (h and h.SeatPart) then
+		arreterSpectateur()
 		return
 	end
 	local liste = modelesManche()
@@ -17335,6 +17355,9 @@ RunService.RenderStepped:Connect(function(dt)
 	camera.CFrame = cfSpectateur :: CFrame
 end)
 local function demarrerSpectateur()
+	if joueur:GetAttribute("Arrete") ~= true or joueur:GetAttribute("Role") == nil then
+		return -- (la manche est déjà finie, ou une nouvelle a commencé)
+	end
 	spectateur = true
 	cfSpectateur = nil
 	barreSpectateur.Visible = true

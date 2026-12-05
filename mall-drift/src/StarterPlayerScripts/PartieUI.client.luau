@@ -3125,11 +3125,22 @@ local function arreterSpectateur()
 	if spectateur then
 		spectateur = false
 		barreSpectateur.Visible = false
-		camera.CameraType = Enum.CameraType.Custom
+		cfSpectateur = nil
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if not (h and h.SeatPart) then
+			camera.CameraType = Enum.CameraType.Custom -- (au volant, c'est la caméra du kart qui commande)
+		end
 	end
 end
 RunService.RenderStepped:Connect(function(dt)
 	if not spectateur then
+		return
+	end
+	-- Spectateur UNIQUEMENT si je suis éliminé dans une manche en cours : sinon on arrête tout de suite
+	-- (avant, il pouvait rester allumé à la manche suivante : la caméra suivait un adversaire)
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if joueur:GetAttribute("Arrete") ~= true or joueur:GetAttribute("Role") == nil or (h and h.SeatPart) then
+		arreterSpectateur()
 		return
 	end
 	local liste = modelesManche()
@@ -3154,6 +3165,9 @@ RunService.RenderStepped:Connect(function(dt)
 	camera.CFrame = cfSpectateur :: CFrame
 end)
 local function demarrerSpectateur()
+	if joueur:GetAttribute("Arrete") ~= true or joueur:GetAttribute("Role") == nil then
+		return -- (la manche est déjà finie, ou une nouvelle a commencé)
+	end
 	spectateur = true
 	cfSpectateur = nil
 	barreSpectateur.Visible = true
