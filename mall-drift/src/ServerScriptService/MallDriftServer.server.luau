@@ -3344,6 +3344,26 @@ Acheter.OnServerInvoke = function(joueur: Player, info: any)
 		profil.Possessions.Couleurs[c.Nom] = true
 		task.spawn(sauvegarder, joueur)
 		return { ok = true, message = ("%s achetée ! -%d 💰"):format(c.Nom, c.Prix), profil = versionPublique(profil) }
+	elseif info.type == "kart" then
+		-- Un kart en PIÈCES (Chariot, Bolide, Pro Dubaï) : il faut le niveau, puis le prix
+		local id = info.nom
+		local k = type(id) == "string" and Config.Karts[id]
+		if not k or k.Exclusif or (k.Prix or 0) <= 0 then
+			return { ok = false, message = "Kart inconnu." }
+		end
+		if profil.Possessions.Karts[id] then
+			return { ok = true, message = "Tu l'as déjà !", profil = versionPublique(profil) }
+		end
+		if niveauDe(profil) < k.Niveau then
+			return { ok = false, message = ("🔒 %s : débloqué au niveau %d (continue à drifter !)"):format(k.Nom, k.Niveau) }
+		end
+		if profil.Pieces < k.Prix then
+			return { ok = false, message = ("Il te manque %d 💰 : drifte ou passe au magasin !"):format(k.Prix - profil.Pieces) }
+		end
+		profil.Pieces -= k.Prix
+		profil.Possessions.Karts[id] = true
+		task.spawn(sauvegarder, joueur)
+		return { ok = true, message = ("%s acheté ! -%d 💰"):format(k.Nom, k.Prix), profil = versionPublique(profil) }
 	elseif info.type == "test" then
 		-- Achat Robux pas encore configuré : gratuit dans Studio pour tester
 		if not RunService:IsStudio() then

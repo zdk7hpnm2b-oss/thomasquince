@@ -362,12 +362,14 @@ for i, e in ipairs(kartsTries) do
 	table.insert(miseAJour, function()
 		local bloqueNiveau = e.k.Niveau > niveau()
 		local aAcheter = e.k.Exclusif and not possede("Karts", e.id)
+		local enPieces = (e.k.Prix or 0) > 0 and not possede("Karts", e.id)
 		nomSlot.Text = if e.k.Exclusif then "🦄 " .. string.upper(e.k.Nom) else string.upper(e.k.Nom)
 		infoSlot.Text = if aAcheter then "🔒 " .. (e.k.PrixAffiche or "R$")
 			elseif bloqueNiveau then ("🔒 NIV %d"):format(e.k.Niveau)
+			elseif enPieces then ("%d 💰"):format(e.k.Prix)
 			elseif e.id == (profil and profil.Perso and profil.Perso.Kart) then "ACTUEL"
 			else ("%d km/h"):format(e.k.VitesseMax)
-		infoSlot.TextColor3 = if aAcheter then Color3.fromRGB(255, 200, 90) elseif bloqueNiveau then Color3.fromRGB(255, 120, 120) else GRIS_TEXTE
+		infoSlot.TextColor3 = if aAcheter or enPieces then Color3.fromRGB(255, 200, 90) elseif bloqueNiveau then Color3.fromRGB(255, 120, 120) else GRIS_TEXTE
 		local actif = persoEdite.Kart == e.id
 		souligne.Visible = actif
 		b.BackgroundColor3 = if actif then Color3.fromRGB(44, 30, 36) else CASE
@@ -390,6 +392,24 @@ for i, e in ipairs(kartsTries) do
 		end
 		if e.k.Niveau > niveau() then
 			afficherStatut(("🔒 %s : débloqué au niveau %d (continue à drifter !)"):format(e.k.Nom, e.k.Niveau))
+			return
+		end
+		if (e.k.Prix or 0) > 0 and not possede("Karts", e.id) then
+			-- Kart en PIÈCES : 1er clic = aperçu + prix, 2e clic = achat
+			if persoEdite.Kart ~= e.id then
+				persoEdite.Kart = e.id
+				afficherStatut(("🔒 %s : à acheter %d 💰 (reclique pour l'acheter)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+				rafraichir()
+				return
+			end
+			local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "kart", nom = e.id })
+			if type(resultat) == "table" then
+				if resultat.profil then
+					profil = resultat.profil
+				end
+				afficherStatut(resultat.message or "", if resultat.ok then Color3.fromRGB(140, 255, 160) else Color3.fromRGB(255, 140, 140))
+			end
+			rafraichir()
 			return
 		end
 		persoEdite.Kart = e.id

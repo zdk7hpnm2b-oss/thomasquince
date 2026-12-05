@@ -43,7 +43,7 @@ function Config.TypeDePlace(): string
 end
 
 ---------------------------------------------------------------------
--- LES KARTS  (Niveau = niveau du joueur nécessaire pour le débloquer)
+-- LES KARTS  (Niveau = niveau du joueur nécessaire ; Prix = pièces 💰 pour l'acheter ensuite)
 -- VitesseMax     : vitesse de pointe (≈ km/h affichés)
 -- Acceleration   : vitesse pour atteindre la vitesse max
 -- Freinage       : puissance du frein
@@ -61,19 +61,19 @@ Config.Karts = {
 		Rotation = 2.5, RotationDrift = 2.1, Adherence = 2.6, AdherenceDrift = 0.35, Boost = 16,
 	},
 	Chariot = {
-		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2,
+		Nom = "Chariot Turbo", Niveau = 3, Ordre = 2, Prix = 2500,
 		Description = "Un caddie motorisé. Glisse énormément !",
 		VitesseMax = 46, Acceleration = 30, Freinage = 60,
 		Rotation = 3.1, RotationDrift = 2.3, Adherence = 1.8, AdherenceDrift = 0.2, Boost = 15,
 	},
 	Bolide = {
-		Nom = "Bolide Sport", Niveau = 6, Ordre = 3,
+		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 8000,
 		Description = "Rapide et précis, avec un aileron.",
 		VitesseMax = 66, Acceleration = 42, Freinage = 80,
 		Rotation = 2.6, RotationDrift = 2.2, Adherence = 3, AdherenceDrift = 0.3, Boost = 22,
 	},
 	ProDubai = {
-		Nom = "Kart Pro Dubaï", Niveau = 10, Ordre = 4,
+		Nom = "Kart Pro Dubaï", Niveau = 10, Ordre = 4, Prix = 20000,
 		Description = "Le kart des champions. Finitions dorées.",
 		VitesseMax = 74, Acceleration = 48, Freinage = 85,
 		Rotation = 2.8, RotationDrift = 2.3, Adherence = 3.3, AdherenceDrift = 0.28, Boost = 26,
@@ -110,27 +110,27 @@ Config.Couleurs = {
 	{ Nom = "Blanc", Couleur = Color3.fromRGB(240, 240, 240), Niveau = 1, Prix = 0 },
 	{ Nom = "Noir", Couleur = Color3.fromRGB(25, 25, 28), Niveau = 1, Prix = 0 },
 	{ Nom = "Bleu", Couleur = Color3.fromRGB(35, 105, 215), Niveau = 1, Prix = 0 },
-	{ Nom = "Gris", Couleur = Color3.fromRGB(140, 145, 155), Niveau = 1, Prix = 5 },
-	{ Nom = "Rouge", Couleur = Color3.fromRGB(215, 35, 40), Niveau = 1, Prix = 10 },
-	{ Nom = "Jaune", Couleur = Color3.fromRGB(250, 205, 30), Niveau = 1, Prix = 10 },
-	{ Nom = "Orange", Couleur = Color3.fromRGB(245, 130, 30), Niveau = 1, Prix = 50 },
-	{ Nom = "Vert", Couleur = Color3.fromRGB(40, 170, 80), Niveau = 1, Prix = 50 },
-	{ Nom = "Turquoise", Couleur = Color3.fromRGB(30, 200, 200), Niveau = 1, Prix = 50 },
-	{ Nom = "Bleu nuit", Couleur = Color3.fromRGB(20, 35, 90), Niveau = 1, Prix = 75 },
-	{ Nom = "Bordeaux", Couleur = Color3.fromRGB(110, 20, 40), Niveau = 1, Prix = 75 },
-	{ Nom = "Rose", Couleur = Color3.fromRGB(245, 120, 180), Niveau = 1, Prix = 75 },
-	{ Nom = "Violet", Couleur = Color3.fromRGB(130, 70, 200), Niveau = 1, Prix = 100 },
-	{ Nom = "Sable", Couleur = Color3.fromRGB(215, 190, 140), Niveau = 1, Prix = 100 },
-	{ Nom = "Vert menthe", Couleur = Color3.fromRGB(150, 230, 190), Niveau = 1, Prix = 150 },
-	{ Nom = "Or", Couleur = Color3.fromRGB(225, 175, 45), Niveau = 1, Prix = 150 },
+	{ Nom = "Gris", Couleur = Color3.fromRGB(140, 145, 155), Niveau = 1, Prix = 50 },
+	{ Nom = "Rouge", Couleur = Color3.fromRGB(215, 35, 40), Niveau = 1, Prix = 100 },
+	{ Nom = "Jaune", Couleur = Color3.fromRGB(250, 205, 30), Niveau = 1, Prix = 100 },
+	{ Nom = "Orange", Couleur = Color3.fromRGB(245, 130, 30), Niveau = 1, Prix = 300 },
+	{ Nom = "Vert", Couleur = Color3.fromRGB(40, 170, 80), Niveau = 1, Prix = 300 },
+	{ Nom = "Turquoise", Couleur = Color3.fromRGB(30, 200, 200), Niveau = 1, Prix = 300 },
+	{ Nom = "Bleu nuit", Couleur = Color3.fromRGB(20, 35, 90), Niveau = 1, Prix = 500 },
+	{ Nom = "Bordeaux", Couleur = Color3.fromRGB(110, 20, 40), Niveau = 1, Prix = 500 },
+	{ Nom = "Rose", Couleur = Color3.fromRGB(245, 120, 180), Niveau = 1, Prix = 500 },
+	{ Nom = "Violet", Couleur = Color3.fromRGB(130, 70, 200), Niveau = 1, Prix = 750 },
+	{ Nom = "Sable", Couleur = Color3.fromRGB(215, 190, 140), Niveau = 1, Prix = 750 },
+	{ Nom = "Vert menthe", Couleur = Color3.fromRGB(150, 230, 190), Niveau = 1, Prix = 1000 },
+	{ Nom = "Or", Couleur = Color3.fromRGB(225, 175, 45), Niveau = 1, Prix = 1200 },
 }
 
 ---------------------------------------------------------------------
 -- LA MONNAIE DU JEU : les pièces 💰 (gagnées en jouant)
 ---------------------------------------------------------------------
 Config.Monnaie = {
-	PointsParPiece = 20, -- 1 pièce pour 20 points de drift
-	XPParPiece = 10, -- et 1 pièce pour 10 XP gagnés dans les modes (victoires, défis…)
+	PointsParPiece = 100, -- 1 pièce pour 100 points de drift (≈ 40 💰 par minute de drift)
+	XPParPiece = 25, -- et 1 pièce pour 25 XP gagnés dans les modes (victoires, défis…)
 }
 
 ---------------------------------------------------------------------
@@ -208,9 +208,9 @@ Config.Boutique = {
 	{ Id = "Tours3", Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
-	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 000 pièces", Description = "De quoi repeindre ton kart plusieurs fois", Pieces = 1000, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 5 000 pièces", Description = "Le meilleur prix par pièce !", Pieces = 5000, ProduitId = 0, PrixAffiche = "R$ 199" },
-	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 15 000 pièces", Description = "Le coffre géant : tout le garage pour toi", Pieces = 15000, ProduitId = 0, PrixAffiche = "R$ 499" },
+	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "De quoi t'offrir de nouvelles couleurs", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
+	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Chariot Turbo tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
+	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 25 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï et plus !", Pieces = 25000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
 Config.CategoriesBoutique = if Config.Noel.Actif then { "Noël", "Offres", "Traînées", "Roue", "Pièces" } else { "Offres", "Traînées", "Roue", "Pièces" }
 
@@ -264,27 +264,27 @@ Config.Chrono = {
 	DistancePorte = 13, -- distance pour valider une porte
 	-- Médailles selon ton MEILLEUR tour (secondes) + pièces gagnées
 	Medailles = {
-		{ Nom = "OR", Icone = "🥇", Temps = 68, Pieces = 300 },
-		{ Nom = "ARGENT", Icone = "🥈", Temps = 84, Pieces = 150 },
-		{ Nom = "BRONZE", Icone = "🥉", Temps = 104, Pieces = 75 },
+		{ Nom = "OR", Icone = "🥇", Temps = 68, Pieces = 100 },
+		{ Nom = "ARGENT", Icone = "🥈", Temps = 84, Pieces = 50 },
+		{ Nom = "BRONZE", Icone = "🥉", Temps = 104, Pieces = 25 },
 	},
 	-- Récompenses du classement de la SEMAINE (Drift Battle) : 1er, 2e, 3e… 10e
-	RecompensesSemaine = { 5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 },
+	RecompensesSemaine = { 2000, 1200, 800, 500, 500, 500, 500, 500, 500, 500 },
 }
 
 -- 🎁 CADEAUX GRATUITS (ce qui fait revenir les joueurs chaque jour)
 Config.Cadeaux = {
 	-- Cadeaux de temps de jeu (à chaque partie) : plus on reste, plus c'est gros
 	TempsDeJeu = {
-		{ Minutes = 5, Pieces = 25 },
-		{ Minutes = 15, Pieces = 60 },
-		{ Minutes = 30, Tours = 1 },
-		{ Minutes = 60, Pieces = 200 },
+		{ Minutes = 5, Pieces = 10 },
+		{ Minutes = 15, Pieces = 25 },
+		{ Minutes = 30, Pieces = 50 },
+		{ Minutes = 60, Tours = 1 },
 	},
 	-- Série de connexion : 1 cadeau par jour, de plus en plus gros (jour 7 = énorme)
 	Serie = {
-		{ Pieces = 30 }, { Pieces = 40 }, { Pieces = 60 }, { Pieces = 80 },
-		{ Tours = 1 }, { Pieces = 120 }, { Pieces = 400, Tours = 2 }, -- (jour 7 = le seul gros cadeau)
+		{ Pieces = 10 }, { Pieces = 15 }, { Pieces = 20 }, { Pieces = 25 },
+		{ Tours = 1 }, { Pieces = 40 }, { Pieces = 150, Tours = 1 }, -- (jour 7 = le seul gros cadeau)
 	},
 	-- ⚡ JACKPOT DIRECT : on paie pour récupérer TOUT DE SUITE tous les jours restants de la série
 	-- (jusqu'au gros cadeau du jour 7). Produit pour développeurs : mets son numéro ici (0 = gratuit dans Studio).
@@ -308,12 +308,12 @@ end
 -- 🎡 LA ROUE DU JOUR : 1 tour gratuit par jour (2 avec le Pass VIP) + les tours achetés.
 -- Poids = chances relatives (affichées en % dans le jeu, c'est obligatoire sur Roblox).
 Config.Roue = {
-	{ Nom = "50 💰", Type = "Pieces", Valeur = 50, Poids = 24, Couleur = Color3.fromRGB(60, 130, 230) },
-	{ Nom = "150 💰", Type = "Pieces", Valeur = 150, Poids = 18, Couleur = Color3.fromRGB(230, 60, 70) },
+	{ Nom = "25 💰", Type = "Pieces", Valeur = 25, Poids = 26, Couleur = Color3.fromRGB(60, 130, 230) },
+	{ Nom = "75 💰", Type = "Pieces", Valeur = 75, Poids = 20, Couleur = Color3.fromRGB(230, 60, 70) },
 	{ Nom = "300 XP", Type = "XP", Valeur = 300, Poids = 16, Couleur = Color3.fromRGB(60, 190, 110) },
 	{ Nom = "COULEUR 🎨", Type = "Couleur", Valeur = 200, Poids = 14, Couleur = Color3.fromRGB(240, 150, 30) },
-	{ Nom = "400 💰", Type = "Pieces", Valeur = 400, Poids = 12, Couleur = Color3.fromRGB(150, 70, 220) },
-	{ Nom = "1000 💰", Type = "Pieces", Valeur = 1000, Poids = 7, Couleur = Color3.fromRGB(230, 60, 160) },
+	{ Nom = "200 💰", Type = "Pieces", Valeur = 200, Poids = 10, Couleur = Color3.fromRGB(150, 70, 220) },
+	{ Nom = "500 💰", Type = "Pieces", Valeur = 500, Poids = 7, Couleur = Color3.fromRGB(230, 60, 160) },
 	{ Nom = "TRAÎNÉE ✨", Type = "Trainee", Valeur = 1500, Poids = 3, Couleur = Color3.fromRGB(40, 190, 210) },
 	{ Nom = "🦄 JACKPOT", Type = "Kart", Valeur = 3000, Poids = 1, Couleur = Color3.fromRGB(255, 200, 40) },
 }

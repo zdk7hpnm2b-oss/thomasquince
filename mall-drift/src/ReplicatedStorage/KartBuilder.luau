@@ -39,7 +39,9 @@ function KartBuilder.Nettoyer(perso: any, niveau: number, possessions: any?): { 
 
 	local kartsAchetes = type(achats.Karts) == "table" and achats.Karts or {}
 	local kart = Config.Karts[perso.Kart]
-	if kart and kart.Niveau <= niveau and (not kart.Exclusif or kartsAchetes[perso.Kart] == true) then
+	-- (exclusif = acheté en Robux ; kart avec un Prix = acheté en pièces : sinon, retour au Basique)
+	if kart and kart.Niveau <= niveau and (not kart.Exclusif or kartsAchetes[perso.Kart] == true)
+		and ((kart.Prix or 0) == 0 or kartsAchetes[perso.Kart] == true) then
 		propre.Kart = perso.Kart
 	end
 	for _, champ in ipairs({ "Carrosserie", "Jantes", "Siege", "Bandes" }) do
