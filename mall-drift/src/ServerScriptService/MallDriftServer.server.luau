@@ -2218,10 +2218,20 @@ do
 				d.CanTouch = false
 			end
 		end
+		-- Taille et hauteur BORNÉES : avant, le kart géant (x2.6, à 12 m du sol) et son titre
+		-- montaient jusqu'au plancher du 1er étage → on les voyait dépasser / se superposer à l'étage.
+		local taille0 = modele:GetExtentsSize()
+		local echelle = math.min(2.6, 7 / math.max(taille0.Y, 0.1), 19 / math.max(taille0.X, taille0.Z, 0.1))
 		pcall(function()
-			modele:ScaleTo(2.6)
+			modele:ScaleTo(echelle)
 		end)
 		modele:PivotTo(CFrame.new(position))
+		local boite, taille = modele:GetBoundingBox()
+		local bas = boite.Position.Y - taille.Y / 2
+		local BAS_VOULU = SOL + 4 -- (flotte au-dessus du socle lumineux)
+		modele:PivotTo(modele:GetPivot() + Vector3.new(0, BAS_VOULU - bas, 0))
+		local hautKart = BAS_VOULU + taille.Y + 0.8 -- (+ le flottement)
+		position = Vector3.new(position.X, BAS_VOULU, position.Z)
 		modele:SetAttribute("Tourne", true)
 		modele.Parent = luxe
 		-- Socle de lumière au sol + anneaux dorés
@@ -2235,7 +2245,7 @@ do
 		a0.Parent = socle
 		local a1 = Instance.new("Attachment")
 		a1.Parent = socle
-		a1.WorldPosition = Vector3.new(position.X, position.Y - 2, position.Z) -- (le cylindre est tourné : on place en coordonnées monde)
+		a1.WorldPosition = Vector3.new(position.X, position.Y - 0.5, position.Z) -- (le cylindre est tourné : on place en coordonnées monde)
 		local cone = Instance.new("Beam")
 		cone.Name = "ConeVitrine"
 		cone.Attachment0 = a0
@@ -2257,12 +2267,15 @@ do
 		lumiere.Color = couleurTitre
 		lumiere.Parent = porteLumiere
 		-- Titre flottant (donne envie d'aller au magasin / de monter de niveau)
-		local porteTitre = deco(bloc("PorteTitreVitrine", Vector3.new(1, 1, 1), CFrame.new(position + Vector3.new(0, 9, 0)), Color3.new(), Enum.Material.SmoothPlastic, luxe))
+		-- (titre juste au-dessus du kart, toujours SOUS le plancher de l'étage ; taille en studs :
+		-- il rétrécit avec la distance au lieu de déborder sur l'étage)
+		local yTitre = math.min(hautKart + 2, SOL + HAUT_PLAFOND - 3.5)
+		local porteTitre = deco(bloc("PorteTitreVitrine", Vector3.new(1, 1, 1), CFrame.new(position.X, yTitre, position.Z), Color3.new(), Enum.Material.SmoothPlastic, luxe))
 		porteTitre.Transparency = 1
 		local bb = Instance.new("BillboardGui")
-		bb.Size = UDim2.fromOffset(420, 70)
+		bb.Size = UDim2.fromScale(15, 2.5)
 		bb.LightInfluence = 0
-		bb.MaxDistance = 160
+		bb.MaxDistance = 130
 		bb.Parent = porteTitre
 		local fond = Instance.new("Frame")
 		fond.Size = UDim2.fromScale(1, 1)
