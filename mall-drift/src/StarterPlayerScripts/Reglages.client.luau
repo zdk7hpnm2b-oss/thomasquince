@@ -146,17 +146,28 @@ texte(fenetre, "⚙️ RÉGLAGES", UDim2.new(0.6, 0, 0, 40), UDim2.fromOffset(24
 local fermer = bouton(fenetre, "✕", UDim2.fromOffset(44, 44), UDim2.new(1, -60, 0, 14))
 fermer.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
 
+-- (le contenu défile : sur téléphone il y a plus de lignes que d'écran)
+local contenu = Instance.new("ScrollingFrame")
+contenu.Position = UDim2.fromOffset(0, 70)
+contenu.Size = UDim2.new(1, -6, 1, -80)
+contenu.BackgroundTransparency = 1
+contenu.BorderSizePixel = 0
+contenu.ScrollBarThickness = 6
+contenu.ScrollBarImageColor3 = OR
+contenu.ScrollingDirection = Enum.ScrollingDirection.Y
+contenu.Parent = fenetre
+
 local majs: { () -> () } = {}
-local y = 76
+local y = 4
 local HAUTEUR_LIGNE = 62
 
 -- Ligne avec −  [valeur]  +
 local function ligneCurseur(titre: string, cle: string, mini: number, maxi: number, pas: number, format: (number) -> string)
-	texte(fenetre, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
-	local moins = bouton(fenetre, "−", UDim2.fromOffset(52, 46), UDim2.fromOffset(290, y + 4))
-	local affichage = texte(fenetre, "", UDim2.fromOffset(110, 34), UDim2.fromOffset(348, y + 10), OR)
+	texte(contenu, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
+	local moins = bouton(contenu, "−", UDim2.fromOffset(52, 46), UDim2.fromOffset(290, y + 4))
+	local affichage = texte(contenu, "", UDim2.fromOffset(110, 34), UDim2.fromOffset(348, y + 10), OR)
 	affichage.TextXAlignment = Enum.TextXAlignment.Center
-	local plus = bouton(fenetre, "+", UDim2.fromOffset(52, 46), UDim2.fromOffset(464, y + 4))
+	local plus = bouton(contenu, "+", UDim2.fromOffset(52, 46), UDim2.fromOffset(464, y + 4))
 	local function maj()
 		affichage.Text = format(valeur(cle) or 1)
 	end
@@ -171,13 +182,20 @@ local function ligneCurseur(titre: string, cle: string, mini: number, maxi: numb
 	y += HAUTEUR_LIGNE
 end
 
--- Ligne avec des choix [A] [B] [C]
-local function ligneChoix(titre: string, cle: string, choix: { { any } })
-	texte(fenetre, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
-	local largeur = math.floor((226 - (#choix - 1) * 6) / #choix)
+-- Ligne avec des choix [A] [B] [C] (large = le titre au-dessus, les choix sur toute la largeur)
+local function ligneChoix(titre: string, cle: string, choix: { { any } }, large: boolean?)
+	local x0, largeurTotale = 290, 226
+	if large then
+		texte(contenu, titre, UDim2.new(0, 480, 0, 28), UDim2.fromOffset(24, y + 6))
+		y += 36
+		x0, largeurTotale = 24, 492
+	else
+		texte(contenu, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
+	end
+	local largeur = math.floor((largeurTotale - (#choix - 1) * 6) / #choix)
 	local boutons = {}
 	for i, c in ipairs(choix) do
-		local b = bouton(fenetre, c[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(290 + (i - 1) * (largeur + 6), y + 4))
+		local b = bouton(contenu, c[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(x0 + (i - 1) * (largeur + 6), y + 4))
 		b.Activated:Connect(function()
 			changer(cle, c[1])
 		end)
@@ -204,9 +222,35 @@ ligneCurseur("🎮 Sensibilité du volant", "SensibiliteVolant", 0.5, 1.5, 0.1, 
 ligneChoix("🎥 Caméra au départ", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
 ligneChoix("✨ Graphismes", "Graphismes", { { "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" } })
 if Ecran.Tactile() then
-	ligneChoix("⚡ Accélération auto", "GazAuto", { { true, "Oui" }, { false, "Non" } })
+	-- 📱 CONDUITE SUR TÉLÉPHONE (comme dans les meilleurs jeux de course mobiles)
+	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
+	y += 50
+	ligneChoix("🎮 Pour tourner", "ModeTactile", {
+		{ "joystick", "🕹️ Joystick" }, { "fleches", "◀ ▶ Flèches" }, { "volant", "🛞 Volant" }, { "inclinaison", "📱 Pencher" },
+	}, true)
+	ligneChoix("⚡ Accélération", "GazAuto", { { true, "Auto" }, { false, "Manuelle" } })
+	ligneChoix("💨 Drift", "DriftTactile", { { "maintenir", "Maintenir" }, { "appui", "Appui" }, { "auto", "Auto" } })
+	if game:GetService("UserInputService").AccelerometerEnabled then
+		ligneChoix("↔️ Inverser l'inclinaison", "InverserInclinaison", { { false, "Non" }, { true, "Oui" } })
+	end
+	-- (petite explication du choix en cours)
+	local aide = texte(contenu, "", UDim2.new(0, 492, 0, 40), UDim2.fromOffset(24, y + 4), Color3.fromRGB(180, 180, 195))
+	aide.TextWrapped = true
+	local AIDES = {
+		joystick = "Joystick à gauche pour tourner (et accélérer en mode manuel).",
+		fleches = "Boutons ◀ ▶ à gauche pour tourner, GAZ et FREIN à droite.",
+		volant = "Pose ton pouce sur le volant à gauche et fais-le tourner.",
+		inclinaison = "Penche le téléphone comme un volant. GAZ et FREIN à droite.",
+	}
+	local function majAide()
+		aide.Text = AIDES[valeur("ModeTactile") or "joystick"] or ""
+	end
+	joueur:GetAttributeChangedSignal("ModeTactile"):Connect(majAide)
+	table.insert(majs, majAide)
+	y += 50
 end
-fenetre.Size = UDim2.fromOffset(560, y + 16)
+contenu.CanvasSize = UDim2.fromOffset(0, y + 10)
+fenetre.Size = UDim2.fromOffset(560, math.min(y + 90, 470))
 
 local function majTout()
 	for _, f in ipairs(majs) do

@@ -629,6 +629,10 @@ Config.ReglagesParDefaut = {
 	CameraDefaut = "derriere", -- "derriere" ou "gopro"
 	Graphismes = "auto", -- "auto", "beau" ou "fluide"
 	GazAuto = true, -- accélération automatique (téléphone)
+	-- 📱 CONDUITE SUR TÉLÉPHONE / TABLETTE
+	ModeTactile = "joystick", -- "joystick", "fleches" (boutons ◀ ▶), "volant" (volant à l'écran), "inclinaison" (pencher le téléphone)
+	DriftTactile = "maintenir", -- "maintenir" (garder le doigt sur DRIFT), "appui" (1 appui = ON, 1 appui = OFF), "auto" (drift en braquant fort)
+	InverserInclinaison = false, -- (si le kart tourne à l'envers en penchant le téléphone)
 }
 function Config.NettoyerReglages(r: any): { [string]: any }?
 	if type(r) ~= "table" then
@@ -651,6 +655,15 @@ function Config.NettoyerReglages(r: any): { [string]: any }?
 	end
 	if type(r.GazAuto) == "boolean" then
 		propre.GazAuto = r.GazAuto
+	end
+	if r.ModeTactile == "joystick" or r.ModeTactile == "fleches" or r.ModeTactile == "volant" or r.ModeTactile == "inclinaison" then
+		propre.ModeTactile = r.ModeTactile
+	end
+	if r.DriftTactile == "maintenir" or r.DriftTactile == "appui" or r.DriftTactile == "auto" then
+		propre.DriftTactile = r.DriftTactile
+	end
+	if type(r.InverserInclinaison) == "boolean" then
+		propre.InverserInclinaison = r.InverserInclinaison
 	end
 	return propre
 end

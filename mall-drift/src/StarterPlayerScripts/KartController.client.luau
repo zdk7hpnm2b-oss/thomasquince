@@ -932,6 +932,13 @@ local function activerToucheConduire(actif: boolean)
 end
 activerToucheConduire(true)
 
+-- 📱 État des commandes tactiles (lu par la conduite à chaque image)
+local tactile = { volant = 0, gaz = false, frein = false, geste = false, driftBascule = false }
+local function modeTactile(): string
+	local m = joueur:GetAttribute("ModeTactile")
+	return if m == "fleches" or m == "volant" or m == "inclinaison" then m else "joystick"
+end
+
 ---------------------------------------------------------------------
 -- 📱 COMMANDES TACTILES (téléphone / tablette)
 --   Joystick Roblox à gauche (accélérer + tourner), et à droite :
@@ -1003,27 +1010,215 @@ do
 		message(if joueur:GetAttribute("GazAuto") ~= false then "⚡ ACCÉLÉRATION AUTO" else "🕹️ JOYSTICK : VERS LE HAUT POUR ACCÉLÉRER", Color3.new(1, 1, 1), 1.2)
 	end)
 
+	-- Pédales (modes flèches / volant / inclinaison) et flèches ◀ ▶
+	local boutonGaz = rond("Gaz", "GAZ", Color3.fromRGB(30, 160, 80))
+	local boutonFrein = rond("Frein", "FREIN", Color3.fromRGB(70, 70, 82))
+	local flecheGauche = rond("Gauche", "◀", Color3.fromRGB(30, 30, 40))
+	local flecheDroite = rond("Droite", "▶", Color3.fromRGB(30, 30, 40))
+	-- Le VOLANT à l'écran : on pose le doigt et on le fait tourner
+	local volantEcran = Instance.new("Frame")
+	volantEcran.Name = "VolantEcran"
+	volantEcran.AnchorPoint = Vector2.new(0.5, 0.5)
+	volantEcran.BackgroundTransparency = 1
+	volantEcran.Active = true
+	volantEcran.Parent = tactileGui
+	local roue = Instance.new("Frame")
+	roue.Size = UDim2.fromScale(1, 1)
+	roue.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+	roue.BackgroundTransparency = 0.55
+	roue.Parent = volantEcran
+	Instance.new("UICorner", roue).CornerRadius = UDim.new(0.5, 0)
+	do
+		local jante = Instance.new("UIStroke")
+		jante.Thickness = 10
+		jante.Color = Color3.fromRGB(235, 235, 240)
+		jante.Transparency = 0.15
+		jante.Parent = roue
+		for _, angle in ipairs({ 0, 90, -90 }) do -- (3 branches + le repère du haut)
+			local branche = Instance.new("Frame")
+			branche.AnchorPoint = Vector2.new(0.5, 1)
+			branche.Position = UDim2.fromScale(0.5, 0.5)
+			branche.Size = UDim2.new(0, 8, 0.5, -4)
+			branche.Rotation = angle + 180
+			branche.BackgroundColor3 = Color3.fromRGB(235, 235, 240)
+			branche.BackgroundTransparency = 0.15
+			branche.BorderSizePixel = 0
+			branche.Parent = roue
+		end
+		local repere = Instance.new("Frame")
+		repere.AnchorPoint = Vector2.new(0.5, 0)
+		repere.Position = UDim2.new(0.5, 0, 0, -6)
+		repere.Size = UDim2.fromOffset(14, 14)
+		repere.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
+		repere.Parent = roue
+		Instance.new("UICorner", repere).CornerRadius = UDim.new(0.5, 0)
+		local centre = Instance.new("Frame")
+		centre.AnchorPoint = Vector2.new(0.5, 0.5)
+		centre.Position = UDim2.fromScale(0.5, 0.5)
+		centre.Size = UDim2.fromScale(0.28, 0.28)
+		centre.BackgroundColor3 = Color3.fromRGB(235, 40, 55)
+		centre.Parent = roue
+		Instance.new("UICorner", centre).CornerRadius = UDim.new(0.5, 0)
+	end
+	local aideInclinaison = Instance.new("TextLabel")
+	aideInclinaison.AnchorPoint = Vector2.new(0, 1)
+	aideInclinaison.BackgroundTransparency = 1
+	aideInclinaison.Font = Enum.Font.FredokaOne
+	aideInclinaison.TextScaled = true
+	aideInclinaison.TextColor3 = Color3.new(1, 1, 1)
+	aideInclinaison.TextTransparency = 0.25
+	aideInclinaison.TextXAlignment = Enum.TextXAlignment.Left
+	aideInclinaison.Text = "📱 Penche le téléphone pour tourner"
+	aideInclinaison.Parent = tactileGui
+
 	-- Placement : relatif à la taille de l'écran (même rendu sur tous les téléphones)
 	local function placerBoutons()
 		local vue = camera.ViewportSize
+		local mode = modeTactile()
 		local d = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.15), 84, 150) -- (diamètre du DRIFT)
 		local p = math.floor(d * 0.52) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
 		local bord = math.clamp(vue.Y * 0.05, 14, 36)
 		local cx, cy = -bord - d / 2, -bord - d / 2
+		local auto = joueur:GetAttribute("GazAuto") ~= false
 		boutonDrift.Size = UDim2.fromOffset(d, d)
 		boutonDrift.Position = UDim2.new(1, cx, 1, cy)
-		boutonCam.Size = UDim2.fromOffset(p, p)
-		boutonCam.Position = UDim2.new(1, cx - d / 2 - 14 - p / 2, 1, cy + d * 0.12)
-		boutonRedresser.Size = UDim2.fromOffset(p, p)
-		boutonRedresser.Position = UDim2.new(1, cx - d * 0.12, 1, cy - d / 2 - 14 - p / 2)
-		-- (pilule au-dessus de 🎥, à gauche de ↺ : ne touche aucun autre bouton)
-		local camX, camY = cx - d / 2 - 14 - p / 2, cy + d * 0.12
+		boutonDrift.Visible = joueur:GetAttribute("DriftTactile") ~= "auto"
+		boutonGaz.Visible = mode ~= "joystick" and not auto
+		boutonFrein.Visible = mode ~= "joystick"
+		flecheGauche.Visible = mode == "fleches"
+		flecheDroite.Visible = mode == "fleches"
+		volantEcran.Visible = mode == "volant"
+		aideInclinaison.Visible = mode == "inclinaison"
 		local hAuto = math.max(math.floor(p * 0.62), 30)
 		boutonAuto.Size = UDim2.fromOffset(math.floor(p * 1.3), hAuto)
-		boutonAuto.Position = UDim2.new(1, camX - p * 0.15, 1, camY - p / 2 - 12 - hAuto / 2)
+		if mode == "joystick" then
+			boutonCam.Size = UDim2.fromOffset(p, p)
+			boutonCam.Position = UDim2.new(1, cx - d / 2 - 14 - p / 2, 1, cy + d * 0.12)
+			boutonRedresser.Size = UDim2.fromOffset(p, p)
+			boutonRedresser.Position = UDim2.new(1, cx - d * 0.12, 1, cy - d / 2 - 14 - p / 2)
+			-- (pilule au-dessus de 🎥, à gauche de ↺ : ne touche aucun autre bouton)
+			local camX, camY = cx - d / 2 - 14 - p / 2, cy + d * 0.12
+			boutonAuto.Position = UDim2.new(1, camX - p * 0.15, 1, camY - p / 2 - 12 - hAuto / 2)
+			return
+		end
+		-- À DROITE : DRIFT dans le coin, GAZ juste à sa gauche (le pouce glisse de l'un à l'autre),
+		-- FREIN au-dessus du GAZ (ou à la place du GAZ en accélération auto)
+		local g = math.floor(d * 0.9)
+		local gx = cx - d / 2 - 12 - g / 2
+		boutonGaz.Size = UDim2.fromOffset(g, g)
+		boutonGaz.Position = UDim2.new(1, gx, 1, cy + (d - g) / 2)
+		local f = math.floor(p * 1.15)
+		boutonFrein.Size = UDim2.fromOffset(f, f)
+		if auto then
+			boutonFrein.Position = UDim2.new(1, cx - d / 2 - 12 - f / 2, 1, cy + (d - f) / 2)
+		else
+			boutonFrein.Position = UDim2.new(1, gx, 1, cy + (d - g) / 2 - g / 2 - 12 - f / 2)
+		end
+		-- ↺ et 🎥 au-dessus du DRIFT, la pilule AUTO encore au-dessus
+		boutonRedresser.Size = UDim2.fromOffset(p, p)
+		boutonRedresser.Position = UDim2.new(1, cx - d * 0.3, 1, cy - d / 2 - 14 - p / 2)
+		boutonCam.Size = UDim2.fromOffset(p, p)
+		boutonCam.Position = UDim2.new(1, cx + d * 0.28, 1, cy - d / 2 - 14 - p / 2)
+		boutonAuto.Position = UDim2.new(1, cx, 1, cy - d / 2 - 14 - p - 12 - hAuto / 2)
+		-- À GAUCHE : les flèches, le volant ou l'aide « penche le téléphone »
+		local b = math.floor(d * 0.95)
+		flecheGauche.Size = UDim2.fromOffset(b, b)
+		flecheGauche.Position = UDim2.new(0, bord + b / 2, 1, cy + (d - b) / 2)
+		flecheDroite.Size = UDim2.fromOffset(b, b)
+		flecheDroite.Position = UDim2.new(0, bord + b * 1.5 + 16, 1, cy + (d - b) / 2)
+		local v = math.floor(math.clamp(vue.Y * 0.42, 130, 240))
+		volantEcran.Size = UDim2.fromOffset(v, v)
+		volantEcran.Position = UDim2.new(0, bord + v / 2 + 6, 1, -bord - v / 2)
+		aideInclinaison.Size = UDim2.fromOffset(math.floor(vue.X * 0.3), 26)
+		aideInclinaison.Position = UDim2.new(0, bord, 1, -bord)
 	end
 	placerBoutons()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerBoutons)
+	for _, cle in ipairs({ "ModeTactile", "GazAuto", "DriftTactile" }) do
+		joueur:GetAttributeChangedSignal(cle):Connect(placerBoutons)
+	end
+
+	-- Bouton « maintenu » : actif tant que le doigt est posé (même s'il glisse hors du bouton)
+	local function maintenu(b: GuiObject, changer: (boolean) -> ())
+		local doigt: InputObject? = nil
+		local echelle = Instance.new("UIScale")
+		echelle.Parent = b
+		b.InputBegan:Connect(function(entree: InputObject)
+			if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
+				doigt = entree
+				tactile.geste = true
+				changer(true)
+				echelle.Scale = 0.92
+			end
+		end)
+		local function lacher(entree: InputObject)
+			if doigt and (entree == doigt or (entree.UserInputType == Enum.UserInputType.MouseButton1 and doigt.UserInputType == Enum.UserInputType.MouseButton1)) then
+				doigt = nil
+				changer(false)
+				echelle.Scale = 1
+			end
+		end
+		UserInputService.InputEnded:Connect(lacher)
+		UserInputService.TouchEnded:Connect(lacher)
+	end
+	local gauche, droite = false, false
+	maintenu(boutonGaz, function(v)
+		tactile.gaz = v
+	end)
+	maintenu(boutonFrein, function(v)
+		tactile.frein = v
+	end)
+	maintenu(flecheGauche, function(v)
+		gauche = v
+		tactile.volant = (if droite then 1 else 0) - (if gauche then 1 else 0)
+	end)
+	maintenu(flecheDroite, function(v)
+		droite = v
+		tactile.volant = (if droite then 1 else 0) - (if gauche then 1 else 0)
+	end)
+	-- Volant à l'écran : l'angle du doigt autour du centre = l'angle du volant (±100° = à fond)
+	local doigtVolant: InputObject? = nil
+	local angleDepart, angleVolant = 0, 0
+	local function angleDoigt(pos: Vector3): number
+		local centre = volantEcran.AbsolutePosition + volantEcran.AbsoluteSize / 2
+		return math.deg(math.atan2(pos.Y - centre.Y, pos.X - centre.X))
+	end
+	volantEcran.InputBegan:Connect(function(entree: InputObject)
+		if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
+			doigtVolant = entree
+			tactile.geste = true
+			angleDepart = angleDoigt(entree.Position) - angleVolant
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(entree: InputObject)
+		if doigtVolant and (entree == doigtVolant or (entree.UserInputType == Enum.UserInputType.MouseMovement and doigtVolant.UserInputType == Enum.UserInputType.MouseButton1)) then
+			local a = angleDoigt(entree.Position) - angleDepart
+			a = (a + 180) % 360 - 180
+			angleVolant = math.clamp(a, -100, 100)
+			tactile.volant = angleVolant / 100
+		end
+	end)
+	local function lacherVolant(entree: InputObject)
+		if doigtVolant and (entree == doigtVolant or (entree.UserInputType == Enum.UserInputType.MouseButton1 and doigtVolant.UserInputType == Enum.UserInputType.MouseButton1)) then
+			doigtVolant = nil
+		end
+	end
+	UserInputService.InputEnded:Connect(lacherVolant)
+	UserInputService.TouchEnded:Connect(lacherVolant)
+	RunService.RenderStepped:Connect(function(dt)
+		if not volantEcran.Visible then
+			return
+		end
+		if not doigtVolant and angleVolant ~= 0 then
+			-- (doigt levé : le volant revient tout seul au centre, comme un vrai)
+			angleVolant += (0 - angleVolant) * math.clamp(dt * 10, 0, 1)
+			if math.abs(angleVolant) < 1 then
+				angleVolant = 0
+			end
+			tactile.volant = angleVolant / 100
+		end
+		roue.Rotation = angleVolant
+	end)
 
 	-- DRIFT : maintenu tant que le doigt est posé (même s'il glisse hors du bouton)
 	local doigtDrift: InputObject? = nil
@@ -1036,6 +1231,14 @@ do
 		echelleDrift.Scale = 1
 	end
 	boutonDrift.InputBegan:Connect(function(entree: InputObject)
+		if joueur:GetAttribute("DriftTactile") == "appui" and (entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1) then
+			-- 1 appui = drift ON, 1 appui = drift OFF
+			tactile.driftBascule = not tactile.driftBascule
+			actionDrift(nil, if tactile.driftBascule then Enum.UserInputState.Begin else Enum.UserInputState.End)
+			boutonDrift.BackgroundTransparency = if tactile.driftBascule then 0 else 0.15
+			boutonDrift.Text = if tactile.driftBascule then "DRIFT ON" else "DRIFT"
+			return
+		end
 		if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
 			doigtDrift = entree
 			actionDrift(nil, Enum.UserInputState.Begin)
@@ -1084,6 +1287,28 @@ do
 				local appel = actif and joueur:GetAttribute("EnTuto") == true
 				bord.Color = if appel then Color3.fromRGB(255, 215, 60) else Color3.new(1, 1, 1)
 				bord.Thickness = if appel then 4 + 2 * math.abs(math.sin(t * 4)) else 3
+			end
+			-- (modes flèches / volant / inclinaison : le joystick de Roblox est caché en kart)
+			local touchGui = gui.Parent and gui.Parent:FindFirstChild("TouchGui")
+			local cadre = touchGui and touchGui:FindFirstChild("TouchControlFrame")
+			if cadre then
+				local cacher = kart ~= nil and Ecran.Tactile() and modeTactile() ~= "joystick"
+				for _, nom in ipairs({ "ThumbstickFrame", "DynamicThumbstickFrame" }) do
+					local j = cadre:FindFirstChild(nom)
+					if j and j:IsA("GuiObject") then
+						if cacher then
+							j.Visible = false
+							j:SetAttribute("CacheParKart", true)
+						elseif j:GetAttribute("CacheParKart") then
+							j.Visible = true -- (on rend le joystick tel qu'il était)
+							j:SetAttribute("CacheParKart", nil)
+						end
+					end
+				end
+			end
+			if not actif then
+				tactile.gaz, tactile.frein, tactile.driftBascule = false, false, false
+				boutonDrift.Text = "DRIFT"
 			end
 			local saut = boutonSauter()
 			if saut then
@@ -1549,12 +1774,45 @@ RunService.Heartbeat:Connect(function(dt: number)
 	-- 📱 ACCÉLÉRATION AUTO (téléphone) : le kart accélère tout seul, le joystick sert juste
 	-- à tourner (vers le bas = freiner / reculer). Elle démarre au 1er geste du joueur
 	-- (jamais pendant un écran noir ou le menu). Bouton ⚡ AUTO pour la couper.
-	if Ecran.Tactile() and joueur:GetAttribute("GazAuto") ~= false and not menuAffiche() then
+	local modeT = if Ecran.Tactile() and not menuAffiche() then modeTactile() else nil
+	if modeT and modeT ~= "joystick" then
+		-- 📱 Flèches / volant à l'écran / inclinaison du téléphone + pédales GAZ / FREIN
+		if modeT == "inclinaison" then
+			local g = UserInputService:GetDeviceGravity().Position
+			local playerGui = joueur:FindFirstChildOfClass("PlayerGui")
+			local sens = if playerGui and playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeLeft then -1 else 1
+			if joueur:GetAttribute("InverserInclinaison") then
+				sens = -sens
+			end
+			-- (zone morte de ~4°, à fond vers ~30° d'inclinaison)
+			local penche = g.Y * sens
+			tactile.volant = math.clamp((math.abs(penche) - 0.07) / 0.43, 0, 1) * math.sign(penche)
+		end
+		volant = tactile.volant
+		gaz = if tactile.frein then -1 elseif tactile.gaz then 1 else 0
+		if joueur:GetAttribute("GazAuto") ~= false then
+			if not joueur:GetAttribute("GazAutoArme") and (tactile.geste or math.abs(volant) > 0.3) then
+				joueur:SetAttribute("GazAutoArme", true)
+			end
+			if joueur:GetAttribute("GazAutoArme") and not tactile.frein then
+				gaz = 1
+			end
+		end
+	elseif modeT and joueur:GetAttribute("GazAuto") ~= false then
 		if not joueur:GetAttribute("GazAutoArme") and mv.Magnitude > 0.25 then
 			joueur:SetAttribute("GazAutoArme", true)
 		end
 		if joueur:GetAttribute("GazAutoArme") then
 			gaz = if mv.Z > 0.55 then -1 else 1
+		end
+	end
+	-- 📱 DRIFT AUTO : on drifte en braquant fort à bonne vitesse (pas de bouton à tenir)
+	if modeT and joueur:GetAttribute("DriftTactile") == "auto" then
+		local vitesseAvant = math.abs(ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector))
+		if math.abs(volant) > 0.7 and vitesseAvant > 25 then
+			driftAppuye = true
+		elseif math.abs(volant) < 0.3 or vitesseAvant < 12 then
+			driftAppuye = false
 		end
 	end
 	-- Volant progressif : on braque vite, on revient au centre un peu plus vite encore
