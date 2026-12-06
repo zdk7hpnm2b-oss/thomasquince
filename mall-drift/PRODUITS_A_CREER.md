@@ -18,7 +18,7 @@ Monétisation → **Passes** → Créer. Il apparaît aussi dans l'onglet *Bouti
 
 | Nom | Prix | Description | Où coller le numéro |
 |---|---|---|---|
-| 👑 Pass VIP | R$ 299 | Pièces x2 à vie + 2 tours de roue gratuits par jour + titre 👑 VIP | `Config.GamePassVIP = …` |
+| 👑 Pass VIP | R$ 299 | Pièces x2 à vie + 2 tours de roue gratuits par jour + titre 👑 VIP | ✅ fait (2109398491) |
 
 ## 2. Magasin — Offres
 

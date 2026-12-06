@@ -286,6 +286,10 @@ end
 local MarketplaceService = game:GetService("MarketplaceService")
 -- Achat en Robux (ou gratuit dans Studio tant que le produit n'est pas configuré)
 local function acheterRobux(produitId: number?, nomTest: string, quandOk: (() -> ())?)
+	if nomTest == "PassVIP" and (Config.GamePassVIP or 0) ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(joueur, Config.GamePassVIP) -- (👑 VIP = vrai Game Pass)
+		return
+	end
 	if (produitId or 0) ~= 0 then
 		MarketplaceService:PromptProductPurchase(joueur, produitId :: number)
 		return

@@ -240,7 +240,7 @@ Config.Boutique = {
 -- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
 -- « Boutique » de la page du jeu (les joueurs peuvent l'acheter avant même d'entrer).
 -- Tant que c'est 0, on utilise le ProduitId de l'offre « PassVIP » ci-dessus.
-Config.GamePassVIP = 0
+Config.GamePassVIP = 2109398491
 
 -- 💰 1er ACHAT DE PIÈCES : pièces x2 (une seule fois par joueur). Le plus dur, c'est le
 -- premier achat : un vrai bonus clair (sans faux compte à rebours) aide à le déclencher.
