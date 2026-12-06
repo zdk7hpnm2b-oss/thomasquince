@@ -288,6 +288,7 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 		resultats.Visible = false
 		if not course then
 			gui.Enabled = false
+			joueur:SetAttribute("RetourMenu", "direct") -- (fin du chrono : retour direct au MENU, pas au garage)
 		end
 	end)
 end
