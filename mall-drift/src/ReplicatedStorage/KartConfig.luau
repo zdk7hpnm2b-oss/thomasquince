@@ -608,7 +608,7 @@ function Config.AppliquerAmbiance(nuit: boolean)
 	-- le fichier .rbxlx). Ombres douces, reflets sur le carrelage, brume de Dubaï.
 	-- L'intérieur du mall reste bien éclairé jour et nuit (comme un vrai centre).
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.25
+	Lighting.ShadowSoftness = 0.15 -- (ombres plus nettes)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1 -- vrais reflets sur le sol et les karts
 	Lighting.GeographicLatitude = 25 -- Dubaï
@@ -627,12 +627,14 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		Lighting.OutdoorAmbient = Color3.fromRGB(60, 62, 92)
 		Lighting.ColorShift_Top = Color3.fromRGB(120, 140, 255)
 		Lighting.ColorShift_Bottom = Color3.fromRGB(40, 30, 80)
-		atmo.Density = 0.24
+		-- Brume TRÈS légère : dans un mall (intérieur), une brume forte voile tout ce qui est
+		-- à plus de quelques dizaines de mètres → l'image paraissait floue au loin
+		atmo.Density = 0.07
 		atmo.Offset = 0.1
 		atmo.Color = Color3.fromRGB(70, 80, 130)
 		atmo.Decay = Color3.fromRGB(40, 30, 90)
 		atmo.Glare = 0
-		atmo.Haze = 0.5 -- (léger : l'image reste nette au loin)
+		atmo.Haze = 0 -- (pas de voile : net jusqu'au bout des allées)
 	else
 		Lighting.ClockTime = 15.2 -- soleil un peu bas : ombres longues, lumière dorée
 		Lighting.Brightness = 3
@@ -641,12 +643,12 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		Lighting.OutdoorAmbient = Color3.fromRGB(135, 128, 118)
 		Lighting.ColorShift_Top = Color3.fromRGB(255, 225, 170)
 		Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
-		atmo.Density = 0.2
+		atmo.Density = 0.06
 		atmo.Offset = 0.25
 		atmo.Color = Color3.fromRGB(235, 205, 160) -- brume de sable
 		atmo.Decay = Color3.fromRGB(150, 110, 75)
-		atmo.Glare = 0.25
-		atmo.Haze = 0.6 -- (léger : l'image reste nette au loin)
+		atmo.Glare = 0
+		atmo.Haze = 0 -- (pas de voile : net jusqu'au bout des allées)
 	end
 	-- Effets d'image (créés une seule fois, réglés selon jour / nuit)
 	local function effet(classe: string, nom: string): any
@@ -659,15 +661,15 @@ function Config.AppliquerAmbiance(nuit: boolean)
 		return e
 	end
 	local bloom = effet("BloomEffect", "HaloMallDrift")
-	bloom.Intensity = if nuit then 0.7 else 0.4
-	bloom.Size = 20 -- (halo serré : les néons brillent sans « baver » sur l'image)
-	bloom.Threshold = if nuit then 0.85 else 1.1 -- les néons et enseignes « brillent »
+	bloom.Intensity = if nuit then 0.45 else 0.2 -- (halo discret : il adoucissait toute l'image)
+	bloom.Size = 12 -- (halo serré : les néons brillent sans « baver » sur l'image)
+	bloom.Threshold = if nuit then 0.95 else 1.2 -- les néons et enseignes « brillent »
 	local rayons = effet("SunRaysEffect", "RayonsMallDrift")
 	rayons.Intensity = if nuit then 0 else 0.07
 	rayons.Spread = 0.75
 	local cc = effet("ColorCorrectionEffect", "CouleursMallDrift")
 	cc.Saturation = if nuit then 0.2 else 0.15
-	cc.Contrast = 0.12
+	cc.Contrast = 0.16 -- (un peu plus de contraste : les détails ressortent)
 	cc.Brightness = if nuit then 0.02 else 0
 	cc.TintColor = if nuit then Color3.fromRGB(235, 238, 255) else Color3.fromRGB(255, 248, 238)
 	local flou = effet("DepthOfFieldEffect", "ProfondeurMallDrift")

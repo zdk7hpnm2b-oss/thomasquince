@@ -41,7 +41,7 @@ local function appliquer()
 	end
 	local halo = Lighting:FindFirstChild("HaloMallDrift")
 	if halo and halo:IsA("BloomEffect") then
-		halo.Size = if leger then 12 else 20
+		halo.Size = if leger then 10 else 12
 	end
 	local carte = workspace:FindFirstChild("GoldenMall")
 	if not carte then

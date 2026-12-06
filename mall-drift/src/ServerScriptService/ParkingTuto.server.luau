@@ -230,6 +230,7 @@ local function enseigne(taille: Vector3, position: Vector3, face: Enum.NormalId,
 	cadre.Parent = p
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud -- (sans ça, PixelsPerStud est ignoré : texte flou)
 	sg.PixelsPerStud = 50
 	sg.LightInfluence = 0
 	sg.Parent = p
