@@ -18,6 +18,7 @@ local function charger(): boolean
 		return MarketplaceService:GetDeveloperProductsAsync()
 	end)
 	if not ok or not pages then
+		warn("[Golden Mall] Lecture des produits Robux impossible : " .. tostring(pages))
 		return false
 	end
 	local ids: { [string]: number } = {}
@@ -43,9 +44,31 @@ local function charger(): boolean
 	Config.BrancherProduits(ids)
 	ReplicatedStorage:SetAttribute("ProduitsRoblox", HttpService:JSONEncode(ids))
 	print(("[Golden Mall] %d produits Robux branchés automatiquement"):format(n))
+	-- (et ceux du jeu qui n'ont pas trouvé leur produit : nom mal tapé ou pas encore créé)
+	local manquants = {}
+	for _, offre in ipairs(Config.Boutique or {}) do
+		if (offre.ProduitId or 0) == 0 and offre.Id ~= "PassVIP" then
+			table.insert(manquants, offre.Nom)
+		end
+	end
+	for _, pp in ipairs(Config.PeinturesPremium or {}) do
+		if (pp.ProduitId or 0) == 0 then
+			table.insert(manquants, "🎨 " .. pp.Nom)
+		end
+	end
+	if Config.Cadeaux and (Config.Cadeaux.ProduitJackpot or 0) == 0 then
+		table.insert(manquants, "⚡ Jackpot de la série")
+	end
+	if Config.Partie and (Config.Partie.ProduitVengeance or 0) == 0 then
+		table.insert(manquants, "⚡ Vengeance")
+	end
+	if #manquants > 0 then
+		warn(("[Golden Mall] %d produits pas trouvés (à créer ou nom à corriger) : %s"):format(#manquants, table.concat(manquants, " · ")))
+	end
 	return true
 end
 
+print("[Golden Mall] Lecture des produits Robux…")
 task.spawn(function()
 	for essai = 1, 5 do
 		if charger() then

@@ -36,7 +36,10 @@ task.spawn(function()
 	end
 	for _, valeur in pairs(Config.Sons or {}) do
 		if type(valeur) == "string" and valeur ~= "" then
-			table.insert(liste, valeur)
+			-- (un son se précharge via un objet Sound : une adresse seule serait prise pour une image)
+			local son = Instance.new("Sound")
+			son.SoundId = valeur
+			table.insert(liste, son)
 		end
 	end
 	precharger(liste)

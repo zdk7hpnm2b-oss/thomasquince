@@ -814,13 +814,15 @@ local function ajusterDroite()
 	-- tout doit tenir à l'écran, sans jamais se chevaucher (téléphone compris)
 	local ecran = camera.ViewportSize
 	local base = math.clamp(ecran.Y / 920, 0.5, 1)
+	-- (sous la barre Roblox du haut : logo, menu ☰, chat… jamais par-dessus le titre)
+	local hautBarre = math.max(game:GetService("GuiService").TopbarInset.Max.Y + 8, 0)
 	-- Droite : hauteur réelle du contenu (sans l'échelle), sous les 50 px du haut
 	local hautDroite = dispoDroite.AbsoluteContentSize.Y / math.max(echelleDroite.Scale, 0.01)
-	local sDroite = if hautDroite > 10 then math.min(base, (ecran.Y - 50 - 14) / hautDroite) else base
+	local sDroite = if hautDroite > 10 then math.min(base, (ecran.Y - math.max(50, hautBarre) - 14) / hautDroite) else base
 	-- Gauche : titre + boutons, en comptant la liste JOUER ouverte (pas de saut quand on l'ouvre)
 	local hautBoutons = dispositionBoutons.AbsoluteContentSize.Y / math.max(echelleColonne.Scale, 0.01)
 		- listeModes.AbsoluteSize.Y / math.max(echelleColonne.Scale, 0.01) + HAUTEUR_MODES
-	local sGauche = math.min(base, (ecran.Y - 12) / (0.05 * ecran.Y + 116 + hautBoutons))
+	local sGauche = math.min(base, (ecran.Y - hautBarre - 12) / (0.05 * ecran.Y + 116 + hautBoutons))
 	-- (téléphone avec encoche : les colonnes sortent de la zone de l'encoche)
 	local g, d = require(ReplicatedStorage.Ecran).Marges()
 	local xGauche, margeDroite = math.max(46, g + 16), math.max(30, d + 12)
@@ -839,10 +841,11 @@ local function ajusterDroite()
 	if math.abs(echelleColonne.Scale - sGauche) > 0.004 then
 		echelleColonne.Scale = sGauche
 	end
-	colonne.Position = UDim2.new(0, xGauche, 0, 0)
-	colonneDroite.Position = UDim2.new(1, -margeDroite, 0, 50)
+	colonne.Position = UDim2.new(0, xGauche, 0, hautBarre)
+	colonneDroite.Position = UDim2.new(1, -margeDroite, 0, math.max(50, hautBarre))
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterDroite)
+game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(ajusterDroite)
 -- (une carte apparaît ou disparaît dans une colonne : on réajuste)
 dispoDroite:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 	task.defer(ajusterDroite)

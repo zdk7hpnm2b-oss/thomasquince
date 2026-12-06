@@ -445,7 +445,9 @@ task.spawn(function() -- (chargés à l'avance : chaque son tombe pile au bon mo
 	local liste = {}
 	for _, cle in ipairs({ "Sirene", "SireneCoup", "Menottes", "Radio", "Barreaux", "Tampon" }) do
 		if SONS[cle] then
-			table.insert(liste, SONS[cle])
+			local son = Instance.new("Sound") -- (un son se précharge via un objet Sound, pas son adresse)
+			son.SoundId = SONS[cle]
+			table.insert(liste, son)
 		end
 	end
 	pcall(function()
