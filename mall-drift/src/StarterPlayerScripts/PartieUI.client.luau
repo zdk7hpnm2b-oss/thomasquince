@@ -2058,14 +2058,43 @@ local morceaux = {}
 for _, case in ipairs(Config.Roue) do
 	table.insert(morceaux, ("%s %s%%"):format(case.Nom, string.format("%.1f", case.Poids / totalPoids * 100):gsub("%.0$", "")))
 end
-local chances = texte(panneauRoue, UDim2.new(0.42, 0, 0, 80), UDim2.new(0.58, 0, 0.3, 230), Color3.fromRGB(150, 150, 160), Enum.Font.GothamMedium)
+-- (Roblox OBLIGE à montrer les chances quand des tours s'achètent en Robux : sinon le jeu
+-- peut être retiré. Elles restent donc accessibles, mais discrètes : un petit bouton « ⓘ »)
+local chances = texte(panneauRoue, UDim2.new(0.42, 0, 0, 80), UDim2.new(0.58, 0, 0.3, 236), Color3.fromRGB(150, 150, 160), Enum.Font.GothamMedium)
 chances.Text = "Chances : " .. table.concat(morceaux, " · ")
 chances.TextWrapped = true
 chances.ZIndex = 31
+chances.Visible = false
+do
+	local boutonChances = Instance.new("TextButton")
+	boutonChances.AnchorPoint = Vector2.new(0.5, 0)
+	boutonChances.Size = UDim2.fromOffset(150, 28)
+	boutonChances.Position = UDim2.new(0.79, 0, 0.3, 196)
+	boutonChances.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+	boutonChances.BackgroundTransparency = 0.3
+	boutonChances.TextColor3 = Color3.fromRGB(170, 170, 180)
+	boutonChances.Font = Enum.Font.GothamMedium
+	boutonChances.TextScaled = true
+	boutonChances.Text = "ⓘ Infos de la roue"
+	boutonChances.ZIndex = 31
+	boutonChances.Parent = panneauRoue
+	Instance.new("UICorner", boutonChances).CornerRadius = UDim.new(0, 14)
+	local margeChances = Instance.new("UIPadding")
+	margeChances.PaddingTop = UDim.new(0, 6)
+	margeChances.PaddingBottom = UDim.new(0, 6)
+	margeChances.Parent = boutonChances
+	boutonChances.Activated:Connect(function()
+		chances.Visible = not chances.Visible
+	end)
+	panneauRoue:GetPropertyChangedSignal("Visible"):Connect(function()
+		chances.Visible = false -- (refermé à chaque ouverture de la roue)
+	end)
+end
+-- (bouton centré dans la même colonne que les textes au-dessus)
 local boutonAcheterTours = Instance.new("TextButton")
-boutonAcheterTours.AnchorPoint = Vector2.new(0, 0)
-boutonAcheterTours.Size = UDim2.new(0, 320, 0, 52)
-boutonAcheterTours.Position = UDim2.new(0.58, 0, 0.3, 130)
+boutonAcheterTours.AnchorPoint = Vector2.new(0.5, 0)
+boutonAcheterTours.Size = UDim2.new(0, 340, 0, 54)
+boutonAcheterTours.Position = UDim2.new(0.79, 0, 0.3, 126)
 boutonAcheterTours.BackgroundColor3 = Color3.fromRGB(225, 30, 45)
 boutonAcheterTours.TextColor3 = Color3.new(1, 1, 1)
 boutonAcheterTours.Font = Enum.Font.FredokaOne
@@ -2073,7 +2102,7 @@ boutonAcheterTours.TextScaled = true
 boutonAcheterTours.Text = "🛒 Acheter des tours en plus"
 boutonAcheterTours.ZIndex = 31
 boutonAcheterTours.Parent = panneauRoue
-Instance.new("UICorner", boutonAcheterTours).CornerRadius = UDim.new(0, 6)
+Instance.new("UICorner", boutonAcheterTours).CornerRadius = UDim.new(0, 14)
 local margeTours = Instance.new("UIPadding")
 margeTours.PaddingTop = UDim.new(0, 12)
 margeTours.PaddingBottom = UDim.new(0, 12)
