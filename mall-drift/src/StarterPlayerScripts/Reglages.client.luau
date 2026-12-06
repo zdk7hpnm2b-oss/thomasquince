@@ -221,10 +221,16 @@ ligneCurseur("🔊 Effets et ambiance", "VolumeEffets", 0, 1, 0.1, pourcent)
 ligneCurseur("🎮 Sensibilité du volant", "SensibiliteVolant", 0.5, 1.5, 0.1, pourcent)
 ligneChoix("🎥 Caméra au départ", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
 ligneChoix("✨ Graphismes", "Graphismes", { { "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" } })
-if Ecran.Tactile() then
+do
 	-- 📱 CONDUITE SUR TÉLÉPHONE (comme dans les meilleurs jeux de course mobiles)
-	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
+	-- (toujours affichée : réglable aussi depuis un PC, ça s'applique sur l'écran tactile)
+	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
 	y += 50
+	if not Ecran.Tactile() then
+		local note = texte(contenu, "(S'applique quand tu joues sur un écran tactile.)", UDim2.new(0, 492, 0, 20), UDim2.fromOffset(24, y - 8), Color3.fromRGB(180, 180, 195))
+		note.TextWrapped = true
+		y += 18
+	end
 	ligneChoix("🎮 Pour tourner", "ModeTactile", {
 		{ "joystick", "🕹️ Joystick" }, { "fleches", "◀ ▶ Flèches" }, { "volant", "🛞 Volant" }, { "inclinaison", "📱 Pencher" },
 	}, true)

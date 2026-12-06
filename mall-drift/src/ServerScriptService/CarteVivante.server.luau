@@ -276,7 +276,6 @@ if TYPE == "ToutEnUn" then
 			return
 		end
 		-- Entrée : allée SUD, bout EST (rez-de-chaussée)
-		porteService(210, -1, 137, 0, "🅿️ ZONE DRIFT · P1 ⬇", Color3.fromRGB(120, 220, 255))
 		teleporteur("EntreeZoneDrift", Vector3.new(205.5, SOL + 4, 137), Vector3.new(7, 8, 16), depart.CFrame, "libre", "🅿️ ZONE DRIFT : drifte autour des cônes !")
 		-- ✨ UNE ENTRÉE QU'ON NE PEUT PAS RATER
 		local CYAN = Color3.fromRGB(70, 220, 255)
@@ -306,17 +305,75 @@ if TYPE == "ToutEnUn" then
 		for _, s in ipairs({ -1, 1 }) do
 			deco(bloc("CableZoneDrift", Vector3.new(0.1, 4, 0.1), CFrame.new(196, SOL + 23.2, 137 + s * 9), Color3.fromRGB(40, 40, 44), Enum.Material.Metal, entree)).CastShadow = false
 		end
-		-- Des flèches lumineuses au sol, de la place centrale jusqu'à la porte (elles « courent »)
-		local indice = 0
-		for x = 44, 196, 13 do
-			indice += 1
-			for _, s in ipairs({ -1, 1 }) do
-				local debut = Vector3.new(x - 2, SOL + 0.04, 137 + s * 2.4)
-				local fin = Vector3.new(x, SOL + 0.04, 137)
-				local branche = deco(bloc("ChevronZoneDrift", Vector3.new(0.7, 0.05, (fin - debut).Magnitude + 0.5), CFrame.lookAt((debut + fin) / 2, fin), CYAN, Enum.Material.Neon, entree))
-				branche.CastShadow = false
-				branche:SetAttribute("Indice", indice)
+		-- 🎭 LE PORTAIL : un fond lumineux (on voit que ça s'ouvre sur quelque chose), des RIDEAUX
+		-- rouges qui s'écartent et une BARRIÈRE de parking qui se lève quand ton kart arrive
+		-- (animés chez le joueur : script CarteVivante côté joueur)
+		do
+			local pied = Vector3.new(209, SOL, 137)
+			local base = CFrame.lookAt(pied, pied + Vector3.new(-1, 0, 0)) -- (-Z local = vers l'allée)
+			local portail = Instance.new("Model")
+			portail.Name = "PortailZoneDrift"
+			portail:SetAttribute("Base", base)
+			portail.Parent = entree
+			-- Encadrement noir et jaune + linteau
+			for _, sx in ipairs({ -1, 1 }) do
+				bloc("Montant", Vector3.new(1.2, 13, 0.8), base * CFrame.new(sx * 8.6, 6.5, 0), Color3.fromRGB(255, 200, 20), Enum.Material.SmoothPlastic, portail)
 			end
+			bloc("Linteau", Vector3.new(18.4, 1.2, 0.8), base * CFrame.new(0, 12.6, 0), Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic, portail)
+			-- Fond LUMINEUX (plus de mur noir) : dégradé cyan, comme une rampe éclairée qui descend
+			local fond = deco(bloc("FondLumineux", Vector3.new(16, 12, 0.2), base * CFrame.new(0, 6, 0.75), Color3.fromRGB(20, 150, 200), Enum.Material.Neon, portail))
+			fond.CastShadow = false
+			local degrade = Instance.new("SurfaceGui")
+			degrade.Face = Enum.NormalId.Front
+			degrade.LightInfluence = 0
+			degrade.Brightness = 2
+			degrade.Parent = fond
+			local cadreDegrade = Instance.new("Frame")
+			cadreDegrade.Size = UDim2.fromScale(1, 1)
+			cadreDegrade.BackgroundColor3 = Color3.new(1, 1, 1)
+			cadreDegrade.Parent = degrade
+			local g = Instance.new("UIGradient")
+			g.Rotation = 90
+			g.Color = ColorSequence.new(Color3.fromRGB(150, 240, 255), Color3.fromRGB(10, 90, 150))
+			g.Parent = cadreDegrade
+			local entreeTexte = Instance.new("TextLabel")
+			entreeTexte.Size = UDim2.fromScale(0.8, 0.3)
+			entreeTexte.Position = UDim2.fromScale(0.1, 0.35)
+			entreeTexte.BackgroundTransparency = 1
+			entreeTexte.Font = Enum.Font.GothamBlack
+			entreeTexte.TextScaled = true
+			entreeTexte.TextColor3 = Color3.new(1, 1, 1)
+			entreeTexte.Text = "P1 ⬇"
+			entreeTexte.Parent = cadreDegrade
+			-- Les rideaux (velours rouge, galon doré) : Cote = -1 / 1
+			for _, sx in ipairs({ -1, 1 }) do
+				local rideau = deco(bloc("Rideau", Vector3.new(8.2, 11.8, 0.3), base * CFrame.new(sx * 4.1, 6, 0.3), Color3.fromRGB(190, 20, 40), Enum.Material.Fabric, portail))
+				rideau.CastShadow = false
+				rideau:SetAttribute("Cote", sx)
+				local galon = deco(bloc("GalonRideau", Vector3.new(8.2, 0.5, 0.35), base * CFrame.new(sx * 4.1, 0.45, 0.28), Color3.fromRGB(255, 200, 60), Enum.Material.Foil, portail))
+				galon.CastShadow = false
+				galon:SetAttribute("Cote", sx)
+			end
+			-- La barrière de parking (rayée rouge et blanc) qui se lève : pivot sur le poteau
+			local pivot = base * CFrame.new(9.6, 3.4, -3)
+			portail:SetAttribute("Pivot", pivot)
+			bloc("PoteauBarriere", Vector3.new(1.2, 3.6, 1.2), base * CFrame.new(9.6, 1.8, -3), Color3.fromRGB(255, 200, 20), Enum.Material.SmoothPlastic, portail)
+			for k = 0, 5 do
+				local decalage = CFrame.new(-1.5 - k * 3, 0, 0)
+				local segment = deco(bloc("BarreBarriere", Vector3.new(3, 0.5, 0.35), pivot * decalage, if k % 2 == 0 then Color3.fromRGB(220, 30, 40) else Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, portail))
+				segment.CastShadow = false
+				segment:SetAttribute("Decalage", decalage)
+			end
+			-- Feu VERT « entrée libre » au-dessus de la porte
+			local feu = deco(bloc("FeuVert", Vector3.new(1.6, 1.6, 0.4), base * CFrame.new(-6.5, 14.6, -0.3), Color3.fromRGB(40, 255, 110), Enum.Material.Neon, portail))
+			feu.CastShadow = false
+			local panneauEntree = deco(bloc("PanneauEntree", Vector3.new(10, 2.2, 0.2), base * CFrame.new(1.5, 14.6, -0.3), NOIR, Enum.Material.SmoothPlastic, portail))
+			texte(panneauEntree, Enum.NormalId.Front, "ENTRÉE LIBRE", Color3.fromRGB(80, 255, 140))
+			-- Au sol : une zone d'accès cyan (cadre lumineux) devant la porte
+			for _, sx in ipairs({ -1, 1 }) do
+				deco(bloc("CadreSol", Vector3.new(0.6, 0.05, 12), base * CFrame.new(sx * 7.5, 0.04, -7), Color3.fromRGB(70, 220, 255), Enum.Material.Neon, portail)).CastShadow = false
+			end
+			deco(bloc("CadreSol", Vector3.new(15.6, 0.05, 0.6), base * CFrame.new(0, 0.04, -13), Color3.fromRGB(70, 220, 255), Enum.Material.Neon, portail)).CastShadow = false
 		end
 		-- Étincelles devant la porte
 		local etincelles = Instance.new("ParticleEmitter")

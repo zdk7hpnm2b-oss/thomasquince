@@ -863,38 +863,56 @@ do
 	end
 end
 
--- ✨ Les flèches lumineuses de la ZONE DRIFT « courent » vers la porte
+-- 🎭 Le portail de la ZONE DRIFT : les rideaux s'écartent et la barrière se lève
+-- quand ton kart arrive (et se referment quand tu t'éloignes)
 task.spawn(function()
-	local chevrons: { BasePart } = {}
 	local raccourcis = carte:WaitForChild("Raccourcis", 60)
-	if not raccourcis then
+	local entree = raccourcis and raccourcis:WaitForChild("EntreeZoneDrift", 60)
+	local portail = entree and entree:WaitForChild("PortailZoneDrift", 30)
+	if not portail then
 		return
 	end
-	local debut = os.clock()
-	while #chevrons == 0 and os.clock() - debut < 40 do
-		task.wait(2)
-		for _, d in ipairs(raccourcis:GetDescendants()) do
-			if d:IsA("BasePart") and d.Name == "ChevronZoneDrift" then
-				table.insert(chevrons, d)
-			end
-		end
-	end
-	if #chevrons == 0 then
+	task.wait(1) -- (le temps que toutes les pièces arrivent)
+	local base = portail:GetAttribute("Base") :: CFrame
+	local pivot = portail:GetAttribute("Pivot") :: CFrame
+	if typeof(base) ~= "CFrame" or typeof(pivot) ~= "CFrame" then
 		return
 	end
-	local maxIndice = 1
-	for _, c in ipairs(chevrons) do
-		maxIndice = math.max(maxIndice, (c:GetAttribute("Indice") or 1) :: number)
+	local rideaux, barres = {}, {}
+	for _, p in ipairs(portail:GetChildren()) do
+		if p:IsA("BasePart") and (p.Name == "Rideau" or p.Name == "GalonRideau") then
+			table.insert(rideaux, { part = p, cote = p:GetAttribute("Cote") or 1, y = base:ToObjectSpace(p.CFrame).Y, z = base:ToObjectSpace(p.CFrame).Z, h = p.Size.Y, e = p.Size.Z })
+		elseif p:IsA("BasePart") and p.Name == "BarreBarriere" then
+			table.insert(barres, { part = p, decalage = p:GetAttribute("Decalage") })
+		end
 	end
-	while true do
-		local pas = math.floor(os.clock() * 8) % (maxIndice + 3)
-		local loin = (camera.CFrame.Position - chevrons[1].Position).Magnitude > 260
-		if not loin then
-			for _, c in ipairs(chevrons) do
-				local i = (c:GetAttribute("Indice") or 1) :: number
-				c.Transparency = if math.abs(i - pas) <= 1 then 0 else 0.65
+	local ouverture = 0
+	local appliquee = -1
+	while portail.Parent do
+		local ch = monChassis()
+		local loin = (camera.CFrame.Position - base.Position).Magnitude > 220
+		local proche = ch ~= nil and (ch.Position - base.Position).Magnitude < 45
+		local cible = if proche then 1 else 0
+		ouverture += (cible - ouverture) * 0.18
+		if math.abs(ouverture - cible) < 0.01 then
+			ouverture = cible
+		end
+		if not loin and math.abs(ouverture - appliquee) > 0.002 then
+			appliquee = ouverture
+			-- Rideaux : ils se resserrent vers les côtés (largeur 8.2 → 1.4), bord extérieur fixe
+			local largeur = 8.2 - 6.8 * ouverture
+			for _, r in ipairs(rideaux) do
+				r.part.Size = Vector3.new(largeur, r.h, r.e)
+				r.part.CFrame = base * CFrame.new(r.cote * (8.2 - largeur / 2), r.y, r.z)
+			end
+			-- Barrière : elle pivote vers le haut (jusqu'à 80°)
+			local angle = CFrame.Angles(0, 0, -math.rad(80) * ouverture)
+			for _, b in ipairs(barres) do
+				if typeof(b.decalage) == "CFrame" then
+					b.part.CFrame = pivot * angle * b.decalage
+				end
 			end
 		end
-		task.wait(if loin then 1 else 0.125)
+		task.wait(if loin then 0.5 elseif ouverture ~= cible then 1 / 30 else 0.15)
 	end
 end)

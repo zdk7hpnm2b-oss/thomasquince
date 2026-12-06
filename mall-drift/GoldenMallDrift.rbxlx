@@ -39,7 +39,8 @@ end
 -- Vrai sur un téléphone / une tablette sans clavier
 function Ecran.Tactile(): boolean
 	local UIS = game:GetService("UserInputService")
-	return UIS.TouchEnabled and not UIS.KeyboardEnabled
+	-- (tablette avec clavier, émulateur de Studio : on regarde aussi le dernier appui)
+	return UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch)
 end
 
 -- Zone sûre de l'appareil (encoche, coins arrondis) : mesurée avec un cadre invisible
@@ -2791,6 +2792,15 @@ local D: { { string } } = {
 	{ "Montée express", "Express Climb", "Subida exprés" },
 	{ "Un des 5 circuits au hasard, contre ton fantôme", "One of the 5 tracks at random, against your ghost", "Uno de los 5 circuitos al azar, contra tu fantasma" },
 	{ "⭐ Circuit de la semaine : %s %s", "⭐ Track of the week: %s %s", "⭐ Circuito de la semana: %s %s" },
+	{ "👀 Aperçu %s · 🔒 débloqué au niveau %d", "👀 Preview %s · 🔒 unlocked at level %d", "👀 Vista previa %s · 🔒 se desbloquea en el nivel %d" },
+	{ "👀 Aperçu %s · reclique pour l'acheter (%d 💰)", "👀 Preview %s · click again to buy (%d 💰)", "👀 Vista previa %s · pulsa otra vez para comprar (%d 💰)" },
+	{ "👀 Aperçu %s · il te faut %d 💰 (tu as %d)", "👀 Preview %s · you need %d 💰 (you have %d)", "👀 Vista previa %s · necesitas %d 💰 (tienes %d)" },
+	{ "Pas assez de pièces : %d 💰 (tu as %d)", "Not enough coins: %d 💰 (you have %d)", "No tienes suficientes monedas: %d 💰 (tienes %d)" },
+	{ "👀 Aperçu autocollant · 🔒 débloqué au niveau %d", "👀 Sticker preview · 🔒 unlocked at level %d", "👀 Vista previa de la pegatina · 🔒 se desbloquea en el nivel %d" },
+	{ "👀 Aperçu %s · 🔒 gratuite au niveau %d", "👀 Preview %s · 🔒 free at level %d", "👀 Vista previa %s · 🔒 gratis en el nivel %d" },
+	{ "👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR", "👀 Preview %s · win it on the 🎡 DAILY WHEEL", "👀 Vista previa %s · gánala en la 🎡 RULETA DEL DÍA" },
+	{ "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", "📱 PHONE / TABLET DRIVING", "📱 CONDUCCIÓN EN MÓVIL / TABLETA" },
+	{ "(S'applique quand tu joues sur un écran tactile.)", "(Applies when you play on a touch screen.)", "(Se aplica cuando juegas en una pantalla táctil.)" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -3332,7 +3342,6 @@ if TYPE == "ToutEnUn" then
 			return
 		end
 		-- Entrée : allée SUD, bout EST (rez-de-chaussée)
-		porteService(210, -1, 137, 0, "🅿️ ZONE DRIFT · P1 ⬇", Color3.fromRGB(120, 220, 255))
 		teleporteur("EntreeZoneDrift", Vector3.new(205.5, SOL + 4, 137), Vector3.new(7, 8, 16), depart.CFrame, "libre", "🅿️ ZONE DRIFT : drifte autour des cônes !")
 		-- ✨ UNE ENTRÉE QU'ON NE PEUT PAS RATER
 		local CYAN = Color3.fromRGB(70, 220, 255)
@@ -3362,17 +3371,75 @@ if TYPE == "ToutEnUn" then
 		for _, s in ipairs({ -1, 1 }) do
 			deco(bloc("CableZoneDrift", Vector3.new(0.1, 4, 0.1), CFrame.new(196, SOL + 23.2, 137 + s * 9), Color3.fromRGB(40, 40, 44), Enum.Material.Metal, entree)).CastShadow = false
 		end
-		-- Des flèches lumineuses au sol, de la place centrale jusqu'à la porte (elles « courent »)
-		local indice = 0
-		for x = 44, 196, 13 do
-			indice += 1
-			for _, s in ipairs({ -1, 1 }) do
-				local debut = Vector3.new(x - 2, SOL + 0.04, 137 + s * 2.4)
-				local fin = Vector3.new(x, SOL + 0.04, 137)
-				local branche = deco(bloc("ChevronZoneDrift", Vector3.new(0.7, 0.05, (fin - debut).Magnitude + 0.5), CFrame.lookAt((debut + fin) / 2, fin), CYAN, Enum.Material.Neon, entree))
-				branche.CastShadow = false
-				branche:SetAttribute("Indice", indice)
+		-- 🎭 LE PORTAIL : un fond lumineux (on voit que ça s'ouvre sur quelque chose), des RIDEAUX
+		-- rouges qui s'écartent et une BARRIÈRE de parking qui se lève quand ton kart arrive
+		-- (animés chez le joueur : script CarteVivante côté joueur)
+		do
+			local pied = Vector3.new(209, SOL, 137)
+			local base = CFrame.lookAt(pied, pied + Vector3.new(-1, 0, 0)) -- (-Z local = vers l'allée)
+			local portail = Instance.new("Model")
+			portail.Name = "PortailZoneDrift"
+			portail:SetAttribute("Base", base)
+			portail.Parent = entree
+			-- Encadrement noir et jaune + linteau
+			for _, sx in ipairs({ -1, 1 }) do
+				bloc("Montant", Vector3.new(1.2, 13, 0.8), base * CFrame.new(sx * 8.6, 6.5, 0), Color3.fromRGB(255, 200, 20), Enum.Material.SmoothPlastic, portail)
 			end
+			bloc("Linteau", Vector3.new(18.4, 1.2, 0.8), base * CFrame.new(0, 12.6, 0), Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic, portail)
+			-- Fond LUMINEUX (plus de mur noir) : dégradé cyan, comme une rampe éclairée qui descend
+			local fond = deco(bloc("FondLumineux", Vector3.new(16, 12, 0.2), base * CFrame.new(0, 6, 0.75), Color3.fromRGB(20, 150, 200), Enum.Material.Neon, portail))
+			fond.CastShadow = false
+			local degrade = Instance.new("SurfaceGui")
+			degrade.Face = Enum.NormalId.Front
+			degrade.LightInfluence = 0
+			degrade.Brightness = 2
+			degrade.Parent = fond
+			local cadreDegrade = Instance.new("Frame")
+			cadreDegrade.Size = UDim2.fromScale(1, 1)
+			cadreDegrade.BackgroundColor3 = Color3.new(1, 1, 1)
+			cadreDegrade.Parent = degrade
+			local g = Instance.new("UIGradient")
+			g.Rotation = 90
+			g.Color = ColorSequence.new(Color3.fromRGB(150, 240, 255), Color3.fromRGB(10, 90, 150))
+			g.Parent = cadreDegrade
+			local entreeTexte = Instance.new("TextLabel")
+			entreeTexte.Size = UDim2.fromScale(0.8, 0.3)
+			entreeTexte.Position = UDim2.fromScale(0.1, 0.35)
+			entreeTexte.BackgroundTransparency = 1
+			entreeTexte.Font = Enum.Font.GothamBlack
+			entreeTexte.TextScaled = true
+			entreeTexte.TextColor3 = Color3.new(1, 1, 1)
+			entreeTexte.Text = "P1 ⬇"
+			entreeTexte.Parent = cadreDegrade
+			-- Les rideaux (velours rouge, galon doré) : Cote = -1 / 1
+			for _, sx in ipairs({ -1, 1 }) do
+				local rideau = deco(bloc("Rideau", Vector3.new(8.2, 11.8, 0.3), base * CFrame.new(sx * 4.1, 6, 0.3), Color3.fromRGB(190, 20, 40), Enum.Material.Fabric, portail))
+				rideau.CastShadow = false
+				rideau:SetAttribute("Cote", sx)
+				local galon = deco(bloc("GalonRideau", Vector3.new(8.2, 0.5, 0.35), base * CFrame.new(sx * 4.1, 0.45, 0.28), Color3.fromRGB(255, 200, 60), Enum.Material.Foil, portail))
+				galon.CastShadow = false
+				galon:SetAttribute("Cote", sx)
+			end
+			-- La barrière de parking (rayée rouge et blanc) qui se lève : pivot sur le poteau
+			local pivot = base * CFrame.new(9.6, 3.4, -3)
+			portail:SetAttribute("Pivot", pivot)
+			bloc("PoteauBarriere", Vector3.new(1.2, 3.6, 1.2), base * CFrame.new(9.6, 1.8, -3), Color3.fromRGB(255, 200, 20), Enum.Material.SmoothPlastic, portail)
+			for k = 0, 5 do
+				local decalage = CFrame.new(-1.5 - k * 3, 0, 0)
+				local segment = deco(bloc("BarreBarriere", Vector3.new(3, 0.5, 0.35), pivot * decalage, if k % 2 == 0 then Color3.fromRGB(220, 30, 40) else Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, portail))
+				segment.CastShadow = false
+				segment:SetAttribute("Decalage", decalage)
+			end
+			-- Feu VERT « entrée libre » au-dessus de la porte
+			local feu = deco(bloc("FeuVert", Vector3.new(1.6, 1.6, 0.4), base * CFrame.new(-6.5, 14.6, -0.3), Color3.fromRGB(40, 255, 110), Enum.Material.Neon, portail))
+			feu.CastShadow = false
+			local panneauEntree = deco(bloc("PanneauEntree", Vector3.new(10, 2.2, 0.2), base * CFrame.new(1.5, 14.6, -0.3), NOIR, Enum.Material.SmoothPlastic, portail))
+			texte(panneauEntree, Enum.NormalId.Front, "ENTRÉE LIBRE", Color3.fromRGB(80, 255, 140))
+			-- Au sol : une zone d'accès cyan (cadre lumineux) devant la porte
+			for _, sx in ipairs({ -1, 1 }) do
+				deco(bloc("CadreSol", Vector3.new(0.6, 0.05, 12), base * CFrame.new(sx * 7.5, 0.04, -7), Color3.fromRGB(70, 220, 255), Enum.Material.Neon, portail)).CastShadow = false
+			end
+			deco(bloc("CadreSol", Vector3.new(15.6, 0.05, 0.6), base * CFrame.new(0, 0.04, -13), Color3.fromRGB(70, 220, 255), Enum.Material.Neon, portail)).CastShadow = false
 		end
 		-- Étincelles devant la porte
 		local etincelles = Instance.new("ParticleEmitter")
@@ -14392,39 +14459,57 @@ do
 	end
 end
 
--- ✨ Les flèches lumineuses de la ZONE DRIFT « courent » vers la porte
+-- 🎭 Le portail de la ZONE DRIFT : les rideaux s'écartent et la barrière se lève
+-- quand ton kart arrive (et se referment quand tu t'éloignes)
 task.spawn(function()
-	local chevrons: { BasePart } = {}
 	local raccourcis = carte:WaitForChild("Raccourcis", 60)
-	if not raccourcis then
+	local entree = raccourcis and raccourcis:WaitForChild("EntreeZoneDrift", 60)
+	local portail = entree and entree:WaitForChild("PortailZoneDrift", 30)
+	if not portail then
 		return
 	end
-	local debut = os.clock()
-	while #chevrons == 0 and os.clock() - debut < 40 do
-		task.wait(2)
-		for _, d in ipairs(raccourcis:GetDescendants()) do
-			if d:IsA("BasePart") and d.Name == "ChevronZoneDrift" then
-				table.insert(chevrons, d)
-			end
-		end
-	end
-	if #chevrons == 0 then
+	task.wait(1) -- (le temps que toutes les pièces arrivent)
+	local base = portail:GetAttribute("Base") :: CFrame
+	local pivot = portail:GetAttribute("Pivot") :: CFrame
+	if typeof(base) ~= "CFrame" or typeof(pivot) ~= "CFrame" then
 		return
 	end
-	local maxIndice = 1
-	for _, c in ipairs(chevrons) do
-		maxIndice = math.max(maxIndice, (c:GetAttribute("Indice") or 1) :: number)
+	local rideaux, barres = {}, {}
+	for _, p in ipairs(portail:GetChildren()) do
+		if p:IsA("BasePart") and (p.Name == "Rideau" or p.Name == "GalonRideau") then
+			table.insert(rideaux, { part = p, cote = p:GetAttribute("Cote") or 1, y = base:ToObjectSpace(p.CFrame).Y, z = base:ToObjectSpace(p.CFrame).Z, h = p.Size.Y, e = p.Size.Z })
+		elseif p:IsA("BasePart") and p.Name == "BarreBarriere" then
+			table.insert(barres, { part = p, decalage = p:GetAttribute("Decalage") })
+		end
 	end
-	while true do
-		local pas = math.floor(os.clock() * 8) % (maxIndice + 3)
-		local loin = (camera.CFrame.Position - chevrons[1].Position).Magnitude > 260
-		if not loin then
-			for _, c in ipairs(chevrons) do
-				local i = (c:GetAttribute("Indice") or 1) :: number
-				c.Transparency = if math.abs(i - pas) <= 1 then 0 else 0.65
+	local ouverture = 0
+	local appliquee = -1
+	while portail.Parent do
+		local ch = monChassis()
+		local loin = (camera.CFrame.Position - base.Position).Magnitude > 220
+		local proche = ch ~= nil and (ch.Position - base.Position).Magnitude < 45
+		local cible = if proche then 1 else 0
+		ouverture += (cible - ouverture) * 0.18
+		if math.abs(ouverture - cible) < 0.01 then
+			ouverture = cible
+		end
+		if not loin and math.abs(ouverture - appliquee) > 0.002 then
+			appliquee = ouverture
+			-- Rideaux : ils se resserrent vers les côtés (largeur 8.2 → 1.4), bord extérieur fixe
+			local largeur = 8.2 - 6.8 * ouverture
+			for _, r in ipairs(rideaux) do
+				r.part.Size = Vector3.new(largeur, r.h, r.e)
+				r.part.CFrame = base * CFrame.new(r.cote * (8.2 - largeur / 2), r.y, r.z)
+			end
+			-- Barrière : elle pivote vers le haut (jusqu'à 80°)
+			local angle = CFrame.Angles(0, 0, -math.rad(80) * ouverture)
+			for _, b in ipairs(barres) do
+				if typeof(b.decalage) == "CFrame" then
+					b.part.CFrame = pivot * angle * b.decalage
+				end
 			end
 		end
-		task.wait(if loin then 1 else 0.125)
+		task.wait(if loin then 0.5 elseif ouverture ~= cible then 1 / 30 else 0.15)
 	end
 end)
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
@@ -14703,6 +14788,10 @@ end
 ---------------------------------------------------------------------
 local miseAJour: { () -> () } = {}
 
+local function pieces(): number
+	return profil and profil.Pieces or 0
+end
+
 local function possede(liste: string, nom: string): boolean
 	local p = profil and profil.Possessions
 	return p ~= nil and type(p[liste]) == "table" and p[liste][nom] == true
@@ -14820,6 +14909,12 @@ for i, e in ipairs(kartsTries) do
 			return
 		end
 		if e.k.Niveau > niveau() then
+			if persoEdite.Kart ~= e.id then
+				persoEdite.Kart = e.id -- (aperçu sur le plateau)
+				afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(e.k.Nom, e.k.Niveau), Color3.fromRGB(255, 220, 90))
+				rafraichir()
+				return
+			end
 			afficherStatut(("🔒 %s : débloqué au niveau %d (continue à drifter !)"):format(e.k.Nom, e.k.Niveau))
 			return
 		end
@@ -14827,8 +14922,16 @@ for i, e in ipairs(kartsTries) do
 			-- Kart en PIÈCES : 1er clic = aperçu + prix, 2e clic = achat
 			if persoEdite.Kart ~= e.id then
 				persoEdite.Kart = e.id
-				afficherStatut(("🔒 %s : à acheter %d 💰 (reclique pour l'acheter)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+				if pieces() >= e.k.Prix then
+					afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+				else
+					afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(e.k.Nom, e.k.Prix, pieces()), Color3.fromRGB(255, 220, 90))
+				end
 				rafraichir()
+				return
+			end
+			if pieces() < e.k.Prix then
+				afficherStatut(("Pas assez de pièces : %d 💰 (tu as %d)"):format(e.k.Prix, pieces()))
 				return
 			end
 			local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "kart", nom = e.id })
@@ -15025,11 +15128,34 @@ local function grilleCouleurs(parent: Instance, champ: string, liste: { any }?)
 			b.BackgroundTransparency = if bloque then 0.5 else 0
 		end)
 		b.Activated:Connect(function()
-			if (c.Niveau or 1) > niveau() then
-				afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(c.Niveau))
-				return
-			end
-			if payante and not possede("Couleurs", c.Nom) and not acheterCouleur(c) then
+			local bloque = (c.Niveau or 1) > niveau()
+			local aAcheter = payante and not possede("Couleurs", c.Nom)
+			if bloque or aAcheter then
+				if persoEdite[champ] ~= c.Nom or (champ == "Carrosserie" and persoEdite.Premium) then
+					-- 1er clic : on ESSAIE la couleur sur le kart (aperçu, même sans les pièces)
+					persoEdite[champ] = c.Nom
+					if champ == "Carrosserie" then
+						persoEdite.Premium = nil
+					end
+					if bloque then
+						afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(c.Nom, c.Niveau), Color3.fromRGB(255, 220, 90))
+					elseif pieces() >= c.Prix then
+						afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
+					else
+						afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(c.Nom, c.Prix, pieces()), Color3.fromRGB(255, 220, 90))
+					end
+					rafraichir()
+					return
+				end
+				-- 2e clic : achat (seulement si c'est possible)
+				if bloque then
+					afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(c.Niveau))
+				elseif pieces() < c.Prix then
+					afficherStatut(("Pas assez de pièces : %d 💰 (tu as %d)"):format(c.Prix, pieces()))
+				else
+					achatEnAttente = c.Nom -- (l'aperçu vaut confirmation)
+					acheterCouleur(c)
+				end
 				rafraichir()
 				return
 			end
@@ -15142,7 +15268,9 @@ for i, f in ipairs(Config.Finitions) do
 	end)
 	b.Activated:Connect(function()
 		if f.Niveau > niveau() then
-			afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(f.Niveau))
+			persoEdite.Finition = f.Nom -- (aperçu sur le kart)
+			afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(f.Nom, f.Niveau), Color3.fromRGB(255, 220, 90))
+			rafraichir()
 			return
 		end
 		persoEdite.Finition = f.Nom
@@ -15184,6 +15312,19 @@ for i, t in ipairs(Config.Trainees or {}) do
 			rafraichir()
 			return
 		end
+		if persoEdite.Trainee ~= t.Nom then
+			-- 1er clic : aperçu de la traînée
+			persoEdite.Trainee = t.Nom
+			if t.Niveau then
+				afficherStatut(("👀 Aperçu %s · 🔒 gratuite au niveau %d"):format(t.Nom, t.Niveau), VIOLET)
+			elseif offre then
+				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
+			else
+				afficherStatut(("👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR"):format(t.Nom), VIOLET)
+			end
+			rafraichir()
+			return
+		end
 		if t.Niveau then
 			afficherStatut(("🔒 Traînée %s : débloquée GRATUITEMENT au niveau %d !"):format(t.Nom, t.Niveau), VIOLET)
 			return
@@ -15213,7 +15354,9 @@ for i, a in ipairs(Config.Autocollants) do
 	end)
 	b.Activated:Connect(function()
 		if a.Niveau > niveau() then
-			afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(a.Niveau))
+			persoEdite.Autocollant = a.Nom -- (aperçu sur le kart)
+			afficherStatut(("👀 Aperçu autocollant · 🔒 débloqué au niveau %d"):format(a.Niveau), Color3.fromRGB(255, 220, 90))
+			rafraichir()
 			return
 		end
 		persoEdite.Autocollant = a.Nom
@@ -15517,8 +15660,26 @@ local function retirerEssais(): boolean
 		retire = true
 	end
 	local k = Config.Karts[persoEdite.Kart]
-	if k and k.Exclusif and not possede("Karts", persoEdite.Kart) then
+	if k and ((k.Exclusif and not possede("Karts", persoEdite.Kart)) or k.Niveau > niveau() or ((k.Prix or 0) > 0 and not possede("Karts", persoEdite.Kart))) then
 		persoEdite.Kart = (profil and profil.Perso and profil.Perso.Kart) or "Basique"
+		retire = true
+	end
+	local sauve = (profil and profil.Perso) or Config.PersoParDefaut
+	for _, champ in ipairs({ "Carrosserie", "Jantes", "Siege", "Bandes", "Neon" }) do
+		local c = if champ == "Neon" then Config.Neon(persoEdite[champ]) else Config.Couleur(persoEdite[champ])
+		if c and (((c.Niveau or 1) > niveau()) or ((c.Prix or 0) > 0 and not possede("Couleurs", c.Nom))) then
+			persoEdite[champ] = sauve[champ] or Config.PersoParDefaut[champ]
+			retire = true
+		end
+	end
+	local f = Config.Finition(persoEdite.Finition)
+	if f and f.Niveau > niveau() then
+		persoEdite.Finition = sauve.Finition or Config.PersoParDefaut.Finition
+		retire = true
+	end
+	local a = Config.Autocollant(persoEdite.Autocollant)
+	if a and a.Niveau > niveau() then
+		persoEdite.Autocollant = sauve.Autocollant or Config.PersoParDefaut.Autocollant
 		retire = true
 	end
 	if persoEdite.Trainee and not Config.TraineeDispo(persoEdite.Trainee, niveau(), profil and profil.Possessions and profil.Possessions.Trainees) then
@@ -25376,10 +25537,16 @@ ligneCurseur("🔊 Effets et ambiance", "VolumeEffets", 0, 1, 0.1, pourcent)
 ligneCurseur("🎮 Sensibilité du volant", "SensibiliteVolant", 0.5, 1.5, 0.1, pourcent)
 ligneChoix("🎥 Caméra au départ", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
 ligneChoix("✨ Graphismes", "Graphismes", { { "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" } })
-if Ecran.Tactile() then
+do
 	-- 📱 CONDUITE SUR TÉLÉPHONE (comme dans les meilleurs jeux de course mobiles)
-	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
+	-- (toujours affichée : réglable aussi depuis un PC, ça s'applique sur l'écran tactile)
+	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
 	y += 50
+	if not Ecran.Tactile() then
+		local note = texte(contenu, "(S'applique quand tu joues sur un écran tactile.)", UDim2.new(0, 492, 0, 20), UDim2.fromOffset(24, y - 8), Color3.fromRGB(180, 180, 195))
+		note.TextWrapped = true
+		y += 18
+	end
 	ligneChoix("🎮 Pour tourner", "ModeTactile", {
 		{ "joystick", "🕹️ Joystick" }, { "fleches", "◀ ▶ Flèches" }, { "volant", "🛞 Volant" }, { "inclinaison", "📱 Pencher" },
 	}, true)
@@ -26470,6 +26637,9 @@ local IconesTexte = require(ReplicatedStorage:WaitForChild("IconesTexte"))
 
 -- Traduit, puis met la vraie icône du pack à la place de l'emoji (s'il y en a une)
 local function final(objet: Instance, propriete: string, source: string): string
+	if propriete == "Text" and (source == "Label" or source == "Button") then
+		return "" -- (texte par défaut de Roblox oublié : on n'affiche jamais « Label »)
+	end
 	local traduit = Langue.T(source)
 	if propriete == "Text" then
 		return IconesTexte.Appliquer(objet, traduit)
@@ -27754,23 +27924,27 @@ end)
 
 -- Quelqu'un aime ton kart
 if Aimer then
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CoeurKart"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 31
-	gui.Parent = joueur.PlayerGui
-	local bulle = texte(gui, UDim2.fromOffset(360, 44), UDim2.new(0.5, -180, 0, -60), Color3.new(1, 1, 1))
-	bulle.FontFace = POLICE
-	bulle.TextXAlignment = Enum.TextXAlignment.Center
-	bulle.BackgroundTransparency = 0.1
-	bulle.BackgroundColor3 = ROSE
-	bulle.Text = ""
-	bulle.Visible = false -- (cachée tant que personne n'aime ton kart)
-	coins(bulle, 10)
-	local marge = Instance.new("UIPadding")
-	marge.PaddingTop = UDim.new(0, 8)
-	marge.PaddingBottom = UDim.new(0, 8)
-	marge.Parent = bulle
+	-- (la bulle n'existe QUE quand quelqu'un aime ton kart : rien à l'écran sinon)
+	local bulle: TextLabel? = nil
+	local function creerBulle(): TextLabel
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "CoeurKart"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 31
+		local b = texte(gui, UDim2.fromOffset(360, 44), UDim2.new(0.5, -180, 0, -60), Color3.new(1, 1, 1))
+		b.FontFace = POLICE
+		b.TextXAlignment = Enum.TextXAlignment.Center
+		b.BackgroundTransparency = 0.1
+		b.BackgroundColor3 = ROSE
+		b.Text = " "
+		coins(b, 10)
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 8)
+		marge.PaddingBottom = UDim.new(0, 8)
+		marge.Parent = b
+		gui.Parent = joueur.PlayerGui
+		return b
+	end
 	local n = 0
 	Aimer.OnClientEvent:Connect(function(info)
 		if type(info) == "table" and info.type == "aime" then
@@ -27779,15 +27953,18 @@ if Aimer then
 			if joueur:GetAttribute("EnTuto") then
 				return -- (pas pendant le tuto)
 			end
-			bulle.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
-			bulle.Visible = true
-			TweenService:Create(bulle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
+			local b = bulle or creerBulle()
+			bulle = b
+			b.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
+			b.Visible = true
+			TweenService:Create(b, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
 			task.delay(3, function()
 				if moi == n then
-					local t = TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
+					local t = TweenService:Create(b, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
 					t.Completed:Connect(function()
-						if moi == n then
-							bulle.Visible = false
+						if moi == n and bulle then
+							bulle.Parent:Destroy() -- (on l'enlève complètement)
+							bulle = nil
 						end
 					end)
 					t:Play()

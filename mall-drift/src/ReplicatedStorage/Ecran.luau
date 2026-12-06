@@ -39,7 +39,8 @@ end
 -- Vrai sur un téléphone / une tablette sans clavier
 function Ecran.Tactile(): boolean
 	local UIS = game:GetService("UserInputService")
-	return UIS.TouchEnabled and not UIS.KeyboardEnabled
+	-- (tablette avec clavier, émulateur de Studio : on regarde aussi le dernier appui)
+	return UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch)
 end
 
 -- Zone sûre de l'appareil (encoche, coins arrondis) : mesurée avec un cadre invisible

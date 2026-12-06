@@ -274,6 +274,10 @@ end
 ---------------------------------------------------------------------
 local miseAJour: { () -> () } = {}
 
+local function pieces(): number
+	return profil and profil.Pieces or 0
+end
+
 local function possede(liste: string, nom: string): boolean
 	local p = profil and profil.Possessions
 	return p ~= nil and type(p[liste]) == "table" and p[liste][nom] == true
@@ -391,6 +395,12 @@ for i, e in ipairs(kartsTries) do
 			return
 		end
 		if e.k.Niveau > niveau() then
+			if persoEdite.Kart ~= e.id then
+				persoEdite.Kart = e.id -- (aperçu sur le plateau)
+				afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(e.k.Nom, e.k.Niveau), Color3.fromRGB(255, 220, 90))
+				rafraichir()
+				return
+			end
 			afficherStatut(("🔒 %s : débloqué au niveau %d (continue à drifter !)"):format(e.k.Nom, e.k.Niveau))
 			return
 		end
@@ -398,8 +408,16 @@ for i, e in ipairs(kartsTries) do
 			-- Kart en PIÈCES : 1er clic = aperçu + prix, 2e clic = achat
 			if persoEdite.Kart ~= e.id then
 				persoEdite.Kart = e.id
-				afficherStatut(("🔒 %s : à acheter %d 💰 (reclique pour l'acheter)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+				if pieces() >= e.k.Prix then
+					afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+				else
+					afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(e.k.Nom, e.k.Prix, pieces()), Color3.fromRGB(255, 220, 90))
+				end
 				rafraichir()
+				return
+			end
+			if pieces() < e.k.Prix then
+				afficherStatut(("Pas assez de pièces : %d 💰 (tu as %d)"):format(e.k.Prix, pieces()))
 				return
 			end
 			local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "kart", nom = e.id })
@@ -596,11 +614,34 @@ local function grilleCouleurs(parent: Instance, champ: string, liste: { any }?)
 			b.BackgroundTransparency = if bloque then 0.5 else 0
 		end)
 		b.Activated:Connect(function()
-			if (c.Niveau or 1) > niveau() then
-				afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(c.Niveau))
-				return
-			end
-			if payante and not possede("Couleurs", c.Nom) and not acheterCouleur(c) then
+			local bloque = (c.Niveau or 1) > niveau()
+			local aAcheter = payante and not possede("Couleurs", c.Nom)
+			if bloque or aAcheter then
+				if persoEdite[champ] ~= c.Nom or (champ == "Carrosserie" and persoEdite.Premium) then
+					-- 1er clic : on ESSAIE la couleur sur le kart (aperçu, même sans les pièces)
+					persoEdite[champ] = c.Nom
+					if champ == "Carrosserie" then
+						persoEdite.Premium = nil
+					end
+					if bloque then
+						afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(c.Nom, c.Niveau), Color3.fromRGB(255, 220, 90))
+					elseif pieces() >= c.Prix then
+						afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
+					else
+						afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(c.Nom, c.Prix, pieces()), Color3.fromRGB(255, 220, 90))
+					end
+					rafraichir()
+					return
+				end
+				-- 2e clic : achat (seulement si c'est possible)
+				if bloque then
+					afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(c.Niveau))
+				elseif pieces() < c.Prix then
+					afficherStatut(("Pas assez de pièces : %d 💰 (tu as %d)"):format(c.Prix, pieces()))
+				else
+					achatEnAttente = c.Nom -- (l'aperçu vaut confirmation)
+					acheterCouleur(c)
+				end
 				rafraichir()
 				return
 			end
@@ -713,7 +754,9 @@ for i, f in ipairs(Config.Finitions) do
 	end)
 	b.Activated:Connect(function()
 		if f.Niveau > niveau() then
-			afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(f.Niveau))
+			persoEdite.Finition = f.Nom -- (aperçu sur le kart)
+			afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(f.Nom, f.Niveau), Color3.fromRGB(255, 220, 90))
+			rafraichir()
 			return
 		end
 		persoEdite.Finition = f.Nom
@@ -755,6 +798,19 @@ for i, t in ipairs(Config.Trainees or {}) do
 			rafraichir()
 			return
 		end
+		if persoEdite.Trainee ~= t.Nom then
+			-- 1er clic : aperçu de la traînée
+			persoEdite.Trainee = t.Nom
+			if t.Niveau then
+				afficherStatut(("👀 Aperçu %s · 🔒 gratuite au niveau %d"):format(t.Nom, t.Niveau), VIOLET)
+			elseif offre then
+				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
+			else
+				afficherStatut(("👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR"):format(t.Nom), VIOLET)
+			end
+			rafraichir()
+			return
+		end
 		if t.Niveau then
 			afficherStatut(("🔒 Traînée %s : débloquée GRATUITEMENT au niveau %d !"):format(t.Nom, t.Niveau), VIOLET)
 			return
@@ -784,7 +840,9 @@ for i, a in ipairs(Config.Autocollants) do
 	end)
 	b.Activated:Connect(function()
 		if a.Niveau > niveau() then
-			afficherStatut(("🔒 Débloqué au niveau %d (continue à drifter !)"):format(a.Niveau))
+			persoEdite.Autocollant = a.Nom -- (aperçu sur le kart)
+			afficherStatut(("👀 Aperçu autocollant · 🔒 débloqué au niveau %d"):format(a.Niveau), Color3.fromRGB(255, 220, 90))
+			rafraichir()
 			return
 		end
 		persoEdite.Autocollant = a.Nom
@@ -1088,8 +1146,26 @@ local function retirerEssais(): boolean
 		retire = true
 	end
 	local k = Config.Karts[persoEdite.Kart]
-	if k and k.Exclusif and not possede("Karts", persoEdite.Kart) then
+	if k and ((k.Exclusif and not possede("Karts", persoEdite.Kart)) or k.Niveau > niveau() or ((k.Prix or 0) > 0 and not possede("Karts", persoEdite.Kart))) then
 		persoEdite.Kart = (profil and profil.Perso and profil.Perso.Kart) or "Basique"
+		retire = true
+	end
+	local sauve = (profil and profil.Perso) or Config.PersoParDefaut
+	for _, champ in ipairs({ "Carrosserie", "Jantes", "Siege", "Bandes", "Neon" }) do
+		local c = if champ == "Neon" then Config.Neon(persoEdite[champ]) else Config.Couleur(persoEdite[champ])
+		if c and (((c.Niveau or 1) > niveau()) or ((c.Prix or 0) > 0 and not possede("Couleurs", c.Nom))) then
+			persoEdite[champ] = sauve[champ] or Config.PersoParDefaut[champ]
+			retire = true
+		end
+	end
+	local f = Config.Finition(persoEdite.Finition)
+	if f and f.Niveau > niveau() then
+		persoEdite.Finition = sauve.Finition or Config.PersoParDefaut.Finition
+		retire = true
+	end
+	local a = Config.Autocollant(persoEdite.Autocollant)
+	if a and a.Niveau > niveau() then
+		persoEdite.Autocollant = sauve.Autocollant or Config.PersoParDefaut.Autocollant
 		retire = true
 	end
 	if persoEdite.Trainee and not Config.TraineeDispo(persoEdite.Trainee, niveau(), profil and profil.Possessions and profil.Possessions.Trainees) then

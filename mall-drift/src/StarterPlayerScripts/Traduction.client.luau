@@ -20,6 +20,9 @@ local IconesTexte = require(ReplicatedStorage:WaitForChild("IconesTexte"))
 
 -- Traduit, puis met la vraie icône du pack à la place de l'emoji (s'il y en a une)
 local function final(objet: Instance, propriete: string, source: string): string
+	if propriete == "Text" and (source == "Label" or source == "Button") then
+		return "" -- (texte par défaut de Roblox oublié : on n'affiche jamais « Label »)
+	end
 	local traduit = Langue.T(source)
 	if propriete == "Text" then
 		return IconesTexte.Appliquer(objet, traduit)

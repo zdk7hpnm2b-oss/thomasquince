@@ -402,23 +402,27 @@ end)
 
 -- Quelqu'un aime ton kart
 if Aimer then
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CoeurKart"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 31
-	gui.Parent = joueur.PlayerGui
-	local bulle = texte(gui, UDim2.fromOffset(360, 44), UDim2.new(0.5, -180, 0, -60), Color3.new(1, 1, 1))
-	bulle.FontFace = POLICE
-	bulle.TextXAlignment = Enum.TextXAlignment.Center
-	bulle.BackgroundTransparency = 0.1
-	bulle.BackgroundColor3 = ROSE
-	bulle.Text = ""
-	bulle.Visible = false -- (cachée tant que personne n'aime ton kart)
-	coins(bulle, 10)
-	local marge = Instance.new("UIPadding")
-	marge.PaddingTop = UDim.new(0, 8)
-	marge.PaddingBottom = UDim.new(0, 8)
-	marge.Parent = bulle
+	-- (la bulle n'existe QUE quand quelqu'un aime ton kart : rien à l'écran sinon)
+	local bulle: TextLabel? = nil
+	local function creerBulle(): TextLabel
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "CoeurKart"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 31
+		local b = texte(gui, UDim2.fromOffset(360, 44), UDim2.new(0.5, -180, 0, -60), Color3.new(1, 1, 1))
+		b.FontFace = POLICE
+		b.TextXAlignment = Enum.TextXAlignment.Center
+		b.BackgroundTransparency = 0.1
+		b.BackgroundColor3 = ROSE
+		b.Text = " "
+		coins(b, 10)
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 8)
+		marge.PaddingBottom = UDim.new(0, 8)
+		marge.Parent = b
+		gui.Parent = joueur.PlayerGui
+		return b
+	end
 	local n = 0
 	Aimer.OnClientEvent:Connect(function(info)
 		if type(info) == "table" and info.type == "aime" then
@@ -427,15 +431,18 @@ if Aimer then
 			if joueur:GetAttribute("EnTuto") then
 				return -- (pas pendant le tuto)
 			end
-			bulle.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
-			bulle.Visible = true
-			TweenService:Create(bulle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
+			local b = bulle or creerBulle()
+			bulle = b
+			b.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
+			b.Visible = true
+			TweenService:Create(b, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
 			task.delay(3, function()
 				if moi == n then
-					local t = TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
+					local t = TweenService:Create(b, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
 					t.Completed:Connect(function()
-						if moi == n then
-							bulle.Visible = false
+						if moi == n and bulle then
+							bulle.Parent:Destroy() -- (on l'enlève complètement)
+							bulle = nil
 						end
 					end)
 					t:Play()
