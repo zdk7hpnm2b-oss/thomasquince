@@ -166,11 +166,12 @@ task.spawn(function()
 	icone.Font = Enum.Font.FredokaOne
 	icone.ZIndex = 22
 	icone:SetAttribute("SansTraduction", true)
+	icone.Visible = false -- (la place est prise par le bouton 🎵 de la musique : la colonne fait 300 px)
 	icone.Parent = barre
 	for i, l in ipairs(LANGUES) do
 		local b = Instance.new("TextButton")
 		b.LayoutOrder = i
-		b.Size = UDim2.new(0, 74, 0, 36)
+		b.Size = UDim2.new(0, 66, 0, 36)
 		b.AutoButtonColor = true
 		b.Font = Enum.Font.FredokaOne
 		b.TextScaled = true

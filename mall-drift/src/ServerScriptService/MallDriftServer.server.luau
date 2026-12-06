@@ -2554,6 +2554,7 @@ type Profil = {
 	DernierJourConnexion: number,
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
+	Musique: boolean?, -- 🎵 musique de fond (false = coupée dans le menu ; sauvegardé)
 	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
@@ -2635,7 +2636,7 @@ local function sauvegarder(joueur: Player)
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
-		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue }
+		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique }
 	local ok, err = pcall(function()
 		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
 	end)
@@ -2680,6 +2681,9 @@ local function chargerProfil(joueur: Player)
 				if donnees.Langue == "fr" or donnees.Langue == "en" or donnees.Langue == "es" then
 					profil.Langue = donnees.Langue
 				end
+				if donnees.Musique == false then
+					profil.Musique = false
+				end
 				if type(donnees.Possessions) == "table" then
 					for _, liste in ipairs({ "Couleurs", "Premium", "Produits", "Karts", "Trainees" }) do
 						if type(donnees.Possessions[liste]) == "table" then
@@ -2703,6 +2707,7 @@ local function chargerProfil(joueur: Player)
 	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
 	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
+	joueur:SetAttribute("Musique", profil.Musique ~= false) -- 🎵 (le choix suit le joueur)
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -3829,6 +3834,26 @@ do
 		if profil and profil.Langue ~= langue then
 			profil.Langue = langue
 			if not tropRapide(joueur, "langue", 5) then
+				task.spawn(sauvegarder, joueur)
+			end
+		end
+	end)
+end
+
+do
+	-- 🎵 LA MUSIQUE DE FOND : oui / non, choisi dans le menu et sauvegardé
+	local ChoisirMusique = Instance.new("RemoteEvent")
+	ChoisirMusique.Name = "ChoisirMusique"
+	ChoisirMusique.Parent = remotes
+	ChoisirMusique.OnServerEvent:Connect(function(joueur: Player, active: any)
+		if type(active) ~= "boolean" then
+			return
+		end
+		joueur:SetAttribute("Musique", active)
+		local profil = profils[joueur]
+		if profil and (profil.Musique ~= false) ~= active then
+			profil.Musique = active
+			if not tropRapide(joueur, "musique", 5) then
 				task.spawn(sauvegarder, joueur)
 			end
 		end

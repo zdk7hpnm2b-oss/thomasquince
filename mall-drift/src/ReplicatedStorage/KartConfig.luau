@@ -580,6 +580,19 @@ Config.Sons = {
 	Eclaboussure = "",
 }
 
+-- 🎵 MUSIQUE DE FOND : morceaux SOUS LICENCE ROBLOX (catalogue APM, gratuits et autorisés
+-- dans les jeux publics). Ils s'enchaînent en boucle. Pour en changer : Creator Store >
+-- Audio > Musique, prends un morceau publié par « APMOfficial » et colle son numéro ici.
+Config.Musique = {
+	Morceaux = {
+		1847785418, -- « I Like To Disco B » (disco-house)
+		1839705126, -- « Hype » (électro-pop)
+		1845397575, -- « Speed Freak » (techno)
+	},
+	VolumeMenu = 0.35,
+	VolumeConduite = 0.18, -- (plus bas au volant : on entend le drift)
+}
+
 ---------------------------------------------------------------------
 -- JOUR / NUIT
 ---------------------------------------------------------------------

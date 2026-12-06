@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX26"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX27"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX27"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX28"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1704,6 +1704,19 @@ Config.Sons = {
 	Eclaboussure = "",
 }
 
+-- 🎵 MUSIQUE DE FOND : morceaux SOUS LICENCE ROBLOX (catalogue APM, gratuits et autorisés
+-- dans les jeux publics). Ils s'enchaînent en boucle. Pour en changer : Creator Store >
+-- Audio > Musique, prends un morceau publié par « APMOfficial » et colle son numéro ici.
+Config.Musique = {
+	Morceaux = {
+		1847785418, -- « I Like To Disco B » (disco-house)
+		1839705126, -- « Hype » (électro-pop)
+		1845397575, -- « Speed Freak » (techno)
+	},
+	VolumeMenu = 0.35,
+	VolumeConduite = 0.18, -- (plus bas au volant : on entend le drift)
+}
+
 ---------------------------------------------------------------------
 -- JOUR / NUIT
 ---------------------------------------------------------------------
@@ -2643,7 +2656,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX28"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX29"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -5199,6 +5212,7 @@ type Profil = {
 	DernierJourConnexion: number,
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
+	Musique: boolean?, -- 🎵 musique de fond (false = coupée dans le menu ; sauvegardé)
 	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
@@ -5280,7 +5294,7 @@ local function sauvegarder(joueur: Player)
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
-		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue }
+		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique }
 	local ok, err = pcall(function()
 		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
 	end)
@@ -5325,6 +5339,9 @@ local function chargerProfil(joueur: Player)
 				if donnees.Langue == "fr" or donnees.Langue == "en" or donnees.Langue == "es" then
 					profil.Langue = donnees.Langue
 				end
+				if donnees.Musique == false then
+					profil.Musique = false
+				end
 				if type(donnees.Possessions) == "table" then
 					for _, liste in ipairs({ "Couleurs", "Premium", "Produits", "Karts", "Trainees" }) do
 						if type(donnees.Possessions[liste]) == "table" then
@@ -5348,6 +5365,7 @@ local function chargerProfil(joueur: Player)
 	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
 	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
+	joueur:SetAttribute("Musique", profil.Musique ~= false) -- 🎵 (le choix suit le joueur)
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -6474,6 +6492,26 @@ do
 		if profil and profil.Langue ~= langue then
 			profil.Langue = langue
 			if not tropRapide(joueur, "langue", 5) then
+				task.spawn(sauvegarder, joueur)
+			end
+		end
+	end)
+end
+
+do
+	-- 🎵 LA MUSIQUE DE FOND : oui / non, choisi dans le menu et sauvegardé
+	local ChoisirMusique = Instance.new("RemoteEvent")
+	ChoisirMusique.Name = "ChoisirMusique"
+	ChoisirMusique.Parent = remotes
+	ChoisirMusique.OnServerEvent:Connect(function(joueur: Player, active: any)
+		if type(active) ~= "boolean" then
+			return
+		end
+		joueur:SetAttribute("Musique", active)
+		local profil = profils[joueur]
+		if profil and (profil.Musique ~= false) ~= active then
+			profil.Musique = active
+			if not tropRapide(joueur, "musique", 5) then
 				task.spawn(sauvegarder, joueur)
 			end
 		end
@@ -9755,7 +9793,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX30"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX29"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX31"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX30"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -14769,7 +14807,168 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+	Musique (LocalScript, dans StarterPlayerScripts)
+
+	🎵 La musique de fond du jeu :
+	  • les morceaux de Config.Musique s'enchaînent (ordre mélangé à chaque partie)
+	  • plus forte dans le menu, plus douce au volant
+	  • bouton « 🎵 OUI / 🔇 NON » en haut du menu (à côté des langues) ;
+	    le choix est sauvegardé (il suit le joueur la prochaine fois)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local reglages = Config.Musique or {}
+local morceaux = table.clone(reglages.Morceaux or {})
+if #morceaux == 0 then
+	return
+end
+-- (ordre mélangé : pas toujours le même morceau au début)
+for i = #morceaux, 2, -1 do
+	local j = math.random(1, i)
+	morceaux[i], morceaux[j] = morceaux[j], morceaux[i]
+end
+
+local son = Instance.new("Sound")
+son.Name = "MusiqueDeFond"
+son.Looped = false
+son.Volume = 0
+son.Parent = SoundService
+
+local indice = 0
+local debutMorceau = 0
+local function suivant()
+	debutMorceau = os.clock()
+	indice = indice % #morceaux + 1
+	son.SoundId = "rbxassetid://" .. tostring(morceaux[indice])
+	son.TimePosition = 0
+	son:Play()
+end
+son.Ended:Connect(suivant)
+-- (morceau impossible à charger : on passe au suivant au lieu de rester muet)
+task.spawn(function()
+	while true do
+		task.wait(4)
+		if joueur:GetAttribute("Musique") ~= false and son.SoundId ~= "" and son.TimeLength == 0 and os.clock() - debutMorceau > 8 then
+			suivant()
+		end
+	end
+end)
+
+local function volumeVoulu(): number
+	if joueur:GetAttribute("Musique") == false then
+		return 0
+	end
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	local auVolant = h ~= nil and h.SeatPart ~= nil
+	return if auVolant then (reglages.VolumeConduite or 0.18) else (reglages.VolumeMenu or 0.35)
+end
+
+local fondu: Tween? = nil
+local function majVolume()
+	local v = volumeVoulu()
+	if v > 0 and not son.IsPlaying then
+		if son.SoundId == "" then
+			suivant()
+		else
+			son:Resume()
+		end
+	end
+	if fondu then
+		fondu:Cancel()
+	end
+	fondu = TweenService:Create(son, TweenInfo.new(0.8), { Volume = v })
+	fondu.Completed:Connect(function(etat)
+		if etat == Enum.PlaybackState.Completed and v == 0 then
+			son:Pause()
+		end
+	end)
+	fondu:Play()
+end
+
+joueur:GetAttributeChangedSignal("Musique"):Connect(majVolume)
+local function surPerso(perso: Model)
+	local h = perso:WaitForChild("Humanoid", 10) :: Humanoid?
+	if h then
+		h:GetPropertyChangedSignal("SeatPart"):Connect(majVolume)
+	end
+	majVolume()
+end
+if joueur.Character then
+	task.spawn(surPerso, joueur.Character)
+end
+joueur.CharacterAdded:Connect(surPerso)
+-- (démarre un peu après l'arrivée, quand le profil a dit si la musique est coupée)
+task.delay(2, majVolume)
+
+---------------------------------------------------------------------
+-- LE BOUTON DANS LE MENU : 🎵 OUI / 🔇 NON (à gauche des langues)
+---------------------------------------------------------------------
+task.spawn(function()
+	local playerGui = joueur:WaitForChild("PlayerGui")
+	local hud = playerGui:WaitForChild("PartieHUD", 60)
+	local menu = hud and hud:WaitForChild("Menu", 30)
+	local colonne = menu and menu:WaitForChild("ColonneDroite", 30)
+	local barre = colonne and colonne:WaitForChild("ChoixLangue", 30)
+	if not barre then
+		return
+	end
+	local OR = Color3.fromRGB(255, 205, 70)
+	local b = Instance.new("TextButton")
+	b.Name = "BoutonMusique"
+	b.LayoutOrder = -1 -- (avant le 🌐 des langues)
+	b.Size = UDim2.new(0, 78, 0, 36) -- (🎵 + 3 langues = 294 px : tient dans la colonne de 300 px)
+	b.AutoButtonColor = true
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.ZIndex = 22
+	b:SetAttribute("SansTraduction", true)
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+	local trait = Instance.new("UIStroke")
+	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	trait.Color = OR
+	trait.Thickness = 2
+	trait.Parent = b
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 5)
+	marge.PaddingBottom = UDim.new(0, 5)
+	marge.PaddingLeft = UDim.new(0, 6)
+	marge.PaddingRight = UDim.new(0, 6)
+	marge.Parent = b
+	local function majBouton()
+		local active = joueur:GetAttribute("Musique") ~= false
+		b.Text = if active then "🎵 OUI" else "🔇 NON"
+		b.BackgroundColor3 = if active then OR else Color3.fromRGB(30, 30, 38)
+		b.TextColor3 = if active then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
+		trait.Transparency = if active then 0 else 0.6
+	end
+	majBouton()
+	joueur:GetAttributeChangedSignal("Musique"):Connect(majBouton)
+	b.Activated:Connect(function()
+		local active = joueur:GetAttribute("Musique") == false -- (on inverse)
+		joueur:SetAttribute("Musique", active) -- (tout de suite)
+		local remotes = ReplicatedStorage:FindFirstChild("MallDriftRemotes")
+		local evenement = remotes and remotes:FindFirstChild("ChoisirMusique")
+		if evenement and evenement:IsA("RemoteEvent") then
+			evenement:FireServer(active) -- (sauvegardé pour les prochaines fois)
+		end
+		local e = Instance.new("UIScale")
+		e.Scale = 1.15
+		e.Parent = b
+		TweenService:Create(e, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.delay(0.3, function()
+			e:Destroy()
+		end)
+	end)
+	b.Parent = barre
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -18234,7 +18433,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -18396,7 +18595,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -18462,7 +18661,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -18951,7 +19150,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -19578,7 +19777,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -19746,11 +19945,12 @@ task.spawn(function()
 	icone.Font = Enum.Font.FredokaOne
 	icone.ZIndex = 22
 	icone:SetAttribute("SansTraduction", true)
+	icone.Visible = false -- (la place est prise par le bouton 🎵 de la musique : la colonne fait 300 px)
 	icone.Parent = barre
 	for i, l in ipairs(LANGUES) do
 		local b = Instance.new("TextButton")
 		b.LayoutOrder = i
-		b.Size = UDim2.new(0, 74, 0, 36)
+		b.Size = UDim2.new(0, 66, 0, 36)
 		b.AutoButtonColor = true
 		b.Font = Enum.Font.FredokaOne
 		b.TextScaled = true
@@ -19800,7 +20000,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
