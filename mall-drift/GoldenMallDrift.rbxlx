@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX33"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX34"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX34"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX35"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1615,7 +1615,7 @@ Config.Partie = {
 	--   • RÉAPPARAÎTRE (gratuit)   • ⚡ VENGEANCE (payant) : celui qui t'a eu perd une vie
 	Vies = 3,
 	DelaiChoix = 12, -- secondes pour choisir (sinon on réapparaît tout seul)
-	ProtectionReapparition = 3, -- secondes où l'on ne peut pas être arrêté après être revenu
+	ProtectionReapparition = 5, -- secondes où l'on ne peut pas être arrêté après être revenu
 	ProduitVengeance = 0, -- numéro du Produit pour développeurs « Vengeance » (0 = gratuit dans Studio)
 	PrixVengeance = "R$ 25",
 	-- DRIFT BATTLE (défi solo, se lance tout de suite depuis le menu) : pas de police,
@@ -2565,6 +2565,9 @@ local D: { { string } } = {
 	{ "GAZ", "GAS", "GAS" },
 	{ "FREIN", "BRAKE", "FRENO" },
 	{ "DRIFT ON", "DRIFT ON", "DERRAPE ON" },
+	{ "⏳ Attends un peu avant de réapparaître encore.", "⏳ Wait a bit before respawning again.", "⏳ Espera un poco antes de reaparecer otra vez." },
+	{ "🚓 Impossible : la police est trop près !", "🚓 Can't do that: the police are too close!", "🚓 Imposible: ¡la policía está demasiado cerca!" },
+	{ "🛡️ Protégé %d secondes : file !", "🛡️ Protected for %d seconds: go go go!", "🛡️ Protegido %d segundos: ¡corre!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -2827,7 +2830,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX35"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">FinitionsMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX36"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">FinitionsMall</string><ProtectedString name="Source"><![CDATA[--[[
 	FinitionsMall (Script, dans ServerScriptService)
 
 	✨ Les finitions du décor, une fois le mall construit par MallDriftServer :
@@ -6134,8 +6137,8 @@ end
 -- Pour le script des manches (ManchesServer)
 local PlacerKart = Instance.new("BindableFunction")
 PlacerKart.Name = "PlacerKart"
-PlacerKart.OnInvoke = function(joueur: Player, avecDepart: boolean, departCourt: boolean?)
-	return placerKart(joueur, avecDepart, departCourt)
+PlacerKart.OnInvoke = function(joueur: Player, avecDepart: boolean, departCourt: boolean?, cf: CFrame?)
+	return placerKart(joueur, avecDepart, departCourt, cf)
 end
 PlacerKart.Parent = game:GetService("ServerStorage")
 local RetirerKart = Instance.new("BindableFunction")
@@ -7493,7 +7496,8 @@ local function piloterBot(p: Participant, participants: { Participant })
 		-- Le participant adverse le plus proche
 		local plusProche, distance = nil, math.huge
 		for _, autre in ipairs(participants) do
-			if autre ~= p and autre.role ~= p.role and present(autre) and not autre.arrete and not autre.attente then
+			local protege = p.role == "Police" and autre.protegeJusqua ~= nil and os.clock() < autre.protegeJusqua
+			if autre ~= p and autre.role ~= p.role and present(autre) and not autre.arrete and not autre.attente and not protege then
 				local pos = positionDe(autre)
 				if pos then
 					local d = (pos - maPosition).Magnitude
@@ -7677,18 +7681,105 @@ local function pouf(position: Vector3?)
 	game:GetService("Debris"):AddItem(p, 2)
 end
 
--- Revenir en jeu : kart sur sa grille de départ (police au nord, fugitifs au sud)
+-- 🛡️ Où réapparaître SANS tomber sur la police : parmi les points des allées, celui qui est
+-- le plus loin de tous les policiers (jamais au même endroit à chaque fois, donc impossible
+-- de « camper » le point de réapparition), et tourné dos au policier le plus proche.
+local function pointSur(p: Participant): CFrame
+	if p.role ~= "Fugitif" then
+		return departBot(p.role :: string)
+	end
+	local flics = {}
+	for _, autre in ipairs(participantsManche) do
+		if autre.role == "Police" and present(autre) and not autre.arrete then
+			local pos = positionDe(autre)
+			if pos then
+				table.insert(flics, pos)
+			end
+		end
+	end
+	local meilleurs = {}
+	for _, pt in ipairs(POINTS_FUITE) do
+		local loin = math.huge
+		for _, f in ipairs(flics) do
+			loin = math.min(loin, Vector3.new(pt.X - f.X, 0, pt.Z - f.Z).Magnitude)
+		end
+		table.insert(meilleurs, { pt = pt, loin = loin })
+	end
+	table.sort(meilleurs, function(a, b)
+		return a.loin > b.loin
+	end)
+	-- (un des 3 meilleurs, au hasard : la police ne peut pas deviner où tu reviens)
+	local choix = meilleurs[math.random(1, math.min(3, #meilleurs))]
+	local pos = Vector3.new(choix.pt.X, SOL + 1, choix.pt.Z)
+	local plusProche, dMin = nil, math.huge
+	for _, f in ipairs(flics) do
+		local d = (f - pos).Magnitude
+		if d < dMin then
+			plusProche, dMin = f, d
+		end
+	end
+	local regard = if plusProche then Vector3.new(pos.X - plusProche.X, 0, pos.Z - plusProche.Z) else Vector3.new(0, 0, -1)
+	if regard.Magnitude < 0.1 then
+		regard = Vector3.new(0, 0, -1)
+	end
+	return CFrame.lookAt(pos, pos + regard.Unit)
+end
+
+-- Bulle de protection visible (les autres voient que tu ne peux pas être arrêté)
+local function bulleProtection(modele: Instance?, duree: number)
+	if not modele then
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.Name = "Protection"
+	h.FillColor = Color3.fromRGB(120, 220, 255)
+	h.OutlineColor = Color3.fromRGB(255, 255, 255)
+	h.FillTransparency = 0.55
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Parent = modele
+	task.spawn(function()
+		local fin = os.clock() + duree
+		while h.Parent and os.clock() < fin do
+			-- elle clignote dans la dernière seconde et demie (« attention, ça se termine »)
+			if fin - os.clock() < 1.5 then
+				h.Enabled = not h.Enabled
+				task.wait(0.12)
+			else
+				task.wait(0.2)
+			end
+		end
+		h:Destroy()
+	end)
+end
+
+-- Remettre un participant en jeu, à un endroit sûr, avec quelques secondes de protection
+local function replacerEnJeu(p: Participant)
+	local duree = P.ProtectionReapparition or 5
+	p.protegeJusqua = os.clock() + duree
+	local cf = pointSur(p)
+	if p.joueur and p.joueur.Parent then
+		local kart = PlacerKart:Invoke(p.joueur, false, nil, cf)
+		etiqueter(kart, p)
+		if p.role == "Fugitif" then
+			bulleProtection(kart, duree)
+		end
+	elseif p.bot and p.bot.modele.Parent then
+		p.bot.modele:PivotTo(cf)
+		if p.role == "Fugitif" then
+			bulleProtection(p.bot.modele, duree)
+		end
+	end
+end
+
+-- Revenir en jeu après avoir perdu une vie
 local function reapparaitre(p: Participant)
 	if not p.attente or p.arrete or not workspace:GetAttribute("MancheEnCours") then
 		return
 	end
 	p.attente = false
-	p.protegeJusqua = os.clock() + (P.ProtectionReapparition or 3)
+	replacerEnJeu(p)
 	if p.joueur and p.joueur.Parent then
-		etiqueter(PlacerKart:Invoke(p.joueur, false), p)
-		Partie:FireClient(p.joueur, { type = "reapparu", vies = p.vies })
-	elseif p.bot and p.bot.modele.Parent then
-		p.bot.modele:PivotTo(departBot(p.role :: string))
+		Partie:FireClient(p.joueur, { type = "reapparu", vies = p.vies, protection = P.ProtectionReapparition or 5 })
 	end
 end
 
@@ -7756,9 +7847,9 @@ perdreVie = function(p: Participant, parQui: Participant)
 			reapparaitre(p) -- (pas de choix à temps : on revient tout seul)
 		end)
 	else
-		-- Un bot disparaît tout de suite (renvoyé sur sa grille) et repart au bout de 3 secondes
+		-- Un bot disparaît tout de suite (mis à l'écart, loin de la police) et repart au bout de 3 secondes
 		if p.bot and p.bot.modele.Parent then
-			p.bot.modele:PivotTo(departBot(p.role :: string))
+			p.bot.modele:PivotTo(pointSur(p))
 		end
 		task.delay(3, function()
 			reapparaitre(p)
@@ -8313,8 +8404,10 @@ end)
 ---------------------------------------------------------------------
 -- Contacts signalés par un policier (ce qu'il voit sur son écran, sans retard réseau)
 local derniersContacts: { [Player]: number } = {}
+local derniersReplacements: { [Player]: number } = {}
 Players.PlayerRemoving:Connect(function(j)
 	derniersContacts[j] = nil
+	derniersReplacements[j] = nil
 end)
 Partie.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" or info.type ~= "contact" then
@@ -8347,6 +8440,31 @@ Partie.OnServerEvent:Connect(function(joueur: Player, info)
 		if p then
 			reapparaitre(p)
 		end
+		return
+	elseif type(info) == "table" and info.type == "replacer" then
+		-- Bouton « Réinitialiser » de Roblox pendant la manche : on remet le kart en jeu
+		-- (coincé, retourné…) SANS mourir. Pas pour échapper à la police : refusé si elle est tout près.
+		local p = participantDe(joueur)
+		if not p or p.attente or p.arrete or not workspace:GetAttribute("MancheEnCours") then
+			return
+		end
+		local maintenant = os.clock()
+		if maintenant - (derniersReplacements[joueur] or 0) < 15 then
+			Partie:FireClient(joueur, { type = "info", texte = "⏳ Attends un peu avant de réapparaître encore." })
+			return
+		end
+		if p.role == "Fugitif" then
+			local moi = positionDe(p)
+			for _, autre in ipairs(participantsManche) do
+				local pos = autre.role == "Police" and present(autre) and not autre.arrete and positionDe(autre)
+				if moi and pos and (pos - moi).Magnitude < 35 then
+					Partie:FireClient(joueur, { type = "info", texte = "🚓 Impossible : la police est trop près !" })
+					return
+				end
+			end
+		end
+		derniersReplacements[joueur] = maintenant
+		replacerEnJeu(p)
 		return
 	elseif type(info) == "table" and info.type == "vengeance" then
 		-- (dans le vrai jeu, ça passe par l'achat Robux ; ici seulement le test gratuit dans Studio)
@@ -8423,11 +8541,21 @@ end
 ---------------------------------------------------------------------
 -- La boucle : attente → page d'attente → manche (police ou battle) → ...
 ---------------------------------------------------------------------
-Players.PlayerAdded:Connect(function(joueur)
+-- 🔁 Mort / réinitialisé PENDANT une manche : on revient en jeu tout seul, à un endroit sûr
+-- (sinon : coincé au garage, sans kart, jusqu'à la fin de la manche)
+local function surveillerPerso(joueur: Player)
 	joueur.Team = EQUIPE_VISITEURS
-end)
+	joueur.CharacterAdded:Connect(function()
+		task.wait(1)
+		local p = participantDe(joueur)
+		if p and joueur.Parent and workspace:GetAttribute("MancheEnCours") and not p.arrete and not p.attente then
+			replacerEnJeu(p)
+		end
+	end)
+end
+Players.PlayerAdded:Connect(surveillerPerso)
 for _, joueur in ipairs(Players:GetPlayers()) do
-	joueur.Team = EQUIPE_VISITEURS
+	surveillerPerso(joueur)
 end
 workspace:SetAttribute("MancheEnCours", false)
 
@@ -10912,7 +11040,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX37"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX36"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX38"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX37"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -13886,6 +14014,13 @@ local function actionRedresser(_, etat: Enum.UserInputState)
 	end
 	return Enum.ContextActionResult.Sink
 end
+
+-- Bouton « Réinitialiser » de Roblox en course (script Reinitialiser) : on redresse le kart
+joueur:GetAttributeChangedSignal("DemandeRedresser"):Connect(function()
+	if joueur:GetAttribute("DemandeRedresser") then
+		actionRedresser(nil, Enum.UserInputState.Begin)
+	end
+end)
 
 ---------------------------------------------------------------------
 -- BOUTON « CONDUIRE » : toujours visible quand on est à pied.
@@ -20527,6 +20662,9 @@ Partie.OnClientEvent:Connect(function(info)
 		end)
 	elseif info.type == "reapparu" then
 		fermerChoix()
+		if joueur:GetAttribute("Role") == "Fugitif" then
+			ajouterAuFil(("🛡️ Protégé %d secondes : file !"):format(info.protection or 5), Color3.fromRGB(120, 220, 255))
+		end
 	elseif info.type == "vengeance" then
 		ajouterAuFil(("⚡ VENGEANCE ! %s se venge de %s !"):format(info.par or "?", info.cible or "?"), Color3.fromRGB(255, 90, 90))
 	elseif info.type == "radar" then
@@ -21622,7 +21760,69 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
+-- 🔁 Bouton « Réinitialiser le personnage » de Roblox (Échap → R sur PC, menu ☰ sur mobile)
+-- Avant : le personnage mourait et réapparaissait… au garage. Maintenant :
+--   • hors partie        → retour DIRECT au menu
+--   • en ligne (police / fugitif) → le kart est remis en jeu à un endroit sûr, loin de la
+--     police, avec quelques secondes de protection (sans perdre de vie)
+--   • chrono, drift battle, tuto  → le kart est simplement redressé sur place
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local joueur = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local TYPE = Config.TypeDePlace()
+
+local demande = Instance.new("BindableEvent")
+demande.Event:Connect(function()
+	local role = joueur:GetAttribute("Role")
+	if role == "Police" or role == "Fugitif" then
+		local partie = remotes:FindFirstChild("Partie") :: RemoteEvent?
+		if partie then
+			partie:FireServer({ type = "replacer" })
+		end
+	elseif role ~= nil or joueur:GetAttribute("EnTuto") then
+		joueur:SetAttribute("DemandeRedresser", os.clock())
+	elseif joueur:GetAttribute("EnSalle") or joueur:GetAttribute("Arrete") then
+		return -- (page d'attente / spectateur : rien à faire)
+	else
+		joueur:SetAttribute("RetourMenu", "direct")
+	end
+end)
+
+-- SetCore peut échouer tant que le menu Roblox n'est pas prêt : on réessaie
+task.spawn(function()
+	for _ = 1, 40 do
+		local ok = pcall(function()
+			StarterGui:SetCore("ResetButtonCallback", demande)
+		end)
+		if ok then
+			break
+		end
+		task.wait(0.5)
+	end
+end)
+
+-- Mort pour de vrai (tombé hors de la carte…) hors partie : au retour, directement le menu
+-- (pas dans les places de jeu, où le kart revient tout seul sur la ligne de départ)
+local dejaApparu = joueur.Character ~= nil
+joueur.CharacterAdded:Connect(function()
+	if not dejaApparu then
+		dejaApparu = true -- (la toute première apparition : le menu s'ouvre déjà de lui-même)
+		return
+	end
+	if TYPE ~= "Lobby" and TYPE ~= "ToutEnUn" then
+		return
+	end
+	task.wait(0.6)
+	if joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle") and not joueur:GetAttribute("EnTuto") then
+		joueur:SetAttribute("RetourMenu", "direct")
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -22531,7 +22731,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -22754,7 +22954,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 

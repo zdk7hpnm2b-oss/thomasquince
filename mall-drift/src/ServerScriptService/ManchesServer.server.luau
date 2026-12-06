@@ -422,7 +422,8 @@ local function piloterBot(p: Participant, participants: { Participant })
 		-- Le participant adverse le plus proche
 		local plusProche, distance = nil, math.huge
 		for _, autre in ipairs(participants) do
-			if autre ~= p and autre.role ~= p.role and present(autre) and not autre.arrete and not autre.attente then
+			local protege = p.role == "Police" and autre.protegeJusqua ~= nil and os.clock() < autre.protegeJusqua
+			if autre ~= p and autre.role ~= p.role and present(autre) and not autre.arrete and not autre.attente and not protege then
 				local pos = positionDe(autre)
 				if pos then
 					local d = (pos - maPosition).Magnitude
@@ -606,18 +607,105 @@ local function pouf(position: Vector3?)
 	game:GetService("Debris"):AddItem(p, 2)
 end
 
--- Revenir en jeu : kart sur sa grille de départ (police au nord, fugitifs au sud)
+-- 🛡️ Où réapparaître SANS tomber sur la police : parmi les points des allées, celui qui est
+-- le plus loin de tous les policiers (jamais au même endroit à chaque fois, donc impossible
+-- de « camper » le point de réapparition), et tourné dos au policier le plus proche.
+local function pointSur(p: Participant): CFrame
+	if p.role ~= "Fugitif" then
+		return departBot(p.role :: string)
+	end
+	local flics = {}
+	for _, autre in ipairs(participantsManche) do
+		if autre.role == "Police" and present(autre) and not autre.arrete then
+			local pos = positionDe(autre)
+			if pos then
+				table.insert(flics, pos)
+			end
+		end
+	end
+	local meilleurs = {}
+	for _, pt in ipairs(POINTS_FUITE) do
+		local loin = math.huge
+		for _, f in ipairs(flics) do
+			loin = math.min(loin, Vector3.new(pt.X - f.X, 0, pt.Z - f.Z).Magnitude)
+		end
+		table.insert(meilleurs, { pt = pt, loin = loin })
+	end
+	table.sort(meilleurs, function(a, b)
+		return a.loin > b.loin
+	end)
+	-- (un des 3 meilleurs, au hasard : la police ne peut pas deviner où tu reviens)
+	local choix = meilleurs[math.random(1, math.min(3, #meilleurs))]
+	local pos = Vector3.new(choix.pt.X, SOL + 1, choix.pt.Z)
+	local plusProche, dMin = nil, math.huge
+	for _, f in ipairs(flics) do
+		local d = (f - pos).Magnitude
+		if d < dMin then
+			plusProche, dMin = f, d
+		end
+	end
+	local regard = if plusProche then Vector3.new(pos.X - plusProche.X, 0, pos.Z - plusProche.Z) else Vector3.new(0, 0, -1)
+	if regard.Magnitude < 0.1 then
+		regard = Vector3.new(0, 0, -1)
+	end
+	return CFrame.lookAt(pos, pos + regard.Unit)
+end
+
+-- Bulle de protection visible (les autres voient que tu ne peux pas être arrêté)
+local function bulleProtection(modele: Instance?, duree: number)
+	if not modele then
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.Name = "Protection"
+	h.FillColor = Color3.fromRGB(120, 220, 255)
+	h.OutlineColor = Color3.fromRGB(255, 255, 255)
+	h.FillTransparency = 0.55
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Parent = modele
+	task.spawn(function()
+		local fin = os.clock() + duree
+		while h.Parent and os.clock() < fin do
+			-- elle clignote dans la dernière seconde et demie (« attention, ça se termine »)
+			if fin - os.clock() < 1.5 then
+				h.Enabled = not h.Enabled
+				task.wait(0.12)
+			else
+				task.wait(0.2)
+			end
+		end
+		h:Destroy()
+	end)
+end
+
+-- Remettre un participant en jeu, à un endroit sûr, avec quelques secondes de protection
+local function replacerEnJeu(p: Participant)
+	local duree = P.ProtectionReapparition or 5
+	p.protegeJusqua = os.clock() + duree
+	local cf = pointSur(p)
+	if p.joueur and p.joueur.Parent then
+		local kart = PlacerKart:Invoke(p.joueur, false, nil, cf)
+		etiqueter(kart, p)
+		if p.role == "Fugitif" then
+			bulleProtection(kart, duree)
+		end
+	elseif p.bot and p.bot.modele.Parent then
+		p.bot.modele:PivotTo(cf)
+		if p.role == "Fugitif" then
+			bulleProtection(p.bot.modele, duree)
+		end
+	end
+end
+
+-- Revenir en jeu après avoir perdu une vie
 local function reapparaitre(p: Participant)
 	if not p.attente or p.arrete or not workspace:GetAttribute("MancheEnCours") then
 		return
 	end
 	p.attente = false
-	p.protegeJusqua = os.clock() + (P.ProtectionReapparition or 3)
+	replacerEnJeu(p)
 	if p.joueur and p.joueur.Parent then
-		etiqueter(PlacerKart:Invoke(p.joueur, false), p)
-		Partie:FireClient(p.joueur, { type = "reapparu", vies = p.vies })
-	elseif p.bot and p.bot.modele.Parent then
-		p.bot.modele:PivotTo(departBot(p.role :: string))
+		Partie:FireClient(p.joueur, { type = "reapparu", vies = p.vies, protection = P.ProtectionReapparition or 5 })
 	end
 end
 
@@ -685,9 +773,9 @@ perdreVie = function(p: Participant, parQui: Participant)
 			reapparaitre(p) -- (pas de choix à temps : on revient tout seul)
 		end)
 	else
-		-- Un bot disparaît tout de suite (renvoyé sur sa grille) et repart au bout de 3 secondes
+		-- Un bot disparaît tout de suite (mis à l'écart, loin de la police) et repart au bout de 3 secondes
 		if p.bot and p.bot.modele.Parent then
-			p.bot.modele:PivotTo(departBot(p.role :: string))
+			p.bot.modele:PivotTo(pointSur(p))
 		end
 		task.delay(3, function()
 			reapparaitre(p)
@@ -1242,8 +1330,10 @@ end)
 ---------------------------------------------------------------------
 -- Contacts signalés par un policier (ce qu'il voit sur son écran, sans retard réseau)
 local derniersContacts: { [Player]: number } = {}
+local derniersReplacements: { [Player]: number } = {}
 Players.PlayerRemoving:Connect(function(j)
 	derniersContacts[j] = nil
+	derniersReplacements[j] = nil
 end)
 Partie.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" or info.type ~= "contact" then
@@ -1276,6 +1366,31 @@ Partie.OnServerEvent:Connect(function(joueur: Player, info)
 		if p then
 			reapparaitre(p)
 		end
+		return
+	elseif type(info) == "table" and info.type == "replacer" then
+		-- Bouton « Réinitialiser » de Roblox pendant la manche : on remet le kart en jeu
+		-- (coincé, retourné…) SANS mourir. Pas pour échapper à la police : refusé si elle est tout près.
+		local p = participantDe(joueur)
+		if not p or p.attente or p.arrete or not workspace:GetAttribute("MancheEnCours") then
+			return
+		end
+		local maintenant = os.clock()
+		if maintenant - (derniersReplacements[joueur] or 0) < 15 then
+			Partie:FireClient(joueur, { type = "info", texte = "⏳ Attends un peu avant de réapparaître encore." })
+			return
+		end
+		if p.role == "Fugitif" then
+			local moi = positionDe(p)
+			for _, autre in ipairs(participantsManche) do
+				local pos = autre.role == "Police" and present(autre) and not autre.arrete and positionDe(autre)
+				if moi and pos and (pos - moi).Magnitude < 35 then
+					Partie:FireClient(joueur, { type = "info", texte = "🚓 Impossible : la police est trop près !" })
+					return
+				end
+			end
+		end
+		derniersReplacements[joueur] = maintenant
+		replacerEnJeu(p)
 		return
 	elseif type(info) == "table" and info.type == "vengeance" then
 		-- (dans le vrai jeu, ça passe par l'achat Robux ; ici seulement le test gratuit dans Studio)
@@ -1352,11 +1467,21 @@ end
 ---------------------------------------------------------------------
 -- La boucle : attente → page d'attente → manche (police ou battle) → ...
 ---------------------------------------------------------------------
-Players.PlayerAdded:Connect(function(joueur)
+-- 🔁 Mort / réinitialisé PENDANT une manche : on revient en jeu tout seul, à un endroit sûr
+-- (sinon : coincé au garage, sans kart, jusqu'à la fin de la manche)
+local function surveillerPerso(joueur: Player)
 	joueur.Team = EQUIPE_VISITEURS
-end)
+	joueur.CharacterAdded:Connect(function()
+		task.wait(1)
+		local p = participantDe(joueur)
+		if p and joueur.Parent and workspace:GetAttribute("MancheEnCours") and not p.arrete and not p.attente then
+			replacerEnJeu(p)
+		end
+	end)
+end
+Players.PlayerAdded:Connect(surveillerPerso)
 for _, joueur in ipairs(Players:GetPlayers()) do
-	joueur.Team = EQUIPE_VISITEURS
+	surveillerPerso(joueur)
 end
 workspace:SetAttribute("MancheEnCours", false)
 

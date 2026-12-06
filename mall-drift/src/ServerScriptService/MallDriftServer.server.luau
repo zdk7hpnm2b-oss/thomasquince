@@ -3121,8 +3121,8 @@ end
 -- Pour le script des manches (ManchesServer)
 local PlacerKart = Instance.new("BindableFunction")
 PlacerKart.Name = "PlacerKart"
-PlacerKart.OnInvoke = function(joueur: Player, avecDepart: boolean, departCourt: boolean?)
-	return placerKart(joueur, avecDepart, departCourt)
+PlacerKart.OnInvoke = function(joueur: Player, avecDepart: boolean, departCourt: boolean?, cf: CFrame?)
+	return placerKart(joueur, avecDepart, departCourt, cf)
 end
 PlacerKart.Parent = game:GetService("ServerStorage")
 local RetirerKart = Instance.new("BindableFunction")

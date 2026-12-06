@@ -491,7 +491,7 @@ Config.Partie = {
 	--   • RÉAPPARAÎTRE (gratuit)   • ⚡ VENGEANCE (payant) : celui qui t'a eu perd une vie
 	Vies = 3,
 	DelaiChoix = 12, -- secondes pour choisir (sinon on réapparaît tout seul)
-	ProtectionReapparition = 3, -- secondes où l'on ne peut pas être arrêté après être revenu
+	ProtectionReapparition = 5, -- secondes où l'on ne peut pas être arrêté après être revenu
 	ProduitVengeance = 0, -- numéro du Produit pour développeurs « Vengeance » (0 = gratuit dans Studio)
 	PrixVengeance = "R$ 25",
 	-- DRIFT BATTLE (défi solo, se lance tout de suite depuis le menu) : pas de police,

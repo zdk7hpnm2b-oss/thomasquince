@@ -3540,6 +3540,9 @@ Partie.OnClientEvent:Connect(function(info)
 		end)
 	elseif info.type == "reapparu" then
 		fermerChoix()
+		if joueur:GetAttribute("Role") == "Fugitif" then
+			ajouterAuFil(("🛡️ Protégé %d secondes : file !"):format(info.protection or 5), Color3.fromRGB(120, 220, 255))
+		end
 	elseif info.type == "vengeance" then
 		ajouterAuFil(("⚡ VENGEANCE ! %s se venge de %s !"):format(info.par or "?", info.cible or "?"), Color3.fromRGB(255, 90, 90))
 	elseif info.type == "radar" then

@@ -850,6 +850,13 @@ local function actionRedresser(_, etat: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
+-- Bouton « Réinitialiser » de Roblox en course (script Reinitialiser) : on redresse le kart
+joueur:GetAttributeChangedSignal("DemandeRedresser"):Connect(function()
+	if joueur:GetAttribute("DemandeRedresser") then
+		actionRedresser(nil, Enum.UserInputState.Begin)
+	end
+end)
+
 ---------------------------------------------------------------------
 -- BOUTON « CONDUIRE » : toujours visible quand on est à pied.
 -- Le kart apparaît sous toi et tu es assis dedans automatiquement.
