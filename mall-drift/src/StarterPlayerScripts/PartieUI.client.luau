@@ -3356,7 +3356,7 @@ local function radar(duree: number)
 	end
 	ajouterAuFil("📡 RADAR : les fugitifs sont visibles à travers les murs !", BLEU)
 	for _, m in ipairs(modelesManche()) do
-		if m:GetAttribute("Role") == "Fugitif" then
+		if m:GetAttribute("Role") == "Fugitif" and not m:GetAttribute("Cache") then -- (caché : le radar ne le voit pas)
 			local h = Instance.new("Highlight")
 			h.FillColor = Color3.fromRGB(255, 140, 30)
 			h.FillTransparency = 0.35

@@ -170,6 +170,8 @@ type Participant = {
 	attente: boolean?, -- vient de perdre une vie : choisit RÉAPPARAÎTRE ou VENGEANCE
 	tueur: any?, -- le participant qui lui a fait perdre sa dernière vie
 	protegeJusqua: number?,
+	cacheDepuis: number?, -- 🫣 caché dans une réserve depuis…
+	cacheBloqueJusqua: number?, -- (plus le droit de se cacher avant…)
 }
 local participantsManche: { Participant } = {} -- (la manche en cours)
 local perdreVie: (Participant, Participant) -> ()
@@ -696,6 +698,97 @@ local function replacerEnJeu(p: Participant)
 		end
 	end
 end
+
+-- 🫣 LES CACHETTES : un fugitif dans une réserve (rideau à lanières) ne peut pas être arrêté…
+-- mais seulement quelques secondes ! Ensuite l'alarme sonne : il est débusqué (visible de
+-- tous à travers les murs) et ne peut plus se cacher pendant 30 s. Ressortir trop tôt = 10 s.
+local DUREE_CACHETTE = P.DureeCachette or 8
+local function modeleDe(p: Participant): Model?
+	if p.bot then
+		return p.bot.modele
+	end
+	local j = p.joueur
+	for _, kart in ipairs(dossierKarts:GetChildren()) do
+		if j and kart:IsA("Model") and kart:GetAttribute("Proprietaire") == j.UserId then
+			return kart
+		end
+	end
+	return nil
+end
+task.spawn(function()
+	local dossierCachettes = carte:WaitForChild("Cachettes", 60)
+	if not dossierCachettes then
+		return
+	end
+	local zones: { BasePart } = {}
+	for _, z in ipairs(dossierCachettes:GetChildren()) do
+		if z:IsA("BasePart") then
+			table.insert(zones, z)
+		end
+	end
+	local function dansUneCachette(pos: Vector3): boolean
+		for _, z in ipairs(zones) do
+			local l = z.CFrame:PointToObjectSpace(pos)
+			if math.abs(l.X) < z.Size.X / 2 and math.abs(l.Y) < z.Size.Y / 2 and math.abs(l.Z) < z.Size.Z / 2 then
+				return true
+			end
+		end
+		return false
+	end
+	local function sortir(p: Participant, bloque: number)
+		p.cacheDepuis = nil
+		p.cacheBloqueJusqua = os.clock() + bloque
+		local m = modeleDe(p)
+		if m then
+			m:SetAttribute("Cache", nil)
+		end
+	end
+	while true do
+		task.wait(0.25)
+		if workspace:GetAttribute("MancheEnCours") then
+			local maintenant = os.clock()
+			for _, p in ipairs(participantsManche) do
+				if p.role == "Fugitif" and present(p) and not p.arrete and not p.attente then
+					local pos = positionKart(p)
+					local dedans = pos ~= nil and dansUneCachette(pos)
+					if dedans and maintenant >= (p.cacheBloqueJusqua or 0) then
+						if not p.cacheDepuis then
+							p.cacheDepuis = maintenant
+							local m = modeleDe(p)
+							if m then
+								m:SetAttribute("Cache", true) -- (le radar de la police ne le montre pas)
+							end
+							if p.joueur then
+								Partie:FireClient(p.joueur, { type = "info", texte = ("🫣 Caché ! Personne ne peut t'arrêter… %d secondes maximum !"):format(DUREE_CACHETTE) })
+							end
+						end
+						p.protegeJusqua = math.max(p.protegeJusqua or 0, maintenant + 0.4)
+						if maintenant - p.cacheDepuis > DUREE_CACHETTE then
+							-- 🚨 Débusqué !
+							sortir(p, 30)
+							p.protegeJusqua = maintenant
+							envoyerATous({ type = "info", texte = ("🚨 %s a été débusqué de sa cachette !"):format(p.nom) })
+							local m = modeleDe(p)
+							if m then
+								local h = Instance.new("Highlight")
+								h.FillColor = Color3.fromRGB(255, 50, 50)
+								h.FillTransparency = 0.3
+								h.OutlineColor = Color3.new(1, 1, 1)
+								h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+								h.Parent = m
+								game:GetService("Debris"):AddItem(h, 5)
+							end
+						end
+					elseif p.cacheDepuis then
+						sortir(p, 10) -- (ressorti tout seul : pas de nouvelle cachette tout de suite)
+					end
+				elseif p.cacheDepuis then
+					sortir(p, 10)
+				end
+			end
+		end
+	end
+end)
 
 -- Revenir en jeu après avoir perdu une vie
 local function reapparaitre(p: Participant)

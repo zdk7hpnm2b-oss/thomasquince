@@ -36,6 +36,11 @@ local function modeLeger(): boolean
 end
 
 local debitsParticules: { [ParticleEmitter]: number } = {}
+-- ⚡ LUMIÈRES PAR ZONE : chaque lumière de la carte a un état « voulu » (réglages graphiques) ;
+-- en plus, seules celles PROCHES de la caméra restent allumées (les lumières coûtent cher,
+-- surtout sur téléphone, et on ne voit pas celles de l'autre bout du mall ou du garage)
+local etatOrigine: { [Light]: boolean } = {}
+local voulues: { [Light]: boolean } = {}
 
 local function appliquer()
 	local leger = modeLeger()
@@ -56,18 +61,19 @@ local function appliquer()
 	end
 	-- (par paquets, avec une pause entre chaque : sinon toute la carte d'un coup = l'image saccade)
 	for i, d in ipairs(carte:GetDescendants()) do
-		if d:IsA("SpotLight") or d:IsA("PointLight") then
-			if leger and d.Shadows then
+		if d:IsA("SpotLight") or d:IsA("PointLight") or d:IsA("SurfaceLight") then
+			if etatOrigine[d] == nil then
+				etatOrigine[d] = d.Enabled
+			end
+			if leger and d:IsA("SpotLight") and d.Shadows then
+				d.Shadows = false
+			elseif leger and d:IsA("PointLight") and d.Shadows then
 				d.Shadows = false
 			end
-			-- (lumières d'ambiance en plus : vitrines, food court, garage… coupées en mode fluide)
-			if d:GetAttribute("LumiereZone") and d.Enabled == leger then
-				d.Enabled = not leger
-			end
-		elseif d:IsA("SurfaceLight") then
-			if d.Enabled == leger then
-				d.Enabled = not leger -- (les halos colorés des enseignes)
-			end
+			-- (lumières d'ambiance en plus : vitrines, food court, garage, halos des enseignes…
+			--  coupées en mode fluide)
+			local ambiance = d:GetAttribute("LumiereZone") or d:IsA("SurfaceLight")
+			voulues[d] = (etatOrigine[d] or ambiance) and not (leger and ambiance)
 		elseif d:IsA("ParticleEmitter") then
 			if not debitsParticules[d] then
 				debitsParticules[d] = d.Rate
@@ -103,6 +109,48 @@ task.spawn(function()
 	joueur:SetAttribute("GraphismesPrets", true)
 end)
 reglagesRoblox:GetPropertyChangedSignal("SavedQualityLevel"):Connect(appliquer)
+
+-- La boucle des lumières proches (2 fois par seconde, par paquets)
+task.spawn(function()
+	while not joueur:GetAttribute("GraphismesPrets") do
+		task.wait(0.5)
+	end
+	local carte = workspace:FindFirstChild("GoldenMall")
+	if carte then
+		-- (lumières ajoutées après coup : cascade, horloge…)
+		carte.DescendantAdded:Connect(function(d)
+			if (d:IsA("SpotLight") or d:IsA("PointLight") or d:IsA("SurfaceLight")) and voulues[d] == nil then
+				task.wait()
+				etatOrigine[d] = d.Enabled
+				local ambiance = d:GetAttribute("LumiereZone") or d:IsA("SurfaceLight")
+				voulues[d] = d.Enabled and not (joueur:GetAttribute("GraphismesLegers") and ambiance)
+			end
+		end)
+	end
+	while true do
+		local portee = if joueur:GetAttribute("GraphismesLegers") then 120 else 190
+		local oeil = workspace.CurrentCamera.CFrame.Position
+		local n = 0
+		for l, voulue in pairs(voulues) do
+			if l.Parent == nil then
+				voulues[l] = nil
+				etatOrigine[l] = nil
+			else
+				local support = l.Parent
+				local pos = if support:IsA("BasePart") then support.Position elseif support:IsA("Attachment") then support.WorldPosition else nil
+				local allumee = voulue and (pos == nil or (pos - oeil).Magnitude < portee + (l :: any).Range)
+				if l.Enabled ~= allumee then
+					l.Enabled = allumee
+				end
+				n += 1
+				if n % 400 == 0 then
+					task.wait()
+				end
+			end
+		end
+		task.wait(0.5)
+	end
+end)
 joueur:GetAttributeChangedSignal("Graphismes"):Connect(appliquer)
 
 ---------------------------------------------------------------------

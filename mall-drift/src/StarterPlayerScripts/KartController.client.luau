@@ -828,9 +828,12 @@ end
 
 local function actionNuit(_, etat: Enum.UserInputState)
 	if etat == Enum.UserInputState.Begin then
-		nuit = not nuit
-		Config.AppliquerAmbiance(nuit)
-		message(nuit and "MODE NUIT 🌙" or "MODE JOUR ☀️", Color3.new(1, 1, 1), 1)
+		-- N : nuit → jour → cycle automatique (le script CarteVivante applique l'ambiance)
+		local force = joueur:GetAttribute("AmbianceForcee")
+		local suivant = if force == nil then "nuit" elseif force == "nuit" then "jour" else nil
+		joueur:SetAttribute("AmbianceForcee", suivant)
+		nuit = suivant == "nuit"
+		message(if suivant == "nuit" then "MODE NUIT 🌙" elseif suivant == "jour" then "MODE JOUR ☀️" else "CYCLE JOUR / NUIT 🌗", Color3.new(1, 1, 1), 1)
 	end
 	return Enum.ContextActionResult.Sink
 end
