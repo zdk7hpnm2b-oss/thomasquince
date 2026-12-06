@@ -2637,20 +2637,50 @@ local function majClassement(joueur: Player, profil: Profil)
 	end
 end
 
-local function sauvegarder(joueur: Player)
+-- 💾 SAUVEGARDE SÛRE (le « compte » du joueur suit chaque visite) :
+--   • VERROU DE SESSION : un seul serveur à la fois écrit le profil d'un joueur. Quand il
+--     change de serveur (partie privée, autre mode…), le nouveau serveur ATTEND que l'ancien
+--     ait fini de sauvegarder avant de charger → jamais de progression perdue ou écrasée.
+--   • 3 essais si Roblox refuse une sauvegarde, sauvegarde auto toutes les 2 min,
+--     à la sortie du joueur, à la fermeture du serveur et juste après chaque achat.
+local SESSION = if game.JobId ~= "" then game.JobId else "studio"
+local function sauvegarder(joueur: Player, liberer: boolean?): boolean
 	local profil = profils[joueur]
 	if not profil or not profil.Charge or not magasin then
-		return
+		return false
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
 		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique, Reglages = profil.Reglages }
-	local ok, err = pcall(function()
-		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
-	end)
-	if not ok then
-		warn("[Golden Mall] Échec de sauvegarde pour " .. joueur.Name .. " : " .. tostring(err))
+	donnees.Verrou = if liberer then nil else { s = SESSION, t = os.time() }
+	donnees.Version = 2
+	local err = nil
+	for essai = 1, 3 do
+		local ecrit = false
+		local ok, e = pcall(function()
+			magasin:UpdateAsync("joueur_" .. joueur.UserId, function(ancien)
+				-- (un AUTRE serveur a repris ce joueur : on n'écrase pas ses données plus récentes)
+				local verrou = type(ancien) == "table" and ancien.Verrou
+				if type(verrou) == "table" and verrou.s ~= SESSION and os.time() - (tonumber(verrou.t) or 0) < 300 then
+					return nil
+				end
+				ecrit = true
+				return donnees
+			end)
+		end)
+		if ok then
+			if not ecrit then
+				warn("[Golden Mall] " .. joueur.Name .. " est déjà sur un autre serveur : sauvegarde ignorée.")
+			end
+			return true
+		end
+		err = e
+		if essai < 3 then
+			task.wait(1.5 * essai)
+		end
 	end
+	warn("[Golden Mall] Échec de sauvegarde pour " .. joueur.Name .. " : " .. tostring(err))
+	return false
 end
 
 local function chargerProfil(joueur: Player)
@@ -2670,9 +2700,38 @@ local function chargerProfil(joueur: Player)
 		JourSeriePris = 0,
 	}
 	if magasin then
-		local ok, donnees = pcall(function()
-			return magasin:GetAsync("joueur_" .. joueur.UserId)
-		end)
+		-- Chargement + prise du verrou. Si un autre serveur est encore en train de sauvegarder
+		-- ce joueur (il vient de changer de serveur), on attend un peu qu'il ait fini.
+		local ok, donnees = false, nil
+		for essai = 1, 10 do
+			local occupe = false
+			local lu = nil
+			local reussi, e = pcall(function()
+				magasin:UpdateAsync("joueur_" .. joueur.UserId, function(ancien)
+					local verrou = type(ancien) == "table" and ancien.Verrou
+					if essai < 8 and type(verrou) == "table" and verrou.s ~= SESSION and os.time() - (tonumber(verrou.t) or 0) < 300 then
+						occupe = true
+						return nil
+					end
+					occupe = false
+					lu = ancien
+					local nouveau = if type(ancien) == "table" then ancien else {}
+					nouveau.Verrou = { s = SESSION, t = os.time() }
+					return nouveau
+				end)
+			end)
+			if reussi and not occupe then
+				ok, donnees = true, lu
+				break
+			end
+			if not reussi then
+				donnees = e
+			end
+			if not joueur.Parent then
+				return
+			end
+			task.wait(if occupe then 1.5 else 2)
+		end
 		if ok then
 			profil.Charge = true
 			if type(donnees) == "table" then
@@ -2709,6 +2768,11 @@ local function chargerProfil(joueur: Player)
 		else
 			-- On ne sauvegardera pas ce joueur, pour ne pas écraser ses vraies données
 			warn("[Golden Mall] Chargement impossible pour " .. joueur.Name .. " : " .. tostring(donnees))
+			task.delay(6, function()
+				if joueur.Parent then
+					Alerte:FireClient(joueur, { etat = "message", texte = "⚠️ Roblox n'a pas pu charger ta sauvegarde. Reviens dans quelques minutes : ta progression est en sécurité." })
+				end
+			end)
 		end
 	end
 	profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
@@ -3723,8 +3787,8 @@ MarketplaceService.ProcessReceipt = function(recu)
 		recus[cle] = true -- (pour ne jamais donner deux fois le même achat)
 		accorderProduit(joueur, profil, produit)
 	end
-	local ok = pcall(sauvegarder, joueur)
-	return if ok then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+	local ok, sauve = pcall(sauvegarder, joueur)
+	return if ok and sauve then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
 -- 👑 PASS VIP en GAME PASS + ⭐ bonus ROBLOX PREMIUM
@@ -3955,7 +4019,7 @@ for _, j in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(joueur: Player)
-	sauvegarder(joueur)
+	sauvegarder(joueur, true) -- (et on libère le verrou : le prochain serveur charge tout de suite)
 	if kartsJoueurs[joueur] then
 		kartsJoueurs[joueur]:Destroy()
 	end
@@ -3965,8 +4029,18 @@ Players.PlayerRemoving:Connect(function(joueur: Player)
 end)
 
 game:BindToClose(function()
+	-- (tous en même temps : Roblox ne laisse que 30 secondes avant d'éteindre le serveur)
+	local restants = 0
 	for _, j in ipairs(Players:GetPlayers()) do
-		sauvegarder(j)
+		restants += 1
+		task.spawn(function()
+			sauvegarder(j, true)
+			restants -= 1
+		end)
+	end
+	local debut = os.clock()
+	while restants > 0 and os.clock() - debut < 25 do
+		task.wait(0.2)
 	end
 end)
 
