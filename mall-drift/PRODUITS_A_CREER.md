@@ -60,8 +60,8 @@ Monétisation → **Passes** → Créer. Il apparaît aussi dans l'onglet *Bouti
 | Nom | Prix | Description | Où coller le numéro |
 |---|---|---|---|
 | 💰 1 500 pièces | R$ 49 | Le Chariot Turbo tout de suite ! | `Config.Boutique` → ligne `Id = "Pieces1000"` → `ProduitId` |
-| 💰 6 000 pièces | R$ 149 | Le Bolide Sport tout de suite, et plus ! | `Config.Boutique` → ligne `Id = "Pieces5000"` → `ProduitId` |
-| 💰 25 000 pièces | R$ 449 | Le coffre géant : le Kart Pro Dubaï et plus ! | `Config.Boutique` → ligne `Id = "Pieces15000"` → `ProduitId` |
+| 💰 7 500 pièces | R$ 149 | Le Bolide Sport tout de suite ! | `Config.Boutique` → ligne `Id = "Pieces5000"` → `ProduitId` |
+| 💰 30 000 pièces | R$ 449 | Le coffre géant : le Kart Pro Dubaï tout de suite ! | `Config.Boutique` → ligne `Id = "Pieces15000"` → `ProduitId` |
 
 ## 7. Peintures premium (garage)
 

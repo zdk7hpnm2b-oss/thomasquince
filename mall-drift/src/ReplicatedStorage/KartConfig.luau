@@ -67,13 +67,13 @@ Config.Karts = {
 		Rotation = 3.1, RotationDrift = 2.3, Adherence = 1.8, AdherenceDrift = 0.2, Boost = 15,
 	},
 	Bolide = {
-		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 6000,
+		Nom = "Bolide Sport", Niveau = 6, Ordre = 3, Prix = 7500,
 		Description = "Rapide et précis, avec un aileron.",
 		VitesseMax = 66, Acceleration = 42, Freinage = 80,
 		Rotation = 2.6, RotationDrift = 2.2, Adherence = 3, AdherenceDrift = 0.3, Boost = 22,
 	},
 	ProDubai = {
-		Nom = "Kart Pro Dubaï", Niveau = 10, Ordre = 4, Prix = 20000,
+		Nom = "Kart Pro Dubaï", Niveau = 10, Ordre = 4, Prix = 30000,
 		Description = "Le kart des champions. Finitions dorées.",
 		VitesseMax = 74, Acceleration = 48, Freinage = 85,
 		Rotation = 2.8, RotationDrift = 2.3, Adherence = 3.3, AdherenceDrift = 0.28, Boost = 26,
@@ -119,17 +119,21 @@ Config.Couleurs = {
 	{ Nom = "Bleu nuit", Couleur = Color3.fromRGB(20, 35, 90), Niveau = 1, Prix = 500 },
 	{ Nom = "Bordeaux", Couleur = Color3.fromRGB(110, 20, 40), Niveau = 1, Prix = 500 },
 	{ Nom = "Rose", Couleur = Color3.fromRGB(245, 120, 180), Niveau = 1, Prix = 500 },
-	{ Nom = "Violet", Couleur = Color3.fromRGB(130, 70, 200), Niveau = 1, Prix = 750 },
-	{ Nom = "Sable", Couleur = Color3.fromRGB(215, 190, 140), Niveau = 1, Prix = 750 },
-	{ Nom = "Vert menthe", Couleur = Color3.fromRGB(150, 230, 190), Niveau = 1, Prix = 1000 },
-	{ Nom = "Or", Couleur = Color3.fromRGB(225, 175, 45), Niveau = 1, Prix = 1200 },
+	{ Nom = "Violet", Couleur = Color3.fromRGB(130, 70, 200), Niveau = 1, Prix = 1000 },
+	{ Nom = "Sable", Couleur = Color3.fromRGB(215, 190, 140), Niveau = 1, Prix = 1000 },
+	{ Nom = "Vert menthe", Couleur = Color3.fromRGB(150, 230, 190), Niveau = 1, Prix = 1500 },
+	{ Nom = "Or", Couleur = Color3.fromRGB(225, 175, 45), Niveau = 1, Prix = 2500 },
 }
 
 ---------------------------------------------------------------------
 -- LA MONNAIE DU JEU : les pièces 💰 (gagnées en jouant)
 ---------------------------------------------------------------------
 Config.Monnaie = {
-	PointsParPiece = 100, -- 1 pièce pour 100 points de drift (≈ 40 💰 par minute de drift)
+	-- ⚖️ ÉQUILIBRE : 1er kart (Chariot) en ~40 min, Bolide en ~3-4 h, Kart Pro Dubaï en ~12-15 h
+	-- de jeu (moins avec la roue, les cadeaux et les modes). Des petites couleurs pas chères
+	-- pour se faire plaisir tout de suite, et un vrai objectif long pour les fidèles.
+	PointsParPiece = 150, -- 1 pièce pour 150 points de drift (≈ 25-50 💰 par minute de drift)
+	PointsParXP = 10, -- 1 XP pour 10 points de drift (les modes, eux, donnent leur XP en entier)
 	XPParPiece = 25, -- et 1 pièce pour 25 XP gagnés dans les modes (victoires, défis…)
 }
 
@@ -209,8 +213,8 @@ Config.Boutique = {
 	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
 	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 6 000 pièces", Description = "Le Bolide Sport tout de suite, et plus !", Pieces = 6000, ProduitId = 0, PrixAffiche = "R$ 149" },
-	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 25 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï et plus !", Pieces = 25000, ProduitId = 0, PrixAffiche = "R$ 449" },
+	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 7 500 pièces", Description = "Le Bolide Sport tout de suite !", Pieces = 7500, ProduitId = 0, PrixAffiche = "R$ 149" },
+	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 30 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï tout de suite !", Pieces = 30000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
 -- 👑 PASS VIP en GAME PASS (recommandé) : crée un « Pass » sur le Creator Hub (ton expérience >
 -- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
@@ -427,7 +431,10 @@ end
 ---------------------------------------------------------------------
 Config.NiveauMax = 30
 function Config.XPPourNiveauSuivant(niveau: number): number
-	return 800 + 400 * (niveau - 1) -- niv.1→2 : 800 XP, niv.2→3 : 1200 XP, etc.
+	-- niv.1→2 : 1000 XP, 2→3 : 1640, 5→6 : 4040… niveau 3 ≈ 10 min, niveau 6 ≈ 45 min,
+	-- niveau 10 ≈ 2 h, niveau 30 ≈ 25 h de jeu
+	local n = niveau - 1
+	return 1000 + 600 * n + 40 * n * n
 end
 function Config.NiveauDepuisXP(xp: number): (number, number, number)
 	local niveau = 1

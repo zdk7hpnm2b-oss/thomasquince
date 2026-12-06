@@ -244,7 +244,15 @@ resultats.Position = UDim2.fromScale(0.5, 0.5)
 resultats.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
 resultats.BackgroundTransparency = 0.05
 resultats.Visible = false
-resultats.Parent = gui
+do -- (dans son propre écran, AU-DESSUS du menu : le menu s'ouvre dès la fin de la course,
+	--  et les résultats s'affichent par-dessus → on ne voit jamais le garage)
+	local guiResultats = Instance.new("ScreenGui")
+	guiResultats.Name = "ResultatsChrono"
+	guiResultats.ResetOnSpawn = false
+	guiResultats.DisplayOrder = 41
+	guiResultats.Parent = gui.Parent
+	resultats.Parent = guiResultats
+end
 coins(resultats, 12)
 local bordResultats = Instance.new("UIStroke")
 bordResultats.Color = OR
@@ -279,6 +287,7 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	end
 	piedResultats.Text = "Objectifs : " .. table.concat(seuils, "  ")
 	resultats.Visible = true
+	joueur:SetAttribute("RetourMenu", "direct") -- (le MENU s'ouvre tout de suite, derrière les résultats)
 	local e = resultats:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = resultats
 	local f = require(ReplicatedStorage.Ecran).Facteur()
@@ -288,7 +297,6 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 		resultats.Visible = false
 		if not course then
 			gui.Enabled = false
-			joueur:SetAttribute("RetourMenu", "direct") -- (fin du chrono : retour direct au MENU, pas au garage)
 		end
 	end)
 end

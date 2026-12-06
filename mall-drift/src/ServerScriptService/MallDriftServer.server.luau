@@ -3165,7 +3165,7 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 	DriftEnregistre:Fire(joueur, points)
 
 	local niveauAvant = niveauDe(profil)
-	profil.XP += points
+	profil.XP += math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParXP) or 1))
 	local gainDrift = math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil)
 	profil.Pieces += gainDrift
 	stat("source", joueur, gainDrift, profil.Pieces, "Gameplay", "Drift")
