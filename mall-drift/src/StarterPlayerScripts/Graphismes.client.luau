@@ -60,6 +60,10 @@ local function appliquer()
 			if leger and d.Shadows then
 				d.Shadows = false
 			end
+			-- (lumières d'ambiance en plus : vitrines, food court, garage… coupées en mode fluide)
+			if d:GetAttribute("LumiereZone") and d.Enabled == leger then
+				d.Enabled = not leger
+			end
 		elseif d:IsA("SurfaceLight") then
 			if d.Enabled == leger then
 				d.Enabled = not leger -- (les halos colorés des enseignes)

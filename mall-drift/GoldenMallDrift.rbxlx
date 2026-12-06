@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX30"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX31"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX31"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX32"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -2727,7 +2727,191 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX32"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX33"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">FinitionsMall</string><ProtectedString name="Source"><![CDATA[--[[
+	FinitionsMall (Script, dans ServerScriptService)
+
+	✨ Les finitions du décor, une fois le mall construit par MallDriftServer :
+
+	🪨 MATÉRIAUX PLUS RÉALISTES
+	  • matériaux Roblox « 2022 » (textures plus fines) quand c'est possible
+	  • marbre poli : reflets légers sur les sols et les murs en marbre
+	  • verre : un vrai reflet sur les vitrines et les portes
+	  • métal brossé et dorures : un peu plus brillants
+	  • sols de restaurants / bois / ardoise : mats (pas de reflet en plastique)
+
+	💡 ÉCLAIRAGE PAR ZONE (chaque coin du mall a son ambiance)
+	  • boutiques : les vitrines éclairent le couloir devant elles (lumière chaude
+	    teintée aux couleurs du magasin) + toutes les boutiques allumées dedans
+	  • food court : lumière chaude orangée de « terrasse de restaurant »
+	  • garage VIP : néons violets et bleus façon showroom
+	  Toutes ces lumières en plus portent l'attribut « LumiereZone » : sur les petits
+	  téléphones (mode « Fluide »), le script Graphismes les éteint pour garder les FPS.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MaterialService = game:GetService("MaterialService")
+
+pcall(function()
+	(MaterialService :: any).Use2022Materials = true
+end)
+
+-- Le mall est fini quand MallDriftServer a créé ses remotes (à la toute fin)
+ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local carte = workspace:WaitForChild("GoldenMall", 60)
+if not carte then
+	return
+end
+task.wait(1)
+
+local function lumiereZone(l: any): any
+	l:SetAttribute("LumiereZone", true)
+	return l
+end
+
+---------------------------------------------------------------------
+-- 🪨 MATÉRIAUX
+---------------------------------------------------------------------
+local REFLET: { [Enum.Material]: number } = {
+	[Enum.Material.Marble] = 0.1,
+	[Enum.Material.Glass] = 0.22,
+	[Enum.Material.Metal] = 0.12,
+	[Enum.Material.Foil] = 0.18,
+	[Enum.Material.DiamondPlate] = 0.08,
+}
+local MAT: { [Enum.Material]: boolean } = {
+	[Enum.Material.WoodPlanks] = true,
+	[Enum.Material.Wood] = true,
+	[Enum.Material.Slate] = true,
+	[Enum.Material.Brick] = true,
+	[Enum.Material.Fabric] = true,
+	[Enum.Material.Rubber] = true,
+	[Enum.Material.Grass] = true,
+}
+for i, d in ipairs(carte:GetDescendants()) do
+	if d:IsA("BasePart") and d.Transparency < 1 then
+		local voulu = REFLET[d.Material]
+		if voulu then
+			-- (on ne baisse jamais un reflet déjà réglé à la main : miroirs, sol époxy…)
+			if d.Reflectance < voulu then
+				-- les grands murs en marbre restent plus discrets que les sols
+				if d.Material == Enum.Material.Marble and d.Size.Y > 6 then
+					voulu = 0.05
+				end
+				d.Reflectance = voulu
+			end
+		elseif MAT[d.Material] and d.Reflectance > 0 then
+			d.Reflectance = 0
+		end
+	end
+	if i % 2000 == 0 then
+		task.wait()
+	end
+end
+
+---------------------------------------------------------------------
+-- 💡 BOUTIQUES : les vitrines éclairent le couloir
+---------------------------------------------------------------------
+local BLANC_CHAUD = Color3.fromRGB(255, 236, 205)
+for _, modele in ipairs(carte:GetChildren()) do
+	if modele:IsA("Model") and modele.Name:sub(1, 9) == "Boutique_" then
+		local ferme = modele:FindFirstChild("RideauMetallique") ~= nil
+		local bandeau = modele:FindFirstChild("Bandeau")
+		local teinte = if bandeau and bandeau:IsA("BasePart") then bandeau.Color else BLANC_CHAUD
+		if not ferme then
+			for _, vitre in ipairs(modele:GetChildren()) do
+				if vitre:IsA("BasePart") and vitre.Name == "Vitrine" and not vitre:FindFirstChildOfClass("SurfaceLight") then
+					local l = lumiereZone(Instance.new("SurfaceLight"))
+					l.Face = Enum.NormalId.Front -- (la façade regarde vers le couloir)
+					l.Angle = 75
+					l.Range = 11
+					l.Brightness = 0.7
+					l.Color = BLANC_CHAUD:Lerp(teinte, 0.25)
+					l.Shadows = false
+					l.Parent = vitre
+				end
+			end
+			-- toutes les boutiques allumées à l'intérieur (avant : 1 sur 2)
+			local plafonnier = modele:FindFirstChild("Plafonnier")
+			local l = plafonnier and plafonnier:FindFirstChildOfClass("PointLight")
+			if l and not l.Enabled then
+				lumiereZone(l)
+				l.Enabled = true
+			end
+		end
+	end
+end
+task.wait()
+
+---------------------------------------------------------------------
+-- 💡 FOOD COURT : lumière chaude de terrasse
+---------------------------------------------------------------------
+local foodCourt = carte:FindFirstChild("FoodCourt")
+local terrasse = foodCourt and foodCourt:FindFirstChild("SolTerrasse")
+if terrasse and terrasse:IsA("BasePart") then
+	local centre = terrasse.Position
+	local ORANGE = Color3.fromRGB(255, 180, 110)
+	for _, dz in ipairs({ -36, 0, 36 }) do
+		-- petite suspension lumineuse (comme des guirlandes de restaurant)
+		local suspension = Instance.new("Part")
+		suspension.Name = "SuspensionFoodCourt"
+		suspension.Shape = Enum.PartType.Ball
+		suspension.Size = Vector3.new(1.6, 1.6, 1.6)
+		suspension.Position = centre + Vector3.new(0, 15, dz)
+		suspension.Color = ORANGE
+		suspension.Material = Enum.Material.Neon
+		suspension.Anchored = true
+		suspension.CanCollide = false
+		suspension.CanQuery = false
+		suspension.CanTouch = false
+		suspension.CastShadow = false
+		suspension.Parent = foodCourt
+		local l = lumiereZone(Instance.new("PointLight"))
+		l.Range = 30
+		l.Brightness = 0.9
+		l.Color = ORANGE
+		l.Shadows = false
+		l.Parent = suspension
+	end
+end
+
+---------------------------------------------------------------------
+-- 💡 GARAGE VIP : ambiance showroom violet / bleu
+---------------------------------------------------------------------
+local garage = carte:FindFirstChild("GarageVIP")
+if garage then
+	local VIOLET = Color3.fromRGB(170, 80, 255)
+	local BLEU = Color3.fromRGB(70, 150, 255)
+	for _, neon in ipairs(garage:GetChildren()) do
+		if neon:IsA("BasePart") and neon.Name == "NeonMur" and not neon:FindFirstChildOfClass("SurfaceLight") then
+			-- le néon colore le mur et le sol brillant tout autour
+			local l = lumiereZone(Instance.new("SurfaceLight"))
+			l.Face = Enum.NormalId.Bottom
+			l.Angle = 120
+			l.Range = 14
+			l.Brightness = 1.4
+			l.Color = VIOLET
+			l.Shadows = false
+			l.Parent = neon
+		end
+	end
+	local sol = garage:FindFirstChild("SolGarage")
+	if sol and sol:IsA("BasePart") then
+		-- 2 halos bleus dans les coins du fond (le sol époxy les reflète)
+		for _, dx in ipairs({ -0.38, 0.38 }) do
+			local a = Instance.new("Attachment")
+			a.Name = "HaloGarage"
+			a.Position = Vector3.new(sol.Size.X * dx, 8, sol.Size.Z * 0.3)
+			a.Parent = sol
+			local l = lumiereZone(Instance.new("PointLight"))
+			l.Range = 28
+			l.Brightness = 1.1
+			l.Color = BLEU
+			l.Shadows = false
+			l.Parent = a
+		end
+	end
+end
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -6711,7 +6895,7 @@ end)
 
 print("[Golden Mall] Le Golden Mall de Dubaï est prêt ! Garage VIP ouvert.")
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX7"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ManchesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ManchesServer
 
@@ -8161,7 +8345,7 @@ task.spawn(function()
 end)
 
 print(("[Golden Mall] Modes prêts : Police contre Fugitifs en ligne (bots de test : %d) et Drift Battle solo."):format(BOTS_TEST))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX8"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">MatchmakingServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MatchmakingServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MatchmakingServer
 
@@ -8370,7 +8554,7 @@ task.spawn(function()
 end)
 
 print("[Matchmaking] Lobby prêt : Entraînement, Drift Battle, file Police contre Fugitifs.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX10"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ModesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ModesServer
 
@@ -8689,7 +8873,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 print("[Golden Mall] Course chrono et classement de la semaine prêts.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX10"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX11"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
 	PNJServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : PNJServer
 
@@ -8874,7 +9058,7 @@ for _, poste in ipairs(postes) do
 end
 
 print(("[Golden Mall] %d personnes dans le mall."):format(nombre))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX11"><Properties><string name="Name">ParkingTuto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX12"><Properties><string name="Name">ParkingTuto</string><ProtectedString name="Source"><![CDATA[--[[
 	ParkingTuto (Script, dans ServerScriptService)
 
 	LE PARKING SOUTERRAIN DU GOLDEN MALL (niveau P1) : un petit circuit à part,
@@ -9140,7 +9324,7 @@ depart.Size = Vector3.new(1, 1, 1)
 local pos = C + Vector3.new(-14, 3, MZ)
 depart.CFrame = CFrame.lookAt(pos, pos + Vector3.new(1, 0, 0)) -- (vers +X, la ligne de départ devant)
 depart.Parent = dossier
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX12"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -10046,7 +10230,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX14"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
 	Statistiques (Script, dans ServerScriptService)
 
 	📊 Envoie au tableau de bord Roblox (Creator Hub > ton expérience > Analytics) :
@@ -10200,7 +10384,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX34"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX33"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX35"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX34"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -10297,7 +10481,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -10866,7 +11050,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -12093,7 +12277,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -12154,6 +12338,10 @@ local function appliquer()
 		if d:IsA("SpotLight") or d:IsA("PointLight") then
 			if leger and d.Shadows then
 				d.Shadows = false
+			end
+			-- (lumières d'ambiance en plus : vitrines, food court, garage… coupées en mode fluide)
+			if d:GetAttribute("LumiereZone") and d.Enabled == leger then
+				d.Enabled = not leger
 			end
 		elseif d:IsA("SurfaceLight") then
 			if d.Enabled == leger then
@@ -12319,7 +12507,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -14518,7 +14706,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -14673,7 +14861,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -15344,7 +15532,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -15506,7 +15694,7 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -18971,7 +19159,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -19133,7 +19321,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -19199,7 +19387,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -19688,7 +19876,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
 	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
@@ -19968,7 +20156,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -20675,7 +20863,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -20898,7 +21086,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
