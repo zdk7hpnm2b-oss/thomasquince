@@ -17147,7 +17147,7 @@ local function surCircuit(distance: number): (Vector3, Vector3, number)
 end
 
 local dossierDemo: Folder? = nil
-local kartsDemo: { { modele: Model, decalage: number, vitesse: number, angle: number, fumee: ParticleEmitter } } = {}
+local kartsDemo: { { modele: Model, decalage: number, vitesse: number, angle: number, fumee: ParticleEmitter, voie: number, voieCible: number, style: number, prochainChangement: number } } = {}
 local COULEURS_DEMO = { { "Rouge", "Rose" }, { "Bleu", "Cyan" }, { "Jaune", "Vert" }, { "Violet", "Violet" } } -- (4 : plus léger)
 
 local function creerKartsDemo()
@@ -17208,7 +17208,13 @@ local function creerKartsDemo()
 		att.Parent = m.PrimaryPart
 		fumee.Parent = att
 		m.Parent = dossier
-		table.insert(kartsDemo, { modele = m, decalage = (i - 1) * 26 + math.random(0, 8), vitesse = 46 + math.random(-4, 4), angle = 0, fumee = fumee })
+		-- 2 DUELS séparés d'un demi-tour (1 poursuit 2, 3 poursuit 4) au lieu d'un train de 4 karts collés
+		local depart = (if i <= 2 then 0 else LONGUEUR_DEMO / 2) + (if i % 2 == 0 then 16 + math.random(0, 6) else 0)
+		table.insert(kartsDemo, {
+			modele = m, decalage = depart, vitesse = 40, angle = 0, fumee = fumee,
+			voie = 0, voieCible = (if i % 2 == 0 then 1.5 else -1.5), style = 0.94 + math.random() * 0.12,
+			prochainChangement = os.clock() + math.random(2, 5),
+		})
 	end
 end
 
@@ -17221,13 +17227,66 @@ local function retirerKartsDemo()
 end
 
 local tempsDemo = 0
+-- Du vrai GAMEPLAY dans le fond du menu : chaque kart a son style, freine avant les virages,
+-- accélère en sortie, le poursuivant colle le pare-chocs puis tente de DÉPASSER par l'extérieur,
+-- le leader défend sa ligne. Les places peuvent s'échanger.
 local function animerKartsDemo(dt: number)
 	tempsDemo += dt
-	for _, k in ipairs(kartsDemo) do
+	dt = math.min(dt, 1 / 20)
+	local maintenant = os.clock()
+	for i, k in ipairs(kartsDemo) do
+		local rival = kartsDemo[if i % 2 == 1 then i + 1 else i - 1]
+		-- écart avec l'adversaire du duel (> 0 : il est devant moi)
+		local ecart = 0
+		if rival then
+			ecart = (rival.decalage - k.decalage) % LONGUEUR_DEMO
+			if ecart > LONGUEUR_DEMO / 2 then
+				ecart -= LONGUEUR_DEMO
+			end
+		end
+		-- Vitesse voulue : vite en ligne droite, on FREINE avant un virage (on regarde devant)
+		local _, _, courbureIci = surCircuit(k.decalage)
+		local _, _, courbureDevant = surCircuit(k.decalage + 22)
+		local virage = math.abs(courbureIci) > 0.05 or math.abs(courbureDevant) > 0.05
+		local voulue = (if virage then 33 else 55) * k.style
+		if rival then
+			if ecart > 0 then
+				-- je poursuis
+				if ecart > 24 then
+					voulue += 6 -- (je recolle)
+				elseif ecart < 9 then
+					-- je suis dans ses roues : je déboîte pour tenter le dépassement
+					if math.abs(k.voie - rival.voie) < 2.5 then
+						k.voieCible = if rival.voie > 0 then -3 else 3
+					end
+					voulue += if math.abs(k.voie - rival.voie) > 2.5 then 5 else -4
+				end
+				if ecart < 4 and math.abs(k.voie - rival.voie) < 2.5 then
+					voulue = math.min(voulue, rival.vitesse - 3) -- (jamais dans son pare-chocs)
+				end
+			elseif ecart > -10 and maintenant > k.prochainChangement then
+				-- je mène et il est tout près : je ferme la porte (je me mets sur sa ligne)
+				k.voieCible = math.clamp(rival.voie, -3, 3)
+				k.prochainChangement = maintenant + math.random(2, 4)
+			end
+		end
+		if maintenant > k.prochainChangement then
+			k.voieCible = (math.random() * 2 - 1) * 2.5 -- (petits changements de trajectoire)
+			k.prochainChangement = maintenant + math.random(3, 6)
+		end
+		-- Accélère doucement, freine fort
+		local acc = if voulue > k.vitesse then 14 else 30
+		k.vitesse += math.clamp(voulue - k.vitesse, -acc * dt, acc * dt)
+		k.voie += (k.voieCible - k.voie) * math.clamp(dt * 1.6, 0, 1)
 		k.decalage += k.vitesse * dt
 		local pos, direction, courbure = surCircuit(k.decalage)
-		-- Dans les virages, le kart part en glisse (de travers) et fume
-		local cible = if math.abs(courbure) > 0.05 then -math.sign(courbure) * math.rad(38) else 0
+		local droite = Vector3.new(-direction.Z, 0, direction.X)
+		pos += droite * k.voie
+		-- Dans les virages, le kart part en glisse (plus il va vite, plus il est de travers)
+		local intensite = math.clamp((k.vitesse - 22) / 18, 0.4, 1.15) * k.style
+		local cible = if math.abs(courbure) > 0.05 then -math.sign(courbure) * math.rad(36) * intensite else 0
+		-- (petit contre-braquage qui vit en sortie de virage)
+		cible += math.sin(tempsDemo * 3 + i) * math.rad(3) * math.clamp(math.abs(k.angle) * 3, 0, 1)
 		k.angle += (cible - k.angle) * math.clamp(dt * 4, 0, 1)
 		k.fumee.Enabled = math.abs(k.angle) > 0.2
 		local cf = CFrame.lookAt(pos + Vector3.new(0, 2.1, 0), pos + Vector3.new(0, 2.1, 0) + direction) * CFrame.Angles(0, k.angle, 0)
@@ -17267,6 +17326,9 @@ local function choisirCible()
 		end
 	end
 	local source = if #rapides > 0 then rapides else liste
+	if #source == 0 then
+		fondMenu:SetAttribute("DuelDemo", (fondMenu:GetAttribute("DuelDemo") or 0) + 1) -- (karts de démo : autre duel)
+	end
 	if #source > 0 then
 		local choix = source[math.random(1, #source)]
 		cibleDirect = choix[1] :: BasePart
@@ -17323,7 +17385,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if not cibleDirect or not cibleDirect.Parent then
 		if maintenant > prochainChangement then
 			prochainChangement = maintenant + 12
-			choisirCible() -- (première cible ou cible perdue : sans fondu)
+			if dossierDemo then
+				task.spawn(changerAvecFondu) -- (karts de démo : on passe à l'autre duel avec un fondu)
+			else
+				choisirCible() -- (première cible ou cible perdue : sans fondu)
+			end
 		end
 	elseif maintenant > prochainChangement then
 		prochainChangement = maintenant + 12
@@ -17341,7 +17407,8 @@ RunService.RenderStepped:Connect(function(dt)
 	else
 		creerKartsDemo()
 		animerKartsDemo(dt)
-		local premier = kartsDemo[1]
+		-- (on suit le POURSUIVANT d'un duel : on voit la bagarre devant ; on change de duel à chaque plan)
+		local premier = kartsDemo[(fondMenu:GetAttribute("DuelDemo") or 0) % 2 * 2 + 1]
 		cible = if premier then premier.modele:GetPivot().Position else Vector3.new(0, 5, 0)
 		badgeDirect.Visible = false
 	end
