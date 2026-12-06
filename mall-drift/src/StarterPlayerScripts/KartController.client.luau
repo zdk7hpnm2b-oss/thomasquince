@@ -483,9 +483,30 @@ local function creerSon(id: string, boucle: boolean): Sound?
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Looped = boucle
-	s.Volume = 0.5
+	s.Volume = if boucle then 0 else 0.5
+	s.RollOffMinDistance = 15 -- (volume stable autour du kart, quelle que soit la caméra)
 	s.SoundGroup = Config.GroupeSon("Effets") -- (volume réglable dans ⚙️ RÉGLAGES)
 	s.Parent = kart.chassis
+	if boucle then
+		-- On boucle seulement le MILIEU de l'enregistrement : pas de silence ni de
+		-- « voiture qui arrive / repart » au début et à la fin → son continu, sans trou.
+		local function region()
+			if s.TimeLength > 2 then
+				s.PlaybackRegionsEnabled = true
+				s.LoopRegion = NumberRange.new(s.TimeLength * 0.15, s.TimeLength * 0.8)
+				if s.TimePosition < s.TimeLength * 0.15 then
+					s.TimePosition = s.TimeLength * (0.15 + 0.4 * math.random())
+				end
+			end
+		end
+		s.Loaded:Connect(region)
+		if s.IsLoaded then
+			region()
+		end
+		-- Les boucles tournent EN PERMANENCE (volume 0 au repos) : quand le drift ou
+		-- l'accélération commence, le son est déjà là → parfaitement synchro avec l'image.
+		s:Play()
+	end
 	return s
 end
 
@@ -1331,6 +1352,7 @@ local function entrerDansKart(siege: Seat)
 		chassis = chassis,
 		stats = Config.Karts[typeKart],
 		sons = {},
+		glisseSon = 0,
 	}
 	kart.align = chassis:FindFirstChildOfClass("AlignOrientation")
 	normaleSol = Vector3.yAxis
@@ -1345,10 +1367,19 @@ local function entrerDansKart(siege: Seat)
 	kart.lumieresBoost = effets("LumiereBoost")
 	kart.sons.moteur = creerSon(Config.Sons.Moteur, true)
 	kart.sons.drift = creerSon(Config.Sons.Drift, true)
+	kart.sons.roulement = creerSon(Config.Sons.Roulement or "", true)
 	kart.sons.eau = creerSon(Config.Sons.Eclaboussure, false)
 	kart.sons.boost = creerSon(Config.Sons.Boost or "", false)
-	if kart.sons.moteur then
-		kart.sons.moteur:Play()
+	do -- (chargés tout de suite : le 1er boost / la 1re flaque sonnent à l'instant exact)
+		local aCharger = {}
+		for _, son in pairs(kart.sons) do
+			table.insert(aCharger, son)
+		end
+		task.spawn(function()
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(aCharger)
+			end)
+		end)
 	end
 
 	parametresRayon.FilterDescendantsInstances = { modele, joueur.Character }
@@ -1770,12 +1801,16 @@ RunService.Heartbeat:Connect(function(dt: number)
 	-----------------------------------------------------------------
 	-- EFFETS : traces, fumée, eau, éclaboussures sur l'écran, caméra
 	-----------------------------------------------------------------
-	local traces = drift.actif and auSol and not mouille
+	-- Glisse RÉELLE des pneus (0 à 1) : le crissement, les traces et la fumée suivent
+	-- exactement ce qu'on voit (pas le score, qui continue un peu après la fin du drift)
+	local glisseSon = if auSol and not mouille and vitesse > 10 then math.clamp((angleGlisse - 7) / 22, 0, 1) else 0
+	kart.glisseSon = glisseSon
+	local traces = auSol and not mouille and glisseSon > 0.2
 	for _, t in ipairs(kart.trails) do
 		t.Enabled = traces
 	end
 	for _, f in ipairs(kart.fumees) do
-		f.Enabled = traces and vitesse > 15
+		f.Enabled = traces and vitesse > 15 and glisseSon > 0.35
 	end
 	local gerbes = mouille and vitesse > 8
 	for _, e in ipairs(kart.eaux) do
@@ -1817,24 +1852,43 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	etaitMouille = mouille
 
-	if kart.sons.moteur then
-		-- régime : monte avec la vitesse, un peu plus quand on appuie (et au boost)
-		local regime = 0.75 + vitesse / s.VitesseMax * 0.75 + math.abs(gaz) * 0.08 + (if tempsBoost > 0 then 0.12 else 0)
+	do
+		local ratio = math.clamp(vitesse / s.VitesseMax, 0, 1.3)
+		local sons = Config.Sons
 		local m = kart.sons.moteur
-		m.PlaybackSpeed += (regime - m.PlaybackSpeed) * math.clamp(dt * 6, 0, 1)
-		m.Volume = 0.22 + math.abs(gaz) * 0.13 + math.clamp(vitesse / s.VitesseMax, 0, 1) * 0.1
-	end
-	if kart.sons.drift then
-		local d = kart.sons.drift
-		if drift.actif and not d.IsPlaying then
-			d.Volume = 0
-			d:Play()
+		if m then
+			-- Régime : suit la vitesse ; monte quand on accélère, quand les roues
+			-- patinent en drift, en l'air (roues libres) et au boost
+			local regime = (sons.RegimeRalenti or 0.8) + ((sons.RegimeMax or 1.25) - (sons.RegimeRalenti or 0.8)) * ratio
+				+ math.max(gaz, 0) * 0.06
+				+ kart.glisseSon * 0.06
+				+ (if not auSol and math.abs(gaz) > 0.2 then 0.1 else 0)
+				+ (if tempsBoost > 0 then 0.1 else 0)
+			m.PlaybackSpeed += (regime - m.PlaybackSpeed) * math.clamp(dt * 8, 0, 1)
+			local volume = 0.28 + math.abs(gaz) * 0.17 + math.min(ratio, 1) * 0.12 + (if tempsBoost > 0 then 0.08 else 0)
+			m.Volume += (volume - m.Volume) * math.clamp(dt * 10, 0, 1)
 		end
-		-- (fondu : le crissement monte et descend en douceur, plus fort quand le kart est de travers)
-		local voulu = if drift.actif then math.clamp(0.25 + vitesse / s.VitesseMax * 0.45, 0.25, 0.7) else 0
-		d.Volume += (voulu - d.Volume) * math.clamp(dt * 10, 0, 1)
-		if not drift.actif and d.IsPlaying and d.Volume < 0.02 then
-			d:Stop()
+		local r = kart.sons.roulement
+		if r then
+			local voulu = if auSol then math.min(ratio, 1) * 0.22 else 0
+			r.Volume += (voulu - r.Volume) * math.clamp(dt * 10, 0, 1)
+			r.PlaybackSpeed = 0.8 + 0.4 * math.min(ratio, 1)
+		end
+		local d = kart.sons.drift
+		if d then
+			-- monte TRÈS vite (dès que les pneus glissent) et retombe vite quand ils accrochent
+			local voulu = kart.glisseSon * (0.3 + 0.45 * math.min(ratio, 1))
+			local vitesseFondu = if voulu > d.Volume then 30 else 14
+			d.Volume += (voulu - d.Volume) * math.clamp(dt * vitesseFondu, 0, 1)
+			d.PlaybackSpeed = 0.92 + 0.16 * math.min(ratio, 1)
+		end
+		local b = kart.sons.boost
+		if b and b.IsPlaying and tempsBoost <= 0 then
+			-- le boost est fini : le souffle s'éteint en même temps que les flammes
+			b.Volume = math.max(b.Volume - dt * 4, 0)
+			if b.Volume <= 0.01 then
+				b:Stop()
+			end
 		end
 	end
 

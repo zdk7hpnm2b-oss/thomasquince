@@ -577,10 +577,15 @@ Config.Score = {
 -- 🔊 SONS : tous SOUS LICENCE ROBLOX (publiés par Roblox / ProSoundEffects / APM sur le
 -- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
 Config.Sons = {
-	Moteur = "rbxassetid://80317022777602", -- Car-Engine-Loop (Roblox) : en boucle, monte avec la vitesse
-	Drift = "rbxassetid://9120399077", -- Vehicle Skids Long Heavy Tire Squeal 3 (ProSoundEffects)
-	Boost = "rbxassetid://12222095", -- Rocket whoosh 01 (Roblox)
+	-- (tous sous licence Roblox / Pro Sound Effects : utilisables librement dans le jeu)
+	Moteur = "rbxassetid://9112787430", -- Go Kart Engine Constant 1 : un VRAI moteur de kart 4 temps
+	Roulement = "rbxassetid://9112887000", -- Tires Constant On Bridge 1 : le bruit des pneus qui roulent
+	Drift = "rbxassetid://9120398885", -- Vehicle Skids Long Corner Skids 1 : crissement de pneus en virage
+	Boost = "rbxassetid://12222095", -- Rocket whoosh 01 (Roblox) : coupé net quand le boost s'arrête
 	Eclaboussure = "rbxassetid://9125703162", -- Mud Puddle Splash (ProSoundEffects)
+	-- Régime du moteur (vitesse de lecture) : au ralenti → à fond
+	RegimeRalenti = 0.8,
+	RegimeMax = 1.25,
 }
 -- 🔉 Groupes de sons (côté joueur) : « Musique » et « Effets ». Leur volume se règle
 -- dans la page ⚙️ RÉGLAGES (attributs VolumeMusique / VolumeEffets du joueur).
@@ -647,7 +652,7 @@ Config.Musique = {
 		1845397575, -- « Speed Freak » (techno)
 	},
 	VolumeMenu = 0.35,
-	VolumeConduite = 0.18, -- (plus bas au volant : on entend le drift)
+	VolumeConduite = 0, -- (coupée au volant : on entend le moteur, les pneus et le boost ; elle revient dans le menu)
 }
 
 ---------------------------------------------------------------------
