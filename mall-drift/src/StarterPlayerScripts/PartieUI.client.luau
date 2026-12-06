@@ -17,7 +17,7 @@ local TeleportService = game:GetService("TeleportService")
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local controles = require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Partie = remotes:WaitForChild("Partie", 30)
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local TYPE = Config.TypeDePlace() -- "ToutEnUn", "Lobby", "Entrainement", "PoliceFugitifs", "DriftBattle"…
@@ -659,7 +659,7 @@ dispoModes.Parent = listeModes
 local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Color3.fromRGB(40, 220, 110), false, listeModes, true)
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
-local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
+local carteChrono = carteMode("⏱️", "CHRONO", "Solo ou course en ligne", Color3.fromRGB(255, 200, 40), false, listeModes, true)
 do -- 🔒 PARTIE PRIVÉE (la page est gérée par le script « PartiePrivee »)
 	local cartePrivee, _, descPrivee = carteMode("🔒", "PARTIE PRIVÉE", "Joue seulement avec tes amis", Color3.fromRGB(150, 90, 255), false, listeModes, true)
 	cartePrivee.Name = "CartePrivee"
@@ -1099,7 +1099,7 @@ local function acheterOffre(offre): (boolean?, string)
 	end
 	achatEnCours = true
 	local ok, resultat = pcall(function()
-		return remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = offre.Id })
+		return remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = offre.Id })
 	end)
 	achatEnCours = false
 	if not ok or type(resultat) ~= "table" then
@@ -2143,7 +2143,7 @@ local function majRoue()
 end
 table.insert(majMagasin, majRoue)
 
-local RoueDuJour = remotes:WaitForChild("RoueDuJour")
+local RoueDuJour = remotes:WaitForChild("RoueDuJour", 120)
 boutonTourner.Activated:Connect(function()
 	if enRotation then
 		return
@@ -2241,9 +2241,9 @@ joueur:GetAttributeChangedSignal("OuvrirRoue"):Connect(function()
 		ouvrirRoue()
 	end
 end)
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(majProfilMenu)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(majProfilMenu)
 task.spawn(function()
-	majProfilMenu(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
+	majProfilMenu(remotes:WaitForChild("ObtenirProfil", 120):InvokeServer())
 end)
 
 -- Pastille rouge « ! » sur la carte ROUE quand un tour gratuit attend
@@ -2904,7 +2904,7 @@ carteEntrainement.Activated:Connect(function()
 		Partie:FireServer({ type = "pret", valeur = false })
 	end
 	-- On part directement sur la ligne de départ (survol + 3, 2, 1, PARTEZ)
-	remotes:WaitForChild("SortirKart"):FireServer()
+	remotes:WaitForChild("SortirKart", 120):FireServer()
 end)
 local function jouerEnLigne()
 	-- (on NE ferme PAS le menu : sinon on voyait le garage une demi-seconde.
@@ -3575,12 +3575,14 @@ Partie.OnClientEvent:Connect(function(info)
 end)
 
 carteChrono.Activated:Connect(function()
-	ouvrirMenu(false)
-	local typePlace = Config.TypeDePlace()
-	if (typePlace == "Lobby" or (typePlace ~= "ToutEnUn" and typePlace ~= "Entrainement")) and Voyage then
-		Voyage:FireServer({ mode = "Entrainement", chrono = true }) -- (la course se joue dans la place Entraînement)
-	else
-		remotes:WaitForChild("Chrono"):FireServer("lancer")
+	-- (le script Modes demande : SOLO contre ton fantôme, ou EN LIGNE contre d'autres joueurs)
+	joueur:SetAttribute("ChoixChrono", true)
+end)
+-- (les autres scripts peuvent fermer le menu : choix SOLO / EN LIGNE du chrono…)
+joueur:GetAttributeChangedSignal("FermerMenu"):Connect(function()
+	if joueur:GetAttribute("FermerMenu") then
+		joueur:SetAttribute("FermerMenu", nil)
+		ouvrirMenu(false)
 	end
 end)
 carteClassement.Activated:Connect(function()

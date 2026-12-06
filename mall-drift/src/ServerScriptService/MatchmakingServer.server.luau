@@ -19,7 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local TYPE = Config.TypeDePlace()
 local P = Config.Partie or {}
@@ -95,7 +95,7 @@ if TYPE ~= "Lobby" then
 		elseif (info.mode == "Entrainement" or info.mode == "DriftBattle") and info.mode ~= TYPE then
 			-- Le menu d'accueil marche aussi ici : on part directement vers l'autre mode
 			Voyage:FireClient(joueur, { type = "depart", texte = if info.mode == "Entrainement" then "Direction l'entraînement…" else "Direction le Drift Battle…" })
-			teleporter({ joueur }, Config.Places[info.mode] or 0, { mode = info.mode, chrono = info.chrono == true })
+			teleporter({ joueur }, Config.Places[info.mode] or 0, { mode = info.mode, chrono = info.chrono == true, course = info.course == true })
 		elseif info.mode == "PoliceFugitifs" then
 			-- La file d'attente est au lobby : on y va, et on entre dans la file tout seul
 			Voyage:FireClient(joueur, { type = "depart", texte = "Recherche d'une partie en ligne…" })
@@ -142,10 +142,77 @@ local function verifierAmities(joueur: Player)
 	end
 end
 
+-- 🏁 COURSE CHRONO À PLUSIEURS : une petite file à part. Dès qu'il y a 2 pilotes (6 au max),
+-- on les envoie ENSEMBLE dans un serveur privé de la place Entraînement (la course part
+-- dès que tout le groupe est arrivé). Seul au bout de 25 s : on part dans un serveur
+-- public (d'autres joueurs peuvent y rejoindre la course, sinon départ en solo).
+local fileCourse: { Player } = {}
+local entreeCourse: { [Player]: number } = {}
+local function retirerDeFileCourse(joueur: Player)
+	local i = table.find(fileCourse, joueur)
+	if i then
+		table.remove(fileCourse, i)
+	end
+	entreeCourse[joueur] = nil
+end
+Players.PlayerRemoving:Connect(retirerDeFileCourse)
+task.spawn(function()
+	local C = Config.Chrono or {}
+	local MAX = C.PilotesMax or 6
+	while true do
+		task.wait(1)
+		for i = #fileCourse, 1, -1 do
+			if not fileCourse[i].Parent then
+				table.remove(fileCourse, i)
+			end
+		end
+		if #fileCourse >= 2 then
+			local groupe = {}
+			for _ = 1, math.min(#fileCourse, MAX) do
+				local j = table.remove(fileCourse, 1) :: Player
+				entreeCourse[j] = nil
+				table.insert(groupe, j)
+			end
+			for _, j in ipairs(groupe) do
+				Voyage:FireClient(j, { type = "depart", texte = ("🏁 %d pilotes trouvés, en route vers la ligne de départ…"):format(#groupe) })
+			end
+			local ok, code = pcall(function()
+				return TeleportService:ReserveServer(Config.Places.Entrainement)
+			end)
+			if ok and code then
+				teleporter(groupe, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true, attendus = #groupe }, code)
+			else
+				teleporter(groupe, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true })
+			end
+		elseif #fileCourse == 1 and os.clock() - (entreeCourse[fileCourse[1]] or os.clock()) >= 25 then
+			local j = table.remove(fileCourse, 1) :: Player
+			entreeCourse[j] = nil
+			Voyage:FireClient(j, { type = "depart", texte = "🏁 Direction la ligne de départ…" })
+			teleporter({ j }, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true })
+		end
+		for _, j in ipairs(fileCourse) do
+			Voyage:FireClient(j, { type = "fileCourse", n = #fileCourse, reste = math.max(0, 25 - math.floor(os.clock() - (entreeCourse[j] or os.clock()))) })
+		end
+	end
+end)
+
 Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" then
 		return
 	end
+	if info.mode == "CourseChrono" then
+		retirerDeLaFile(joueur)
+		if not table.find(fileCourse, joueur) then
+			table.insert(fileCourse, joueur)
+			entreeCourse[joueur] = os.clock()
+		end
+		return
+	elseif info.mode == "CourseAnnuler" then
+		retirerDeFileCourse(joueur)
+		Voyage:FireClient(joueur, { type = "fileCourse", n = 0, annule = true })
+		return
+	end
+	retirerDeFileCourse(joueur)
 	if info.mode == "Entrainement" or info.mode == "DriftBattle" then
 		retirerDeLaFile(joueur)
 		Voyage:FireClient(joueur, { type = "depart", texte = if info.mode == "Entrainement" then "Direction l'entraînement…" else "Direction le Drift Battle…" })

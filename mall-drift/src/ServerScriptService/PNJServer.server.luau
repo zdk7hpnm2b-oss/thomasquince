@@ -15,8 +15,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-ReplicatedStorage:WaitForChild("MallDriftRemotes") -- = la carte est construite
-local carte = workspace:WaitForChild("GoldenMall")
+ReplicatedStorage:WaitForChild("MallDriftRemotes", 120) -- = la carte est construite
+local carte = workspace:WaitForChild("GoldenMall", 120)
 
 local REGLAGES = Config.PNJ or { Max = 220, ChanceClient = 0.75 }
 if Config.TypeDePlace() == "Lobby" then

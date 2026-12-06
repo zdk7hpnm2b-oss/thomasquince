@@ -26,12 +26,12 @@ local ServerStorage = game:GetService("ServerStorage")
 local PathfindingService = game:GetService("PathfindingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
-local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
-local carte = workspace:WaitForChild("GoldenMall")
-local dossierKarts = workspace:WaitForChild("KartsJoueurs")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
+local PlacerKart = ServerStorage:WaitForChild("PlacerKart", 120) :: BindableFunction
+local RetirerKart = ServerStorage:WaitForChild("RetirerKart", 120) :: BindableFunction
+local carte = workspace:WaitForChild("GoldenMall", 120)
+local dossierKarts = workspace:WaitForChild("KartsJoueurs", 120)
 
 local P = Config.Partie or {}
 local TYPE = Config.TypeDePlace() -- "ToutEnUn", "Lobby", "PoliceFugitifs", "DriftBattle", "Entrainement"...
@@ -132,7 +132,7 @@ local EQUIPE_BATTLE = equipe("Drift Battle", BrickColor.new("Hot pink"), false)
 ---------------------------------------------------------------------
 type Score = { total: number, meilleur: number }
 local scoresDrift: { [Player]: Score } = {}
-local DriftEnregistre = ServerStorage:WaitForChild("DriftEnregistre") :: BindableEvent
+local DriftEnregistre = ServerStorage:WaitForChild("DriftEnregistre", 120) :: BindableEvent
 DriftEnregistre.Event:Connect(function(joueur: Player, points: number)
 	local sc = scoresDrift[joueur]
 	if sc and workspace:GetAttribute("MancheEnCours") and joueur:GetAttribute("Role") ~= nil then
@@ -1142,9 +1142,13 @@ local function jouerManche(participants: { Participant })
 		classementEnvoye[i] = { nom = ligne.nom, total = ligne.total, meilleur = ligne.meilleur }
 	end
 	envoyerATous({ type = "fin", gagnant = gagnant, xp = P.XPVictoire or 300, classement = classementEnvoye, roi = if roi and roi.total > 0 then roi.nom else nil })
+	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
 	for _, p in ipairs(participants) do
 		if p.joueur and p.joueur.Parent then
 			AjouterXP:Fire(p.joueur, P.XPParticipation or 50)
+			if progresMission and not p.bot then
+				progresMission:Fire(p.joueur, "partie", 1)
+			end
 			if p.role == (if gagnant == "Police" then "Police" else "Fugitif") then
 				AjouterXP:Fire(p.joueur, P.XPVictoire or 300)
 			end
@@ -1377,6 +1381,10 @@ local function lancerBattle(joueur: Player)
 	local ancienRecord = joueur:GetAttribute("RecordBattle") or 0
 	local nouveauRecord = sc.total > ancienRecord
 	AjouterXP:Fire(joueur, (P.XPParticipation or 50) + math.floor(sc.total / 20))
+	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
+	if progresMission then
+		progresMission:Fire(joueur, "battle", 1)
+	end
 	-- Fin du défi : retour au garage, puis le menu s'ouvre (côté joueur)
 	joueur:SetAttribute("Role", nil)
 	joueur.Team = EQUIPE_VISITEURS

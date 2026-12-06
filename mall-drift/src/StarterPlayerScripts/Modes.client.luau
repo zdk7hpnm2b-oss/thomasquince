@@ -15,11 +15,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
-local hudPartie = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD")
-local menu = hudPartie:WaitForChild("Menu") :: Frame
+local hudPartie = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hudPartie:WaitForChild("Menu", 120) :: Frame
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE = Color3.fromRGB(225, 30, 45)
 local VERT = Color3.fromRGB(70, 230, 120)
@@ -207,9 +207,11 @@ type Course = {
 	splits: { number }, meilleursSplits: { number }?,
 	trace: { Point }, meilleureTrace: { Point }?, prochainEchantillon: number,
 	departCF: CFrame?, replace: boolean,
+	multi: boolean, passees: number, nb: number,
 }
 local course: Course? = nil
-local Chrono = remotes:WaitForChild("Chrono", 15) :: RemoteEvent?
+-- (au lobby, pas de course : la place Entraînement s'en charge → on n'attend pas)
+local Chrono = (if Config.TypeDePlace() == "Lobby" then nil else remotes:WaitForChild("Chrono", 15)) :: RemoteEvent?
 
 local function chassisDuKart(): BasePart?
 	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
@@ -266,19 +268,26 @@ lignesResultats.TextScaled = false
 lignesResultats.TextSize = 22
 local piedResultats = texte(resultats, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -44), Color3.fromRGB(170, 170, 185))
 
-local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?)
+local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?, info: any)
 	local medaille = nil
 	for _, m in ipairs(C.Medailles or {}) do
 		if m.Nom == nomMedaille then
 			medaille = m
 		end
 	end
-	titreResultats.Text = "🏁 COURSE TERMINÉE"
+	local place = info and tonumber(info.place)
+	titreResultats.Text = if place and (tonumber(info.nb) or 1) >= 2
+		then (if place == 1 then "🏆 VICTOIRE ! 1er sur %d" else "🏁 %de sur %d"):format(if place == 1 then info.nb else place, info.nb)
+		elseif info and info.nb and (tonumber(info.nb) or 1) >= 2 then "🏁 COURSE TERMINÉE (hors délai)"
+		else "🏁 COURSE TERMINÉE"
 	medailleResultats.Text = if medaille then ("%s MÉDAILLE %s  +%d 💰"):format(medaille.Icone, medaille.Nom, medaille.Pieces) else "Pas de médaille… réessaie !"
 	medailleResultats.TextColor3 = if medaille and medaille.Nom == "OR" then OR elseif medaille and medaille.Nom == "ARGENT" then Color3.fromRGB(215, 220, 230) elseif medaille then Color3.fromRGB(220, 140, 70) else Color3.fromRGB(200, 200, 210)
 	local lignes = {}
 	for i, t in ipairs(c and c.temps or {}) do
 		table.insert(lignes, ("Tour %d : %s%s"):format(i, formatTemps(t), if meilleur and math.abs(t - meilleur) < 0.01 then "  ⭐" else ""))
+	end
+	if place and info.gainPlace and info.gainPlace > 0 then
+		table.insert(lignes, 1, ("Place : +%d 💰"):format(info.gainPlace))
 	end
 	lignesResultats.Text = table.concat(lignes, "\n")
 	local seuils = {}
@@ -301,13 +310,348 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	end)
 end
 
+-- 🏁 COURSE À PLUSIEURS : la liste des pilotes en direct (à gauche de l'écran)
+local listeCourse = Instance.new("Frame")
+listeCourse.Name = "ListeCourse"
+listeCourse.AnchorPoint = Vector2.new(0, 0.5)
+listeCourse.Size = UDim2.fromOffset(210, 0)
+listeCourse.AutomaticSize = Enum.AutomaticSize.Y
+listeCourse.Position = UDim2.new(0, 14, 0.42, 0)
+listeCourse.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+listeCourse.BackgroundTransparency = 0.25
+listeCourse.Visible = false
+listeCourse.Parent = gui
+coins(listeCourse, 8)
+do
+	local d = Instance.new("UIListLayout")
+	d.Padding = UDim.new(0, 2)
+	d.SortOrder = Enum.SortOrder.LayoutOrder
+	d.Parent = listeCourse
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 6)
+	m.PaddingBottom = UDim.new(0, 6)
+	m.PaddingLeft = UDim.new(0, 8)
+	m.PaddingRight = UDim.new(0, 8)
+	m.Parent = listeCourse
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(listeCourse)
+	end)
+end
+local function majPositions(info: any)
+	local c = course
+	if not c or type(info.liste) ~= "table" then
+		return
+	end
+	for _, e in ipairs(listeCourse:GetChildren()) do
+		if e:IsA("TextLabel") then
+			e:Destroy()
+		end
+	end
+	local total = math.max(tonumber(info.total) or 1, 1)
+	for rang, ligne in ipairs(info.liste) do
+		local moi = ligne.id == joueur.UserId
+		if moi then
+			texteRecord.Text = ("📍 POSITION %d/%d"):format(rang, #info.liste)
+			texteRecord.TextColor3 = if rang == 1 then OR else Color3.new(1, 1, 1)
+		end
+		local t = texte(listeCourse, UDim2.new(1, 0, 0, 22), UDim2.new(), if moi then OR else Color3.new(1, 1, 1))
+		t.LayoutOrder = rang
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Text = if ligne.arrive then ("%d. %s  🏁"):format(rang, tostring(ligne.nom))
+			else ("%d. %s  %d%%"):format(rang, tostring(ligne.nom), math.floor(100 * (tonumber(ligne.passees) or 0) / total))
+		t:SetAttribute("SansTraduction", true)
+	end
+	listeCourse.Visible = c.multi
+end
+
 local function arreterCourse()
 	local c = course
 	course = nil
 	colorerPortes(if c then c.portes else portesDansLOrdre(), nil)
 	flecheBord.Visible = false
+	listeCourse.Visible = false
+	texteRecord.TextColor3 = Color3.fromRGB(160, 160, 175)
 	retirerFantome()
 	return c
+end
+
+-- 🏁 LE CHOIX « SOLO / EN LIGNE » et LA SALLE D'ATTENTE de la course à plusieurs
+--   (au-dessus du menu : on peut attendre en regardant le menu)
+local attente: any = {}
+do
+	local Voyage = remotes:WaitForChild("Voyage", 5) :: RemoteEvent?
+	local typePlace = Config.TypeDePlace()
+	local ICI = typePlace == "ToutEnUn" or typePlace == "Entrainement" -- (la course se joue ici)
+	local guiAttente = Instance.new("ScreenGui")
+	guiAttente.Name = "CourseEnLigne"
+	guiAttente.ResetOnSpawn = false
+	guiAttente.DisplayOrder = 46
+	guiAttente.IgnoreGuiInset = true
+	guiAttente.Parent = joueur.PlayerGui
+
+	-- Le choix
+	local fond = Instance.new("TextButton")
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(0, 0, 0)
+	fond.BackgroundTransparency = 0.45
+	fond.AutoButtonColor = false
+	fond.Text = ""
+	fond.Visible = false
+	fond.Parent = guiAttente
+	local boite = Instance.new("Frame")
+	boite.AnchorPoint = Vector2.new(0.5, 0.5)
+	boite.Size = UDim2.fromOffset(560, 300)
+	boite.Position = UDim2.fromScale(0.5, 0.5)
+	boite.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	boite.Parent = fond
+	coins(boite, 14)
+	local bordBoite = Instance.new("UIStroke")
+	bordBoite.Color = OR
+	bordBoite.Thickness = 3
+	bordBoite.Parent = boite
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(boite)
+	end)
+	local titreChoix = texte(boite, UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 14), OR)
+	titreChoix.Text = "⏱️ COURSE CHRONO"
+	local fermer = Instance.new("TextButton")
+	fermer.AnchorPoint = Vector2.new(1, 0)
+	fermer.Size = UDim2.fromOffset(40, 40)
+	fermer.Position = UDim2.new(1, -10, 0, 10)
+	fermer.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+	fermer.TextColor3 = Color3.new(1, 1, 1)
+	fermer.FontFace = POLICE
+	fermer.TextScaled = true
+	fermer.Text = "✕"
+	fermer.Parent = boite
+	coins(fermer, 8)
+	local function grosBouton(x: number, icone: string, titreB: string, sousB: string, couleur: Color3): TextButton
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0.5, -30, 0, 200)
+		b.Position = UDim2.new(x, if x == 0 then 20 else 10, 0, 74)
+		b.BackgroundColor3 = couleur
+		b.Text = ""
+		b.Parent = boite
+		coins(b, 10)
+		local degradeB = Instance.new("UIGradient")
+		degradeB.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+		degradeB.Rotation = 90
+		degradeB.Parent = b
+		local i = texte(b, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 12), Color3.new(1, 1, 1))
+		i.Text = icone
+		local t = texte(b, UDim2.new(1, -20, 0, 36), UDim2.fromOffset(10, 88), Color3.new(1, 1, 1))
+		t.Text = titreB
+		local st = texte(b, UDim2.new(1, -20, 0, 50), UDim2.fromOffset(10, 132), Color3.fromRGB(235, 235, 240))
+		st.TextWrapped = true
+		st.Text = sousB
+		local e = Instance.new("UIScale")
+		e.Parent = b
+		b.MouseEnter:Connect(function()
+			TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1 }):Play()
+		end)
+		return b
+	end
+	local boutonSolo = grosBouton(0, "👻", "SOLO", "Bats ton fantôme et ton record", Color3.fromRGB(40, 150, 220))
+	local boutonLigne = grosBouton(0.5, "🏁", "EN LIGNE", "Course contre d'autres joueurs (2 à 6)", Color3.fromRGB(230, 60, 60))
+
+	-- Le bandeau d'attente (et d'invitation pour les autres joueurs)
+	local bandeau = Instance.new("Frame")
+	bandeau.AnchorPoint = Vector2.new(0.5, 1)
+	bandeau.Size = UDim2.fromOffset(520, 70)
+	bandeau.Position = UDim2.new(0.5, 0, 1, -24)
+	bandeau.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	bandeau.BackgroundTransparency = 0.05
+	bandeau.Visible = false
+	bandeau.Parent = guiAttente
+	coins(bandeau, 12)
+	local bordBandeau = Instance.new("UIStroke")
+	bordBandeau.Color = OR
+	bordBandeau.Thickness = 2
+	bordBandeau.Parent = bandeau
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(bandeau)
+	end)
+	local ligne1 = texte(bandeau, UDim2.new(0.68, -16, 0, 28), UDim2.fromOffset(14, 8), OR)
+	ligne1.TextXAlignment = Enum.TextXAlignment.Left
+	local ligne2 = texte(bandeau, UDim2.new(0.68, -16, 0, 20), UDim2.fromOffset(14, 40), Color3.fromRGB(220, 220, 230))
+	ligne2.TextXAlignment = Enum.TextXAlignment.Left
+	local action = Instance.new("TextButton")
+	action.AnchorPoint = Vector2.new(1, 0.5)
+	action.Size = UDim2.new(0.3, -10, 0, 46)
+	action.Position = UDim2.new(1, -12, 0.5, 0)
+	action.TextColor3 = Color3.new(1, 1, 1)
+	action.FontFace = POLICE
+	action.TextScaled = true
+	action.Parent = bandeau
+	coins(action, 8)
+	local margeAction = Instance.new("UIPadding")
+	margeAction.PaddingTop = UDim.new(0, 8)
+	margeAction.PaddingBottom = UDim.new(0, 8)
+	margeAction.Parent = action
+	local invitationCachee = false -- (« ✕ » sur l'invitation : plus d'invitation jusqu'à la prochaine salle)
+	local cacher = Instance.new("TextButton")
+	cacher.AnchorPoint = Vector2.new(0.5, 0.5)
+	cacher.Size = UDim2.fromOffset(28, 28)
+	cacher.Position = UDim2.new(1, 0, 0, 0)
+	cacher.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+	cacher.TextColor3 = Color3.new(1, 1, 1)
+	cacher.FontFace = POLICE
+	cacher.TextScaled = true
+	cacher.Text = "✕"
+	cacher.Visible = false
+	cacher.Parent = bandeau
+	coins(cacher, 14)
+	cacher.Activated:Connect(function()
+		invitationCachee = true
+		bandeau.Visible = false
+	end)
+
+	local function libre(): boolean
+		return joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle") and not joueur:GetAttribute("EnTuto") and course == nil
+	end
+	local function rejoindre(attendus: number?)
+		joueur:SetAttribute("EnFileCourse", true)
+		if ICI and Chrono then
+			Chrono:FireServer("rejoindre", attendus)
+		elseif Voyage then
+			if typePlace == "Lobby" then
+				Voyage:FireServer({ mode = "CourseChrono" })
+			else
+				Voyage:FireServer({ mode = "Entrainement", chrono = true, course = true })
+			end
+		end
+		action:SetAttribute("Rejoindre", false)
+		cacher.Visible = false
+		ligne1.Text = "🏁 RECHERCHE DE PILOTES…"
+		ligne2.Text = "La course part dès qu'on est 2"
+		action.Text = "ANNULER"
+		action.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+		bandeau.Visible = true
+	end
+	attente.rejoindre = rejoindre
+	local function annuler()
+		joueur:SetAttribute("EnFileCourse", nil)
+		bandeau.Visible = false
+		if ICI and Chrono then
+			Chrono:FireServer("annuler")
+		elseif Voyage and typePlace == "Lobby" then
+			Voyage:FireServer({ mode = "CourseAnnuler" })
+		end
+	end
+	action.Activated:Connect(function()
+		if joueur:GetAttribute("EnFileCourse") then
+			annuler()
+		elseif action:GetAttribute("Rejoindre") then
+			rejoindre(nil)
+		end
+	end)
+
+	local function choisir(solo: boolean)
+		fond.Visible = false
+		if solo then
+			joueur:SetAttribute("FermerMenu", true)
+			if ICI and Chrono then
+				Chrono:FireServer("lancer")
+			elseif Voyage then
+				Voyage:FireServer({ mode = "Entrainement", chrono = true }) -- (la course se joue dans la place Entraînement)
+			end
+		else
+			rejoindre(nil)
+		end
+	end
+	boutonSolo.Activated:Connect(function()
+		choisir(true)
+	end)
+	boutonLigne.Activated:Connect(function()
+		choisir(false)
+	end)
+	fermer.Activated:Connect(function()
+		fond.Visible = false
+	end)
+	joueur:GetAttributeChangedSignal("ChoixChrono"):Connect(function()
+		if joueur:GetAttribute("ChoixChrono") then
+			joueur:SetAttribute("ChoixChrono", nil)
+			if joueur:GetAttribute("EnFileCourse") then
+				bandeau.Visible = true -- (déjà en attente : on montre juste la salle)
+				return
+			end
+			fond.Visible = true
+			local e = boite:FindFirstChildOfClass("UIScale")
+			if e then
+				local f = e.Scale
+				e.Scale = f * 0.6
+				TweenService:Create(e, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
+			end
+		end
+	end)
+
+	-- La salle (envoyée chaque seconde par le serveur de la place)
+	attente.salle = function(info: any)
+		local n = tonumber(info.n) or 0
+		if joueur:GetAttribute("EnFileCourse") then
+			if info.annule then
+				return
+			end
+			bandeau.Visible = true
+			action:SetAttribute("Rejoindre", false)
+			cacher.Visible = false
+			action.Text = "ANNULER"
+			action.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+			ligne1.Text = ("🏁 COURSE EN LIGNE · %d/%d pilotes"):format(n, info.max or 6)
+			ligne2.Text = if info.reste then ("Départ dans %d s"):format(info.reste)
+				elseif info.resteSeul then ("En attente d'un adversaire… (solo dans %d s)"):format(info.resteSeul)
+				else "En attente d'un adversaire…"
+		elseif n > 0 and libre() and not invitationCachee then
+			-- Invitation : un autre joueur attend une course
+			bandeau.Visible = true
+			action:SetAttribute("Rejoindre", true)
+			cacher.Visible = true
+			action.Text = "REJOINDRE"
+			action.BackgroundColor3 = Color3.fromRGB(230, 60, 60)
+			ligne1.Text = ("🏁 %s lance une course chrono !"):format(tostring((info.noms or {})[1] or "Un joueur"))
+			ligne2.Text = if info.reste then ("%d/%d pilotes · départ dans %d s"):format(n, info.max or 6, info.reste) else ("%d/%d pilotes · rejoins-le !"):format(n, info.max or 6)
+		else
+			if n == 0 then
+				invitationCachee = false
+			end
+			bandeau.Visible = false
+		end
+	end
+	attente.seul = function()
+		joueur:SetAttribute("EnFileCourse", nil)
+		bandeau.Visible = false
+		joueur:SetAttribute("FermerMenu", true)
+		montrerGrand("Personne n'est venu : course en SOLO !", OR, 3)
+	end
+	attente.depart = function()
+		bandeau.Visible = false
+		joueur:SetAttribute("FermerMenu", true)
+	end
+	-- Au lobby : la petite file d'attente avant le voyage
+	if Voyage then
+		Voyage.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" then
+				return
+			end
+			if info.type == "fileCourse" then
+				if info.annule or not joueur:GetAttribute("EnFileCourse") then
+					bandeau.Visible = false
+					return
+				end
+				bandeau.Visible = true
+				ligne1.Text = ("🏁 RECHERCHE DE PILOTES · %d en file"):format(info.n or 1)
+				ligne2.Text = ("Départ vers la course dans %d s max"):format(info.reste or 0)
+			elseif info.type == "depart" or info.type == "erreur" then
+				bandeau.Visible = false
+				if info.type == "erreur" then
+					joueur:SetAttribute("EnFileCourse", nil)
+				end
+			end
+		end)
+	end
 end
 
 if Chrono then
@@ -328,12 +672,19 @@ if Chrono then
 				splits = {}, meilleursSplits = splitsSession,
 				trace = {}, meilleureTrace = fantomeSession, prochainEchantillon = 0,
 				departCF = if typeof(info.depart) == "CFrame" then info.depart else nil, replace = false,
+				multi = info.multi == true, passees = 0, nb = tonumber(info.nb) or 1,
 			}
+			if info.multi then
+				course.meilleureTrace = nil -- (course à plusieurs : pas de fantôme, les vrais karts suffisent)
+			end
+			joueur:SetAttribute("EnFileCourse", nil)
+			attente.depart()
 			colorerPortes(portes, 1)
 			gui.Enabled = true
 			resultats.Visible = false
 			texteEcart.Text = ""
-			texteRecord.Text = if course.record then ("Record : %s"):format(formatTemps(course.record)) else "Pas encore de record"
+			texteRecord.Text = if course.multi then ("📍 POSITION ?/%d"):format(course.nb)
+				elseif course.record then ("Record : %s"):format(formatTemps(course.record)) else "Pas encore de record"
 			texteMeilleur.Text = "Meilleur : —"
 			panneau.Visible = false
 			-- Départ lancé : on place aussi le kart de notre côté (on en a le contrôle)
@@ -347,6 +698,12 @@ if Chrono then
 					c.replace = true
 				end
 			end)
+		elseif info.type == "positions" then
+			majPositions(info)
+		elseif info.type == "salle" then
+			attente.salle(info)
+		elseif info.type == "seul" then
+			attente.seul()
 		elseif info.type == "fin" then
 			local c = arreterCourse()
 			if info.abandon then
@@ -354,7 +711,8 @@ if Chrono then
 				return
 			end
 			local meilleur = if type(info.meilleur) == "number" then info.meilleur / 1000 else (c and c.meilleur)
-			montrerResultats(c, meilleur, info.medaille)
+			montrerResultats(c, meilleur, info.medaille, info)
+			listeCourse.Visible = false
 		end
 	end)
 
@@ -445,6 +803,10 @@ if Chrono then
 				texteEcart.TextColor3 = if d < 0 then VERT else Color3.fromRGB(255, 90, 90)
 			end
 			c.porte += 1
+			if c.multi and Chrono then
+				c.passees += 1
+				Chrono:FireServer("porte", c.passees) -- (positions en direct)
+			end
 			if c.porte > #c.portes then
 				-- Tour terminé !
 				local temps = tTour
@@ -485,7 +847,11 @@ if Chrono then
 			local perso = joueur.Character or joueur.CharacterAdded:Wait()
 			perso:WaitForChild("HumanoidRootPart", 10)
 			task.wait(3)
-			Chrono:FireServer("lancer")
+			if donnees.course then
+				attente.rejoindre(tonumber(donnees.attendus))
+			else
+				Chrono:FireServer("lancer")
+			end
 		end
 	end)
 end
@@ -549,10 +915,10 @@ end)
 -- Onglets
 local onglets = {}
 local ongletActif = "semaine"
-for i, def in ipairs({ { "semaine", "SEMAINE · DRIFT BATTLE" }, { "chrono", "CHRONO · MEILLEUR TOUR" } }) do
+for i, def in ipairs({ { "semaine", "🔥 DRIFT BATTLE · SEMAINE" }, { "chronoSemaine", "⏱ CHRONO · SEMAINE" }, { "chrono", "⏱ CHRONO · RECORDS" } }) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0.5, -6, 0, 44)
-	b.Position = UDim2.new((i - 1) * 0.5, if i == 2 then 6 else 0, 0, 84)
+	b.Size = UDim2.new(1 / 3, -8, 0, 44)
+	b.Position = UDim2.new((i - 1) / 3, (i - 1) * 4, 0, 84)
 	b.BackgroundColor3 = Color3.fromRGB(34, 34, 40)
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.FontFace = POLICE
@@ -600,11 +966,15 @@ local function remplir()
 	end
 	local bloc = donnees[ongletActif] or {}
 	local top = bloc.top or {}
-	if ongletActif == "semaine" then
+	if ongletActif == "semaine" or ongletActif == "chronoSemaine" then
 		local reste = bloc.finDans or 0
 		local r = bloc.recompenses or {}
 		info.Text = ("🏆 1er %s 💰 · 2e %s · 3e %s · 4e à 10e %s  —  fin dans %dj %dh"):format(r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, reste // 86400, (reste % 86400) // 3600)
-		monResultat.Text = ("Ton meilleur score de la semaine : %d pts"):format(bloc.monScore or 0)
+		if ongletActif == "semaine" then
+			monResultat.Text = ("Ton meilleur score de la semaine : %d pts"):format(bloc.monScore or 0)
+		else
+			monResultat.Text = if type(bloc.monTour) == "number" then ("Ton meilleur tour de la semaine : %s"):format(formatTemps(bloc.monTour / 1000)) else "Fais une course CHRONO cette semaine pour entrer dans le classement !"
+		end
 	else
 		info.Text = "Les meilleurs tours de tous les joueurs"
 		monResultat.Text = if type(bloc.monTour) == "number" then ("Ton meilleur tour : %s"):format(formatTemps(bloc.monTour / 1000)) else "Fais une course CHRONO pour entrer dans le classement !"
@@ -631,7 +1001,7 @@ local function remplir()
 		nom.TextXAlignment = Enum.TextXAlignment.Left
 		nom.ZIndex = 43
 		local score = texte(f, UDim2.new(0.3, -20, 1, -12), UDim2.new(0.7, 10, 0, 6), OR)
-		score.Text = if ongletActif == "chrono" then formatTemps((tonumber(ligne.score) or 0) / 1000) else ("%d pts"):format(tonumber(ligne.score) or 0)
+		score.Text = if ongletActif ~= "semaine" then formatTemps((tonumber(ligne.score) or 0) / 1000) else ("%d pts"):format(tonumber(ligne.score) or 0)
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.ZIndex = 43
 	end

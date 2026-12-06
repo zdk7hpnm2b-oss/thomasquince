@@ -18,7 +18,7 @@ local StarterGui = game:GetService("StarterGui")
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 
 local joueur = Players.LocalPlayer
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "SecuriteHUD"
@@ -876,7 +876,7 @@ joueur:GetAttributeChangedSignal("AnimArrestation"):Connect(function()
 	end
 end)
 
-remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
+remotes:WaitForChild("Alerte", 120).OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
 		return
 	end

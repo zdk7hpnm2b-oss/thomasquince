@@ -197,6 +197,8 @@ local function traversee(xFacadeA: number, xFacadeB: number, z: number)
 			ouvrirMurFond(m)
 		end
 	end
+	-- Zone invisible au milieu du passage (les MISSIONS DU JOUR comptent les passages)
+	zone("ZoneRaccourci", Vector3.new(14, 10, 12), CFrame.new((xFacadeA + xFacadeB) / 2, SOL + 5, z), raccourcis)
 end
 traversee(38, 86, -73) -- îlot est, moitié nord : de la place centrale à l'allée x ≈ 99
 traversee(-86, -38, 73) -- îlot ouest, moitié sud : de l'allée x ≈ -99 à la place centrale

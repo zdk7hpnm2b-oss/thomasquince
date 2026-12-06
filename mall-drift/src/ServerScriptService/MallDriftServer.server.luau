@@ -3566,7 +3566,7 @@ local function donnerCadeau(joueur: Player, profil: Profil, case: { [string]: an
 	elseif case.Type == "Trainee" then
 		local possibles = {}
 		for _, t in ipairs(Config.Trainees) do
-			if t.Couleurs and not profil.Possessions.Trainees[t.Nom] then
+			if t.Couleurs and not t.Niveau and not profil.Possessions.Trainees[t.Nom] then
 				table.insert(possibles, t.Nom)
 			end
 		end
@@ -4051,6 +4051,27 @@ task.spawn(function()
 		for _, j in ipairs(Players:GetPlayers()) do
 			sauvegarder(j)
 		end
+	end
+end)
+
+-- 🏎️ VITRINE : chaque joueur montre son kart (et son niveau) aux autres joueurs du serveur
+-- (attributs « PersoVitrine » et « Niveau », lus par le script Vitrine côté joueur)
+task.spawn(function()
+	local HttpService = game:GetService("HttpService")
+	while true do
+		for j, profil in pairs(profils) do
+			if j.Parent then
+				local niveauVitrine = Config.NiveauDepuisXP(profil.XP)
+				if j:GetAttribute("Niveau") ~= niveauVitrine then
+					j:SetAttribute("Niveau", niveauVitrine)
+				end
+				local ok, json = pcall(HttpService.JSONEncode, HttpService, profil.Perso)
+				if ok and j:GetAttribute("PersoVitrine") ~= json then
+					j:SetAttribute("PersoVitrine", json)
+				end
+			end
+		end
+		task.wait(5)
 	end
 end)
 

@@ -177,7 +177,27 @@ Config.Trainees = {
 	{ Nom = "Cœurs", Icone = "💖", Couleurs = sequence(Color3.fromRGB(255, 200, 230), Color3.fromRGB(255, 70, 170)), Particules = "Coeurs" },
 	{ Nom = "Galaxie", Icone = "🌌", Couleurs = sequence(Color3.fromRGB(255, 120, 230), Color3.fromRGB(130, 70, 255), Color3.fromRGB(20, 20, 80)), Particules = "Etoiles" },
 	{ Nom = "Flocons", Icone = "❄️", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255), Color3.fromRGB(120, 190, 255)), Particules = "Flocons" },
+	-- 🆓 Traînées GRATUITES : débloquées en montant de niveau (Niveau = niveau nécessaire)
+	{ Nom = "Fumée", Icone = "💨", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 180)), Niveau = 3 },
+	{ Nom = "Néon", Icone = "💠", Couleurs = sequence(Color3.fromRGB(60, 240, 255), Color3.fromRGB(255, 60, 220)), Niveau = 8 },
+	{ Nom = "Menthe", Icone = "🍃", Couleurs = sequence(Color3.fromRGB(200, 255, 220), Color3.fromRGB(40, 220, 140)), Niveau = 14 },
+	{ Nom = "Doré", Icone = "🏆", Couleurs = sequence(Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 200, 40), Color3.fromRGB(200, 130, 10)), Particules = "Etoiles", Niveau = 22 },
+	{ Nom = "Plasma", Icone = "🟣", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 80, 255), Color3.fromRGB(60, 20, 160)), Particules = "Eclair", Niveau = 35 },
 }
+-- Une traînée est à toi si : « Aucune », achetée / gagnée à la roue, ou ton niveau la débloque
+function Config.TraineeDispo(nom: string?, niveau: number, possedees: { [string]: any }?): boolean
+	if nom == nil or nom == "Aucune" then
+		return true
+	end
+	local t = Config.Trainee(nom)
+	if not t then
+		return false
+	end
+	if t.Niveau and niveau >= t.Niveau then
+		return true
+	end
+	return type(possedees) == "table" and possedees[nom] == true
+end
 
 -- 🎄 NOËL : la boutique de Noël est ouverte du 1er décembre au 6 janvier
 -- (les objets achetés restent à toi pour toujours)
@@ -292,6 +312,14 @@ Config.Chrono = {
 	},
 	-- Récompenses du classement de la SEMAINE (Drift Battle) : 1er, 2e, 3e… 10e
 	RecompensesSemaine = { 2000, 1200, 800, 500, 500, 500, 500, 500, 500, 500 },
+	-- Classement CHRONO de la semaine (meilleur tour) : 1er, 2e… 10e
+	RecompensesChronoSemaine = { 1500, 900, 600, 300, 300, 300, 300, 300, 300, 300 },
+	-- 🏁 COURSE À PLUSIEURS (choix « EN LIGNE » sur la carte CHRONO)
+	ToursCourse = 1, -- tours pour une course à plusieurs
+	PilotesMax = 6, -- pilotes au maximum sur la grille
+	AttenteCourse = 15, -- secondes avant le départ dès qu'on est 2
+	AttenteSeul = 35, -- personne ne vient : départ en solo au bout de…
+	GainsCourse = { 300, 180, 110, 70, 50, 50 }, -- pièces selon la place (1er, 2e…)
 }
 
 -- 🎁 CADEAUX GRATUITS (ce qui fait revenir les joueurs chaque jour)

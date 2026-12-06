@@ -15,7 +15,7 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 local playerGui = joueur:WaitForChild("PlayerGui")
-local menu = playerGui:WaitForChild("PartieHUD"):WaitForChild("Menu") :: Frame
+local menu = playerGui:WaitForChild("PartieHUD", 120):WaitForChild("Menu", 120) :: Frame
 
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 

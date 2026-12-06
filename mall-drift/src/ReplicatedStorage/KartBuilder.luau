@@ -70,7 +70,7 @@ function KartBuilder.Nettoyer(perso: any, niveau: number, possessions: any?): { 
 	end
 	-- Traînée (achetée en Robux, ou gagnée à la roue)
 	local traineesAchetees = type(achats.Trainees) == "table" and achats.Trainees or {}
-	if type(perso.Trainee) == "string" and Config.Trainee(perso.Trainee) and (perso.Trainee == "Aucune" or traineesAchetees[perso.Trainee] == true) then
+	if type(perso.Trainee) == "string" and Config.Trainee(perso.Trainee) and Config.TraineeDispo(perso.Trainee, niveau, traineesAchetees) then
 		propre.Trainee = perso.Trainee
 	end
 	if type(perso.Numero) == "number" and perso.Numero == perso.Numero then

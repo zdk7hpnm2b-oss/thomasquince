@@ -17,12 +17,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local Cadeaux = remotes:WaitForChild("Cadeaux") :: RemoteFunction
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Cadeaux = remotes:WaitForChild("Cadeaux", 120) :: RemoteFunction
 
 local joueur = Players.LocalPlayer
-local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD")
-local menu = hud:WaitForChild("Menu") :: Frame
+local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hud:WaitForChild("Menu", 120) :: Frame
 
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE = Color3.fromRGB(225, 30, 45)
@@ -59,7 +59,7 @@ colonne.Size = UDim2.new(1, 0, 0, 0)
 colonne.AutomaticSize = Enum.AutomaticSize.Y
 colonne.BackgroundTransparency = 1
 colonne.ZIndex = 22
-colonne.Parent = menu:WaitForChild("ColonneDroite")
+colonne.Parent = menu:WaitForChild("ColonneDroite", 120)
 local dispo = Instance.new("UIListLayout")
 dispo.Padding = UDim.new(0, 8)
 dispo.SortOrder = Enum.SortOrder.LayoutOrder
@@ -354,7 +354,7 @@ local function boutonJackpot(conteneur: Instance, position: UDim2, taille: UDim2
 			game:GetService("MarketplaceService"):PromptProductPurchase(joueur, id)
 		else
 			pcall(function() -- (pas encore de produit Roblox : gratuit dans Studio pour tester)
-				remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = "JackpotSerie" })
+				remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = "JackpotSerie" })
 			end)
 			etat = Cadeaux:InvokeServer("etat")
 			remplir()
@@ -516,7 +516,7 @@ task.spawn(function()
 end)
 
 -- Achat terminé (Jackpot direct…) : la page se met à jour toute seule
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function()
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(function()
 	if panneau.Visible then
 		task.spawn(function()
 			etat = Cadeaux:InvokeServer("etat")

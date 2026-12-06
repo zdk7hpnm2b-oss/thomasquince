@@ -18,7 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local KartBuilder = require(ReplicatedStorage:WaitForChild("KartBuilder"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -286,7 +286,7 @@ local function acheterRobux(produitId: number?, nomTest: string, quandOk: (() ->
 		MarketplaceService:PromptProductPurchase(joueur, produitId :: number)
 		return
 	end
-	local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = nomTest })
+	local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = nomTest })
 	if type(resultat) == "table" then
 		if resultat.profil then
 			profil = resultat.profil
@@ -402,7 +402,7 @@ for i, e in ipairs(kartsTries) do
 				rafraichir()
 				return
 			end
-			local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "kart", nom = e.id })
+			local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "kart", nom = e.id })
 			if type(resultat) == "table" then
 				if resultat.profil then
 					profil = resultat.profil
@@ -563,7 +563,7 @@ local function acheterCouleur(c): boolean
 		return false
 	end
 	achatEnAttente = nil
-	local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "couleur", nom = c.Nom })
+	local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "couleur", nom = c.Nom })
 	if type(resultat) == "table" then
 		if resultat.profil then
 			profil = resultat.profil
@@ -743,16 +743,20 @@ for i, t in ipairs(Config.Trainees or {}) do
 	icone.TextXAlignment = Enum.TextXAlignment.Center
 	local offre = Config.OffreTrainee(t.Nom)
 	table.insert(miseAJour, function()
-		local achetee = t.Nom == "Aucune" or possede("Trainees", t.Nom)
-		prix.Text = if achetee then (if t.Nom == "Aucune" then "AUCUNE" else "") else (offre and offre.PrixAffiche or "R$")
+		local achetee = t.Nom == "Aucune" or possede("Trainees", t.Nom) or (t.Niveau ~= nil and niveau() >= t.Niveau)
+		prix.Text = if achetee then (if t.Nom == "Aucune" then "AUCUNE" else "") elseif t.Niveau then ("🔒 NIV %d"):format(t.Niveau) else (offre and offre.PrixAffiche or "R$")
 		prix.Visible = prix.Text ~= ""
 		trait.Thickness = if (persoEdite.Trainee or "Aucune") == t.Nom then 3 else 0
 	end)
 	b.Activated:Connect(function()
-		if t.Nom == "Aucune" or possede("Trainees", t.Nom) then
+		if t.Nom == "Aucune" or possede("Trainees", t.Nom) or (t.Niveau ~= nil and niveau() >= t.Niveau) then
 			persoEdite.Trainee = t.Nom
 			afficherStatut("Traînée : " .. t.Nom, Color3.fromRGB(220, 220, 230))
 			rafraichir()
+			return
+		end
+		if t.Niveau then
+			afficherStatut(("🔒 Traînée %s : débloquée GRATUITEMENT au niveau %d !"):format(t.Nom, t.Niveau), VIOLET)
 			return
 		end
 		if not offre then
@@ -1018,7 +1022,7 @@ local function ouvrir()
 		return
 	end
 	if not profil then
-		profil = remotes:WaitForChild("ObtenirProfil"):InvokeServer()
+		profil = remotes:WaitForChild("ObtenirProfil", 120):InvokeServer()
 	end
 	persoEdite = table.clone(profil and profil.Perso or Config.PersoParDefaut)
 	camDepart = camera.CFrame
@@ -1088,7 +1092,7 @@ local function retirerEssais(): boolean
 		persoEdite.Kart = (profil and profil.Perso and profil.Perso.Kart) or "Basique"
 		retire = true
 	end
-	if persoEdite.Trainee and persoEdite.Trainee ~= "Aucune" and not possede("Trainees", persoEdite.Trainee) then
+	if persoEdite.Trainee and not Config.TraineeDispo(persoEdite.Trainee, niveau(), profil and profil.Possessions and profil.Possessions.Trainees) then
 		persoEdite.Trainee = "Aucune"
 		retire = true
 	end
@@ -1123,7 +1127,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 	end
 end)
 
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function(nouveauProfil)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(function(nouveauProfil)
 	if type(nouveauProfil) ~= "table" then
 		return
 	end
@@ -1137,7 +1141,7 @@ remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function(nouveauPro
 end)
 
 task.spawn(function()
-	local p = remotes:WaitForChild("ObtenirProfil"):InvokeServer()
+	local p = remotes:WaitForChild("ObtenirProfil", 120):InvokeServer()
 	if type(p) == "table" and not profil then
 		profil = p
 		majApercu(p.Perso)

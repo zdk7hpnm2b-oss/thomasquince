@@ -14,7 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
 local C = Config.Chrono or {}
 local SOL = 1
@@ -33,6 +33,9 @@ local function semaine(): number
 end
 local function storeSemaine(n: number): OrderedDataStore?
 	return store("DriftBattle_Semaine_" .. n)
+end
+local function storeChronoSemaine(n: number): OrderedDataStore?
+	return store("Chrono_Semaine_" .. n) -- (⏱ classement chrono de la semaine : en ms, plus petit = mieux)
 end
 local storeChrono = store("Chrono_MeilleurTour_v2") -- (v2 : nouveau circuit sur 2 étages) -- (en millisecondes : plus petit = mieux)
 local paiements = (function()
@@ -76,16 +79,16 @@ ScoreBattleSemaine.Event:Connect(function(joueur: Player, score: number)
 end)
 
 -- Récompenses du top 10 de la semaine passée (versées à la connexion suivante)
+--   🔥 Drift Battle (plus gros score)  ·  ⏱ Chrono (meilleur tour, plus petit = mieux)
 local RECOMPENSES = C.RecompensesSemaine or { 5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 }
-Players.PlayerAdded:Connect(function(joueur: Player)
-	task.wait(6) -- (le temps que le profil soit chargé)
+local RECOMPENSES_CHRONO = C.RecompensesChronoSemaine or { 1500, 900, 600, 300, 300, 300, 300, 300, 300, 300 }
+local function verserSemainePassee(joueur: Player, s: OrderedDataStore?, croissant: boolean, prefixe: string, gains: { number }, titre: string)
 	local passee = semaine() - 1
-	local s = storeSemaine(passee)
 	if not s or not paiements or not joueur.Parent then
 		return
 	end
 	local ok, page = pcall(function()
-		return s:GetSortedAsync(false, 10):GetCurrentPage()
+		return s:GetSortedAsync(croissant, 10):GetCurrentPage()
 	end)
 	if not ok then
 		return
@@ -94,7 +97,7 @@ Players.PlayerAdded:Connect(function(joueur: Player)
 		if tonumber(entree.key) == joueur.UserId then
 			local dejaPaye = false
 			pcall(function()
-				paiements:UpdateAsync("u_" .. joueur.UserId, function(ancien)
+				paiements:UpdateAsync(prefixe .. joueur.UserId, function(ancien)
 					if ancien == passee then
 						dejaPaye = true
 						return nil
@@ -103,15 +106,22 @@ Players.PlayerAdded:Connect(function(joueur: Player)
 				end)
 			end)
 			if not dejaPaye then
-				local gain = RECOMPENSES[rang] or 0
+				local gain = gains[rang] or 0
 				local donner = ServerStorage:FindFirstChild("AjouterPieces") :: BindableEvent?
 				if donner and gain > 0 then
-					donner:Fire(joueur, gain, ("🏆 %de DE LA SEMAINE ! +%d 💰"):format(rang, gain))
+					donner:Fire(joueur, gain, (titre .. " +%d 💰"):format(rang, gain))
 				end
 			end
 			break
 		end
 	end
+end
+Players.PlayerAdded:Connect(function(joueur: Player)
+	task.wait(6) -- (le temps que le profil soit chargé)
+	local passee = semaine() - 1
+	verserSemainePassee(joueur, storeSemaine(passee), false, "u_", RECOMPENSES, "🏆 %de DE LA SEMAINE (DRIFT BATTLE) !")
+	task.wait(2)
+	verserSemainePassee(joueur, storeChronoSemaine(passee), true, "c_", RECOMPENSES_CHRONO, "⏱ %de DE LA SEMAINE (CHRONO) !")
 end)
 
 -- Le client demande les classements (page 🏆 du menu)
@@ -138,7 +148,8 @@ end
 Classements.OnServerInvoke = function(joueur: Player)
 	local n = semaine()
 	local s = storeSemaine(n)
-	local monScore, monTour = 0, nil
+	local sc = storeChronoSemaine(n)
+	local monScore, monTour, monTourSemaine = 0, nil, nil
 	pcall(function()
 		if s then
 			monScore = s:GetAsync(tostring(joueur.UserId)) or 0
@@ -146,9 +157,14 @@ Classements.OnServerInvoke = function(joueur: Player)
 		if storeChrono then
 			monTour = storeChrono:GetAsync(tostring(joueur.UserId))
 		end
+		if sc then
+			monTourSemaine = sc:GetAsync(tostring(joueur.UserId))
+		end
 	end)
+	local finDans = (n + 1) * 604800 - os.time()
 	return {
-		semaine = { top = top10("semaine" .. n, s, false), monScore = monScore, finDans = (n + 1) * 604800 - os.time(), recompenses = RECOMPENSES },
+		semaine = { top = top10("semaine" .. n, s, false), monScore = monScore, finDans = finDans, recompenses = RECOMPENSES },
+		chronoSemaine = { top = top10("chronoSemaine" .. n, sc, true), monTour = monTourSemaine, finDans = finDans, recompenses = RECOMPENSES_CHRONO },
 		chrono = { top = top10("chrono", storeChrono, true), monTour = monTour },
 	}
 end
@@ -213,16 +229,37 @@ end
 local Chrono = Instance.new("RemoteEvent")
 Chrono.Name = "Chrono"
 Chrono.Parent = remotes
-local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
-local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
+local PlacerKart = ServerStorage:WaitForChild("PlacerKart", 120) :: BindableFunction
+local RetirerKart = ServerStorage:WaitForChild("RetirerKart", 120) :: BindableFunction
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
 local TOURS = C.Tours or 1
 local DUREE_MAX = C.DureeMax or 240
 local TOUR_MIN = C.TourMinimum or 14 -- (un tour plus rapide que ça = triche)
 
-local enCourse: { [Player]: { debut: number, tours: number, meilleur: number? } } = {}
+local ProgresMission = function(joueur: Player, cle: string) -- (🎯 missions du jour)
+	local b = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent?
+	if b then
+		b:Fire(joueur, cle, 1)
+	end
+end
 
-local function finCourse(joueur: Player, abandon: boolean)
+-- 🏁 COURSE À PLUSIEURS : les joueurs du serveur qui choisissent « EN LIGNE » attendent
+-- dans une SALLE ; dès qu'ils sont 2 (6 au maximum), départ dans 15 s, tous sur la grille.
+local TOURS_COURSE = C.ToursCourse or 1
+local MAX_COURSE = C.PilotesMax or 6
+local ATTENTE_COURSE = C.AttenteCourse or 15 -- (secondes avant le départ, dès qu'on est 2)
+local ATTENTE_SEUL = C.AttenteSeul or 35 -- (personne ne vient : départ en solo)
+local DELAI_ARRIVEE = 40 -- (le 1er arrivé : les autres ont encore 40 s pour finir)
+local GAINS_COURSE = C.GainsCourse or { 300, 180, 110, 70, 50, 50 }
+
+type EnCourse = { debut: number, tours: number, meilleur: number?, course: number?, passees: number, tPassee: number }
+local enCourse: { [Player]: EnCourse } = {}
+type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number }
+local courses: { [number]: Course } = {}
+local prochaineCourse = 0
+local salle = { joueurs = {} :: { Player }, ouverte = 0, depart = nil :: number?, attendus = 0, dernierN = 0 }
+
+local function finCourse(joueur: Player, abandon: boolean, place: number?, nb: number?)
 	local c = enCourse[joueur]
 	if not c then
 		return
@@ -239,6 +276,7 @@ local function finCourse(joueur: Player, abandon: boolean)
 			end
 		end)
 		local medaille = nil
+		local gainPlace = 0
 		if not abandon then
 			AjouterXP:Fire(joueur, 160 + c.tours * 40) -- (course plus courte : un peu plus d'XP de base)
 			-- Médaille selon le meilleur tour (et des pièces)
@@ -252,41 +290,241 @@ local function finCourse(joueur: Player, abandon: boolean)
 			if medaille and donner then
 				donner:Fire(joueur, medaille.Pieces)
 			end
+			-- Course à plusieurs : des pièces selon la place (et de l'XP pour le podium)
+			if place and nb and nb >= 2 then
+				gainPlace = GAINS_COURSE[place] or 0
+				if donner and gainPlace > 0 then
+					donner:Fire(joueur, gainPlace, ("🏁 %s ! +%d 💰"):format(if place == 1 then "VICTOIRE" else ("%de PLACE"):format(place), gainPlace))
+				end
+				if place <= 3 then
+					AjouterXP:Fire(joueur, ({ 250, 150, 80 })[place])
+				end
+				ProgresMission(joueur, "course")
+			end
+			ProgresMission(joueur, "chrono")
 		end
-		Chrono:FireClient(joueur, { type = "fin", meilleur = c.meilleur, abandon = abandon, medaille = medaille and medaille.Nom or nil })
+		Chrono:FireClient(joueur, {
+			type = "fin", meilleur = c.meilleur, abandon = abandon, medaille = medaille and medaille.Nom or nil,
+			place = place, nb = nb, gainPlace = gainPlace,
+		})
 	end
 end
 
+-- Le classement en direct d'une course (arrivés d'abord, puis le plus de portes passées)
+local function envoyerPositions(id: number)
+	local co = courses[id]
+	if not co then
+		return
+	end
+	local liste = {}
+	for k, j in ipairs(co.arrivees) do
+		table.insert(liste, { id = j.UserId, nom = j.DisplayName, arrive = k })
+	end
+	local enRoute = {}
+	for _, j in ipairs(co.joueurs) do
+		local c = enCourse[j]
+		if c and c.course == id then
+			table.insert(enRoute, { j = j, c = c })
+		end
+	end
+	table.sort(enRoute, function(a, b)
+		if a.c.passees ~= b.c.passees then
+			return a.c.passees > b.c.passees
+		end
+		return a.c.tPassee < b.c.tPassee
+	end)
+	for _, e in ipairs(enRoute) do
+		table.insert(liste, { id = e.j.UserId, nom = e.j.DisplayName, passees = e.c.passees })
+	end
+	for _, j in ipairs(co.joueurs) do
+		if j.Parent then
+			Chrono:FireClient(j, { type = "positions", liste = liste, total = TOURS_COURSE * #PORTES, nb = co.nb })
+		end
+	end
+end
+
+-- Place un joueur sur la ligne de départ (k = sa place sur la grille, nil = seul au milieu)
+local premiere = PORTES[1]
+local function cfGrille(k: number?): CFrame
+	local rang = if k then (k - 1) // 2 else 0
+	local cote = if k then (if (k - 1) % 2 == 0 then -5.5 else 5.5) else 0
+	local depart = Vector3.new(premiere.X - 55 - rang * 10, SOL + 0.6, premiere.Z + cote)
+	return CFrame.lookAt(depart, Vector3.new(premiere.X, depart.Y, premiere.Z + cote))
+end
+local function placerAuDepart(joueur: Player, cfDepart: CFrame): any
+	joueur:SetAttribute("Pret", false)
+	joueur:SetAttribute("Role", "Chrono")
+	RetirerKart:Invoke(joueur)
+	local kart = PlacerKart:Invoke(joueur, true, true) -- (3, 2, 1)
+	if kart then
+		task.wait(0.1)
+		kart:PivotTo(cfDepart)
+	end
+	local record = nil
+	pcall(function()
+		if storeChrono then
+			record = storeChrono:GetAsync(tostring(joueur.UserId))
+		end
+	end)
+	return record
+end
+local function libre(joueur: Player): boolean
+	return not enCourse[joueur] and joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle") and not joueur:GetAttribute("EnTuto")
+end
+
+local function lancerSolo(joueur: Player)
+	local cfDepart = cfGrille(nil)
+	enCourse[joueur] = { debut = os.clock(), tours = 0, meilleur = nil, course = nil, passees = 0, tPassee = 0 }
+	local record = placerAuDepart(joueur, cfDepart)
+	Chrono:FireClient(joueur, { type = "debut", tours = TOURS, portes = #PORTES, record = record, depart = cfDepart })
+	task.delay(DUREE_MAX, function()
+		if enCourse[joueur] then
+			finCourse(joueur, true)
+		end
+	end)
+end
+
+local function lancerCourse(pilotes: { Player })
+	prochaineCourse += 1
+	local id = prochaineCourse
+	local co: Course = { joueurs = pilotes, arrivees = {}, fin = nil, nb = #pilotes }
+	courses[id] = co
+	for k, j in ipairs(pilotes) do
+		enCourse[j] = { debut = os.clock(), tours = 0, meilleur = nil, course = id, passees = 0, tPassee = 0 }
+		task.spawn(function()
+			local cfDepart = cfGrille(k)
+			local record = placerAuDepart(j, cfDepart)
+			Chrono:FireClient(j, { type = "debut", tours = TOURS_COURSE, portes = #PORTES, record = record, depart = cfDepart, multi = true, nb = #pilotes, grille = k })
+		end)
+	end
+	task.delay(1, envoyerPositions, id)
+	task.delay(DUREE_MAX, function()
+		for _, j in ipairs(co.joueurs) do
+			if enCourse[j] and enCourse[j].course == id then
+				finCourse(j, true)
+			end
+		end
+		courses[id] = nil
+	end)
+end
+
+local function retirerDeSalle(joueur: Player)
+	for i, j in ipairs(salle.joueurs) do
+		if j == joueur then
+			table.remove(salle.joueurs, i)
+			break
+		end
+	end
+end
+local function dansSalle(joueur: Player): boolean
+	return table.find(salle.joueurs, joueur) ~= nil
+end
+
+-- La salle d'attente, vérifiée chaque seconde
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for i = #salle.joueurs, 1, -1 do
+			local j = salle.joueurs[i]
+			if not j.Parent or j:GetAttribute("EnSalle") or (j:GetAttribute("Role") ~= nil) then
+				table.remove(salle.joueurs, i)
+			end
+		end
+		local n = #salle.joueurs
+		local maintenant = os.clock()
+		if n == 0 then
+			salle.depart = nil
+			salle.attendus = 0
+		elseif n == 1 then
+			salle.depart = nil
+			if maintenant - salle.ouverte >= ATTENTE_SEUL then
+				local j = table.remove(salle.joueurs, 1) :: Player
+				Chrono:FireClient(j, { type = "seul" })
+				task.spawn(lancerSolo, j)
+				n = 0
+			end
+		else
+			if not salle.depart then
+				salle.depart = maintenant + ATTENTE_COURSE
+			end
+			-- Tout le groupe venu du lobby est là, ou la grille est pleine : on part plus tôt
+			if (salle.attendus >= 2 and n >= salle.attendus) or n >= MAX_COURSE then
+				salle.depart = math.min(salle.depart :: number, maintenant + 4)
+			end
+			if maintenant >= (salle.depart :: number) then
+				local pilotes = salle.joueurs
+				salle.joueurs = {}
+				salle.depart = nil
+				salle.attendus = 0
+				lancerCourse(pilotes)
+				n = 0
+			end
+		end
+		-- Tout le monde voit la salle (les joueurs libres reçoivent une invitation)
+		if n > 0 or salle.dernierN ~= 0 then
+			local noms = {}
+			for _, j in ipairs(salle.joueurs) do
+				table.insert(noms, j.DisplayName)
+			end
+			Chrono:FireAllClients({
+				type = "salle", n = n, max = MAX_COURSE, noms = noms,
+				reste = if salle.depart then math.max(0, math.ceil(salle.depart - maintenant)) else nil,
+				resteSeul = if n == 1 then math.max(0, math.ceil(ATTENTE_SEUL - (maintenant - salle.ouverte))) else nil,
+			})
+		end
+		salle.dernierN = n
+		-- Les courses : le 1er est arrivé depuis 40 s → les retardataires sont arrêtés
+		for id, co in pairs(courses) do
+			local restants = 0
+			for _, j in ipairs(co.joueurs) do
+				if enCourse[j] and enCourse[j].course == id then
+					restants += 1
+					if co.fin and maintenant >= co.fin then
+						finCourse(j, false, nil, co.nb) -- (pas classé, mais la course compte)
+						restants -= 1
+					end
+				end
+			end
+			if restants == 0 then
+				courses[id] = nil
+			end
+		end
+	end
+end)
+
 Chrono.OnServerEvent:Connect(function(joueur: Player, action: any, valeur: any)
 	if action == "lancer" then
-		if enCourse[joueur] or joueur:GetAttribute("Role") ~= nil or joueur:GetAttribute("EnSalle") then
+		if not libre(joueur) then
 			return
 		end
-		joueur:SetAttribute("Pret", false)
-		joueur:SetAttribute("Role", "Chrono")
-		RetirerKart:Invoke(joueur)
-		local kart = PlacerKart:Invoke(joueur, true, true) -- (3, 2, 1)
-		-- Départ lancé : juste avant la ligne, face à la première porte
-		local premiere = PORTES[1]
-		local depart = Vector3.new(premiere.X - 55, SOL + 0.6, premiere.Z)
-		local cfDepart = CFrame.lookAt(depart, Vector3.new(premiere.X, depart.Y, premiere.Z))
-		if kart then
-			task.wait(0.1)
-			kart:PivotTo(cfDepart)
+		retirerDeSalle(joueur)
+		lancerSolo(joueur)
+	elseif action == "rejoindre" then
+		if not libre(joueur) or dansSalle(joueur) or #salle.joueurs >= MAX_COURSE then
+			return
 		end
-		enCourse[joueur] = { debut = os.clock(), tours = 0, meilleur = nil }
-		local record = nil
-		pcall(function()
-			if storeChrono then
-				record = storeChrono:GetAsync(tostring(joueur.UserId))
-			end
-		end)
-		Chrono:FireClient(joueur, { type = "debut", tours = TOURS, portes = #PORTES, record = record, depart = cfDepart })
-		task.delay(DUREE_MAX, function()
-			if enCourse[joueur] then
-				finCourse(joueur, true)
-			end
-		end)
+		if #salle.joueurs == 0 then
+			salle.ouverte = os.clock()
+		end
+		table.insert(salle.joueurs, joueur)
+		if type(valeur) == "number" and valeur == valeur then
+			salle.attendus = math.clamp(math.floor(valeur), 0, MAX_COURSE)
+		end
+	elseif action == "annuler" then
+		retirerDeSalle(joueur)
+		Chrono:FireClient(joueur, { type = "salle", n = #salle.joueurs, max = MAX_COURSE, noms = {}, annule = true })
+	elseif action == "porte" and type(valeur) == "number" then
+		-- Course à plusieurs : nombre de portes passées (pour les positions en direct)
+		local c = enCourse[joueur]
+		if not c or not c.course or valeur ~= valeur then
+			return
+		end
+		local v = math.floor(valeur)
+		if v > c.passees and v <= c.passees + 2 and os.clock() - c.debut > 3 then
+			c.passees = v
+			c.tPassee = os.clock()
+			envoyerPositions(c.course)
+		end
 	elseif action == "tour" and type(valeur) == "number" then
 		local c = enCourse[joueur]
 		if not c or valeur ~= valeur or valeur < TOUR_MIN then
@@ -297,23 +535,45 @@ Chrono.OnServerEvent:Connect(function(joueur: Player, action: any, valeur: any)
 		if not c.meilleur or ms < c.meilleur then
 			c.meilleur = ms
 		end
-		if storeChrono then
+		for _, s in ipairs({ storeChrono, storeChronoSemaine(semaine()) }) do
 			pcall(function()
-				storeChrono:UpdateAsync(tostring(joueur.UserId), function(ancien)
+				(s :: OrderedDataStore):UpdateAsync(tostring(joueur.UserId), function(ancien)
 					local a = tonumber(ancien)
 					return if a and a <= ms then nil else ms
 				end)
 			end)
 		end
-		if c.tours >= TOURS then
+		local id = c.course
+		local co = id and courses[id]
+		if co then
+			if c.tours >= TOURS_COURSE then
+				table.insert(co.arrivees, joueur)
+				local place = #co.arrivees
+				if place == 1 then
+					co.fin = os.clock() + DELAI_ARRIVEE
+				end
+				finCourse(joueur, false, place, co.nb)
+				envoyerPositions(id :: number)
+			end
+		elseif c.tours >= TOURS then
 			finCourse(joueur, false)
 		end
 	elseif action == "quitter" then
+		retirerDeSalle(joueur)
+		local c = enCourse[joueur]
 		finCourse(joueur, true)
+		if c and c.course then
+			envoyerPositions(c.course)
+		end
 	end
 end)
 Players.PlayerRemoving:Connect(function(joueur)
+	local c = enCourse[joueur]
 	enCourse[joueur] = nil
+	retirerDeSalle(joueur)
+	if c and c.course then
+		envoyerPositions(c.course)
+	end
 end)
 
 print("[Golden Mall] Course chrono et classement de la semaine prêts.")

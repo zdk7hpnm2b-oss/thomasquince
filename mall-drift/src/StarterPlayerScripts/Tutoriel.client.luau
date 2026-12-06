@@ -19,7 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
 local K = Enum.KeyCode
@@ -448,7 +448,7 @@ local function terminer(vu: boolean)
 	local attente = joueur.CharacterAdded:Connect(function()
 		reapparu = true
 	end)
-	remotes:WaitForChild("TutoTermine"):FireServer()
+	remotes:WaitForChild("TutoTermine", 120):FireServer()
 	local typePlace = Config.TypeDePlace()
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
 		local debut = os.clock()
@@ -546,7 +546,7 @@ local function lancer()
 		if not enCours or chassisDuKart() then
 			break
 		end
-		remotes:WaitForChild("DebutTuto"):FireServer()
+		remotes:WaitForChild("DebutTuto", 120):FireServer()
 		local debut = os.clock()
 		while enCours and not chassisDuKart() and os.clock() - debut < 3.3 do -- (le serveur accepte une demande toutes les 3 s)
 			task.wait(0.03)
@@ -633,7 +633,7 @@ local function lancer()
 		horsDuKart = if chassisDuKart() then 0 else horsDuKart + dt
 		if horsDuKart > 1.5 and os.clock() - derniereRepose > 4 then
 			derniereRepose = os.clock()
-			remotes:WaitForChild("DebutTuto"):FireServer()
+			remotes:WaitForChild("DebutTuto", 120):FireServer()
 		end
 	end)
 end

@@ -24,11 +24,11 @@ local PathfindingService = game:GetService("PathfindingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 -- Le dossier des remotes est créé après la construction de la carte : on l'attend
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local Alerte = remotes:WaitForChild("Alerte") :: RemoteEvent
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local carte = workspace:WaitForChild("GoldenMall")
-local dossierKarts = workspace:WaitForChild("KartsJoueurs")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Alerte = remotes:WaitForChild("Alerte", 120) :: RemoteEvent
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
+local carte = workspace:WaitForChild("GoldenMall", 120)
+local dossierKarts = workspace:WaitForChild("KartsJoueurs", 120)
 
 local R = Config.Securite
 local TYPE = Config.TypeDePlace()
@@ -659,6 +659,10 @@ local function finirPoursuite(g: Garde, nouvelEtat: string)
 				-- Plus personne ne te poursuit : tu les as semés !
 				Alerte:FireClient(joueur, { etat = "seme", bonus = R.BonusSemer })
 				AjouterXP:Fire(joueur, R.BonusSemer)
+				local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
+				if progresMission then
+					progresMission:Fire(joueur, "seme", 1)
+				end
 			end
 		else
 			Alerte:FireClient(joueur, { etat = "niveau", niveau = math.min(nombrePoursuivants(joueur), 3) })

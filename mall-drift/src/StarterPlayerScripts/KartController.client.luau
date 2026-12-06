@@ -26,7 +26,7 @@ local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface ré
 local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE_PLACE = Config.TypeDePlace() -- rôle de cette place (lobby, entraînement…)
 
 local joueur = Players.LocalPlayer
@@ -380,9 +380,9 @@ local function afficherProfil(profil, niveauGagne: number?)
 		end)
 	end
 end
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(afficherProfil)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(afficherProfil)
 task.spawn(function()
-	afficherProfil(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
+	afficherProfil(remotes:WaitForChild("ObtenirProfil", 120):InvokeServer())
 	-- (au lobby, c'est le menu qui accueille le joueur : pas de conseils en plus)
 end)
 

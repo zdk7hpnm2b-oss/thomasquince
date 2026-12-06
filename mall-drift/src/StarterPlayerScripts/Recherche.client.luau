@@ -19,7 +19,7 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
 local MAX_JOUEURS = 10 -- (5 contre 5)
 

@@ -16,7 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 -- (la page doit TOUJOURS s'ouvrir, même si le serveur n'a pas encore créé ses remotes)
 local fonction: RemoteFunction? = nil
 local annonce: RemoteEvent? = nil

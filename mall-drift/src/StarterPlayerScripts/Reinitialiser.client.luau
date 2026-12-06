@@ -10,7 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local joueur = Players.LocalPlayer
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local TYPE = Config.TypeDePlace()
 

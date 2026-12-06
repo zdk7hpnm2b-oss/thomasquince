@@ -23,7 +23,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local R = Config.PartiePrivee or {}
 local MAX_JOUEURS = R.MaxJoueurs or 10
 local DUREE_CODE = (R.DureeCodeHeures or 12) * 3600

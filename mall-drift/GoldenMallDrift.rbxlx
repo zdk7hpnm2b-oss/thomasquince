@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX36"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX37"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX40"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX41"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -414,7 +414,7 @@ function KartBuilder.Nettoyer(perso: any, niveau: number, possessions: any?): { 
 	end
 	-- Traînée (achetée en Robux, ou gagnée à la roue)
 	local traineesAchetees = type(achats.Trainees) == "table" and achats.Trainees or {}
-	if type(perso.Trainee) == "string" and Config.Trainee(perso.Trainee) and (perso.Trainee == "Aucune" or traineesAchetees[perso.Trainee] == true) then
+	if type(perso.Trainee) == "string" and Config.Trainee(perso.Trainee) and Config.TraineeDispo(perso.Trainee, niveau, traineesAchetees) then
 		propre.Trainee = perso.Trainee
 	end
 	if type(perso.Numero) == "number" and perso.Numero == perso.Numero then
@@ -1301,7 +1301,27 @@ Config.Trainees = {
 	{ Nom = "Cœurs", Icone = "💖", Couleurs = sequence(Color3.fromRGB(255, 200, 230), Color3.fromRGB(255, 70, 170)), Particules = "Coeurs" },
 	{ Nom = "Galaxie", Icone = "🌌", Couleurs = sequence(Color3.fromRGB(255, 120, 230), Color3.fromRGB(130, 70, 255), Color3.fromRGB(20, 20, 80)), Particules = "Etoiles" },
 	{ Nom = "Flocons", Icone = "❄️", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255), Color3.fromRGB(120, 190, 255)), Particules = "Flocons" },
+	-- 🆓 Traînées GRATUITES : débloquées en montant de niveau (Niveau = niveau nécessaire)
+	{ Nom = "Fumée", Icone = "💨", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 180)), Niveau = 3 },
+	{ Nom = "Néon", Icone = "💠", Couleurs = sequence(Color3.fromRGB(60, 240, 255), Color3.fromRGB(255, 60, 220)), Niveau = 8 },
+	{ Nom = "Menthe", Icone = "🍃", Couleurs = sequence(Color3.fromRGB(200, 255, 220), Color3.fromRGB(40, 220, 140)), Niveau = 14 },
+	{ Nom = "Doré", Icone = "🏆", Couleurs = sequence(Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 200, 40), Color3.fromRGB(200, 130, 10)), Particules = "Etoiles", Niveau = 22 },
+	{ Nom = "Plasma", Icone = "🟣", Couleurs = sequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 80, 255), Color3.fromRGB(60, 20, 160)), Particules = "Eclair", Niveau = 35 },
 }
+-- Une traînée est à toi si : « Aucune », achetée / gagnée à la roue, ou ton niveau la débloque
+function Config.TraineeDispo(nom: string?, niveau: number, possedees: { [string]: any }?): boolean
+	if nom == nil or nom == "Aucune" then
+		return true
+	end
+	local t = Config.Trainee(nom)
+	if not t then
+		return false
+	end
+	if t.Niveau and niveau >= t.Niveau then
+		return true
+	end
+	return type(possedees) == "table" and possedees[nom] == true
+end
 
 -- 🎄 NOËL : la boutique de Noël est ouverte du 1er décembre au 6 janvier
 -- (les objets achetés restent à toi pour toujours)
@@ -1416,6 +1436,14 @@ Config.Chrono = {
 	},
 	-- Récompenses du classement de la SEMAINE (Drift Battle) : 1er, 2e, 3e… 10e
 	RecompensesSemaine = { 2000, 1200, 800, 500, 500, 500, 500, 500, 500, 500 },
+	-- Classement CHRONO de la semaine (meilleur tour) : 1er, 2e… 10e
+	RecompensesChronoSemaine = { 1500, 900, 600, 300, 300, 300, 300, 300, 300, 300 },
+	-- 🏁 COURSE À PLUSIEURS (choix « EN LIGNE » sur la carte CHRONO)
+	ToursCourse = 1, -- tours pour une course à plusieurs
+	PilotesMax = 6, -- pilotes au maximum sur la grille
+	AttenteCourse = 15, -- secondes avant le départ dès qu'on est 2
+	AttenteSeul = 35, -- personne ne vient : départ en solo au bout de…
+	GainsCourse = { 300, 180, 110, 70, 50, 50 }, -- pièces selon la place (1er, 2e…)
 }
 
 -- 🎁 CADEAUX GRATUITS (ce qui fait revenir les joueurs chaque jour)
@@ -2597,6 +2625,80 @@ local D: { { string } } = {
 	{ "Tiens, prends ça !", "Here, take that!", "¡Toma esto!" },
 	{ "Non mais !", "Seriously?!", "¡¿En serio?!" },
 	{ "🅿️ ZONE DRIFT", "🅿️ DRIFT ZONE", "🅿️ ZONA DRIFT" },
+	{ "Missions du jour", "Daily missions", "Misiones del día" },
+	{ "🎯 MISSIONS DU JOUR", "🎯 DAILY MISSIONS", "🎯 MISIONES DEL DÍA" },
+	{ "Fais %s points de drift", "Score %s drift points", "Haz %s puntos de derrape" },
+	{ "Réussis UN drift de %s points", "Land ONE drift worth %s points", "Logra UN derrape de %s puntos" },
+	{ "Fais %s drifts", "Do %s drifts", "Haz %s derrapes" },
+	{ "Termine une course CHRONO", "Finish a TIME TRIAL race", "Termina una carrera CRONO" },
+	{ "Termine une course chrono À PLUSIEURS", "Finish a MULTIPLAYER time trial race", "Termina una carrera crono MULTIJUGADOR" },
+	{ "Joue une partie EN LIGNE", "Play an ONLINE match", "Juega una partida EN LÍNEA" },
+	{ "Joue un DRIFT BATTLE", "Play a DRIFT BATTLE", "Juega un DRIFT BATTLE" },
+	{ "Sème la sécurité du mall", "Escape the mall security", "Escapa de la seguridad del centro" },
+	{ "Prends un monte-charge", "Take a freight lift", "Toma un montacargas" },
+	{ "Passe %s fois par un raccourci secret", "Go through a secret shortcut %s times", "Pasa %s veces por un atajo secreto" },
+	{ "Va dans la zone de drift du parking P1", "Go to the P1 parking drift zone", "Ve a la zona de derrape del parking P1" },
+	{ "RÉCLAMER", "CLAIM", "RECLAMAR" },
+	{ "EN COURS", "IN PROGRESS", "EN CURSO" },
+	{ "🏆 BONUS : les 3 missions → +%d 💰 +%d XP", "🏆 BONUS: all 3 missions → +%d 💰 +%d XP", "🏆 BONUS: las 3 misiones → +%d 💰 +%d XP" },
+	{ "Réclame les 3 récompenses pour débloquer le bonus", "Claim all 3 rewards to unlock the bonus", "Reclama las 3 recompensas para desbloquear el bonus" },
+	{ "Nouvelles missions dans %dh %02dmin", "New missions in %dh %02dmin", "Nuevas misiones en %dh %02dmin" },
+	{ "les mêmes pour tous les joueurs", "the same for every player", "las mismas para todos" },
+	{ "✔ Tout est fait, reviens demain !", "✔ All done, come back tomorrow!", "✔ ¡Todo hecho, vuelve mañana!" },
+	{ "🎁 Récompense à réclamer !", "🎁 Reward to claim!", "🎁 ¡Recompensa por reclamar!" },
+	{ "%d/%d terminées", "%d/%d done", "%d/%d completadas" },
+	{ "🎯 MISSION TERMINÉE !", "🎯 MISSION COMPLETE!", "🎯 ¡MISIÓN COMPLETADA!" },
+	{ "Réclame +%d 💰 dans le menu (Missions du jour)", "Claim +%d 💰 in the menu (Daily missions)", "Reclama +%d 💰 en el menú (Misiones del día)" },
+	{ "🎯 MISSION RÉUSSIE ! +%d 💰", "🎯 MISSION COMPLETE! +%d 💰", "🎯 ¡MISIÓN LOGRADA! +%d 💰" },
+	{ "🏆 TOUTES LES MISSIONS ! +%d 💰", "🏆 ALL MISSIONS DONE! +%d 💰", "🏆 ¡TODAS LAS MISIONES! +%d 💰" },
+	{ "Solo ou course en ligne", "Solo or online race", "Solo o carrera en línea" },
+	{ "⏱️ COURSE CHRONO", "⏱️ TIME TRIAL", "⏱️ CARRERA CRONO" },
+	{ "Bats ton fantôme et ton record", "Beat your ghost and your record", "Supera a tu fantasma y tu récord" },
+	{ "Course contre d'autres joueurs (2 à 6)", "Race other players (2 to 6)", "Carrera contra otros jugadores (2 a 6)" },
+	{ "🏁 RECHERCHE DE PILOTES…", "🏁 LOOKING FOR DRIVERS…", "🏁 BUSCANDO PILOTOS…" },
+	{ "La course part dès qu'on est 2", "The race starts as soon as there are 2", "La carrera empieza en cuanto seamos 2" },
+	{ "ANNULER", "CANCEL", "CANCELAR" },
+	{ "🏁 COURSE EN LIGNE · %d/%d pilotes", "🏁 ONLINE RACE · %d/%d drivers", "🏁 CARRERA EN LÍNEA · %d/%d pilotos" },
+	{ "Départ dans %d s", "Start in %d s", "Salida en %d s" },
+	{ "En attente d'un adversaire… (solo dans %d s)", "Waiting for an opponent… (solo in %d s)", "Esperando a un rival… (solo en %d s)" },
+	{ "En attente d'un adversaire…", "Waiting for an opponent…", "Esperando a un rival…" },
+	{ "🏁 %s lance une course chrono !", "🏁 %s is starting a time trial race!", "🏁 ¡%s lanza una carrera crono!" },
+	{ "%d/%d pilotes · départ dans %d s", "%d/%d drivers · start in %d s", "%d/%d pilotos · salida en %d s" },
+	{ "%d/%d pilotes · rejoins-le !", "%d/%d drivers · join in!", "%d/%d pilotos · ¡únete!" },
+	{ "Personne n'est venu : course en SOLO !", "Nobody came: SOLO race!", "Nadie vino: ¡carrera en SOLO!" },
+	{ "🏁 RECHERCHE DE PILOTES · %d en file", "🏁 LOOKING FOR DRIVERS · %d in queue", "🏁 BUSCANDO PILOTOS · %d en cola" },
+	{ "Départ vers la course dans %d s max", "Heading to the race in %d s max", "Salida hacia la carrera en %d s máx" },
+	{ "🏁 %d pilotes trouvés, en route vers la ligne de départ…", "🏁 %d drivers found, heading to the start line…", "🏁 %d pilotos encontrados, rumbo a la salida…" },
+	{ "🏁 Direction la ligne de départ…", "🏁 Heading to the start line…", "🏁 Rumbo a la línea de salida…" },
+	{ "📍 POSITION %d/%d", "📍 POSITION %d/%d", "📍 POSICIÓN %d/%d" },
+	{ "📍 POSITION ?/%d", "📍 POSITION ?/%d", "📍 POSICIÓN ?/%d" },
+	{ "🏆 VICTOIRE ! 1er sur %d", "🏆 VICTORY! 1st of %d", "🏆 ¡VICTORIA! 1º de %d" },
+	{ "🏁 %de sur %d", "🏁 %dth of %d", "🏁 %dº de %d" },
+	{ "🏁 COURSE TERMINÉE (hors délai)", "🏁 RACE OVER (time's up)", "🏁 CARRERA TERMINADA (fuera de tiempo)" },
+	{ "Place : +%d 💰", "Place: +%d 💰", "Puesto: +%d 💰" },
+	{ "🏁 VICTOIRE ! +%d 💰", "🏁 VICTORY! +%d 💰", "🏁 ¡VICTORIA! +%d 💰" },
+	{ "🔥 DRIFT BATTLE · SEMAINE", "🔥 DRIFT BATTLE · WEEK", "🔥 DRIFT BATTLE · SEMANA" },
+	{ "⏱ CHRONO · SEMAINE", "⏱ TIME TRIAL · WEEK", "⏱ CRONO · SEMANA" },
+	{ "⏱ CHRONO · RECORDS", "⏱ TIME TRIAL · RECORDS", "⏱ CRONO · RÉCORDS" },
+	{ "Ton meilleur tour de la semaine : %s", "Your best lap this week: %s", "Tu mejor vuelta de la semana: %s" },
+	{ "Fais une course CHRONO cette semaine pour entrer dans le classement !", "Do a TIME TRIAL this week to enter the leaderboard!", "¡Haz una carrera CRONO esta semana para entrar en la clasificación!" },
+	{ "🏆 %de DE LA SEMAINE (DRIFT BATTLE) ! +%d 💰", "🏆 #%d OF THE WEEK (DRIFT BATTLE)! +%d 💰", "🏆 ¡%dº DE LA SEMANA (DRIFT BATTLE)! +%d 💰" },
+	{ "⏱ %de DE LA SEMAINE (CHRONO) ! +%d 💰", "⏱ #%d OF THE WEEK (TIME TRIAL)! +%d 💰", "⏱ ¡%dº DE LA SEMANA (CRONO)! +%d 💰" },
+	{ "Vitrine des karts", "Kart showcase", "Vitrina de karts" },
+	{ "🏎️ VITRINE DES KARTS", "🏎️ KART SHOWCASE", "🏎️ VITRINA DE KARTS" },
+	{ "Les karts des pilotes de ce serveur", "Karts of the drivers on this server", "Los karts de los pilotos de este servidor" },
+	{ "tes amis en premier", "your friends first", "tus amigos primero" },
+	{ "❤️ pour aimer un kart", "❤️ to like a kart", "❤️ para dar me gusta a un kart" },
+	{ "Les karts des %d pilote%s du serveur", "Karts of the %d driver%s on the server", "Los karts de los %d piloto%s del servidor" },
+	{ "❤️ %d · %d pilote%s ici", "❤️ %d · %d driver%s here", "❤️ %d · %d piloto%s aquí" },
+	{ "❤️ J'AIME", "❤️ LIKE", "❤️ ME GUSTA" },
+	{ "✔ AIMÉ", "✔ LIKED", "✔ TE GUSTA" },
+	{ "👥 AMI", "👥 FRIEND", "👥 AMIGO" },
+	{ "%s (TOI)", "%s (YOU)", "%s (TÚ)" },
+	{ "Niv. %d · %s", "Lv. %d · %s", "Niv. %d · %s" },
+	{ "❤️ %s aime ton kart !", "❤️ %s likes your kart!", "❤️ ¡A %s le gusta tu kart!" },
+	{ "Tu es seul sur ce serveur… invite tes amis pour voir leurs karts !", "You're alone on this server… invite your friends to see their karts!", "Estás solo en este servidor… ¡invita a tus amigos para ver sus karts!" },
+	{ "🔒 Traînée %s : débloquée GRATUITEMENT au niveau %d !", "🔒 %s trail: unlocked for FREE at level %d!", "🔒 Estela %s: ¡desbloqueada GRATIS en el nivel %d!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -2859,7 +2961,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX38"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX42"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (Script, dans ServerScriptService)
 
 	Les nouveautés de la carte, ajoutées une fois le mall construit par MallDriftServer :
@@ -3058,6 +3160,8 @@ local function traversee(xFacadeA: number, xFacadeB: number, z: number)
 			ouvrirMurFond(m)
 		end
 	end
+	-- Zone invisible au milieu du passage (les MISSIONS DU JOUR comptent les passages)
+	zone("ZoneRaccourci", Vector3.new(14, 10, 12), CFrame.new((xFacadeA + xFacadeB) / 2, SOL + 5, z), raccourcis)
 end
 traversee(38, 86, -73) -- îlot est, moitié nord : de la place centrale à l'allée x ≈ 99
 traversee(-86, -38, 73) -- îlot ouest, moitié sud : de l'allée x ≈ -99 à la place centrale
@@ -7322,7 +7426,7 @@ local function donnerCadeau(joueur: Player, profil: Profil, case: { [string]: an
 	elseif case.Type == "Trainee" then
 		local possibles = {}
 		for _, t in ipairs(Config.Trainees) do
-			if t.Couleurs and not profil.Possessions.Trainees[t.Nom] then
+			if t.Couleurs and not t.Niveau and not profil.Possessions.Trainees[t.Nom] then
 				table.insert(possibles, t.Nom)
 			end
 		end
@@ -7810,6 +7914,27 @@ task.spawn(function()
 	end
 end)
 
+-- 🏎️ VITRINE : chaque joueur montre son kart (et son niveau) aux autres joueurs du serveur
+-- (attributs « PersoVitrine » et « Niveau », lus par le script Vitrine côté joueur)
+task.spawn(function()
+	local HttpService = game:GetService("HttpService")
+	while true do
+		for j, profil in pairs(profils) do
+			if j.Parent then
+				local niveauVitrine = Config.NiveauDepuisXP(profil.XP)
+				if j:GetAttribute("Niveau") ~= niveauVitrine then
+					j:SetAttribute("Niveau", niveauVitrine)
+				end
+				local ok, json = pcall(HttpService.JSONEncode, HttpService, profil.Perso)
+				if ok and j:GetAttribute("PersoVitrine") ~= json then
+					j:SetAttribute("PersoVitrine", json)
+				end
+			end
+		end
+		task.wait(5)
+	end
+end)
+
 print("[Golden Mall] Le Golden Mall de Dubaï est prêt ! Garage VIP ouvert.")
 
 end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX9"><Properties><string name="Name">ManchesServer</string><ProtectedString name="Source"><![CDATA[--[[
@@ -7840,12 +7965,12 @@ local ServerStorage = game:GetService("ServerStorage")
 local PathfindingService = game:GetService("PathfindingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
-local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
-local carte = workspace:WaitForChild("GoldenMall")
-local dossierKarts = workspace:WaitForChild("KartsJoueurs")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
+local PlacerKart = ServerStorage:WaitForChild("PlacerKart", 120) :: BindableFunction
+local RetirerKart = ServerStorage:WaitForChild("RetirerKart", 120) :: BindableFunction
+local carte = workspace:WaitForChild("GoldenMall", 120)
+local dossierKarts = workspace:WaitForChild("KartsJoueurs", 120)
 
 local P = Config.Partie or {}
 local TYPE = Config.TypeDePlace() -- "ToutEnUn", "Lobby", "PoliceFugitifs", "DriftBattle", "Entrainement"...
@@ -7946,7 +8071,7 @@ local EQUIPE_BATTLE = equipe("Drift Battle", BrickColor.new("Hot pink"), false)
 ---------------------------------------------------------------------
 type Score = { total: number, meilleur: number }
 local scoresDrift: { [Player]: Score } = {}
-local DriftEnregistre = ServerStorage:WaitForChild("DriftEnregistre") :: BindableEvent
+local DriftEnregistre = ServerStorage:WaitForChild("DriftEnregistre", 120) :: BindableEvent
 DriftEnregistre.Event:Connect(function(joueur: Player, points: number)
 	local sc = scoresDrift[joueur]
 	if sc and workspace:GetAttribute("MancheEnCours") and joueur:GetAttribute("Role") ~= nil then
@@ -8956,9 +9081,13 @@ local function jouerManche(participants: { Participant })
 		classementEnvoye[i] = { nom = ligne.nom, total = ligne.total, meilleur = ligne.meilleur }
 	end
 	envoyerATous({ type = "fin", gagnant = gagnant, xp = P.XPVictoire or 300, classement = classementEnvoye, roi = if roi and roi.total > 0 then roi.nom else nil })
+	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
 	for _, p in ipairs(participants) do
 		if p.joueur and p.joueur.Parent then
 			AjouterXP:Fire(p.joueur, P.XPParticipation or 50)
+			if progresMission and not p.bot then
+				progresMission:Fire(p.joueur, "partie", 1)
+			end
 			if p.role == (if gagnant == "Police" then "Police" else "Fugitif") then
 				AjouterXP:Fire(p.joueur, P.XPVictoire or 300)
 			end
@@ -9191,6 +9320,10 @@ local function lancerBattle(joueur: Player)
 	local ancienRecord = joueur:GetAttribute("RecordBattle") or 0
 	local nouveauRecord = sc.total > ancienRecord
 	AjouterXP:Fire(joueur, (P.XPParticipation or 50) + math.floor(sc.total / 20))
+	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
+	if progresMission then
+		progresMission:Fire(joueur, "battle", 1)
+	end
 	-- Fin du défi : retour au garage, puis le menu s'ouvre (côté joueur)
 	joueur:SetAttribute("Role", nil)
 	joueur.Team = EQUIPE_VISITEURS
@@ -9522,7 +9655,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local TYPE = Config.TypeDePlace()
 local P = Config.Partie or {}
@@ -9598,7 +9731,7 @@ if TYPE ~= "Lobby" then
 		elseif (info.mode == "Entrainement" or info.mode == "DriftBattle") and info.mode ~= TYPE then
 			-- Le menu d'accueil marche aussi ici : on part directement vers l'autre mode
 			Voyage:FireClient(joueur, { type = "depart", texte = if info.mode == "Entrainement" then "Direction l'entraînement…" else "Direction le Drift Battle…" })
-			teleporter({ joueur }, Config.Places[info.mode] or 0, { mode = info.mode, chrono = info.chrono == true })
+			teleporter({ joueur }, Config.Places[info.mode] or 0, { mode = info.mode, chrono = info.chrono == true, course = info.course == true })
 		elseif info.mode == "PoliceFugitifs" then
 			-- La file d'attente est au lobby : on y va, et on entre dans la file tout seul
 			Voyage:FireClient(joueur, { type = "depart", texte = "Recherche d'une partie en ligne…" })
@@ -9645,10 +9778,77 @@ local function verifierAmities(joueur: Player)
 	end
 end
 
+-- 🏁 COURSE CHRONO À PLUSIEURS : une petite file à part. Dès qu'il y a 2 pilotes (6 au max),
+-- on les envoie ENSEMBLE dans un serveur privé de la place Entraînement (la course part
+-- dès que tout le groupe est arrivé). Seul au bout de 25 s : on part dans un serveur
+-- public (d'autres joueurs peuvent y rejoindre la course, sinon départ en solo).
+local fileCourse: { Player } = {}
+local entreeCourse: { [Player]: number } = {}
+local function retirerDeFileCourse(joueur: Player)
+	local i = table.find(fileCourse, joueur)
+	if i then
+		table.remove(fileCourse, i)
+	end
+	entreeCourse[joueur] = nil
+end
+Players.PlayerRemoving:Connect(retirerDeFileCourse)
+task.spawn(function()
+	local C = Config.Chrono or {}
+	local MAX = C.PilotesMax or 6
+	while true do
+		task.wait(1)
+		for i = #fileCourse, 1, -1 do
+			if not fileCourse[i].Parent then
+				table.remove(fileCourse, i)
+			end
+		end
+		if #fileCourse >= 2 then
+			local groupe = {}
+			for _ = 1, math.min(#fileCourse, MAX) do
+				local j = table.remove(fileCourse, 1) :: Player
+				entreeCourse[j] = nil
+				table.insert(groupe, j)
+			end
+			for _, j in ipairs(groupe) do
+				Voyage:FireClient(j, { type = "depart", texte = ("🏁 %d pilotes trouvés, en route vers la ligne de départ…"):format(#groupe) })
+			end
+			local ok, code = pcall(function()
+				return TeleportService:ReserveServer(Config.Places.Entrainement)
+			end)
+			if ok and code then
+				teleporter(groupe, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true, attendus = #groupe }, code)
+			else
+				teleporter(groupe, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true })
+			end
+		elseif #fileCourse == 1 and os.clock() - (entreeCourse[fileCourse[1]] or os.clock()) >= 25 then
+			local j = table.remove(fileCourse, 1) :: Player
+			entreeCourse[j] = nil
+			Voyage:FireClient(j, { type = "depart", texte = "🏁 Direction la ligne de départ…" })
+			teleporter({ j }, Config.Places.Entrainement, { mode = "Entrainement", chrono = true, course = true })
+		end
+		for _, j in ipairs(fileCourse) do
+			Voyage:FireClient(j, { type = "fileCourse", n = #fileCourse, reste = math.max(0, 25 - math.floor(os.clock() - (entreeCourse[j] or os.clock()))) })
+		end
+	end
+end)
+
 Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" then
 		return
 	end
+	if info.mode == "CourseChrono" then
+		retirerDeLaFile(joueur)
+		if not table.find(fileCourse, joueur) then
+			table.insert(fileCourse, joueur)
+			entreeCourse[joueur] = os.clock()
+		end
+		return
+	elseif info.mode == "CourseAnnuler" then
+		retirerDeFileCourse(joueur)
+		Voyage:FireClient(joueur, { type = "fileCourse", n = 0, annule = true })
+		return
+	end
+	retirerDeFileCourse(joueur)
 	if info.mode == "Entrainement" or info.mode == "DriftBattle" then
 		retirerDeLaFile(joueur)
 		Voyage:FireClient(joueur, { type = "depart", texte = if info.mode == "Entrainement" then "Direction l'entraînement…" else "Direction le Drift Battle…" })
@@ -9727,7 +9927,350 @@ task.spawn(function()
 end)
 
 print("[Matchmaking] Lobby prêt : Entraînement, Drift Battle, file Police contre Fugitifs.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX11"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX11"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
+	Missions  (Script)
+	À placer dans : ServerScriptService   — nom conseillé : Missions
+
+	🎯 LES MISSIONS DU JOUR
+	  • 3 missions par jour (les mêmes pour tout le monde) : 1 de DRIFT, 1 de MODE DE JEU,
+	    1 d'EXPLORATION. Elles changent chaque jour à minuit (heure UTC).
+	  • Chaque mission terminée → bouton RÉCLAMER (pièces + XP).
+	  • Les 3 réclamées → BONUS du jour.
+	  • Sauvegardées à part (DataStore « MissionsJour_v1 ») : marche dans toutes les places.
+
+	Les autres scripts font avancer les missions avec le BindableEvent
+	ServerStorage.ProgresMission:Fire(joueur, cle, quantite)
+	  cle : "chrono", "course", "partie", "battle", "seme"
+	Ce script surveille lui-même : les drifts, les monte-charges, les raccourcis, la zone de drift.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local DataStoreService = game:GetService("DataStoreService")
+
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+
+-- La liste des missions possibles. but = objectif, gain = pièces (l'XP = gain / 2)
+-- (toutes faisables en une session de 15-20 minutes : pas de « grind » forcé)
+local unePlace = Config.Places.Lobby == 0 -- (la zone de drift du parking n'existe que dans la place « tout en un »)
+local POOL = {
+	drift = {
+		{ id = "driftTotal1", cle = "driftTotal", but = 25000, texte = "Fais %s points de drift", gain = 150 },
+		{ id = "driftTotal2", cle = "driftTotal", but = 50000, texte = "Fais %s points de drift", gain = 220 },
+		{ id = "driftMax1", cle = "driftMax", but = 4000, texte = "Réussis UN drift de %s points", gain = 180 },
+		{ id = "driftMax2", cle = "driftMax", but = 8000, texte = "Réussis UN drift de %s points", gain = 260 },
+		{ id = "driftNb", cle = "driftNb", but = 40, texte = "Fais %s drifts", gain = 160 },
+	},
+	mode = {
+		{ id = "chrono", cle = "chrono", but = 1, texte = "Termine une course CHRONO", gain = 200 },
+		{ id = "course", cle = "course", but = 1, texte = "Termine une course chrono À PLUSIEURS", gain = 260 },
+		{ id = "partie", cle = "partie", but = 1, texte = "Joue une partie EN LIGNE", gain = 250 },
+		{ id = "battle", cle = "battle", but = 1, texte = "Joue un DRIFT BATTLE", gain = 200 },
+		{ id = "seme", cle = "seme", but = 1, texte = "Sème la sécurité du mall", gain = 220 },
+	},
+	explore = {
+		{ id = "cargo", cle = "cargo", but = 1, texte = "Prends un monte-charge", gain = 150 },
+		{ id = "raccourci", cle = "raccourci", but = 2, texte = "Passe %s fois par un raccourci secret", gain = 170 },
+		{ id = "zoneDrift", cle = "zoneDrift", but = 1, texte = "Va dans la zone de drift du parking P1", gain = 150, unePlace = true },
+	},
+}
+local BONUS = { Pieces = 300, XP = 250 }
+
+local function jour(): number
+	return os.time() // 86400
+end
+
+-- Les 3 missions du jour n (tirées avec le numéro du jour : les mêmes pour tout le monde)
+local function missionsDuJour(n: number): { any }
+	local hasard = Random.new(n * 7919 + 17)
+	local liste = {}
+	for _, categorie in ipairs({ "drift", "mode", "explore" }) do
+		local choix = {}
+		for _, m in ipairs(POOL[categorie]) do
+			if not m.unePlace or unePlace then
+				table.insert(choix, m)
+			end
+		end
+		table.insert(liste, choix[hasard:NextInteger(1, #choix)])
+	end
+	return liste
+end
+
+---------------------------------------------------------------------
+-- Les données de chaque joueur : { jour, prog = { [cle] = n }, pris = { [i] = true }, bonus }
+---------------------------------------------------------------------
+local store = (function()
+	local ok, s = pcall(function()
+		return DataStoreService:GetDataStore("MissionsJour_v1")
+	end)
+	return if ok then s else nil
+end)()
+
+type Donnees = { jour: number, prog: { [string]: number }, pris: { [string]: boolean }, bonus: boolean, sale: boolean }
+local donnees: { [Player]: Donnees } = {}
+
+local function neuves(): Donnees
+	return { jour = jour(), prog = {}, pris = {}, bonus = false, sale = false }
+end
+
+local function charger(joueur: Player)
+	local d = neuves()
+	if store then
+		local ok, v = pcall(function()
+			return store:GetAsync("u_" .. joueur.UserId)
+		end)
+		if ok and type(v) == "table" and v.jour == jour() then
+			d.prog = type(v.prog) == "table" and v.prog or {}
+			d.pris = type(v.pris) == "table" and v.pris or {}
+			d.bonus = v.bonus == true
+		end
+	end
+	if joueur.Parent then
+		donnees[joueur] = d
+	end
+end
+
+local function sauver(joueur: Player)
+	local d = donnees[joueur]
+	if not d or not d.sale or not store then
+		return
+	end
+	d.sale = false
+	pcall(function()
+		store:SetAsync("u_" .. joueur.UserId, { jour = d.jour, prog = d.prog, pris = d.pris, bonus = d.bonus })
+	end)
+end
+
+-- (minuit passé pendant la partie : nouvelles missions)
+local function a_jour(joueur: Player): Donnees?
+	local d = donnees[joueur]
+	if d and d.jour ~= jour() then
+		d = neuves()
+		donnees[joueur] = d
+	end
+	return d
+end
+
+local MissionsRemote = Instance.new("RemoteFunction")
+MissionsRemote.Name = "Missions"
+MissionsRemote.Parent = remotes
+local MissionsMaj = Instance.new("RemoteEvent")
+MissionsMaj.Name = "MissionsMaj"
+MissionsMaj.Parent = remotes
+
+local function etat(joueur: Player): any
+	local d = a_jour(joueur)
+	if not d then
+		return nil
+	end
+	local liste = {}
+	local nbPris = 0
+	for i, m in ipairs(missionsDuJour(d.jour)) do
+		local fait = math.min(d.prog[m.cle] or 0, m.but)
+		local pris = d.pris[tostring(i)] == true
+		if pris then
+			nbPris += 1
+		end
+		table.insert(liste, {
+			texte = if string.find(m.texte, "%%s") then m.texte:format(if m.but >= 1000 then ("%d %03d"):format(m.but // 1000, m.but % 1000) else tostring(m.but)) else m.texte,
+			fait = fait, but = m.but, gain = m.gain, pret = fait >= m.but and not pris, pris = pris,
+		})
+	end
+	return {
+		missions = liste, bonus = BONUS, bonusPret = nbPris >= #liste and not d.bonus, bonusPris = d.bonus,
+		finDans = (d.jour + 1) * 86400 - os.time(),
+	}
+end
+
+local dernierEnvoi: { [Player]: number } = {}
+local function prevenir(joueur: Player)
+	-- (pas plus de 2 mises à jour par seconde : les drifts arrivent vite)
+	local t = os.clock()
+	if dernierEnvoi[joueur] and t - dernierEnvoi[joueur] < 0.5 then
+		return
+	end
+	dernierEnvoi[joueur] = t
+	MissionsMaj:FireClient(joueur, etat(joueur))
+end
+
+local function progresser(joueur: Player, cle: string, quantite: number, maximum: boolean?)
+	local d = a_jour(joueur)
+	if not d then
+		return
+	end
+	local concernee = nil
+	for _, m in ipairs(missionsDuJour(d.jour)) do
+		if m.cle == cle then
+			concernee = m
+		end
+	end
+	if not concernee then
+		return -- (pas une mission d'aujourd'hui)
+	end
+	local avant = d.prog[cle] or 0
+	if avant >= concernee.but then
+		return
+	end
+	d.prog[cle] = if maximum then math.max(avant, quantite) else avant + quantite
+	d.sale = true
+	if d.prog[cle] >= concernee.but then
+		MissionsMaj:FireClient(joueur, { type = "terminee", texte = concernee.texte, gain = concernee.gain })
+		dernierEnvoi[joueur] = nil
+	end
+	prevenir(joueur)
+end
+
+local ProgresMission = Instance.new("BindableEvent")
+ProgresMission.Name = "ProgresMission"
+ProgresMission.Parent = ServerStorage
+ProgresMission.Event:Connect(function(joueur: Player, cle: string, quantite: number?)
+	if typeof(joueur) == "Instance" and joueur:IsA("Player") and type(cle) == "string" then
+		progresser(joueur, cle, quantite or 1)
+	end
+end)
+
+-- Les drifts (envoyés par MallDriftServer à chaque drift validé)
+local DriftEnregistre = ServerStorage:WaitForChild("DriftEnregistre", 120) :: BindableEvent
+DriftEnregistre.Event:Connect(function(joueur: Player, points: number)
+	if type(points) ~= "number" or points <= 0 then
+		return
+	end
+	progresser(joueur, "driftTotal", math.floor(points))
+	progresser(joueur, "driftMax", math.floor(points), true)
+	progresser(joueur, "driftNb", 1)
+end)
+
+-- RÉCLAMER (le serveur vérifie tout)
+MissionsRemote.OnServerInvoke = function(joueur: Player, action: any, indice: any)
+	local d = a_jour(joueur)
+	if not d then
+		return nil
+	end
+	local liste = missionsDuJour(d.jour)
+	if action == "prendre" and type(indice) == "number" then
+		local m = liste[indice]
+		local cle = tostring(indice)
+		if m and not d.pris[cle] and (d.prog[m.cle] or 0) >= m.but then
+			d.pris[cle] = true
+			d.sale = true
+			local donner = ServerStorage:FindFirstChild("AjouterPieces") :: BindableEvent?
+			local xp = ServerStorage:FindFirstChild("AjouterXP") :: BindableEvent?
+			if donner then
+				donner:Fire(joueur, m.gain, ("🎯 MISSION RÉUSSIE ! +%d 💰"):format(m.gain))
+			end
+			if xp then
+				xp:Fire(joueur, m.gain // 2)
+			end
+			task.spawn(sauver, joueur)
+		end
+	elseif action == "bonus" then
+		local tout = true
+		for i = 1, #liste do
+			if not d.pris[tostring(i)] then
+				tout = false
+			end
+		end
+		if tout and not d.bonus then
+			d.bonus = true
+			d.sale = true
+			local donner = ServerStorage:FindFirstChild("AjouterPieces") :: BindableEvent?
+			local xp = ServerStorage:FindFirstChild("AjouterXP") :: BindableEvent?
+			if donner then
+				donner:Fire(joueur, BONUS.Pieces, ("🏆 TOUTES LES MISSIONS ! +%d 💰"):format(BONUS.Pieces))
+			end
+			if xp then
+				xp:Fire(joueur, BONUS.XP)
+			end
+			task.spawn(sauver, joueur)
+		end
+	end
+	return etat(joueur)
+end
+
+---------------------------------------------------------------------
+-- Ce que le serveur voit tout seul : monte-charges, raccourcis, zone de drift
+---------------------------------------------------------------------
+local derniere: { [Player]: Vector3 } = {}
+local dansRaccourci: { [Player]: boolean } = {}
+local function dansBoite(part: BasePart, pos: Vector3): boolean
+	local l = part.CFrame:PointToObjectSpace(pos)
+	local t = part.Size / 2
+	return math.abs(l.X) <= t.X and math.abs(l.Y) <= t.Y and math.abs(l.Z) <= t.Z
+end
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local carte = workspace:FindFirstChild("GoldenMall")
+		local raccourcis = carte and carte:FindFirstChild("Raccourcis")
+		local teleporteurs = carte and carte:FindFirstChild("Teleporteurs")
+		for joueur, _ in pairs(donnees) do
+			local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if racine then
+				local pos = racine.Position
+				-- Zone de drift (parking P1, très loin à l'est)
+				if pos.X > 1200 then
+					progresser(joueur, "zoneDrift", 1, true)
+				end
+				-- Monte-charge : un grand saut juste à côté de l'arrivée d'un monte-charge
+				local avant = derniere[joueur]
+				if avant and teleporteurs and (pos - avant).Magnitude > 40 then
+					for _, z in ipairs(teleporteurs:GetChildren()) do
+						local dest = z:GetAttribute("Destination")
+						if typeof(dest) == "CFrame" and z.Name:find("MonteCharge") and (dest.Position - pos).Magnitude < 25 then
+							progresser(joueur, "cargo", 1)
+						end
+					end
+				end
+				derniere[joueur] = pos
+				-- Raccourci : on compte une fois par passage
+				local dedans = false
+				if raccourcis then
+					for _, z in ipairs(raccourcis:GetChildren()) do
+						if z.Name == "ZoneRaccourci" and z:IsA("BasePart") and dansBoite(z, pos) then
+							dedans = true
+						end
+					end
+				end
+				if dedans and not dansRaccourci[joueur] then
+					progresser(joueur, "raccourci", 1)
+				end
+				dansRaccourci[joueur] = dedans
+			end
+		end
+	end
+end)
+
+Players.PlayerAdded:Connect(charger)
+for _, j in ipairs(Players:GetPlayers()) do
+	task.spawn(charger, j)
+end
+Players.PlayerRemoving:Connect(function(joueur)
+	sauver(joueur)
+	donnees[joueur] = nil
+	derniere[joueur] = nil
+	dansRaccourci[joueur] = nil
+	dernierEnvoi[joueur] = nil
+end)
+-- Sauvegarde régulière (si le serveur plante, on ne perd pas tout)
+task.spawn(function()
+	while true do
+		task.wait(90)
+		for joueur, _ in pairs(donnees) do
+			task.spawn(sauver, joueur)
+		end
+	end
+end)
+game:BindToClose(function()
+	for joueur, _ in pairs(donnees) do
+		task.spawn(sauver, joueur)
+	end
+	task.wait(2)
+end)
+
+print("[Golden Mall] Missions du jour prêtes.")
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX12"><Properties><string name="Name">ModesServer</string><ProtectedString name="Source"><![CDATA[--[[
 	ModesServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : ModesServer
 
@@ -9743,7 +10286,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
 local C = Config.Chrono or {}
 local SOL = 1
@@ -9762,6 +10305,9 @@ local function semaine(): number
 end
 local function storeSemaine(n: number): OrderedDataStore?
 	return store("DriftBattle_Semaine_" .. n)
+end
+local function storeChronoSemaine(n: number): OrderedDataStore?
+	return store("Chrono_Semaine_" .. n) -- (⏱ classement chrono de la semaine : en ms, plus petit = mieux)
 end
 local storeChrono = store("Chrono_MeilleurTour_v2") -- (v2 : nouveau circuit sur 2 étages) -- (en millisecondes : plus petit = mieux)
 local paiements = (function()
@@ -9805,16 +10351,16 @@ ScoreBattleSemaine.Event:Connect(function(joueur: Player, score: number)
 end)
 
 -- Récompenses du top 10 de la semaine passée (versées à la connexion suivante)
+--   🔥 Drift Battle (plus gros score)  ·  ⏱ Chrono (meilleur tour, plus petit = mieux)
 local RECOMPENSES = C.RecompensesSemaine or { 5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 }
-Players.PlayerAdded:Connect(function(joueur: Player)
-	task.wait(6) -- (le temps que le profil soit chargé)
+local RECOMPENSES_CHRONO = C.RecompensesChronoSemaine or { 1500, 900, 600, 300, 300, 300, 300, 300, 300, 300 }
+local function verserSemainePassee(joueur: Player, s: OrderedDataStore?, croissant: boolean, prefixe: string, gains: { number }, titre: string)
 	local passee = semaine() - 1
-	local s = storeSemaine(passee)
 	if not s or not paiements or not joueur.Parent then
 		return
 	end
 	local ok, page = pcall(function()
-		return s:GetSortedAsync(false, 10):GetCurrentPage()
+		return s:GetSortedAsync(croissant, 10):GetCurrentPage()
 	end)
 	if not ok then
 		return
@@ -9823,7 +10369,7 @@ Players.PlayerAdded:Connect(function(joueur: Player)
 		if tonumber(entree.key) == joueur.UserId then
 			local dejaPaye = false
 			pcall(function()
-				paiements:UpdateAsync("u_" .. joueur.UserId, function(ancien)
+				paiements:UpdateAsync(prefixe .. joueur.UserId, function(ancien)
 					if ancien == passee then
 						dejaPaye = true
 						return nil
@@ -9832,15 +10378,22 @@ Players.PlayerAdded:Connect(function(joueur: Player)
 				end)
 			end)
 			if not dejaPaye then
-				local gain = RECOMPENSES[rang] or 0
+				local gain = gains[rang] or 0
 				local donner = ServerStorage:FindFirstChild("AjouterPieces") :: BindableEvent?
 				if donner and gain > 0 then
-					donner:Fire(joueur, gain, ("🏆 %de DE LA SEMAINE ! +%d 💰"):format(rang, gain))
+					donner:Fire(joueur, gain, (titre .. " +%d 💰"):format(rang, gain))
 				end
 			end
 			break
 		end
 	end
+end
+Players.PlayerAdded:Connect(function(joueur: Player)
+	task.wait(6) -- (le temps que le profil soit chargé)
+	local passee = semaine() - 1
+	verserSemainePassee(joueur, storeSemaine(passee), false, "u_", RECOMPENSES, "🏆 %de DE LA SEMAINE (DRIFT BATTLE) !")
+	task.wait(2)
+	verserSemainePassee(joueur, storeChronoSemaine(passee), true, "c_", RECOMPENSES_CHRONO, "⏱ %de DE LA SEMAINE (CHRONO) !")
 end)
 
 -- Le client demande les classements (page 🏆 du menu)
@@ -9867,7 +10420,8 @@ end
 Classements.OnServerInvoke = function(joueur: Player)
 	local n = semaine()
 	local s = storeSemaine(n)
-	local monScore, monTour = 0, nil
+	local sc = storeChronoSemaine(n)
+	local monScore, monTour, monTourSemaine = 0, nil, nil
 	pcall(function()
 		if s then
 			monScore = s:GetAsync(tostring(joueur.UserId)) or 0
@@ -9875,9 +10429,14 @@ Classements.OnServerInvoke = function(joueur: Player)
 		if storeChrono then
 			monTour = storeChrono:GetAsync(tostring(joueur.UserId))
 		end
+		if sc then
+			monTourSemaine = sc:GetAsync(tostring(joueur.UserId))
+		end
 	end)
+	local finDans = (n + 1) * 604800 - os.time()
 	return {
-		semaine = { top = top10("semaine" .. n, s, false), monScore = monScore, finDans = (n + 1) * 604800 - os.time(), recompenses = RECOMPENSES },
+		semaine = { top = top10("semaine" .. n, s, false), monScore = monScore, finDans = finDans, recompenses = RECOMPENSES },
+		chronoSemaine = { top = top10("chronoSemaine" .. n, sc, true), monTour = monTourSemaine, finDans = finDans, recompenses = RECOMPENSES_CHRONO },
 		chrono = { top = top10("chrono", storeChrono, true), monTour = monTour },
 	}
 end
@@ -9942,16 +10501,37 @@ end
 local Chrono = Instance.new("RemoteEvent")
 Chrono.Name = "Chrono"
 Chrono.Parent = remotes
-local PlacerKart = ServerStorage:WaitForChild("PlacerKart") :: BindableFunction
-local RetirerKart = ServerStorage:WaitForChild("RetirerKart") :: BindableFunction
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
+local PlacerKart = ServerStorage:WaitForChild("PlacerKart", 120) :: BindableFunction
+local RetirerKart = ServerStorage:WaitForChild("RetirerKart", 120) :: BindableFunction
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
 local TOURS = C.Tours or 1
 local DUREE_MAX = C.DureeMax or 240
 local TOUR_MIN = C.TourMinimum or 14 -- (un tour plus rapide que ça = triche)
 
-local enCourse: { [Player]: { debut: number, tours: number, meilleur: number? } } = {}
+local ProgresMission = function(joueur: Player, cle: string) -- (🎯 missions du jour)
+	local b = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent?
+	if b then
+		b:Fire(joueur, cle, 1)
+	end
+end
 
-local function finCourse(joueur: Player, abandon: boolean)
+-- 🏁 COURSE À PLUSIEURS : les joueurs du serveur qui choisissent « EN LIGNE » attendent
+-- dans une SALLE ; dès qu'ils sont 2 (6 au maximum), départ dans 15 s, tous sur la grille.
+local TOURS_COURSE = C.ToursCourse or 1
+local MAX_COURSE = C.PilotesMax or 6
+local ATTENTE_COURSE = C.AttenteCourse or 15 -- (secondes avant le départ, dès qu'on est 2)
+local ATTENTE_SEUL = C.AttenteSeul or 35 -- (personne ne vient : départ en solo)
+local DELAI_ARRIVEE = 40 -- (le 1er arrivé : les autres ont encore 40 s pour finir)
+local GAINS_COURSE = C.GainsCourse or { 300, 180, 110, 70, 50, 50 }
+
+type EnCourse = { debut: number, tours: number, meilleur: number?, course: number?, passees: number, tPassee: number }
+local enCourse: { [Player]: EnCourse } = {}
+type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number }
+local courses: { [number]: Course } = {}
+local prochaineCourse = 0
+local salle = { joueurs = {} :: { Player }, ouverte = 0, depart = nil :: number?, attendus = 0, dernierN = 0 }
+
+local function finCourse(joueur: Player, abandon: boolean, place: number?, nb: number?)
 	local c = enCourse[joueur]
 	if not c then
 		return
@@ -9968,6 +10548,7 @@ local function finCourse(joueur: Player, abandon: boolean)
 			end
 		end)
 		local medaille = nil
+		local gainPlace = 0
 		if not abandon then
 			AjouterXP:Fire(joueur, 160 + c.tours * 40) -- (course plus courte : un peu plus d'XP de base)
 			-- Médaille selon le meilleur tour (et des pièces)
@@ -9981,41 +10562,241 @@ local function finCourse(joueur: Player, abandon: boolean)
 			if medaille and donner then
 				donner:Fire(joueur, medaille.Pieces)
 			end
+			-- Course à plusieurs : des pièces selon la place (et de l'XP pour le podium)
+			if place and nb and nb >= 2 then
+				gainPlace = GAINS_COURSE[place] or 0
+				if donner and gainPlace > 0 then
+					donner:Fire(joueur, gainPlace, ("🏁 %s ! +%d 💰"):format(if place == 1 then "VICTOIRE" else ("%de PLACE"):format(place), gainPlace))
+				end
+				if place <= 3 then
+					AjouterXP:Fire(joueur, ({ 250, 150, 80 })[place])
+				end
+				ProgresMission(joueur, "course")
+			end
+			ProgresMission(joueur, "chrono")
 		end
-		Chrono:FireClient(joueur, { type = "fin", meilleur = c.meilleur, abandon = abandon, medaille = medaille and medaille.Nom or nil })
+		Chrono:FireClient(joueur, {
+			type = "fin", meilleur = c.meilleur, abandon = abandon, medaille = medaille and medaille.Nom or nil,
+			place = place, nb = nb, gainPlace = gainPlace,
+		})
 	end
 end
 
+-- Le classement en direct d'une course (arrivés d'abord, puis le plus de portes passées)
+local function envoyerPositions(id: number)
+	local co = courses[id]
+	if not co then
+		return
+	end
+	local liste = {}
+	for k, j in ipairs(co.arrivees) do
+		table.insert(liste, { id = j.UserId, nom = j.DisplayName, arrive = k })
+	end
+	local enRoute = {}
+	for _, j in ipairs(co.joueurs) do
+		local c = enCourse[j]
+		if c and c.course == id then
+			table.insert(enRoute, { j = j, c = c })
+		end
+	end
+	table.sort(enRoute, function(a, b)
+		if a.c.passees ~= b.c.passees then
+			return a.c.passees > b.c.passees
+		end
+		return a.c.tPassee < b.c.tPassee
+	end)
+	for _, e in ipairs(enRoute) do
+		table.insert(liste, { id = e.j.UserId, nom = e.j.DisplayName, passees = e.c.passees })
+	end
+	for _, j in ipairs(co.joueurs) do
+		if j.Parent then
+			Chrono:FireClient(j, { type = "positions", liste = liste, total = TOURS_COURSE * #PORTES, nb = co.nb })
+		end
+	end
+end
+
+-- Place un joueur sur la ligne de départ (k = sa place sur la grille, nil = seul au milieu)
+local premiere = PORTES[1]
+local function cfGrille(k: number?): CFrame
+	local rang = if k then (k - 1) // 2 else 0
+	local cote = if k then (if (k - 1) % 2 == 0 then -5.5 else 5.5) else 0
+	local depart = Vector3.new(premiere.X - 55 - rang * 10, SOL + 0.6, premiere.Z + cote)
+	return CFrame.lookAt(depart, Vector3.new(premiere.X, depart.Y, premiere.Z + cote))
+end
+local function placerAuDepart(joueur: Player, cfDepart: CFrame): any
+	joueur:SetAttribute("Pret", false)
+	joueur:SetAttribute("Role", "Chrono")
+	RetirerKart:Invoke(joueur)
+	local kart = PlacerKart:Invoke(joueur, true, true) -- (3, 2, 1)
+	if kart then
+		task.wait(0.1)
+		kart:PivotTo(cfDepart)
+	end
+	local record = nil
+	pcall(function()
+		if storeChrono then
+			record = storeChrono:GetAsync(tostring(joueur.UserId))
+		end
+	end)
+	return record
+end
+local function libre(joueur: Player): boolean
+	return not enCourse[joueur] and joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle") and not joueur:GetAttribute("EnTuto")
+end
+
+local function lancerSolo(joueur: Player)
+	local cfDepart = cfGrille(nil)
+	enCourse[joueur] = { debut = os.clock(), tours = 0, meilleur = nil, course = nil, passees = 0, tPassee = 0 }
+	local record = placerAuDepart(joueur, cfDepart)
+	Chrono:FireClient(joueur, { type = "debut", tours = TOURS, portes = #PORTES, record = record, depart = cfDepart })
+	task.delay(DUREE_MAX, function()
+		if enCourse[joueur] then
+			finCourse(joueur, true)
+		end
+	end)
+end
+
+local function lancerCourse(pilotes: { Player })
+	prochaineCourse += 1
+	local id = prochaineCourse
+	local co: Course = { joueurs = pilotes, arrivees = {}, fin = nil, nb = #pilotes }
+	courses[id] = co
+	for k, j in ipairs(pilotes) do
+		enCourse[j] = { debut = os.clock(), tours = 0, meilleur = nil, course = id, passees = 0, tPassee = 0 }
+		task.spawn(function()
+			local cfDepart = cfGrille(k)
+			local record = placerAuDepart(j, cfDepart)
+			Chrono:FireClient(j, { type = "debut", tours = TOURS_COURSE, portes = #PORTES, record = record, depart = cfDepart, multi = true, nb = #pilotes, grille = k })
+		end)
+	end
+	task.delay(1, envoyerPositions, id)
+	task.delay(DUREE_MAX, function()
+		for _, j in ipairs(co.joueurs) do
+			if enCourse[j] and enCourse[j].course == id then
+				finCourse(j, true)
+			end
+		end
+		courses[id] = nil
+	end)
+end
+
+local function retirerDeSalle(joueur: Player)
+	for i, j in ipairs(salle.joueurs) do
+		if j == joueur then
+			table.remove(salle.joueurs, i)
+			break
+		end
+	end
+end
+local function dansSalle(joueur: Player): boolean
+	return table.find(salle.joueurs, joueur) ~= nil
+end
+
+-- La salle d'attente, vérifiée chaque seconde
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for i = #salle.joueurs, 1, -1 do
+			local j = salle.joueurs[i]
+			if not j.Parent or j:GetAttribute("EnSalle") or (j:GetAttribute("Role") ~= nil) then
+				table.remove(salle.joueurs, i)
+			end
+		end
+		local n = #salle.joueurs
+		local maintenant = os.clock()
+		if n == 0 then
+			salle.depart = nil
+			salle.attendus = 0
+		elseif n == 1 then
+			salle.depart = nil
+			if maintenant - salle.ouverte >= ATTENTE_SEUL then
+				local j = table.remove(salle.joueurs, 1) :: Player
+				Chrono:FireClient(j, { type = "seul" })
+				task.spawn(lancerSolo, j)
+				n = 0
+			end
+		else
+			if not salle.depart then
+				salle.depart = maintenant + ATTENTE_COURSE
+			end
+			-- Tout le groupe venu du lobby est là, ou la grille est pleine : on part plus tôt
+			if (salle.attendus >= 2 and n >= salle.attendus) or n >= MAX_COURSE then
+				salle.depart = math.min(salle.depart :: number, maintenant + 4)
+			end
+			if maintenant >= (salle.depart :: number) then
+				local pilotes = salle.joueurs
+				salle.joueurs = {}
+				salle.depart = nil
+				salle.attendus = 0
+				lancerCourse(pilotes)
+				n = 0
+			end
+		end
+		-- Tout le monde voit la salle (les joueurs libres reçoivent une invitation)
+		if n > 0 or salle.dernierN ~= 0 then
+			local noms = {}
+			for _, j in ipairs(salle.joueurs) do
+				table.insert(noms, j.DisplayName)
+			end
+			Chrono:FireAllClients({
+				type = "salle", n = n, max = MAX_COURSE, noms = noms,
+				reste = if salle.depart then math.max(0, math.ceil(salle.depart - maintenant)) else nil,
+				resteSeul = if n == 1 then math.max(0, math.ceil(ATTENTE_SEUL - (maintenant - salle.ouverte))) else nil,
+			})
+		end
+		salle.dernierN = n
+		-- Les courses : le 1er est arrivé depuis 40 s → les retardataires sont arrêtés
+		for id, co in pairs(courses) do
+			local restants = 0
+			for _, j in ipairs(co.joueurs) do
+				if enCourse[j] and enCourse[j].course == id then
+					restants += 1
+					if co.fin and maintenant >= co.fin then
+						finCourse(j, false, nil, co.nb) -- (pas classé, mais la course compte)
+						restants -= 1
+					end
+				end
+			end
+			if restants == 0 then
+				courses[id] = nil
+			end
+		end
+	end
+end)
+
 Chrono.OnServerEvent:Connect(function(joueur: Player, action: any, valeur: any)
 	if action == "lancer" then
-		if enCourse[joueur] or joueur:GetAttribute("Role") ~= nil or joueur:GetAttribute("EnSalle") then
+		if not libre(joueur) then
 			return
 		end
-		joueur:SetAttribute("Pret", false)
-		joueur:SetAttribute("Role", "Chrono")
-		RetirerKart:Invoke(joueur)
-		local kart = PlacerKart:Invoke(joueur, true, true) -- (3, 2, 1)
-		-- Départ lancé : juste avant la ligne, face à la première porte
-		local premiere = PORTES[1]
-		local depart = Vector3.new(premiere.X - 55, SOL + 0.6, premiere.Z)
-		local cfDepart = CFrame.lookAt(depart, Vector3.new(premiere.X, depart.Y, premiere.Z))
-		if kart then
-			task.wait(0.1)
-			kart:PivotTo(cfDepart)
+		retirerDeSalle(joueur)
+		lancerSolo(joueur)
+	elseif action == "rejoindre" then
+		if not libre(joueur) or dansSalle(joueur) or #salle.joueurs >= MAX_COURSE then
+			return
 		end
-		enCourse[joueur] = { debut = os.clock(), tours = 0, meilleur = nil }
-		local record = nil
-		pcall(function()
-			if storeChrono then
-				record = storeChrono:GetAsync(tostring(joueur.UserId))
-			end
-		end)
-		Chrono:FireClient(joueur, { type = "debut", tours = TOURS, portes = #PORTES, record = record, depart = cfDepart })
-		task.delay(DUREE_MAX, function()
-			if enCourse[joueur] then
-				finCourse(joueur, true)
-			end
-		end)
+		if #salle.joueurs == 0 then
+			salle.ouverte = os.clock()
+		end
+		table.insert(salle.joueurs, joueur)
+		if type(valeur) == "number" and valeur == valeur then
+			salle.attendus = math.clamp(math.floor(valeur), 0, MAX_COURSE)
+		end
+	elseif action == "annuler" then
+		retirerDeSalle(joueur)
+		Chrono:FireClient(joueur, { type = "salle", n = #salle.joueurs, max = MAX_COURSE, noms = {}, annule = true })
+	elseif action == "porte" and type(valeur) == "number" then
+		-- Course à plusieurs : nombre de portes passées (pour les positions en direct)
+		local c = enCourse[joueur]
+		if not c or not c.course or valeur ~= valeur then
+			return
+		end
+		local v = math.floor(valeur)
+		if v > c.passees and v <= c.passees + 2 and os.clock() - c.debut > 3 then
+			c.passees = v
+			c.tPassee = os.clock()
+			envoyerPositions(c.course)
+		end
 	elseif action == "tour" and type(valeur) == "number" then
 		local c = enCourse[joueur]
 		if not c or valeur ~= valeur or valeur < TOUR_MIN then
@@ -10026,27 +10807,49 @@ Chrono.OnServerEvent:Connect(function(joueur: Player, action: any, valeur: any)
 		if not c.meilleur or ms < c.meilleur then
 			c.meilleur = ms
 		end
-		if storeChrono then
+		for _, s in ipairs({ storeChrono, storeChronoSemaine(semaine()) }) do
 			pcall(function()
-				storeChrono:UpdateAsync(tostring(joueur.UserId), function(ancien)
+				(s :: OrderedDataStore):UpdateAsync(tostring(joueur.UserId), function(ancien)
 					local a = tonumber(ancien)
 					return if a and a <= ms then nil else ms
 				end)
 			end)
 		end
-		if c.tours >= TOURS then
+		local id = c.course
+		local co = id and courses[id]
+		if co then
+			if c.tours >= TOURS_COURSE then
+				table.insert(co.arrivees, joueur)
+				local place = #co.arrivees
+				if place == 1 then
+					co.fin = os.clock() + DELAI_ARRIVEE
+				end
+				finCourse(joueur, false, place, co.nb)
+				envoyerPositions(id :: number)
+			end
+		elseif c.tours >= TOURS then
 			finCourse(joueur, false)
 		end
 	elseif action == "quitter" then
+		retirerDeSalle(joueur)
+		local c = enCourse[joueur]
 		finCourse(joueur, true)
+		if c and c.course then
+			envoyerPositions(c.course)
+		end
 	end
 end)
 Players.PlayerRemoving:Connect(function(joueur)
+	local c = enCourse[joueur]
 	enCourse[joueur] = nil
+	retirerDeSalle(joueur)
+	if c and c.course then
+		envoyerPositions(c.course)
+	end
 end)
 
 print("[Golden Mall] Course chrono et classement de la semaine prêts.")
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX12"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">PNJServer</string><ProtectedString name="Source"><![CDATA[--[[
 	PNJServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : PNJServer
 
@@ -10063,8 +10866,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-ReplicatedStorage:WaitForChild("MallDriftRemotes") -- = la carte est construite
-local carte = workspace:WaitForChild("GoldenMall")
+ReplicatedStorage:WaitForChild("MallDriftRemotes", 120) -- = la carte est construite
+local carte = workspace:WaitForChild("GoldenMall", 120)
 
 local REGLAGES = Config.PNJ or { Max = 220, ChanceClient = 0.75 }
 if Config.TypeDePlace() == "Lobby" then
@@ -10231,7 +11034,7 @@ for _, poste in ipairs(postes) do
 end
 
 print(("[Golden Mall] %d personnes dans le mall."):format(nombre))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">ParkingTuto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX14"><Properties><string name="Name">ParkingTuto</string><ProtectedString name="Source"><![CDATA[--[[
 	ParkingTuto (Script, dans ServerScriptService)
 
 	LE PARKING SOUTERRAIN DU GOLDEN MALL (niveau P1) : un petit circuit à part,
@@ -10497,7 +11300,7 @@ depart.Size = Vector3.new(1, 1, 1)
 local pos = C + Vector3.new(-14, 3, MZ)
 depart.CFrame = CFrame.lookAt(pos, pos + Vector3.new(1, 0, 0)) -- (vers +X, la ligne de départ devant)
 depart.Parent = dossier
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX14"><Properties><string name="Name">PartiesPrivees</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX15"><Properties><string name="Name">PartiesPrivees</string><ProtectedString name="Source"><![CDATA[--[[
 	PartiesPrivees (Script, dans ServerScriptService)
 
 	🔒 LES PARTIES PRIVÉES ENTRE AMIS
@@ -10522,7 +11325,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local R = Config.PartiePrivee or {}
 local MAX_JOUEURS = R.MaxJoueurs or 10
 local DUREE_CODE = (R.DureeCodeHeures or 12) * 3600
@@ -10813,7 +11616,7 @@ if SERVEUR_PRIVE then
 		end
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX15"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -10839,11 +11642,11 @@ local PathfindingService = game:GetService("PathfindingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 -- Le dossier des remotes est créé après la construction de la carte : on l'attend
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local Alerte = remotes:WaitForChild("Alerte") :: RemoteEvent
-local AjouterXP = ServerStorage:WaitForChild("AjouterXP") :: BindableEvent
-local carte = workspace:WaitForChild("GoldenMall")
-local dossierKarts = workspace:WaitForChild("KartsJoueurs")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Alerte = remotes:WaitForChild("Alerte", 120) :: RemoteEvent
+local AjouterXP = ServerStorage:WaitForChild("AjouterXP", 120) :: BindableEvent
+local carte = workspace:WaitForChild("GoldenMall", 120)
+local dossierKarts = workspace:WaitForChild("KartsJoueurs", 120)
 
 local R = Config.Securite
 local TYPE = Config.TypeDePlace()
@@ -11474,6 +12277,10 @@ local function finirPoursuite(g: Garde, nouvelEtat: string)
 				-- Plus personne ne te poursuit : tu les as semés !
 				Alerte:FireClient(joueur, { etat = "seme", bonus = R.BonusSemer })
 				AjouterXP:Fire(joueur, R.BonusSemer)
+				local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
+				if progresMission then
+					progresMission:Fire(joueur, "seme", 1)
+				end
 			end
 		else
 			Alerte:FireClient(joueur, { etat = "niveau", niveau = math.min(nombrePoursuivants(joueur), 3) })
@@ -11719,7 +12526,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX17"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
 	Statistiques (Script, dans ServerScriptService)
 
 	📊 Envoie au tableau de bord Roblox (Creator Hub > ton expérience > Analytics) :
@@ -11873,7 +12680,54 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX40"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX39"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX18"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+	Vitrine  (Script)
+	À placer dans : ServerScriptService   — nom conseillé : Vitrine
+
+	🏎️ LA VITRINE DES KARTS : les « ❤️ J'aime » entre joueurs du même serveur.
+	  • Un joueur peut aimer le kart d'un autre UNE fois par serveur.
+	  • Le compteur ❤️ (attribut « CoeursKart ») dure le temps de la partie.
+	  • Pas de pièces à la clé : c'est juste pour le style (pas d'abus possible).
+	(Le kart et le niveau de chacun sont publiés par MallDriftServer : attributs
+	 « PersoVitrine » et « Niveau ».)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Aimer = Instance.new("RemoteEvent")
+Aimer.Name = "AimerKart"
+Aimer.Parent = remotes
+
+local dejaAime: { [Player]: { [number]: boolean } } = {}
+
+Aimer.OnServerEvent:Connect(function(joueur: Player, cibleId: any)
+	if type(cibleId) ~= "number" or cibleId == joueur.UserId then
+		return
+	end
+	local cible = Players:GetPlayerByUserId(cibleId)
+	if not cible then
+		return
+	end
+	local liste = dejaAime[joueur]
+	if not liste then
+		liste = {}
+		dejaAime[joueur] = liste
+	end
+	if liste[cibleId] then
+		return
+	end
+	liste[cibleId] = true
+	cible:SetAttribute("CoeursKart", (cible:GetAttribute("CoeursKart") or 0) + 1)
+	Aimer:FireClient(cible, { type = "aime", nom = joueur.DisplayName })
+	Aimer:FireClient(joueur, { type = "envoye", id = cibleId })
+end)
+
+Players.PlayerRemoving:Connect(function(joueur)
+	dejaAime[joueur] = nil
+end)
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX44"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX43"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -11970,7 +12824,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -11989,12 +12843,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local Cadeaux = remotes:WaitForChild("Cadeaux") :: RemoteFunction
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Cadeaux = remotes:WaitForChild("Cadeaux", 120) :: RemoteFunction
 
 local joueur = Players.LocalPlayer
-local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD")
-local menu = hud:WaitForChild("Menu") :: Frame
+local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hud:WaitForChild("Menu", 120) :: Frame
 
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE = Color3.fromRGB(225, 30, 45)
@@ -12031,7 +12885,7 @@ colonne.Size = UDim2.new(1, 0, 0, 0)
 colonne.AutomaticSize = Enum.AutomaticSize.Y
 colonne.BackgroundTransparency = 1
 colonne.ZIndex = 22
-colonne.Parent = menu:WaitForChild("ColonneDroite")
+colonne.Parent = menu:WaitForChild("ColonneDroite", 120)
 local dispo = Instance.new("UIListLayout")
 dispo.Padding = UDim.new(0, 8)
 dispo.SortOrder = Enum.SortOrder.LayoutOrder
@@ -12326,7 +13180,7 @@ local function boutonJackpot(conteneur: Instance, position: UDim2, taille: UDim2
 			game:GetService("MarketplaceService"):PromptProductPurchase(joueur, id)
 		else
 			pcall(function() -- (pas encore de produit Roblox : gratuit dans Studio pour tester)
-				remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = "JackpotSerie" })
+				remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = "JackpotSerie" })
 			end)
 			etat = Cadeaux:InvokeServer("etat")
 			remplir()
@@ -12488,7 +13342,7 @@ task.spawn(function()
 end)
 
 -- Achat terminé (Jackpot direct…) : la page se met à jour toute seule
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function()
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(function()
 	if panneau.Visible then
 		task.spawn(function()
 			etat = Cadeaux:InvokeServer("etat")
@@ -12539,7 +13393,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (LocalScript, dans StarterPlayerScripts)
 
 	Ce qui rend la carte VIVANTE, calculé chez chaque joueur (fluide, sans charger le serveur) :
@@ -13439,7 +14293,7 @@ task.spawn(function()
 		task.wait(if loin then 1 else 0.125)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -13459,7 +14313,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local KartBuilder = require(ReplicatedStorage:WaitForChild("KartBuilder"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -13727,7 +14581,7 @@ local function acheterRobux(produitId: number?, nomTest: string, quandOk: (() ->
 		MarketplaceService:PromptProductPurchase(joueur, produitId :: number)
 		return
 	end
-	local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = nomTest })
+	local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = nomTest })
 	if type(resultat) == "table" then
 		if resultat.profil then
 			profil = resultat.profil
@@ -13843,7 +14697,7 @@ for i, e in ipairs(kartsTries) do
 				rafraichir()
 				return
 			end
-			local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "kart", nom = e.id })
+			local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "kart", nom = e.id })
 			if type(resultat) == "table" then
 				if resultat.profil then
 					profil = resultat.profil
@@ -14004,7 +14858,7 @@ local function acheterCouleur(c): boolean
 		return false
 	end
 	achatEnAttente = nil
-	local resultat = remotes:WaitForChild("Acheter"):InvokeServer({ type = "couleur", nom = c.Nom })
+	local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "couleur", nom = c.Nom })
 	if type(resultat) == "table" then
 		if resultat.profil then
 			profil = resultat.profil
@@ -14184,16 +15038,20 @@ for i, t in ipairs(Config.Trainees or {}) do
 	icone.TextXAlignment = Enum.TextXAlignment.Center
 	local offre = Config.OffreTrainee(t.Nom)
 	table.insert(miseAJour, function()
-		local achetee = t.Nom == "Aucune" or possede("Trainees", t.Nom)
-		prix.Text = if achetee then (if t.Nom == "Aucune" then "AUCUNE" else "") else (offre and offre.PrixAffiche or "R$")
+		local achetee = t.Nom == "Aucune" or possede("Trainees", t.Nom) or (t.Niveau ~= nil and niveau() >= t.Niveau)
+		prix.Text = if achetee then (if t.Nom == "Aucune" then "AUCUNE" else "") elseif t.Niveau then ("🔒 NIV %d"):format(t.Niveau) else (offre and offre.PrixAffiche or "R$")
 		prix.Visible = prix.Text ~= ""
 		trait.Thickness = if (persoEdite.Trainee or "Aucune") == t.Nom then 3 else 0
 	end)
 	b.Activated:Connect(function()
-		if t.Nom == "Aucune" or possede("Trainees", t.Nom) then
+		if t.Nom == "Aucune" or possede("Trainees", t.Nom) or (t.Niveau ~= nil and niveau() >= t.Niveau) then
 			persoEdite.Trainee = t.Nom
 			afficherStatut("Traînée : " .. t.Nom, Color3.fromRGB(220, 220, 230))
 			rafraichir()
+			return
+		end
+		if t.Niveau then
+			afficherStatut(("🔒 Traînée %s : débloquée GRATUITEMENT au niveau %d !"):format(t.Nom, t.Niveau), VIOLET)
 			return
 		end
 		if not offre then
@@ -14459,7 +15317,7 @@ local function ouvrir()
 		return
 	end
 	if not profil then
-		profil = remotes:WaitForChild("ObtenirProfil"):InvokeServer()
+		profil = remotes:WaitForChild("ObtenirProfil", 120):InvokeServer()
 	end
 	persoEdite = table.clone(profil and profil.Perso or Config.PersoParDefaut)
 	camDepart = camera.CFrame
@@ -14529,7 +15387,7 @@ local function retirerEssais(): boolean
 		persoEdite.Kart = (profil and profil.Perso and profil.Perso.Kart) or "Basique"
 		retire = true
 	end
-	if persoEdite.Trainee and persoEdite.Trainee ~= "Aucune" and not possede("Trainees", persoEdite.Trainee) then
+	if persoEdite.Trainee and not Config.TraineeDispo(persoEdite.Trainee, niveau(), profil and profil.Possessions and profil.Possessions.Trainees) then
 		persoEdite.Trainee = "Aucune"
 		retire = true
 	end
@@ -14564,7 +15422,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 	end
 end)
 
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function(nouveauProfil)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(function(nouveauProfil)
 	if type(nouveauProfil) ~= "table" then
 		return
 	end
@@ -14578,7 +15436,7 @@ remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(function(nouveauPro
 end)
 
 task.spawn(function()
-	local p = remotes:WaitForChild("ObtenirProfil"):InvokeServer()
+	local p = remotes:WaitForChild("ObtenirProfil", 120):InvokeServer()
 	if type(p) == "table" and not profil then
 		profil = p
 		majApercu(p.Perso)
@@ -14666,7 +15524,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -14944,7 +15802,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -14972,7 +15830,7 @@ local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface ré
 local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE_PLACE = Config.TypeDePlace() -- rôle de cette place (lobby, entraînement…)
 
 local joueur = Players.LocalPlayer
@@ -15326,9 +16184,9 @@ local function afficherProfil(profil, niveauGagne: number?)
 		end)
 	end
 end
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(afficherProfil)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(afficherProfil)
 task.spawn(function()
-	afficherProfil(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
+	afficherProfil(remotes:WaitForChild("ObtenirProfil", 120):InvokeServer())
 	-- (au lobby, c'est le menu qui accueille le joueur : pas de conseils en plus)
 end)
 
@@ -17492,7 +18350,435 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
+	Missions  (LocalScript)
+	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Missions
+
+	🎯 LES MISSIONS DU JOUR (côté joueur)
+	  • Une carte « 🎯 Missions du jour » en haut des cadeaux (colonne de droite du menu),
+	    avec la progression (ex. 1/3) et une pastille rouge quand une récompense attend.
+	  • La page : les 3 missions, leur barre de progression, RÉCLAMER, et le BONUS du jour.
+	  • Un bandeau en jeu quand une mission est terminée.
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local MissionsRemote = remotes:WaitForChild("Missions", 30) :: RemoteFunction?
+local MissionsMaj = remotes:WaitForChild("MissionsMaj", 30) :: RemoteEvent?
+if not MissionsRemote or not MissionsMaj then
+	return
+end
+
+local joueur = Players.LocalPlayer
+local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hud:WaitForChild("Menu", 120) :: Frame
+local colonneCadeaux = menu:WaitForChild("ColonneDroite", 120):WaitForChild("Cadeaux", 30)
+
+local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
+local ROUGE = Color3.fromRGB(225, 30, 45)
+local VERT = Color3.fromRGB(50, 170, 90)
+local OR = Color3.fromRGB(255, 200, 60)
+local VIOLET = Color3.fromRGB(255, 120, 40)
+
+local function coins(o: GuiObject, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = o
+end
+local function texte(parent: Instance, taille: UDim2, position: UDim2, couleur: Color3, police: Enum.Font?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Size = taille
+	t.Position = position
+	t.BackgroundTransparency = 1
+	t.TextColor3 = couleur
+	t.Font = police or Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.ZIndex = 24
+	t.Parent = parent
+	return t
+end
+
+local etat: any = nil
+local remplir: () -> ()
+
+---------------------------------------------------------------------
+-- La carte dans la colonne de droite
+---------------------------------------------------------------------
+local carte = Instance.new("TextButton")
+carte.Name = "CarteMissions"
+carte.LayoutOrder = 0 -- (tout en haut des cadeaux)
+carte.Size = UDim2.new(1, 0, 0, 60)
+carte.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+carte.BackgroundTransparency = 0.05
+carte.AutoButtonColor = false
+carte.Text = ""
+carte.ZIndex = 23
+coins(carte, 4)
+do
+	local bord = Instance.new("UIStroke")
+	bord.Color = Color3.fromRGB(60, 60, 70)
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Parent = carte
+	local fondIcone = Instance.new("Frame")
+	fondIcone.Size = UDim2.fromOffset(44, 44)
+	fondIcone.Position = UDim2.new(0, 8, 0.5, -22)
+	fondIcone.BackgroundColor3 = Color3.new(1, 1, 1)
+	fondIcone.ZIndex = 24
+	fondIcone.Parent = carte
+	coins(fondIcone, 4)
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new(VIOLET:Lerp(Color3.new(1, 1, 1), 0.35), VIOLET:Lerp(Color3.new(0, 0, 0), 0.15))
+	degrade.Rotation = 90
+	degrade.Parent = fondIcone
+	local contour = Instance.new("UIStroke")
+	contour.Color = Color3.new(1, 1, 1)
+	contour.Transparency = 0.55
+	contour.Thickness = 2
+	contour.Parent = fondIcone
+	local icone = texte(fondIcone, UDim2.new(1, -10, 1, -10), UDim2.fromOffset(5, 5), Color3.new(1, 1, 1))
+	icone.TextXAlignment = Enum.TextXAlignment.Center
+	icone.Text = "🎯"
+	icone.ZIndex = 25
+	local e = Instance.new("UIScale")
+	e.Parent = carte
+	carte.MouseEnter:Connect(function()
+		TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
+	end)
+	carte.MouseLeave:Connect(function()
+		TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1 }):Play()
+	end)
+end
+local titreCarte = texte(carte, UDim2.new(1, -70, 0, 22), UDim2.fromOffset(62, 9), Color3.new(1, 1, 1))
+titreCarte.FontFace = POLICE
+titreCarte.Text = "Missions du jour"
+local sousCarte = texte(carte, UDim2.new(1, -70, 0, 16), UDim2.fromOffset(62, 34), Color3.fromRGB(190, 190, 200), Enum.Font.GothamMedium)
+sousCarte.Text = "Chargement…"
+local pastille = Instance.new("Frame")
+pastille.AnchorPoint = Vector2.new(0.5, 0.5)
+pastille.Size = UDim2.fromOffset(16, 16)
+pastille.Position = UDim2.new(1, -4, 0, 4)
+pastille.BackgroundColor3 = Color3.fromRGB(240, 40, 50)
+pastille.Visible = false
+pastille.ZIndex = 26
+pastille.Parent = carte
+coins(pastille, 8)
+if colonneCadeaux then
+	carte.Parent = colonneCadeaux
+end
+
+---------------------------------------------------------------------
+-- La page des missions
+---------------------------------------------------------------------
+local page = Instance.new("Frame")
+page.Name = "PageMissions"
+page.AnchorPoint = Vector2.new(0.5, 0.5)
+page.Size = UDim2.fromScale(1, 1)
+page.Position = UDim2.fromScale(0.5, 0.5)
+page.BackgroundColor3 = Color3.new(1, 1, 1)
+page.BackgroundTransparency = 0.03
+page.Visible = false
+page.ZIndex = 40
+page.Parent = menu
+do
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 10, 14)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(18, 14, 12)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 40, 10)),
+	})
+	degrade.Rotation = 25
+	degrade.Parent = page
+	local marges = Instance.new("UIPadding")
+	marges.PaddingLeft = UDim.new(0.12, 0)
+	marges.PaddingRight = UDim.new(0.12, 0)
+	marges.PaddingTop = UDim.new(0, 40)
+	marges.PaddingBottom = UDim.new(0, 30)
+	marges.Parent = page
+	local barre = Instance.new("Frame")
+	barre.Size = UDim2.new(0, 140, 0, 5)
+	barre.Position = UDim2.new(0, 20, 0, 62)
+	barre.BackgroundColor3 = VIOLET
+	barre.BorderSizePixel = 0
+	barre.ZIndex = 41
+	barre.Parent = page
+	local titre = texte(page, UDim2.new(1, -220, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
+	titre.FontFace = POLICE
+	titre.Text = "🎯 MISSIONS DU JOUR"
+	titre.ZIndex = 41
+	local retour = Instance.new("TextButton")
+	retour.AnchorPoint = Vector2.new(1, 0)
+	retour.Size = UDim2.fromOffset(150, 46)
+	retour.Position = UDim2.new(1, -10, 0, 8)
+	retour.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+	retour.TextColor3 = Color3.new(1, 1, 1)
+	retour.FontFace = POLICE
+	retour.TextSize = 20
+	retour.Text = "← RETOUR"
+	retour.ZIndex = 42
+	retour.Parent = page
+	coins(retour, 6)
+	retour.Activated:Connect(function()
+		page.Visible = false
+	end)
+end
+local infoPage = texte(page, UDim2.new(1, -40, 0, 22), UDim2.new(0, 20, 0, 80), Color3.fromRGB(255, 200, 140), Enum.Font.GothamBold)
+infoPage.ZIndex = 41
+local liste = Instance.new("Frame")
+liste.Size = UDim2.new(1, -40, 1, -130)
+liste.Position = UDim2.new(0, 20, 0, 114)
+liste.BackgroundTransparency = 1
+liste.ZIndex = 41
+liste.Parent = page
+local dispo = Instance.new("UIListLayout")
+dispo.Padding = UDim.new(0, 10)
+dispo.SortOrder = Enum.SortOrder.LayoutOrder
+dispo.Parent = liste
+
+local function demander(action: string, indice: number?)
+	local ok, r = pcall(function()
+		return (MissionsRemote :: RemoteFunction):InvokeServer(action, indice)
+	end)
+	if ok and type(r) == "table" then
+		etat = r
+		remplir()
+	end
+end
+
+local function bouton(parent: Instance, texteBouton: string, couleur: Color3, actif: boolean): TextButton
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Size = UDim2.new(0.24, 0, 0, 44)
+	b.Position = UDim2.new(1, -12, 0.5, 0)
+	b.BackgroundColor3 = couleur
+	b.AutoButtonColor = actif
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.FontFace = POLICE
+	b.TextScaled = true
+	b.Text = texteBouton
+	b.ZIndex = 43
+	b.Parent = parent
+	coins(b, 6)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
+	marge.PaddingLeft = UDim.new(0, 6)
+	marge.PaddingRight = UDim.new(0, 6)
+	marge.Parent = b
+	return b
+end
+
+local ICONES = { "🔥", "🏁", "🧭" }
+remplir = function()
+	for _, e in ipairs(liste:GetChildren()) do
+		if e:IsA("GuiObject") then
+			e:Destroy()
+		end
+	end
+	if not etat then
+		sousCarte.Text = "Chargement…"
+		infoPage.Text = "Chargement…"
+		return
+	end
+	local finies, pret = 0, false
+	for i, m in ipairs(etat.missions or {}) do
+		if m.fait >= m.but then
+			finies += 1
+		end
+		pret = pret or m.pret
+		local f = Instance.new("Frame")
+		f.LayoutOrder = i
+		f.Size = UDim2.new(1, 0, 0, 84)
+		f.BackgroundColor3 = if m.pris then Color3.fromRGB(22, 40, 28) else Color3.fromRGB(26, 26, 32)
+		f.ZIndex = 42
+		f.Parent = liste
+		coins(f, 8)
+		local ic = texte(f, UDim2.fromOffset(48, 48), UDim2.new(0, 14, 0.5, -24), Color3.new(1, 1, 1))
+		ic.TextXAlignment = Enum.TextXAlignment.Center
+		ic.Text = if m.pris then "✅" else ICONES[i] or "🎯"
+		ic.ZIndex = 43
+		local t = texte(f, UDim2.new(0.62, -80, 0, 26), UDim2.fromOffset(76, 12), Color3.new(1, 1, 1))
+		t.FontFace = POLICE
+		t.Text = m.texte
+		t.ZIndex = 43
+		-- Barre de progression
+		local fond = Instance.new("Frame")
+		fond.Size = UDim2.new(0.62, -80, 0, 14)
+		fond.Position = UDim2.fromOffset(76, 48)
+		fond.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+		fond.ZIndex = 43
+		fond.Parent = f
+		coins(fond, 7)
+		local plein = Instance.new("Frame")
+		plein.Size = UDim2.fromScale(math.clamp(m.fait / math.max(m.but, 1), 0, 1), 1)
+		plein.BackgroundColor3 = if m.fait >= m.but then VERT else VIOLET
+		plein.ZIndex = 44
+		plein.Parent = fond
+		coins(plein, 7)
+		local compte = texte(f, UDim2.new(0.14, 0, 0, 18), UDim2.new(0.62, 0, 0, 46), Color3.fromRGB(200, 200, 210), Enum.Font.GothamBold)
+		compte.Text = ("%d / %d"):format(m.fait, m.but)
+		compte.ZIndex = 43
+		local gain = texte(f, UDim2.new(0.14, 0, 0, 22), UDim2.new(0.62, 0, 0, 14), OR)
+		gain.Text = ("+%d 💰"):format(m.gain)
+		gain.ZIndex = 43
+		if m.pris then
+			bouton(f, "✔ PRIS", Color3.fromRGB(40, 70, 50), false)
+		elseif m.pret then
+			local b = bouton(f, "RÉCLAMER", VERT, true)
+			b.Activated:Connect(function()
+				demander("prendre", i)
+			end)
+		else
+			bouton(f, "EN COURS", Color3.fromRGB(45, 45, 55), false)
+		end
+	end
+	-- Le bonus (les 3 missions réclamées)
+	local bonus = etat.bonus or {}
+	local fb = Instance.new("Frame")
+	fb.LayoutOrder = 10
+	fb.Size = UDim2.new(1, 0, 0, 70)
+	fb.BackgroundColor3 = if etat.bonusPret then Color3.fromRGB(120, 85, 10) else Color3.fromRGB(32, 28, 20)
+	fb.ZIndex = 42
+	fb.Parent = liste
+	coins(fb, 8)
+	local tb = texte(fb, UDim2.new(0.7, -20, 0, 26), UDim2.fromOffset(16, 10), OR)
+	tb.FontFace = POLICE
+	tb.Text = ("🏆 BONUS : les 3 missions → +%d 💰 +%d XP"):format(bonus.Pieces or 0, bonus.XP or 0)
+	tb.ZIndex = 43
+	local sb = texte(fb, UDim2.new(0.7, -20, 0, 16), UDim2.fromOffset(16, 42), Color3.fromRGB(210, 200, 180), Enum.Font.GothamMedium)
+	sb.Text = "Réclame les 3 récompenses pour débloquer le bonus"
+	sb.ZIndex = 43
+	if etat.bonusPris then
+		bouton(fb, "✔ PRIS", Color3.fromRGB(40, 70, 50), false)
+	elseif etat.bonusPret then
+		pret = true
+		local b = bouton(fb, "RÉCLAMER", ROUGE, true)
+		b.Activated:Connect(function()
+			demander("bonus")
+		end)
+	else
+		bouton(fb, "🔒", Color3.fromRGB(45, 45, 55), false)
+	end
+	local reste = math.max(etat.finDans or 0, 0)
+	infoPage.Text = ("Nouvelles missions dans %dh %02dmin · les mêmes pour tous les joueurs"):format(reste // 3600, (reste % 3600) // 60)
+	sousCarte.Text = if etat.bonusPris then "✔ Tout est fait, reviens demain !" elseif pret then "🎁 Récompense à réclamer !" else ("%d/%d terminées"):format(finies, #(etat.missions or {}))
+	pastille.Visible = pret
+end
+
+local function ouvrir()
+	-- Une seule page à la fois
+	for _, nom in ipairs({ "Magasin", "RoueDuJour", "Apercu", "PageClassement", "PageCadeaux", "PageVitrine" }) do
+		local autre = menu:FindFirstChild(nom)
+		if autre and autre:IsA("GuiObject") then
+			autre.Visible = false
+		end
+	end
+	page.Visible = true
+	page.Position = UDim2.fromScale(1.5, 0.5)
+	TweenService:Create(page, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	remplir()
+	task.spawn(demander, "etat")
+end
+carte.Activated:Connect(ouvrir)
+-- (une autre page s'ouvre, ou le menu se ferme : on range la nôtre)
+for _, nom in ipairs({ "Magasin", "RoueDuJour", "Apercu", "PageClassement", "PageCadeaux", "PageVitrine" }) do
+	task.spawn(function()
+		local autre = menu:WaitForChild(nom, 60)
+		if autre and autre:IsA("GuiObject") then
+			autre:GetPropertyChangedSignal("Visible"):Connect(function()
+				if autre.Visible then
+					page.Visible = false
+				end
+			end)
+		end
+	end)
+end
+menu:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not menu.Visible then
+		page.Visible = false
+	end
+end)
+
+---------------------------------------------------------------------
+-- Les nouvelles du serveur
+---------------------------------------------------------------------
+local bandeauGui = Instance.new("ScreenGui")
+bandeauGui.Name = "BandeauMission"
+bandeauGui.ResetOnSpawn = false
+bandeauGui.DisplayOrder = 30
+bandeauGui.Parent = joueur.PlayerGui
+local bandeau = Instance.new("Frame")
+bandeau.AnchorPoint = Vector2.new(0.5, 0)
+bandeau.Size = UDim2.fromOffset(440, 64)
+bandeau.Position = UDim2.new(0.5, 0, 0, -80)
+bandeau.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+bandeau.BackgroundTransparency = 0.08
+bandeau.Parent = bandeauGui
+coins(bandeau, 10)
+do
+	local trait = Instance.new("UIStroke")
+	trait.Color = VIOLET
+	trait.Thickness = 2
+	trait.Parent = bandeau
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(bandeau)
+	end)
+end
+local bandeauTitre = texte(bandeau, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 6), OR)
+bandeauTitre.FontFace = POLICE
+bandeauTitre.TextXAlignment = Enum.TextXAlignment.Center
+local bandeauSous = texte(bandeau, UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 36), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+bandeauSous.TextXAlignment = Enum.TextXAlignment.Center
+local numeroBandeau = 0
+
+MissionsMaj.OnClientEvent:Connect(function(info)
+	if type(info) ~= "table" then
+		return
+	end
+	if info.type == "terminee" then
+		numeroBandeau += 1
+		local n = numeroBandeau
+		bandeauTitre.Text = "🎯 MISSION TERMINÉE !"
+		bandeauSous.Text = ("Réclame +%d 💰 dans le menu (Missions du jour)"):format(info.gain or 0)
+		TweenService:Create(bandeau, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 16) }):Play()
+		task.delay(4, function()
+			if n == numeroBandeau then
+				TweenService:Create(bandeau, TweenInfo.new(0.35), { Position = UDim2.new(0.5, 0, 0, -80) }):Play()
+			end
+		end)
+	elseif info.missions then
+		etat = info
+		remplir()
+	end
+end)
+
+-- Premier chargement (le serveur a besoin de quelques secondes pour lire les données)
+task.spawn(function()
+	task.wait(4)
+	for _ = 1, 10 do
+		demander("etat")
+		if etat then
+			break
+		end
+		task.wait(3)
+	end
+	-- (le compte à rebours « nouvelles missions dans… » avance tout seul)
+	while true do
+		task.wait(60)
+		if etat and etat.finDans then
+			etat.finDans -= 60
+			if etat.finDans <= 0 then
+				demander("etat")
+			elseif page.Visible then
+				remplir()
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -17647,7 +18933,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -17664,11 +18950,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
-local hudPartie = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD")
-local menu = hudPartie:WaitForChild("Menu") :: Frame
+local hudPartie = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hudPartie:WaitForChild("Menu", 120) :: Frame
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE = Color3.fromRGB(225, 30, 45)
 local VERT = Color3.fromRGB(70, 230, 120)
@@ -17856,9 +19142,11 @@ type Course = {
 	splits: { number }, meilleursSplits: { number }?,
 	trace: { Point }, meilleureTrace: { Point }?, prochainEchantillon: number,
 	departCF: CFrame?, replace: boolean,
+	multi: boolean, passees: number, nb: number,
 }
 local course: Course? = nil
-local Chrono = remotes:WaitForChild("Chrono", 15) :: RemoteEvent?
+-- (au lobby, pas de course : la place Entraînement s'en charge → on n'attend pas)
+local Chrono = (if Config.TypeDePlace() == "Lobby" then nil else remotes:WaitForChild("Chrono", 15)) :: RemoteEvent?
 
 local function chassisDuKart(): BasePart?
 	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
@@ -17915,19 +19203,26 @@ lignesResultats.TextScaled = false
 lignesResultats.TextSize = 22
 local piedResultats = texte(resultats, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -44), Color3.fromRGB(170, 170, 185))
 
-local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?)
+local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?, info: any)
 	local medaille = nil
 	for _, m in ipairs(C.Medailles or {}) do
 		if m.Nom == nomMedaille then
 			medaille = m
 		end
 	end
-	titreResultats.Text = "🏁 COURSE TERMINÉE"
+	local place = info and tonumber(info.place)
+	titreResultats.Text = if place and (tonumber(info.nb) or 1) >= 2
+		then (if place == 1 then "🏆 VICTOIRE ! 1er sur %d" else "🏁 %de sur %d"):format(if place == 1 then info.nb else place, info.nb)
+		elseif info and info.nb and (tonumber(info.nb) or 1) >= 2 then "🏁 COURSE TERMINÉE (hors délai)"
+		else "🏁 COURSE TERMINÉE"
 	medailleResultats.Text = if medaille then ("%s MÉDAILLE %s  +%d 💰"):format(medaille.Icone, medaille.Nom, medaille.Pieces) else "Pas de médaille… réessaie !"
 	medailleResultats.TextColor3 = if medaille and medaille.Nom == "OR" then OR elseif medaille and medaille.Nom == "ARGENT" then Color3.fromRGB(215, 220, 230) elseif medaille then Color3.fromRGB(220, 140, 70) else Color3.fromRGB(200, 200, 210)
 	local lignes = {}
 	for i, t in ipairs(c and c.temps or {}) do
 		table.insert(lignes, ("Tour %d : %s%s"):format(i, formatTemps(t), if meilleur and math.abs(t - meilleur) < 0.01 then "  ⭐" else ""))
+	end
+	if place and info.gainPlace and info.gainPlace > 0 then
+		table.insert(lignes, 1, ("Place : +%d 💰"):format(info.gainPlace))
 	end
 	lignesResultats.Text = table.concat(lignes, "\n")
 	local seuils = {}
@@ -17950,13 +19245,348 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	end)
 end
 
+-- 🏁 COURSE À PLUSIEURS : la liste des pilotes en direct (à gauche de l'écran)
+local listeCourse = Instance.new("Frame")
+listeCourse.Name = "ListeCourse"
+listeCourse.AnchorPoint = Vector2.new(0, 0.5)
+listeCourse.Size = UDim2.fromOffset(210, 0)
+listeCourse.AutomaticSize = Enum.AutomaticSize.Y
+listeCourse.Position = UDim2.new(0, 14, 0.42, 0)
+listeCourse.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+listeCourse.BackgroundTransparency = 0.25
+listeCourse.Visible = false
+listeCourse.Parent = gui
+coins(listeCourse, 8)
+do
+	local d = Instance.new("UIListLayout")
+	d.Padding = UDim.new(0, 2)
+	d.SortOrder = Enum.SortOrder.LayoutOrder
+	d.Parent = listeCourse
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 6)
+	m.PaddingBottom = UDim.new(0, 6)
+	m.PaddingLeft = UDim.new(0, 8)
+	m.PaddingRight = UDim.new(0, 8)
+	m.Parent = listeCourse
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(listeCourse)
+	end)
+end
+local function majPositions(info: any)
+	local c = course
+	if not c or type(info.liste) ~= "table" then
+		return
+	end
+	for _, e in ipairs(listeCourse:GetChildren()) do
+		if e:IsA("TextLabel") then
+			e:Destroy()
+		end
+	end
+	local total = math.max(tonumber(info.total) or 1, 1)
+	for rang, ligne in ipairs(info.liste) do
+		local moi = ligne.id == joueur.UserId
+		if moi then
+			texteRecord.Text = ("📍 POSITION %d/%d"):format(rang, #info.liste)
+			texteRecord.TextColor3 = if rang == 1 then OR else Color3.new(1, 1, 1)
+		end
+		local t = texte(listeCourse, UDim2.new(1, 0, 0, 22), UDim2.new(), if moi then OR else Color3.new(1, 1, 1))
+		t.LayoutOrder = rang
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Text = if ligne.arrive then ("%d. %s  🏁"):format(rang, tostring(ligne.nom))
+			else ("%d. %s  %d%%"):format(rang, tostring(ligne.nom), math.floor(100 * (tonumber(ligne.passees) or 0) / total))
+		t:SetAttribute("SansTraduction", true)
+	end
+	listeCourse.Visible = c.multi
+end
+
 local function arreterCourse()
 	local c = course
 	course = nil
 	colorerPortes(if c then c.portes else portesDansLOrdre(), nil)
 	flecheBord.Visible = false
+	listeCourse.Visible = false
+	texteRecord.TextColor3 = Color3.fromRGB(160, 160, 175)
 	retirerFantome()
 	return c
+end
+
+-- 🏁 LE CHOIX « SOLO / EN LIGNE » et LA SALLE D'ATTENTE de la course à plusieurs
+--   (au-dessus du menu : on peut attendre en regardant le menu)
+local attente: any = {}
+do
+	local Voyage = remotes:WaitForChild("Voyage", 5) :: RemoteEvent?
+	local typePlace = Config.TypeDePlace()
+	local ICI = typePlace == "ToutEnUn" or typePlace == "Entrainement" -- (la course se joue ici)
+	local guiAttente = Instance.new("ScreenGui")
+	guiAttente.Name = "CourseEnLigne"
+	guiAttente.ResetOnSpawn = false
+	guiAttente.DisplayOrder = 46
+	guiAttente.IgnoreGuiInset = true
+	guiAttente.Parent = joueur.PlayerGui
+
+	-- Le choix
+	local fond = Instance.new("TextButton")
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(0, 0, 0)
+	fond.BackgroundTransparency = 0.45
+	fond.AutoButtonColor = false
+	fond.Text = ""
+	fond.Visible = false
+	fond.Parent = guiAttente
+	local boite = Instance.new("Frame")
+	boite.AnchorPoint = Vector2.new(0.5, 0.5)
+	boite.Size = UDim2.fromOffset(560, 300)
+	boite.Position = UDim2.fromScale(0.5, 0.5)
+	boite.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	boite.Parent = fond
+	coins(boite, 14)
+	local bordBoite = Instance.new("UIStroke")
+	bordBoite.Color = OR
+	bordBoite.Thickness = 3
+	bordBoite.Parent = boite
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(boite)
+	end)
+	local titreChoix = texte(boite, UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 14), OR)
+	titreChoix.Text = "⏱️ COURSE CHRONO"
+	local fermer = Instance.new("TextButton")
+	fermer.AnchorPoint = Vector2.new(1, 0)
+	fermer.Size = UDim2.fromOffset(40, 40)
+	fermer.Position = UDim2.new(1, -10, 0, 10)
+	fermer.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+	fermer.TextColor3 = Color3.new(1, 1, 1)
+	fermer.FontFace = POLICE
+	fermer.TextScaled = true
+	fermer.Text = "✕"
+	fermer.Parent = boite
+	coins(fermer, 8)
+	local function grosBouton(x: number, icone: string, titreB: string, sousB: string, couleur: Color3): TextButton
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0.5, -30, 0, 200)
+		b.Position = UDim2.new(x, if x == 0 then 20 else 10, 0, 74)
+		b.BackgroundColor3 = couleur
+		b.Text = ""
+		b.Parent = boite
+		coins(b, 10)
+		local degradeB = Instance.new("UIGradient")
+		degradeB.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+		degradeB.Rotation = 90
+		degradeB.Parent = b
+		local i = texte(b, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 12), Color3.new(1, 1, 1))
+		i.Text = icone
+		local t = texte(b, UDim2.new(1, -20, 0, 36), UDim2.fromOffset(10, 88), Color3.new(1, 1, 1))
+		t.Text = titreB
+		local st = texte(b, UDim2.new(1, -20, 0, 50), UDim2.fromOffset(10, 132), Color3.fromRGB(235, 235, 240))
+		st.TextWrapped = true
+		st.Text = sousB
+		local e = Instance.new("UIScale")
+		e.Parent = b
+		b.MouseEnter:Connect(function()
+			TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1 }):Play()
+		end)
+		return b
+	end
+	local boutonSolo = grosBouton(0, "👻", "SOLO", "Bats ton fantôme et ton record", Color3.fromRGB(40, 150, 220))
+	local boutonLigne = grosBouton(0.5, "🏁", "EN LIGNE", "Course contre d'autres joueurs (2 à 6)", Color3.fromRGB(230, 60, 60))
+
+	-- Le bandeau d'attente (et d'invitation pour les autres joueurs)
+	local bandeau = Instance.new("Frame")
+	bandeau.AnchorPoint = Vector2.new(0.5, 1)
+	bandeau.Size = UDim2.fromOffset(520, 70)
+	bandeau.Position = UDim2.new(0.5, 0, 1, -24)
+	bandeau.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	bandeau.BackgroundTransparency = 0.05
+	bandeau.Visible = false
+	bandeau.Parent = guiAttente
+	coins(bandeau, 12)
+	local bordBandeau = Instance.new("UIStroke")
+	bordBandeau.Color = OR
+	bordBandeau.Thickness = 2
+	bordBandeau.Parent = bandeau
+	pcall(function()
+		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(bandeau)
+	end)
+	local ligne1 = texte(bandeau, UDim2.new(0.68, -16, 0, 28), UDim2.fromOffset(14, 8), OR)
+	ligne1.TextXAlignment = Enum.TextXAlignment.Left
+	local ligne2 = texte(bandeau, UDim2.new(0.68, -16, 0, 20), UDim2.fromOffset(14, 40), Color3.fromRGB(220, 220, 230))
+	ligne2.TextXAlignment = Enum.TextXAlignment.Left
+	local action = Instance.new("TextButton")
+	action.AnchorPoint = Vector2.new(1, 0.5)
+	action.Size = UDim2.new(0.3, -10, 0, 46)
+	action.Position = UDim2.new(1, -12, 0.5, 0)
+	action.TextColor3 = Color3.new(1, 1, 1)
+	action.FontFace = POLICE
+	action.TextScaled = true
+	action.Parent = bandeau
+	coins(action, 8)
+	local margeAction = Instance.new("UIPadding")
+	margeAction.PaddingTop = UDim.new(0, 8)
+	margeAction.PaddingBottom = UDim.new(0, 8)
+	margeAction.Parent = action
+	local invitationCachee = false -- (« ✕ » sur l'invitation : plus d'invitation jusqu'à la prochaine salle)
+	local cacher = Instance.new("TextButton")
+	cacher.AnchorPoint = Vector2.new(0.5, 0.5)
+	cacher.Size = UDim2.fromOffset(28, 28)
+	cacher.Position = UDim2.new(1, 0, 0, 0)
+	cacher.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+	cacher.TextColor3 = Color3.new(1, 1, 1)
+	cacher.FontFace = POLICE
+	cacher.TextScaled = true
+	cacher.Text = "✕"
+	cacher.Visible = false
+	cacher.Parent = bandeau
+	coins(cacher, 14)
+	cacher.Activated:Connect(function()
+		invitationCachee = true
+		bandeau.Visible = false
+	end)
+
+	local function libre(): boolean
+		return joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("EnSalle") and not joueur:GetAttribute("EnTuto") and course == nil
+	end
+	local function rejoindre(attendus: number?)
+		joueur:SetAttribute("EnFileCourse", true)
+		if ICI and Chrono then
+			Chrono:FireServer("rejoindre", attendus)
+		elseif Voyage then
+			if typePlace == "Lobby" then
+				Voyage:FireServer({ mode = "CourseChrono" })
+			else
+				Voyage:FireServer({ mode = "Entrainement", chrono = true, course = true })
+			end
+		end
+		action:SetAttribute("Rejoindre", false)
+		cacher.Visible = false
+		ligne1.Text = "🏁 RECHERCHE DE PILOTES…"
+		ligne2.Text = "La course part dès qu'on est 2"
+		action.Text = "ANNULER"
+		action.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+		bandeau.Visible = true
+	end
+	attente.rejoindre = rejoindre
+	local function annuler()
+		joueur:SetAttribute("EnFileCourse", nil)
+		bandeau.Visible = false
+		if ICI and Chrono then
+			Chrono:FireServer("annuler")
+		elseif Voyage and typePlace == "Lobby" then
+			Voyage:FireServer({ mode = "CourseAnnuler" })
+		end
+	end
+	action.Activated:Connect(function()
+		if joueur:GetAttribute("EnFileCourse") then
+			annuler()
+		elseif action:GetAttribute("Rejoindre") then
+			rejoindre(nil)
+		end
+	end)
+
+	local function choisir(solo: boolean)
+		fond.Visible = false
+		if solo then
+			joueur:SetAttribute("FermerMenu", true)
+			if ICI and Chrono then
+				Chrono:FireServer("lancer")
+			elseif Voyage then
+				Voyage:FireServer({ mode = "Entrainement", chrono = true }) -- (la course se joue dans la place Entraînement)
+			end
+		else
+			rejoindre(nil)
+		end
+	end
+	boutonSolo.Activated:Connect(function()
+		choisir(true)
+	end)
+	boutonLigne.Activated:Connect(function()
+		choisir(false)
+	end)
+	fermer.Activated:Connect(function()
+		fond.Visible = false
+	end)
+	joueur:GetAttributeChangedSignal("ChoixChrono"):Connect(function()
+		if joueur:GetAttribute("ChoixChrono") then
+			joueur:SetAttribute("ChoixChrono", nil)
+			if joueur:GetAttribute("EnFileCourse") then
+				bandeau.Visible = true -- (déjà en attente : on montre juste la salle)
+				return
+			end
+			fond.Visible = true
+			local e = boite:FindFirstChildOfClass("UIScale")
+			if e then
+				local f = e.Scale
+				e.Scale = f * 0.6
+				TweenService:Create(e, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = f }):Play()
+			end
+		end
+	end)
+
+	-- La salle (envoyée chaque seconde par le serveur de la place)
+	attente.salle = function(info: any)
+		local n = tonumber(info.n) or 0
+		if joueur:GetAttribute("EnFileCourse") then
+			if info.annule then
+				return
+			end
+			bandeau.Visible = true
+			action:SetAttribute("Rejoindre", false)
+			cacher.Visible = false
+			action.Text = "ANNULER"
+			action.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+			ligne1.Text = ("🏁 COURSE EN LIGNE · %d/%d pilotes"):format(n, info.max or 6)
+			ligne2.Text = if info.reste then ("Départ dans %d s"):format(info.reste)
+				elseif info.resteSeul then ("En attente d'un adversaire… (solo dans %d s)"):format(info.resteSeul)
+				else "En attente d'un adversaire…"
+		elseif n > 0 and libre() and not invitationCachee then
+			-- Invitation : un autre joueur attend une course
+			bandeau.Visible = true
+			action:SetAttribute("Rejoindre", true)
+			cacher.Visible = true
+			action.Text = "REJOINDRE"
+			action.BackgroundColor3 = Color3.fromRGB(230, 60, 60)
+			ligne1.Text = ("🏁 %s lance une course chrono !"):format(tostring((info.noms or {})[1] or "Un joueur"))
+			ligne2.Text = if info.reste then ("%d/%d pilotes · départ dans %d s"):format(n, info.max or 6, info.reste) else ("%d/%d pilotes · rejoins-le !"):format(n, info.max or 6)
+		else
+			if n == 0 then
+				invitationCachee = false
+			end
+			bandeau.Visible = false
+		end
+	end
+	attente.seul = function()
+		joueur:SetAttribute("EnFileCourse", nil)
+		bandeau.Visible = false
+		joueur:SetAttribute("FermerMenu", true)
+		montrerGrand("Personne n'est venu : course en SOLO !", OR, 3)
+	end
+	attente.depart = function()
+		bandeau.Visible = false
+		joueur:SetAttribute("FermerMenu", true)
+	end
+	-- Au lobby : la petite file d'attente avant le voyage
+	if Voyage then
+		Voyage.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" then
+				return
+			end
+			if info.type == "fileCourse" then
+				if info.annule or not joueur:GetAttribute("EnFileCourse") then
+					bandeau.Visible = false
+					return
+				end
+				bandeau.Visible = true
+				ligne1.Text = ("🏁 RECHERCHE DE PILOTES · %d en file"):format(info.n or 1)
+				ligne2.Text = ("Départ vers la course dans %d s max"):format(info.reste or 0)
+			elseif info.type == "depart" or info.type == "erreur" then
+				bandeau.Visible = false
+				if info.type == "erreur" then
+					joueur:SetAttribute("EnFileCourse", nil)
+				end
+			end
+		end)
+	end
 end
 
 if Chrono then
@@ -17977,12 +19607,19 @@ if Chrono then
 				splits = {}, meilleursSplits = splitsSession,
 				trace = {}, meilleureTrace = fantomeSession, prochainEchantillon = 0,
 				departCF = if typeof(info.depart) == "CFrame" then info.depart else nil, replace = false,
+				multi = info.multi == true, passees = 0, nb = tonumber(info.nb) or 1,
 			}
+			if info.multi then
+				course.meilleureTrace = nil -- (course à plusieurs : pas de fantôme, les vrais karts suffisent)
+			end
+			joueur:SetAttribute("EnFileCourse", nil)
+			attente.depart()
 			colorerPortes(portes, 1)
 			gui.Enabled = true
 			resultats.Visible = false
 			texteEcart.Text = ""
-			texteRecord.Text = if course.record then ("Record : %s"):format(formatTemps(course.record)) else "Pas encore de record"
+			texteRecord.Text = if course.multi then ("📍 POSITION ?/%d"):format(course.nb)
+				elseif course.record then ("Record : %s"):format(formatTemps(course.record)) else "Pas encore de record"
 			texteMeilleur.Text = "Meilleur : —"
 			panneau.Visible = false
 			-- Départ lancé : on place aussi le kart de notre côté (on en a le contrôle)
@@ -17996,6 +19633,12 @@ if Chrono then
 					c.replace = true
 				end
 			end)
+		elseif info.type == "positions" then
+			majPositions(info)
+		elseif info.type == "salle" then
+			attente.salle(info)
+		elseif info.type == "seul" then
+			attente.seul()
 		elseif info.type == "fin" then
 			local c = arreterCourse()
 			if info.abandon then
@@ -18003,7 +19646,8 @@ if Chrono then
 				return
 			end
 			local meilleur = if type(info.meilleur) == "number" then info.meilleur / 1000 else (c and c.meilleur)
-			montrerResultats(c, meilleur, info.medaille)
+			montrerResultats(c, meilleur, info.medaille, info)
+			listeCourse.Visible = false
 		end
 	end)
 
@@ -18094,6 +19738,10 @@ if Chrono then
 				texteEcart.TextColor3 = if d < 0 then VERT else Color3.fromRGB(255, 90, 90)
 			end
 			c.porte += 1
+			if c.multi and Chrono then
+				c.passees += 1
+				Chrono:FireServer("porte", c.passees) -- (positions en direct)
+			end
 			if c.porte > #c.portes then
 				-- Tour terminé !
 				local temps = tTour
@@ -18134,7 +19782,11 @@ if Chrono then
 			local perso = joueur.Character or joueur.CharacterAdded:Wait()
 			perso:WaitForChild("HumanoidRootPart", 10)
 			task.wait(3)
-			Chrono:FireServer("lancer")
+			if donnees.course then
+				attente.rejoindre(tonumber(donnees.attendus))
+			else
+				Chrono:FireServer("lancer")
+			end
 		end
 	end)
 end
@@ -18198,10 +19850,10 @@ end)
 -- Onglets
 local onglets = {}
 local ongletActif = "semaine"
-for i, def in ipairs({ { "semaine", "SEMAINE · DRIFT BATTLE" }, { "chrono", "CHRONO · MEILLEUR TOUR" } }) do
+for i, def in ipairs({ { "semaine", "🔥 DRIFT BATTLE · SEMAINE" }, { "chronoSemaine", "⏱ CHRONO · SEMAINE" }, { "chrono", "⏱ CHRONO · RECORDS" } }) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0.5, -6, 0, 44)
-	b.Position = UDim2.new((i - 1) * 0.5, if i == 2 then 6 else 0, 0, 84)
+	b.Size = UDim2.new(1 / 3, -8, 0, 44)
+	b.Position = UDim2.new((i - 1) / 3, (i - 1) * 4, 0, 84)
 	b.BackgroundColor3 = Color3.fromRGB(34, 34, 40)
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.FontFace = POLICE
@@ -18249,11 +19901,15 @@ local function remplir()
 	end
 	local bloc = donnees[ongletActif] or {}
 	local top = bloc.top or {}
-	if ongletActif == "semaine" then
+	if ongletActif == "semaine" or ongletActif == "chronoSemaine" then
 		local reste = bloc.finDans or 0
 		local r = bloc.recompenses or {}
 		info.Text = ("🏆 1er %s 💰 · 2e %s · 3e %s · 4e à 10e %s  —  fin dans %dj %dh"):format(r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, reste // 86400, (reste % 86400) // 3600)
-		monResultat.Text = ("Ton meilleur score de la semaine : %d pts"):format(bloc.monScore or 0)
+		if ongletActif == "semaine" then
+			monResultat.Text = ("Ton meilleur score de la semaine : %d pts"):format(bloc.monScore or 0)
+		else
+			monResultat.Text = if type(bloc.monTour) == "number" then ("Ton meilleur tour de la semaine : %s"):format(formatTemps(bloc.monTour / 1000)) else "Fais une course CHRONO cette semaine pour entrer dans le classement !"
+		end
 	else
 		info.Text = "Les meilleurs tours de tous les joueurs"
 		monResultat.Text = if type(bloc.monTour) == "number" then ("Ton meilleur tour : %s"):format(formatTemps(bloc.monTour / 1000)) else "Fais une course CHRONO pour entrer dans le classement !"
@@ -18280,7 +19936,7 @@ local function remplir()
 		nom.TextXAlignment = Enum.TextXAlignment.Left
 		nom.ZIndex = 43
 		local score = texte(f, UDim2.new(0.3, -20, 1, -12), UDim2.new(0.7, 10, 0, 6), OR)
-		score.Text = if ongletActif == "chrono" then formatTemps((tonumber(ligne.score) or 0) / 1000) else ("%d pts"):format(tonumber(ligne.score) or 0)
+		score.Text = if ongletActif ~= "semaine" then formatTemps((tonumber(ligne.score) or 0) / 1000) else ("%d pts"):format(tonumber(ligne.score) or 0)
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.ZIndex = 43
 	end
@@ -18327,7 +19983,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -18489,7 +20145,7 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
 	PartiePrivee (LocalScript, dans StarterPlayerScripts)
 
 	🔒 La page « PARTIE PRIVÉE » (menu > JOUER > 🔒 PARTIE PRIVÉE)
@@ -18507,7 +20163,7 @@ local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 -- (la page doit TOUJOURS s'ouvrir, même si le serveur n'a pas encore créé ses remotes)
 local fonction: RemoteFunction? = nil
 local annonce: RemoteEvent? = nil
@@ -18922,7 +20578,7 @@ task.spawn(function()
 	end
 end)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -18941,7 +20597,7 @@ local TeleportService = game:GetService("TeleportService")
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local controles = require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Partie = remotes:WaitForChild("Partie", 30)
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local TYPE = Config.TypeDePlace() -- "ToutEnUn", "Lobby", "Entrainement", "PoliceFugitifs", "DriftBattle"…
@@ -19583,7 +21239,7 @@ dispoModes.Parent = listeModes
 local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Color3.fromRGB(40, 220, 110), false, listeModes, true)
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
-local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
+local carteChrono = carteMode("⏱️", "CHRONO", "Solo ou course en ligne", Color3.fromRGB(255, 200, 40), false, listeModes, true)
 do -- 🔒 PARTIE PRIVÉE (la page est gérée par le script « PartiePrivee »)
 	local cartePrivee, _, descPrivee = carteMode("🔒", "PARTIE PRIVÉE", "Joue seulement avec tes amis", Color3.fromRGB(150, 90, 255), false, listeModes, true)
 	cartePrivee.Name = "CartePrivee"
@@ -20023,7 +21679,7 @@ local function acheterOffre(offre): (boolean?, string)
 	end
 	achatEnCours = true
 	local ok, resultat = pcall(function()
-		return remotes:WaitForChild("Acheter"):InvokeServer({ type = "test", nom = offre.Id })
+		return remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "test", nom = offre.Id })
 	end)
 	achatEnCours = false
 	if not ok or type(resultat) ~= "table" then
@@ -21067,7 +22723,7 @@ local function majRoue()
 end
 table.insert(majMagasin, majRoue)
 
-local RoueDuJour = remotes:WaitForChild("RoueDuJour")
+local RoueDuJour = remotes:WaitForChild("RoueDuJour", 120)
 boutonTourner.Activated:Connect(function()
 	if enRotation then
 		return
@@ -21165,9 +22821,9 @@ joueur:GetAttributeChangedSignal("OuvrirRoue"):Connect(function()
 		ouvrirRoue()
 	end
 end)
-remotes:WaitForChild("ProfilMisAJour").OnClientEvent:Connect(majProfilMenu)
+remotes:WaitForChild("ProfilMisAJour", 120).OnClientEvent:Connect(majProfilMenu)
 task.spawn(function()
-	majProfilMenu(remotes:WaitForChild("ObtenirProfil"):InvokeServer())
+	majProfilMenu(remotes:WaitForChild("ObtenirProfil", 120):InvokeServer())
 end)
 
 -- Pastille rouge « ! » sur la carte ROUE quand un tour gratuit attend
@@ -21828,7 +23484,7 @@ carteEntrainement.Activated:Connect(function()
 		Partie:FireServer({ type = "pret", valeur = false })
 	end
 	-- On part directement sur la ligne de départ (survol + 3, 2, 1, PARTEZ)
-	remotes:WaitForChild("SortirKart"):FireServer()
+	remotes:WaitForChild("SortirKart", 120):FireServer()
 end)
 local function jouerEnLigne()
 	-- (on NE ferme PAS le menu : sinon on voyait le garage une demi-seconde.
@@ -22499,12 +24155,14 @@ Partie.OnClientEvent:Connect(function(info)
 end)
 
 carteChrono.Activated:Connect(function()
-	ouvrirMenu(false)
-	local typePlace = Config.TypeDePlace()
-	if (typePlace == "Lobby" or (typePlace ~= "ToutEnUn" and typePlace ~= "Entrainement")) and Voyage then
-		Voyage:FireServer({ mode = "Entrainement", chrono = true }) -- (la course se joue dans la place Entraînement)
-	else
-		remotes:WaitForChild("Chrono"):FireServer("lancer")
+	-- (le script Modes demande : SOLO contre ton fantôme, ou EN LIGNE contre d'autres joueurs)
+	joueur:SetAttribute("ChoixChrono", true)
+end)
+-- (les autres scripts peuvent fermer le menu : choix SOLO / EN LIGNE du chrono…)
+joueur:GetAttributeChangedSignal("FermerMenu"):Connect(function()
+	if joueur:GetAttribute("FermerMenu") then
+		joueur:SetAttribute("FermerMenu", nil)
+		ouvrirMenu(false)
 	end
 end)
 carteClassement.Activated:Connect(function()
@@ -22521,7 +24179,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -22538,7 +24196,7 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 local playerGui = joueur:WaitForChild("PlayerGui")
-local menu = playerGui:WaitForChild("PartieHUD"):WaitForChild("Menu") :: Frame
+local menu = playerGui:WaitForChild("PartieHUD", 120):WaitForChild("Menu", 120) :: Frame
 
 local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
 
@@ -22683,7 +24341,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -22749,7 +24407,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -22770,7 +24428,7 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
 local MAX_JOUEURS = 10 -- (5 contre 5)
 
@@ -23238,7 +24896,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
 	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
@@ -23562,7 +25220,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
 -- 🔁 Bouton « Réinitialiser le personnage » de Roblox (Échap → R sur PC, menu ☰ sur mobile)
 -- Avant : le personnage mourait et réapparaissait… au garage. Maintenant :
 --   • hors partie        → retour DIRECT au menu
@@ -23574,7 +25232,7 @@ local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local joueur = Players.LocalPlayer
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local TYPE = Config.TypeDePlace()
 
@@ -23624,7 +25282,7 @@ joueur.CharacterAdded:Connect(function()
 		joueur:SetAttribute("RetourMenu", "direct")
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX36"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -23644,7 +25302,7 @@ local StarterGui = game:GetService("StarterGui")
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran")) -- (interface réduite sur les petits écrans)
 
 local joueur = Players.LocalPlayer
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "SecuriteHUD"
@@ -24502,7 +26160,7 @@ joueur:GetAttributeChangedSignal("AnimArrestation"):Connect(function()
 	end
 end)
 
-remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
+remotes:WaitForChild("Alerte", 120).OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
 		return
 	end
@@ -24533,7 +26191,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -24756,7 +26414,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX38"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -24777,7 +26435,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
-local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 
 local joueur = Players.LocalPlayer
 local K = Enum.KeyCode
@@ -25206,7 +26864,7 @@ local function terminer(vu: boolean)
 	local attente = joueur.CharacterAdded:Connect(function()
 		reapparu = true
 	end)
-	remotes:WaitForChild("TutoTermine"):FireServer()
+	remotes:WaitForChild("TutoTermine", 120):FireServer()
 	local typePlace = Config.TypeDePlace()
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
 		local debut = os.clock()
@@ -25304,7 +26962,7 @@ local function lancer()
 		if not enCours or chassisDuKart() then
 			break
 		end
-		remotes:WaitForChild("DebutTuto"):FireServer()
+		remotes:WaitForChild("DebutTuto", 120):FireServer()
 		local debut = os.clock()
 		while enCours and not chassisDuKart() and os.clock() - debut < 3.3 do -- (le serveur accepte une demande toutes les 3 s)
 			task.wait(0.03)
@@ -25391,7 +27049,7 @@ local function lancer()
 		horsDuKart = if chassisDuKart() then 0 else horsDuKart + dt
 		if horsDuKart > 1.5 and os.clock() - derniereRepose > 4 then
 			derniereRepose = os.clock()
-			remotes:WaitForChild("DebutTuto"):FireServer()
+			remotes:WaitForChild("DebutTuto", 120):FireServer()
 		end
 	end)
 end
@@ -25413,5 +27071,439 @@ end)
 if joueur:GetAttribute("RevoirTuto") then
 	joueur:SetAttribute("RevoirTuto", false)
 	task.spawn(lancer)
+end
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX39"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+	Vitrine  (LocalScript)
+	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Vitrine
+
+	🏎️ LA VITRINE DES KARTS (dans le menu, colonne de droite)
+	  • Les karts de TOUS les joueurs du serveur, en 3D, qui tournent sur eux-mêmes.
+	  • Ton kart en premier, puis tes AMIS (badge 👥 AMI), puis les autres.
+	  • Nom, niveau, nom du kart et un bouton ❤️ pour aimer un kart.
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local KartBuilder = require(ReplicatedStorage:WaitForChild("KartBuilder"))
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
+local Aimer = remotes:WaitForChild("AimerKart", 30) :: RemoteEvent?
+
+local joueur = Players.LocalPlayer
+local hud = joueur:WaitForChild("PlayerGui"):WaitForChild("PartieHUD", 120)
+local menu = hud:WaitForChild("Menu", 120) :: Frame
+local colonneCadeaux = menu:WaitForChild("ColonneDroite", 120):WaitForChild("Cadeaux", 30)
+
+local POLICE = Font.fromEnum(Enum.Font.FredokaOne)
+local OR = Color3.fromRGB(255, 200, 60)
+local BLEU = Color3.fromRGB(60, 170, 255)
+local ROSE = Color3.fromRGB(255, 80, 140)
+
+local function coins(o: GuiObject, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = o
+end
+local function texte(parent: Instance, taille: UDim2, position: UDim2, couleur: Color3, police: Enum.Font?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Size = taille
+	t.Position = position
+	t.BackgroundTransparency = 1
+	t.TextColor3 = couleur
+	t.Font = police or Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.ZIndex = 24
+	t.Parent = parent
+	return t
+end
+
+---------------------------------------------------------------------
+-- La carte dans la colonne de droite
+---------------------------------------------------------------------
+local carte = Instance.new("TextButton")
+carte.Name = "CarteVitrine"
+carte.LayoutOrder = 6
+carte.Size = UDim2.new(1, 0, 0, 60)
+carte.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+carte.BackgroundTransparency = 0.05
+carte.AutoButtonColor = false
+carte.Text = ""
+carte.ZIndex = 23
+coins(carte, 4)
+do
+	local bord = Instance.new("UIStroke")
+	bord.Color = Color3.fromRGB(60, 60, 70)
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Parent = carte
+	local fondIcone = Instance.new("Frame")
+	fondIcone.Size = UDim2.fromOffset(44, 44)
+	fondIcone.Position = UDim2.new(0, 8, 0.5, -22)
+	fondIcone.BackgroundColor3 = Color3.new(1, 1, 1)
+	fondIcone.ZIndex = 24
+	fondIcone.Parent = carte
+	coins(fondIcone, 4)
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new(BLEU:Lerp(Color3.new(1, 1, 1), 0.35), BLEU:Lerp(Color3.new(0, 0, 0), 0.15))
+	degrade.Rotation = 90
+	degrade.Parent = fondIcone
+	local icone = texte(fondIcone, UDim2.new(1, -10, 1, -10), UDim2.fromOffset(5, 5), Color3.new(1, 1, 1))
+	icone.TextXAlignment = Enum.TextXAlignment.Center
+	icone.Text = "🏎️"
+	icone.ZIndex = 25
+	local t = texte(carte, UDim2.new(1, -70, 0, 22), UDim2.fromOffset(62, 9), Color3.new(1, 1, 1))
+	t.FontFace = POLICE
+	t.Text = "Vitrine des karts"
+	local e = Instance.new("UIScale")
+	e.Parent = carte
+	carte.MouseEnter:Connect(function()
+		TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
+	end)
+	carte.MouseLeave:Connect(function()
+		TweenService:Create(e, TweenInfo.new(0.12), { Scale = 1 }):Play()
+	end)
+end
+local sousCarte = texte(carte, UDim2.new(1, -70, 0, 16), UDim2.fromOffset(62, 34), Color3.fromRGB(190, 190, 200), Enum.Font.GothamMedium)
+local function majSous()
+	local coeurs = joueur:GetAttribute("CoeursKart") or 0
+	local n = #Players:GetPlayers()
+	sousCarte.Text = if coeurs > 0 then ("❤️ %d · %d pilote%s ici"):format(coeurs, n, if n > 1 then "s" else "")
+		else ("Les karts des %d pilote%s du serveur"):format(n, if n > 1 then "s" else "")
+end
+majSous()
+Players.PlayerAdded:Connect(majSous)
+Players.PlayerRemoving:Connect(function()
+	task.defer(majSous)
+end)
+joueur:GetAttributeChangedSignal("CoeursKart"):Connect(majSous)
+if colonneCadeaux then
+	carte.Parent = colonneCadeaux
+end
+
+---------------------------------------------------------------------
+-- La page
+---------------------------------------------------------------------
+local page = Instance.new("Frame")
+page.Name = "PageVitrine"
+page.AnchorPoint = Vector2.new(0.5, 0.5)
+page.Size = UDim2.fromScale(1, 1)
+page.Position = UDim2.fromScale(0.5, 0.5)
+page.BackgroundColor3 = Color3.new(1, 1, 1)
+page.BackgroundTransparency = 0.03
+page.Visible = false
+page.ZIndex = 40
+page.Parent = menu
+do
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 10, 14)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(12, 16, 24)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 50, 90)),
+	})
+	degrade.Rotation = 25
+	degrade.Parent = page
+	local marges = Instance.new("UIPadding")
+	marges.PaddingLeft = UDim.new(0.1, 0)
+	marges.PaddingRight = UDim.new(0.1, 0)
+	marges.PaddingTop = UDim.new(0, 40)
+	marges.PaddingBottom = UDim.new(0, 20)
+	marges.Parent = page
+	local barre = Instance.new("Frame")
+	barre.Size = UDim2.new(0, 140, 0, 5)
+	barre.Position = UDim2.new(0, 20, 0, 62)
+	barre.BackgroundColor3 = BLEU
+	barre.BorderSizePixel = 0
+	barre.ZIndex = 41
+	barre.Parent = page
+	local titre = texte(page, UDim2.new(1, -220, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
+	titre.FontFace = POLICE
+	titre.Text = "🏎️ VITRINE DES KARTS"
+	titre.ZIndex = 41
+	local retour = Instance.new("TextButton")
+	retour.AnchorPoint = Vector2.new(1, 0)
+	retour.Size = UDim2.fromOffset(150, 46)
+	retour.Position = UDim2.new(1, -10, 0, 8)
+	retour.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+	retour.TextColor3 = Color3.new(1, 1, 1)
+	retour.FontFace = POLICE
+	retour.TextSize = 20
+	retour.Text = "← RETOUR"
+	retour.ZIndex = 42
+	retour.Parent = page
+	coins(retour, 6)
+	retour.Activated:Connect(function()
+		page.Visible = false
+	end)
+	local info = texte(page, UDim2.new(1, -40, 0, 20), UDim2.new(0, 20, 0, 78), Color3.fromRGB(170, 210, 255), Enum.Font.GothamBold)
+	info.Text = "Les karts des pilotes de ce serveur · tes amis en premier · ❤️ pour aimer un kart"
+	info.ZIndex = 41
+end
+local liste = Instance.new("ScrollingFrame")
+liste.Size = UDim2.new(1, -40, 1, -120)
+liste.Position = UDim2.new(0, 20, 0, 110)
+liste.BackgroundTransparency = 1
+liste.BorderSizePixel = 0
+liste.ScrollBarThickness = 6
+liste.AutomaticCanvasSize = Enum.AutomaticSize.Y
+liste.CanvasSize = UDim2.new()
+liste.ZIndex = 41
+liste.Parent = page
+local grille = Instance.new("UIGridLayout")
+grille.CellSize = UDim2.fromOffset(210, 236)
+grille.CellPadding = UDim2.fromOffset(12, 12)
+grille.SortOrder = Enum.SortOrder.LayoutOrder
+grille.Parent = liste
+
+local amis: { [number]: boolean } = {}
+local envoyes: { [number]: boolean } = {}
+local modeles: { Model } = {}
+local MAX_KARTS = 12 -- (des karts en 3D : on reste raisonnable sur téléphone)
+
+local function estAmi(j: Player): boolean
+	if amis[j.UserId] == nil then
+		local ok, r = pcall(function()
+			return joueur:IsFriendsWith(j.UserId)
+		end)
+		amis[j.UserId] = ok and r == true
+	end
+	return amis[j.UserId] == true
+end
+
+local function persoDe(j: Player): { [string]: any }
+	local perso = table.clone(Config.PersoParDefaut)
+	local json = j:GetAttribute("PersoVitrine")
+	if type(json) == "string" then
+		local ok, t = pcall(HttpService.JSONDecode, HttpService, json)
+		if ok and type(t) == "table" then
+			for k, v in pairs(t) do
+				perso[k] = v
+			end
+		end
+	end
+	return perso
+end
+
+local function vider()
+	for _, e in ipairs(liste:GetChildren()) do
+		if e:IsA("GuiObject") then
+			e:Destroy()
+		end
+	end
+	table.clear(modeles)
+end
+
+local function carteKart(j: Player, ordre: number)
+	local moi = j == joueur
+	local ami = not moi and estAmi(j)
+	local f = Instance.new("Frame")
+	f.LayoutOrder = ordre
+	f.BackgroundColor3 = if moi then Color3.fromRGB(40, 30, 14) elseif ami then Color3.fromRGB(16, 32, 50) else Color3.fromRGB(24, 24, 30)
+	f.ZIndex = 42
+	f.Parent = liste
+	coins(f, 10)
+	local trait = Instance.new("UIStroke")
+	trait.Color = if moi then OR elseif ami then BLEU else Color3.fromRGB(60, 60, 70)
+	trait.Thickness = if moi or ami then 2 else 1
+	trait.Parent = f
+	-- Le kart en 3D
+	local vue = Instance.new("ViewportFrame")
+	vue.Size = UDim2.new(1, -12, 0, 140)
+	vue.Position = UDim2.fromOffset(6, 6)
+	vue.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	vue.Ambient = Color3.fromRGB(170, 170, 180)
+	vue.LightColor = Color3.fromRGB(255, 250, 240)
+	vue.LightDirection = Vector3.new(-1, -2, -1)
+	vue.ZIndex = 43
+	vue.Parent = f
+	coins(vue, 8)
+	local monde = Instance.new("WorldModel")
+	monde.Parent = vue
+	local ok, modele = pcall(KartBuilder.Construire, persoDe(j), CFrame.new(), true)
+	if ok and modele then
+		for _, d in ipairs(modele:GetDescendants()) do
+			if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Trail") then
+				d:Destroy()
+			end
+		end
+		modele.Parent = monde
+		table.insert(modeles, modele)
+	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 40
+	cam.CFrame = CFrame.lookAt(Vector3.new(9, 5.5, -9), Vector3.new(0, 0.8, 0))
+	cam.Parent = vue
+	vue.CurrentCamera = cam
+	-- Les infos
+	local nom = texte(f, UDim2.new(1, -16, 0, 22), UDim2.fromOffset(8, 150), Color3.new(1, 1, 1))
+	nom.FontFace = POLICE
+	nom.Text = if moi then ("%s (TOI)"):format(j.DisplayName) else j.DisplayName
+	nom.ZIndex = 43
+	nom:SetAttribute("SansTraduction", true)
+	local perso = persoDe(j)
+	local infoKart = Config.Karts[perso.Kart] or Config.Karts.Basique
+	local sous = texte(f, UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 176), Color3.fromRGB(200, 200, 210), Enum.Font.GothamMedium)
+	sous.Text = ("Niv. %d · %s"):format(j:GetAttribute("Niveau") or 1, infoKart and infoKart.Nom or "Kart")
+	sous.ZIndex = 43
+	if ami then
+		local badge = texte(f, UDim2.fromOffset(70, 20), UDim2.fromOffset(12, 12), Color3.new(1, 1, 1))
+		badge.BackgroundTransparency = 0
+		badge.BackgroundColor3 = BLEU
+		badge.TextXAlignment = Enum.TextXAlignment.Center
+		badge.Text = "👥 AMI"
+		badge.ZIndex = 45
+		coins(badge, 6)
+	end
+	-- ❤️
+	local coeurs = texte(f, UDim2.new(0.5, -8, 0, 26), UDim2.fromOffset(8, 200), ROSE)
+	coeurs.Text = ("❤️ %d"):format(j:GetAttribute("CoeursKart") or 0)
+	coeurs.ZIndex = 43
+	if not moi and Aimer then
+		local b = Instance.new("TextButton")
+		b.AnchorPoint = Vector2.new(1, 0)
+		b.Size = UDim2.new(0.5, -10, 0, 28)
+		b.Position = UDim2.new(1, -8, 0, 199)
+		b.BackgroundColor3 = if envoyes[j.UserId] then Color3.fromRGB(60, 40, 50) else ROSE
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.FontFace = POLICE
+		b.TextScaled = true
+		b.Text = if envoyes[j.UserId] then "✔ AIMÉ" else "❤️ J'AIME"
+		b.AutoButtonColor = not envoyes[j.UserId]
+		b.ZIndex = 44
+		b.Parent = f
+		coins(b, 6)
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 4)
+		marge.PaddingBottom = UDim.new(0, 4)
+		marge.Parent = b
+		b.Activated:Connect(function()
+			if envoyes[j.UserId] then
+				return
+			end
+			envoyes[j.UserId] = true
+			b.Text = "✔ AIMÉ"
+			b.BackgroundColor3 = Color3.fromRGB(60, 40, 50)
+			coeurs.Text = ("❤️ %d"):format((j:GetAttribute("CoeursKart") or 0) + 1)
+			Aimer:FireServer(j.UserId)
+		end)
+	end
+end
+
+local function remplir()
+	vider()
+	local autres = {}
+	for _, j in ipairs(Players:GetPlayers()) do
+		if j ~= joueur then
+			table.insert(autres, j)
+		end
+	end
+	-- Amis d'abord, puis le plus haut niveau
+	table.sort(autres, function(a, b)
+		local aa, ab = estAmi(a), estAmi(b)
+		if aa ~= ab then
+			return aa
+		end
+		return (a:GetAttribute("Niveau") or 1) > (b:GetAttribute("Niveau") or 1)
+	end)
+	carteKart(joueur, 0)
+	for i, j in ipairs(autres) do
+		if i >= MAX_KARTS then
+			break
+		end
+		carteKart(j, i)
+	end
+	if #autres == 0 then
+		local seul = texte(liste, UDim2.new(), UDim2.new(), Color3.fromRGB(190, 190, 200))
+		seul.LayoutOrder = 99
+		seul.TextWrapped = true
+		seul.TextXAlignment = Enum.TextXAlignment.Center
+		seul.Text = "Tu es seul sur ce serveur… invite tes amis pour voir leurs karts !"
+		seul.ZIndex = 42
+	end
+end
+
+local function ouvrir()
+	for _, nom in ipairs({ "Magasin", "RoueDuJour", "Apercu", "PageClassement", "PageCadeaux", "PageMissions" }) do
+		local autre = menu:FindFirstChild(nom)
+		if autre and autre:IsA("GuiObject") then
+			autre.Visible = false
+		end
+	end
+	page.Visible = true
+	page.Position = UDim2.fromScale(1.5, 0.5)
+	TweenService:Create(page, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	remplir()
+end
+carte.Activated:Connect(ouvrir)
+for _, nom in ipairs({ "Magasin", "RoueDuJour", "Apercu", "PageClassement", "PageCadeaux", "PageMissions" }) do
+	task.spawn(function()
+		local autre = menu:WaitForChild(nom, 60)
+		if autre and autre:IsA("GuiObject") then
+			autre:GetPropertyChangedSignal("Visible"):Connect(function()
+				if autre.Visible then
+					page.Visible = false
+				end
+			end)
+		end
+	end)
+end
+menu:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not menu.Visible then
+		page.Visible = false
+	end
+end)
+page:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not page.Visible then
+		vider() -- (les karts 3D ne restent pas en mémoire)
+	end
+end)
+
+-- Les karts tournent doucement sur eux-mêmes
+RunService.RenderStepped:Connect(function()
+	if not page.Visible then
+		return
+	end
+	local angle = os.clock() * 0.6
+	for _, m in ipairs(modeles) do
+		if m.Parent then
+			m:PivotTo(CFrame.Angles(0, angle, 0))
+		end
+	end
+end)
+
+-- Quelqu'un aime ton kart
+if Aimer then
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CoeurKart"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 31
+	gui.Parent = joueur.PlayerGui
+	local bulle = texte(gui, UDim2.fromOffset(360, 44), UDim2.new(0.5, -180, 0, -60), Color3.new(1, 1, 1))
+	bulle.FontFace = POLICE
+	bulle.TextXAlignment = Enum.TextXAlignment.Center
+	bulle.BackgroundTransparency = 0.1
+	bulle.BackgroundColor3 = ROSE
+	coins(bulle, 10)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
+	marge.Parent = bulle
+	local n = 0
+	Aimer.OnClientEvent:Connect(function(info)
+		if type(info) == "table" and info.type == "aime" then
+			n += 1
+			local moi = n
+			bulle.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
+			TweenService:Create(bulle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
+			task.delay(3, function()
+				if moi == n then
+					TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) }):Play()
+				end
+			end)
+		end
+	end)
 end
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
