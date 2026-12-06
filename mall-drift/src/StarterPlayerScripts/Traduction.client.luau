@@ -171,7 +171,7 @@ task.spawn(function()
 	for i, l in ipairs(LANGUES) do
 		local b = Instance.new("TextButton")
 		b.LayoutOrder = i
-		b.Size = UDim2.new(0, 66, 0, 36)
+		b.Size = UDim2.new(0, 54, 0, 36)
 		b.AutoButtonColor = true
 		b.Font = Enum.Font.FredokaOne
 		b.TextScaled = true

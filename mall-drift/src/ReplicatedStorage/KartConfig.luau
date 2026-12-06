@@ -595,6 +595,40 @@ function Config.GroupeSon(nom: string): SoundGroup
 	end
 	return g :: SoundGroup
 end
+-- ⚙️ RÉGLAGES DU JOUEUR (page RÉGLAGES du menu) : valeurs par défaut + vérification
+-- (le serveur n'accepte que ces clés, avec des valeurs dans ces limites)
+Config.ReglagesParDefaut = {
+	VolumeMusique = 1, -- 0 à 1
+	VolumeEffets = 1, -- 0 à 1 (sons du kart + ambiance du mall)
+	SensibiliteVolant = 1, -- 0.5 à 1.5
+	CameraDefaut = "derriere", -- "derriere" ou "gopro"
+	Graphismes = "auto", -- "auto", "beau" ou "fluide"
+	GazAuto = true, -- accélération automatique (téléphone)
+}
+function Config.NettoyerReglages(r: any): { [string]: any }?
+	if type(r) ~= "table" then
+		return nil
+	end
+	local propre = {}
+	local function nombre(cle: string, mini: number, maxi: number)
+		if type(r[cle]) == "number" and r[cle] == r[cle] then
+			propre[cle] = math.clamp(math.floor(r[cle] * 100 + 0.5) / 100, mini, maxi)
+		end
+	end
+	nombre("VolumeMusique", 0, 1)
+	nombre("VolumeEffets", 0, 1)
+	nombre("SensibiliteVolant", 0.5, 1.5)
+	if r.CameraDefaut == "derriere" or r.CameraDefaut == "gopro" then
+		propre.CameraDefaut = r.CameraDefaut
+	end
+	if r.Graphismes == "auto" or r.Graphismes == "beau" or r.Graphismes == "fluide" then
+		propre.Graphismes = r.Graphismes
+	end
+	if type(r.GazAuto) == "boolean" then
+		propre.GazAuto = r.GazAuto
+	end
+	return propre
+end
 -- 🏬 AMBIANCE DU MALL (entendue partout dans le mall, plus fort près de la fontaine)
 Config.Ambiance = {
 	Foule = "rbxassetid://9112821242", -- Las Vegas Shopping Mall 1 (ProSoundEffects) : foule, pas, brouhaha

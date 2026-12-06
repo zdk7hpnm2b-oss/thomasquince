@@ -1313,6 +1313,10 @@ end
 
 local function entrerDansKart(siege: Seat)
 	joueur:SetAttribute("GazAutoArme", false) -- (l'accélération auto attend le 1er geste du joueur)
+	local camDefaut = joueur:GetAttribute("CameraDefaut") -- (⚙️ RÉGLAGES : caméra au départ)
+	if camDefaut == "gopro" or camDefaut == "derriere" then
+		modeCamera = camDefaut
+	end
 	local modele = siege.Parent
 	local typeKart = modele and modele:GetAttribute("KartType")
 	if not typeKart then
@@ -1523,7 +1527,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	-- Volant progressif : on braque vite, on revient au centre un peu plus vite encore
-	local vitesseVolant = if math.abs(volant) > math.abs(volantLisse) then 9 else 12
+	-- ⚙️ RÉGLAGES : sensibilité du volant (0.5 = doux, 1.5 = très vif)
+	local sensibilite = joueur:GetAttribute("SensibiliteVolant")
+	sensibilite = if type(sensibilite) == "number" then math.clamp(sensibilite, 0.5, 1.5) else 1
+	volant = math.clamp(volant * (0.6 + 0.4 * sensibilite), -1, 1)
+	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then 9 else 12) * sensibilite
 	volantLisse += (volant - volantLisse) * math.clamp(dt * vitesseVolant, 0, 1)
 	if depart then
 		local t = os.clock() - depart.debut

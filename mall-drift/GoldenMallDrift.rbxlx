@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX29"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX30"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX30"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX31"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1719,6 +1719,40 @@ function Config.GroupeSon(nom: string): SoundGroup
 	end
 	return g :: SoundGroup
 end
+-- ⚙️ RÉGLAGES DU JOUEUR (page RÉGLAGES du menu) : valeurs par défaut + vérification
+-- (le serveur n'accepte que ces clés, avec des valeurs dans ces limites)
+Config.ReglagesParDefaut = {
+	VolumeMusique = 1, -- 0 à 1
+	VolumeEffets = 1, -- 0 à 1 (sons du kart + ambiance du mall)
+	SensibiliteVolant = 1, -- 0.5 à 1.5
+	CameraDefaut = "derriere", -- "derriere" ou "gopro"
+	Graphismes = "auto", -- "auto", "beau" ou "fluide"
+	GazAuto = true, -- accélération automatique (téléphone)
+}
+function Config.NettoyerReglages(r: any): { [string]: any }?
+	if type(r) ~= "table" then
+		return nil
+	end
+	local propre = {}
+	local function nombre(cle: string, mini: number, maxi: number)
+		if type(r[cle]) == "number" and r[cle] == r[cle] then
+			propre[cle] = math.clamp(math.floor(r[cle] * 100 + 0.5) / 100, mini, maxi)
+		end
+	end
+	nombre("VolumeMusique", 0, 1)
+	nombre("VolumeEffets", 0, 1)
+	nombre("SensibiliteVolant", 0.5, 1.5)
+	if r.CameraDefaut == "derriere" or r.CameraDefaut == "gopro" then
+		propre.CameraDefaut = r.CameraDefaut
+	end
+	if r.Graphismes == "auto" or r.Graphismes == "beau" or r.Graphismes == "fluide" then
+		propre.Graphismes = r.Graphismes
+	end
+	if type(r.GazAuto) == "boolean" then
+		propre.GazAuto = r.GazAuto
+	end
+	return propre
+end
 -- 🏬 AMBIANCE DU MALL (entendue partout dans le mall, plus fort près de la fontaine)
 Config.Ambiance = {
 	Foule = "rbxassetid://9112821242", -- Las Vegas Shopping Mall 1 (ProSoundEffects) : foule, pas, brouhaha
@@ -2419,6 +2453,18 @@ local D: { { string } } = {
 	{ "ⓘ Infos de la roue", "ⓘ Wheel info", "ⓘ Info de la ruleta" },
 	{ "👥 Tu es dans la même équipe que %s", "👥 You're on the same team as %s", "👥 Estás en el mismo equipo que %s" },
 	{ "👥 %s cherche une partie EN LIGNE : rejoins-le !", "👥 %s is looking for an ONLINE match: join them!", "👥 %s busca una partida EN LÍNEA: ¡únete!" },
+	{ "⚙️ RÉGLAGES", "⚙️ SETTINGS", "⚙️ AJUSTES" },
+	{ "🎵 Musique", "🎵 Music", "🎵 Música" },
+	{ "🔊 Effets et ambiance", "🔊 Effects & ambience", "🔊 Efectos y ambiente" },
+	{ "🎮 Sensibilité du volant", "🎮 Steering sensitivity", "🎮 Sensibilidad del volante" },
+	{ "🎥 Caméra au départ", "🎥 Starting camera", "🎥 Cámara inicial" },
+	{ "✨ Graphismes", "✨ Graphics", "✨ Gráficos" },
+	{ "⚡ Accélération auto", "⚡ Auto-accelerate", "⚡ Aceleración auto" },
+	{ "Arrière", "Behind", "Detrás" },
+	{ "Beau", "Pretty", "Bonito" },
+	{ "Fluide", "Smooth", "Fluido" },
+	{ "Oui", "Yes", "Sí" },
+	{ "Non", "No", "No" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -2681,7 +2727,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX31"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX32"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -5245,6 +5291,7 @@ type Profil = {
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
 	Musique: boolean?, -- 🎵 musique de fond (false = coupée dans le menu ; sauvegardé)
+	Reglages: { [string]: any }?, -- ⚙️ page RÉGLAGES (volumes, volant, caméra, graphismes, accélération auto)
 	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
@@ -5326,7 +5373,7 @@ local function sauvegarder(joueur: Player)
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
-		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique }
+		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique, Reglages = profil.Reglages }
 	local ok, err = pcall(function()
 		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
 	end)
@@ -5374,6 +5421,7 @@ local function chargerProfil(joueur: Player)
 				if donnees.Musique == false then
 					profil.Musique = false
 				end
+				profil.Reglages = Config.NettoyerReglages(donnees.Reglages)
 				if type(donnees.Possessions) == "table" then
 					for _, liste in ipairs({ "Couleurs", "Premium", "Produits", "Karts", "Trainees" }) do
 						if type(donnees.Possessions[liste]) == "table" then
@@ -5400,6 +5448,9 @@ local function chargerProfil(joueur: Player)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
 	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
 	joueur:SetAttribute("Musique", profil.Musique ~= false) -- 🎵 (le choix suit le joueur)
+	for cle, valeur in pairs(profil.Reglages or {}) do
+		joueur:SetAttribute(cle, valeur) -- ⚙️ (les réglages suivent le joueur)
+	end
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -6537,6 +6588,29 @@ do
 		if profil and profil.Langue ~= langue then
 			profil.Langue = langue
 			if not tropRapide(joueur, "langue", 5) then
+				task.spawn(sauvegarder, joueur)
+			end
+		end
+	end)
+end
+
+do
+	-- ⚙️ LES RÉGLAGES du joueur (page RÉGLAGES du menu), vérifiés puis sauvegardés
+	local SauverReglages = Instance.new("RemoteEvent")
+	SauverReglages.Name = "SauverReglages"
+	SauverReglages.Parent = remotes
+	SauverReglages.OnServerEvent:Connect(function(joueur: Player, reglages: any)
+		local propres = Config.NettoyerReglages(reglages)
+		if not propres then
+			return
+		end
+		for cle, valeur in pairs(propres) do
+			joueur:SetAttribute(cle, valeur)
+		end
+		local profil = profils[joueur]
+		if profil then
+			profil.Reglages = propres
+			if not tropRapide(joueur, "reglages", 4) then
 				task.spawn(sauvegarder, joueur)
 			end
 		end
@@ -10126,7 +10200,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX33"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX32"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX34"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX33"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -12041,6 +12115,13 @@ local joueur = Players.LocalPlayer
 local reglagesRoblox = UserSettings():GetService("UserGameSettings")
 
 local function modeLeger(): boolean
+	-- ⚙️ RÉGLAGES : « Beau » ou « Fluide » choisi par le joueur (sinon : automatique)
+	local choix = joueur:GetAttribute("Graphismes")
+	if choix == "beau" then
+		return false
+	elseif choix == "fluide" then
+		return true
+	end
 	local telephone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local niveau = reglagesRoblox.SavedQualityLevel.Value -- 0 = automatique, 1 à 10 sinon
 	if niveau == 0 then
@@ -12113,6 +12194,7 @@ task.spawn(function()
 	joueur:SetAttribute("GraphismesPrets", true)
 end)
 reglagesRoblox:GetPropertyChangedSignal("SavedQualityLevel"):Connect(appliquer)
+joueur:GetAttributeChangedSignal("Graphismes"):Connect(appliquer)
 
 ---------------------------------------------------------------------
 -- ✨ ENSEIGNES NÉON ANIMÉES (chez chaque joueur : fluide, sans charger le serveur)
@@ -13552,6 +13634,10 @@ end
 
 local function entrerDansKart(siege: Seat)
 	joueur:SetAttribute("GazAutoArme", false) -- (l'accélération auto attend le 1er geste du joueur)
+	local camDefaut = joueur:GetAttribute("CameraDefaut") -- (⚙️ RÉGLAGES : caméra au départ)
+	if camDefaut == "gopro" or camDefaut == "derriere" then
+		modeCamera = camDefaut
+	end
 	local modele = siege.Parent
 	local typeKart = modele and modele:GetAttribute("KartType")
 	if not typeKart then
@@ -13762,7 +13848,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	-- Volant progressif : on braque vite, on revient au centre un peu plus vite encore
-	local vitesseVolant = if math.abs(volant) > math.abs(volantLisse) then 9 else 12
+	-- ⚙️ RÉGLAGES : sensibilité du volant (0.5 = doux, 1.5 = très vif)
+	local sensibilite = joueur:GetAttribute("SensibiliteVolant")
+	sensibilite = if type(sensibilite) == "number" then math.clamp(sensibilite, 0.5, 1.5) else 1
+	volant = math.clamp(volant * (0.6 + 0.4 * sensibilite), -1, 1)
+	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then 9 else 12) * sensibilite
 	volantLisse += (volant - volantLisse) * math.clamp(dt * vitesseVolant, 0, 1)
 	if depart then
 		local t = os.clock() - depart.debut
@@ -15371,7 +15461,7 @@ task.spawn(function()
 	local b = Instance.new("TextButton")
 	b.Name = "BoutonMusique"
 	b.LayoutOrder = -1 -- (avant le 🌐 des langues)
-	b.Size = UDim2.new(0, 78, 0, 36) -- (🎵 + 3 langues = 294 px : tient dans la colonne de 300 px)
+	b.Size = UDim2.new(0, 70, 0, 36) -- (⚙️ 40 + 🎵 70 + 3 langues 54 + écarts = 296 px : tient dans 300 px)
 	b.AutoButtonColor = true
 	b.Font = Enum.Font.FredokaOne
 	b.TextScaled = true
@@ -19598,7 +19688,287 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+	Reglages (LocalScript, dans StarterPlayerScripts)
+
+	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
+	  • 🎵 Volume de la musique          • 🔊 Volume des effets (kart + ambiance du mall)
+	  • 🎮 Sensibilité du volant         • 🎥 Caméra au départ (Arrière / GoPro)
+	  • ✨ Graphismes (Auto / Beau / Fluide)
+	  • ⚡ Accélération auto (seulement sur téléphone / tablette)
+	Les choix sont des attributs du joueur (lus par les autres scripts) et sont sauvegardés
+	par le serveur (ils suivent le joueur la prochaine fois).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
+local DEFAUT = Config.ReglagesParDefaut or {}
+
+local OR = Color3.fromRGB(255, 205, 70)
+local FOND = Color3.fromRGB(22, 22, 28)
+local CASE = Color3.fromRGB(38, 38, 48)
+
+local function valeur(cle: string): any
+	local v = joueur:GetAttribute(cle)
+	if v == nil then
+		return DEFAUT[cle]
+	end
+	return v
+end
+
+-- Volumes : appliqués aux groupes de sons (musique / effets)
+local function appliquerVolumes()
+	Config.GroupeSon("Musique").Volume = valeur("VolumeMusique") or 1
+	Config.GroupeSon("Effets").Volume = valeur("VolumeEffets") or 1
+end
+joueur:GetAttributeChangedSignal("VolumeMusique"):Connect(appliquerVolumes)
+joueur:GetAttributeChangedSignal("VolumeEffets"):Connect(appliquerVolumes)
+appliquerVolumes()
+
+-- Sauvegarde (regroupée : un envoi 1 s après le dernier changement)
+local envoiPrevu = false
+local function sauver()
+	if envoiPrevu then
+		return
+	end
+	envoiPrevu = true
+	task.delay(1, function()
+		envoiPrevu = false
+		local t = {}
+		for cle in pairs(DEFAUT) do
+			t[cle] = valeur(cle)
+		end
+		local remotes = ReplicatedStorage:FindFirstChild("MallDriftRemotes")
+		local e = remotes and remotes:FindFirstChild("SauverReglages")
+		if e and e:IsA("RemoteEvent") then
+			e:FireServer(t)
+		end
+	end)
+end
+local function changer(cle: string, v: any)
+	joueur:SetAttribute(cle, v)
+	sauver()
+end
+
+---------------------------------------------------------------------
+-- LA FENÊTRE
+---------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "PageReglages"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 36 -- (au-dessus du menu)
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.Enabled = false
+gui.Parent = joueur:WaitForChild("PlayerGui")
+
+local voile = Instance.new("TextButton") -- (clic à côté = fermer)
+voile.Size = UDim2.fromScale(1, 1)
+voile.BackgroundColor3 = Color3.new(0, 0, 0)
+voile.BackgroundTransparency = 0.45
+voile.Text = ""
+voile.AutoButtonColor = false
+voile.Parent = gui
+
+local fenetre = Instance.new("Frame")
+fenetre.AnchorPoint = Vector2.new(0.5, 0.5)
+fenetre.Position = UDim2.fromScale(0.5, 0.5)
+fenetre.Size = UDim2.fromOffset(560, 470)
+fenetre.BackgroundColor3 = FOND
+fenetre.Active = true
+fenetre.Parent = gui
+Instance.new("UICorner", fenetre).CornerRadius = UDim.new(0, 18)
+do
+	local bord = Instance.new("UIStroke")
+	bord.Color = OR
+	bord.Thickness = 2
+	bord.Parent = fenetre
+end
+local echelle = Instance.new("UIScale")
+echelle.Parent = fenetre
+local function majEchelle()
+	local vue = workspace.CurrentCamera.ViewportSize
+	-- (tient toujours dans l'écran, même sur un petit téléphone en paysage)
+	echelle.Scale = math.clamp(math.min((vue.X - 40) / 560, (vue.Y - 30) / 470), 0.45, 1.2)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
+majEchelle()
+
+local function texte(parent: Instance, t: string, taille: UDim2, position: UDim2, couleur: Color3?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = taille
+	l.Position = position
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = couleur or Color3.new(1, 1, 1)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Text = t
+	l.Parent = parent
+	return l
+end
+local function bouton(parent: Instance, t: string, taille: UDim2, position: UDim2): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = taille
+	b.Position = position
+	b.BackgroundColor3 = CASE
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = t
+	b.AutoButtonColor = true
+	b.Parent = parent
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 7)
+	marge.PaddingBottom = UDim.new(0, 7)
+	marge.PaddingLeft = UDim.new(0, 6)
+	marge.PaddingRight = UDim.new(0, 6)
+	marge.Parent = b
+	return b
+end
+
+texte(fenetre, "⚙️ RÉGLAGES", UDim2.new(0.6, 0, 0, 40), UDim2.fromOffset(24, 16), OR)
+local fermer = bouton(fenetre, "✕", UDim2.fromOffset(44, 44), UDim2.new(1, -60, 0, 14))
+fermer.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
+
+local majs: { () -> () } = {}
+local y = 76
+local HAUTEUR_LIGNE = 62
+
+-- Ligne avec −  [valeur]  +
+local function ligneCurseur(titre: string, cle: string, mini: number, maxi: number, pas: number, format: (number) -> string)
+	texte(fenetre, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
+	local moins = bouton(fenetre, "−", UDim2.fromOffset(52, 46), UDim2.fromOffset(290, y + 4))
+	local affichage = texte(fenetre, "", UDim2.fromOffset(110, 34), UDim2.fromOffset(348, y + 10), OR)
+	affichage.TextXAlignment = Enum.TextXAlignment.Center
+	local plus = bouton(fenetre, "+", UDim2.fromOffset(52, 46), UDim2.fromOffset(464, y + 4))
+	local function maj()
+		affichage.Text = format(valeur(cle) or 1)
+	end
+	moins.Activated:Connect(function()
+		changer(cle, math.clamp(math.floor(((valeur(cle) or 1) - pas) * 100 + 0.5) / 100, mini, maxi))
+	end)
+	plus.Activated:Connect(function()
+		changer(cle, math.clamp(math.floor(((valeur(cle) or 1) + pas) * 100 + 0.5) / 100, mini, maxi))
+	end)
+	joueur:GetAttributeChangedSignal(cle):Connect(maj)
+	table.insert(majs, maj)
+	y += HAUTEUR_LIGNE
+end
+
+-- Ligne avec des choix [A] [B] [C]
+local function ligneChoix(titre: string, cle: string, choix: { { any } })
+	texte(fenetre, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
+	local largeur = math.floor((226 - (#choix - 1) * 6) / #choix)
+	local boutons = {}
+	for i, c in ipairs(choix) do
+		local b = bouton(fenetre, c[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(290 + (i - 1) * (largeur + 6), y + 4))
+		b.Activated:Connect(function()
+			changer(cle, c[1])
+		end)
+		boutons[i] = b
+	end
+	local function maj()
+		for i, c in ipairs(choix) do
+			local choisi = valeur(cle) == c[1]
+			boutons[i].BackgroundColor3 = if choisi then OR else CASE
+			boutons[i].TextColor3 = if choisi then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
+		end
+	end
+	joueur:GetAttributeChangedSignal(cle):Connect(maj)
+	table.insert(majs, maj)
+	y += HAUTEUR_LIGNE
+end
+
+local function pourcent(v: number): string
+	return ("%d %%"):format(math.floor(v * 100 + 0.5))
+end
+ligneCurseur("🎵 Musique", "VolumeMusique", 0, 1, 0.1, pourcent)
+ligneCurseur("🔊 Effets et ambiance", "VolumeEffets", 0, 1, 0.1, pourcent)
+ligneCurseur("🎮 Sensibilité du volant", "SensibiliteVolant", 0.5, 1.5, 0.1, pourcent)
+ligneChoix("🎥 Caméra au départ", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
+ligneChoix("✨ Graphismes", "Graphismes", { { "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" } })
+if Ecran.Tactile() then
+	ligneChoix("⚡ Accélération auto", "GazAuto", { { true, "Oui" }, { false, "Non" } })
+end
+fenetre.Size = UDim2.fromOffset(560, y + 16)
+
+local function majTout()
+	for _, f in ipairs(majs) do
+		f()
+	end
+end
+
+local function ouvrir(ouverte: boolean)
+	gui.Enabled = ouverte
+	if ouverte then
+		majTout()
+		majEchelle()
+		local base = echelle.Scale
+		echelle.Scale = base * 0.85
+		TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
+	end
+end
+fermer.Activated:Connect(function()
+	ouvrir(false)
+end)
+voile.Activated:Connect(function()
+	ouvrir(false)
+end)
+
+---------------------------------------------------------------------
+-- LE BOUTON ⚙️ DANS LE MENU (même rangée que 🎵 et les langues)
+---------------------------------------------------------------------
+task.spawn(function()
+	local playerGui = joueur:WaitForChild("PlayerGui")
+	local hud = playerGui:WaitForChild("PartieHUD", 60)
+	local menu = hud and hud:WaitForChild("Menu", 30)
+	local colonne = menu and menu:WaitForChild("ColonneDroite", 30)
+	local barre = colonne and colonne:WaitForChild("ChoixLangue", 30)
+	if not barre then
+		return
+	end
+	local b = Instance.new("TextButton")
+	b.Name = "BoutonReglages"
+	b.LayoutOrder = -2 -- (tout à gauche de la rangée)
+	b.Size = UDim2.new(0, 40, 0, 36)
+	b.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = "⚙️"
+	b.ZIndex = 22
+	b:SetAttribute("SansTraduction", true)
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+	local trait = Instance.new("UIStroke")
+	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	trait.Color = OR
+	trait.Thickness = 2
+	trait.Transparency = 0.3
+	trait.Parent = b
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 5)
+	marge.PaddingBottom = UDim.new(0, 5)
+	marge.Parent = b
+	b.Activated:Connect(function()
+		ouvrir(true)
+	end)
+	b.Parent = barre
+	-- (le menu se ferme : la page aussi)
+	if menu:IsA("GuiObject") then
+		menu:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not menu.Visible then
+				ouvrir(false)
+			end
+		end)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -19666,6 +20036,51 @@ Ecran.Adapter(barre)
 
 -- Grand message au centre
 local grandMessageActuel: TextLabel? = nil
+-- Petite bulle en haut au centre, AU-DESSUS du menu (messages du serveur : ami qui cherche
+-- une partie, VIP activé, 1er achat x2…)
+local guiBulle = Instance.new("ScreenGui")
+guiBulle.Name = "BulleMessages"
+guiBulle.ResetOnSpawn = false
+guiBulle.DisplayOrder = 45
+guiBulle.Parent = joueur:WaitForChild("PlayerGui")
+local function bulleMenu(texte: string)
+	for _, ancienne in ipairs(guiBulle:GetChildren()) do
+		ancienne:Destroy()
+	end
+	local b = Instance.new("TextLabel")
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Size = UDim2.new(0, 520, 0, 44)
+	b.Position = UDim2.new(0.5, 0, 0, 10)
+	b.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+	b.BackgroundTransparency = 0.1
+	b.TextColor3 = Color3.fromRGB(140, 255, 160)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = texte
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0.5, 0)
+	local bord = Instance.new("UIStroke")
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Color = Color3.fromRGB(140, 255, 160)
+	bord.Thickness = 2
+	bord.Parent = b
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 9)
+	marge.PaddingBottom = UDim.new(0, 9)
+	marge.PaddingLeft = UDim.new(0, 18)
+	marge.PaddingRight = UDim.new(0, 18)
+	marge.Parent = b
+	local echelle = Instance.new("UIScale")
+	echelle.Scale = Ecran.Facteur()
+	echelle.Parent = b
+	b.Parent = guiBulle
+	task.delay(4, function()
+		TweenService:Create(b, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		TweenService:Create(bord, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+		task.wait(0.45)
+		b:Destroy()
+	end)
+end
+
 local function grandMessage(texte: string, couleur: Color3, duree: number)
 	if grandMessageActuel then
 		grandMessageActuel:Destroy() -- (un seul grand message à la fois)
@@ -20245,7 +20660,14 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		afficherNiveau(0)
 		grandMessage(("TU AS SEMÉ LA SÉCURITÉ ! 😎  +%d XP"):format(info.bonus or 0), Color3.fromRGB(110, 255, 140), 1.6)
 	elseif info.etat == "message" then
-		grandMessage(tostring(info.texte or ""), Color3.fromRGB(110, 255, 140), 2.4)
+		-- (menu ouvert : le grand message serait CACHÉ sous le menu → petite bulle au-dessus)
+		local hud = joueur:FindFirstChild("PlayerGui") and joueur.PlayerGui:FindFirstChild("PartieHUD")
+		local menu = hud and hud:FindFirstChild("Menu")
+		if menu and menu:IsA("GuiObject") and menu.Visible then
+			bulleMenu(tostring(info.texte or ""))
+		else
+			grandMessage(tostring(info.texte or ""), Color3.fromRGB(110, 255, 140), 2.4)
+		end
 	elseif info.etat == "glisse" then
 		grandMessage(("LE GARDE A GLISSÉ ! 😂  +%d XP"):format(info.bonus or 0), Color3.fromRGB(120, 210, 255), 1.8)
 	elseif info.etat == "attrape" then
@@ -20253,7 +20675,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -20426,7 +20848,7 @@ task.spawn(function()
 	for i, l in ipairs(LANGUES) do
 		local b = Instance.new("TextButton")
 		b.LayoutOrder = i
-		b.Size = UDim2.new(0, 66, 0, 36)
+		b.Size = UDim2.new(0, 54, 0, 36)
 		b.AutoButtonColor = true
 		b.Font = Enum.Font.FredokaOne
 		b.TextScaled = true
@@ -20476,7 +20898,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 

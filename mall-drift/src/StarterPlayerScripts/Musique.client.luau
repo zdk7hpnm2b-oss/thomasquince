@@ -115,7 +115,7 @@ task.spawn(function()
 	local b = Instance.new("TextButton")
 	b.Name = "BoutonMusique"
 	b.LayoutOrder = -1 -- (avant le 🌐 des langues)
-	b.Size = UDim2.new(0, 78, 0, 36) -- (🎵 + 3 langues = 294 px : tient dans la colonne de 300 px)
+	b.Size = UDim2.new(0, 70, 0, 36) -- (⚙️ 40 + 🎵 70 + 3 langues 54 + écarts = 296 px : tient dans 300 px)
 	b.AutoButtonColor = true
 	b.Font = Enum.Font.FredokaOne
 	b.TextScaled = true

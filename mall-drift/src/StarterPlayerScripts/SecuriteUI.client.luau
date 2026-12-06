@@ -66,6 +66,51 @@ Ecran.Adapter(barre)
 
 -- Grand message au centre
 local grandMessageActuel: TextLabel? = nil
+-- Petite bulle en haut au centre, AU-DESSUS du menu (messages du serveur : ami qui cherche
+-- une partie, VIP activé, 1er achat x2…)
+local guiBulle = Instance.new("ScreenGui")
+guiBulle.Name = "BulleMessages"
+guiBulle.ResetOnSpawn = false
+guiBulle.DisplayOrder = 45
+guiBulle.Parent = joueur:WaitForChild("PlayerGui")
+local function bulleMenu(texte: string)
+	for _, ancienne in ipairs(guiBulle:GetChildren()) do
+		ancienne:Destroy()
+	end
+	local b = Instance.new("TextLabel")
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Size = UDim2.new(0, 520, 0, 44)
+	b.Position = UDim2.new(0.5, 0, 0, 10)
+	b.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+	b.BackgroundTransparency = 0.1
+	b.TextColor3 = Color3.fromRGB(140, 255, 160)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = texte
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0.5, 0)
+	local bord = Instance.new("UIStroke")
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Color = Color3.fromRGB(140, 255, 160)
+	bord.Thickness = 2
+	bord.Parent = b
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 9)
+	marge.PaddingBottom = UDim.new(0, 9)
+	marge.PaddingLeft = UDim.new(0, 18)
+	marge.PaddingRight = UDim.new(0, 18)
+	marge.Parent = b
+	local echelle = Instance.new("UIScale")
+	echelle.Scale = Ecran.Facteur()
+	echelle.Parent = b
+	b.Parent = guiBulle
+	task.delay(4, function()
+		TweenService:Create(b, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		TweenService:Create(bord, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+		task.wait(0.45)
+		b:Destroy()
+	end)
+end
+
 local function grandMessage(texte: string, couleur: Color3, duree: number)
 	if grandMessageActuel then
 		grandMessageActuel:Destroy() -- (un seul grand message à la fois)
@@ -645,7 +690,14 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		afficherNiveau(0)
 		grandMessage(("TU AS SEMÉ LA SÉCURITÉ ! 😎  +%d XP"):format(info.bonus or 0), Color3.fromRGB(110, 255, 140), 1.6)
 	elseif info.etat == "message" then
-		grandMessage(tostring(info.texte or ""), Color3.fromRGB(110, 255, 140), 2.4)
+		-- (menu ouvert : le grand message serait CACHÉ sous le menu → petite bulle au-dessus)
+		local hud = joueur:FindFirstChild("PlayerGui") and joueur.PlayerGui:FindFirstChild("PartieHUD")
+		local menu = hud and hud:FindFirstChild("Menu")
+		if menu and menu:IsA("GuiObject") and menu.Visible then
+			bulleMenu(tostring(info.texte or ""))
+		else
+			grandMessage(tostring(info.texte or ""), Color3.fromRGB(110, 255, 140), 2.4)
+		end
 	elseif info.etat == "glisse" then
 		grandMessage(("LE GARDE A GLISSÉ ! 😂  +%d XP"):format(info.bonus or 0), Color3.fromRGB(120, 210, 255), 1.8)
 	elseif info.etat == "attrape" then

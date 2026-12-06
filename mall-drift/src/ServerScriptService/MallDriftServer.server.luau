@@ -2562,6 +2562,7 @@ type Profil = {
 	JourSeriePris: number, -- jour où le cadeau de la série a été pris
 	Langue: string?, -- "fr", "en" ou "es" (choisie dans le menu)
 	Musique: boolean?, -- 🎵 musique de fond (false = coupée dans le menu ; sauvegardé)
+	Reglages: { [string]: any }?, -- ⚙️ page RÉGLAGES (volumes, volant, caméra, graphismes, accélération auto)
 	Premium: boolean?, -- abonné Roblox Premium (pas sauvegardé : vérifié à chaque arrivée)
 }
 local profils: { [Player]: Profil } = {}
@@ -2643,7 +2644,7 @@ local function sauvegarder(joueur: Player)
 	end
 	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
-		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique }
+		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique, Reglages = profil.Reglages }
 	local ok, err = pcall(function()
 		magasin:SetAsync("joueur_" .. joueur.UserId, donnees)
 	end)
@@ -2691,6 +2692,7 @@ local function chargerProfil(joueur: Player)
 				if donnees.Musique == false then
 					profil.Musique = false
 				end
+				profil.Reglages = Config.NettoyerReglages(donnees.Reglages)
 				if type(donnees.Possessions) == "table" then
 					for _, liste in ipairs({ "Couleurs", "Premium", "Produits", "Karts", "Trainees" }) do
 						if type(donnees.Possessions[liste]) == "table" then
@@ -2717,6 +2719,9 @@ local function chargerProfil(joueur: Player)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
 	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
 	joueur:SetAttribute("Musique", profil.Musique ~= false) -- 🎵 (le choix suit le joueur)
+	for cle, valeur in pairs(profil.Reglages or {}) do
+		joueur:SetAttribute(cle, valeur) -- ⚙️ (les réglages suivent le joueur)
+	end
 	if profil.Langue then
 		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
 	end
@@ -3854,6 +3859,29 @@ do
 		if profil and profil.Langue ~= langue then
 			profil.Langue = langue
 			if not tropRapide(joueur, "langue", 5) then
+				task.spawn(sauvegarder, joueur)
+			end
+		end
+	end)
+end
+
+do
+	-- ⚙️ LES RÉGLAGES du joueur (page RÉGLAGES du menu), vérifiés puis sauvegardés
+	local SauverReglages = Instance.new("RemoteEvent")
+	SauverReglages.Name = "SauverReglages"
+	SauverReglages.Parent = remotes
+	SauverReglages.OnServerEvent:Connect(function(joueur: Player, reglages: any)
+		local propres = Config.NettoyerReglages(reglages)
+		if not propres then
+			return
+		end
+		for cle, valeur in pairs(propres) do
+			joueur:SetAttribute(cle, valeur)
+		end
+		local profil = profils[joueur]
+		if profil then
+			profil.Reglages = propres
+			if not tropRapide(joueur, "reglages", 4) then
 				task.spawn(sauvegarder, joueur)
 			end
 		end

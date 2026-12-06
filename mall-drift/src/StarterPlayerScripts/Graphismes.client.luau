@@ -20,6 +20,13 @@ local joueur = Players.LocalPlayer
 local reglagesRoblox = UserSettings():GetService("UserGameSettings")
 
 local function modeLeger(): boolean
+	-- ⚙️ RÉGLAGES : « Beau » ou « Fluide » choisi par le joueur (sinon : automatique)
+	local choix = joueur:GetAttribute("Graphismes")
+	if choix == "beau" then
+		return false
+	elseif choix == "fluide" then
+		return true
+	end
 	local telephone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local niveau = reglagesRoblox.SavedQualityLevel.Value -- 0 = automatique, 1 à 10 sinon
 	if niveau == 0 then
@@ -92,6 +99,7 @@ task.spawn(function()
 	joueur:SetAttribute("GraphismesPrets", true)
 end)
 reglagesRoblox:GetPropertyChangedSignal("SavedQualityLevel"):Connect(appliquer)
+joueur:GetAttributeChangedSignal("Graphismes"):Connect(appliquer)
 
 ---------------------------------------------------------------------
 -- ✨ ENSEIGNES NÉON ANIMÉES (chez chaque joueur : fluide, sans charger le serveur)
