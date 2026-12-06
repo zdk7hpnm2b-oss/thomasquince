@@ -106,6 +106,25 @@ local function retirerDeLaFile(joueur: Player)
 	joueur:SetAttribute("Pret", false)
 end
 
+-- Amitiés Roblox (mises en cache : la file est vérifiée toutes les secondes)
+local amities: { [string]: boolean } = {}
+local function cleAmitie(a: Player, b: Player): string
+	return if a.UserId < b.UserId then a.UserId .. ":" .. b.UserId else b.UserId .. ":" .. a.UserId
+end
+local function sontAmis(a: Player, b: Player): boolean
+	return amities[cleAmitie(a, b)] == true
+end
+local function verifierAmities(joueur: Player)
+	for _, autre in ipairs(file) do
+		if autre ~= joueur and amities[cleAmitie(joueur, autre)] == nil then
+			local ok, amis = pcall(function()
+				return joueur:IsFriendsWith(autre.UserId)
+			end)
+			amities[cleAmitie(joueur, autre)] = ok and amis == true
+		end
+	end
+end
+
 Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" then
 		return
@@ -121,6 +140,7 @@ Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 			table.insert(file, joueur)
 			entreeDansLaFile[joueur] = os.clock()
 			joueur:SetAttribute("Pret", true)
+			task.spawn(verifierAmities, joueur)
 		end
 	end
 end)
@@ -141,9 +161,29 @@ task.spawn(function()
 		-- (bots de test seulement dans Studio : en ligne, que des vraies personnes)
 		local avecBots = game:GetService("RunService"):IsStudio() and (P.BotsTest or 0) > 0 and #file >= 1 and os.clock() - plusAncien >= ATTENTE_BOTS
 		if #file >= JOUEURS_MIN or avecBots then
+			-- 👥 Les AMIS restent ensemble : on range la file pour que chaque joueur soit suivi
+			-- de ses amis (ordre d'arrivée respecté pour le reste), puis on prend les premiers
+			local rangee: { Player } = {}
+			local place: { [Player]: boolean } = {}
+			for _, j in ipairs(file) do
+				if not place[j] then
+					local aTraiter = { j }
+					place[j] = true
+					while #aTraiter > 0 do
+						local x = table.remove(aTraiter, 1) :: Player
+						table.insert(rangee, x)
+						for _, y in ipairs(file) do
+							if not place[y] and sontAmis(x, y) then
+								place[y] = true
+								table.insert(aTraiter, y)
+							end
+						end
+					end
+				end
+			end
 			local groupe = {}
-			for i = 1, math.min(#file, MAX_PAR_PARTIE) do
-				table.insert(groupe, file[i])
+			for i = 1, math.min(#rangee, MAX_PAR_PARTIE) do
+				table.insert(groupe, rangee[i])
 			end
 			for _, j in ipairs(groupe) do
 				-- (d'abord « trouvée », puis on quitte la file : l'écran de recherche ne clignote pas)

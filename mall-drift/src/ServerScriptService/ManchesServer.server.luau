@@ -746,9 +746,72 @@ local function jouerManche(participants: { Participant })
 	end
 	participantsManche = participants
 	local nombrePolice = math.max(1, math.floor(#participants / 2))
+	-- 👥 AMIS DANS LA MÊME ÉQUIPE : les joueurs amis sur Roblox sont regroupés, puis chaque
+	-- groupe va dans l'équipe où il tient en entier (sinon on complète au mieux)
+	local roleChoisi: { [Participant]: string } = {}
+	local amisDe: { [Participant]: { Participant } } = {}
+	do
+		local parent: { [Participant]: Participant } = {}
+		local function racine(p: Participant): Participant
+			while parent[p] and parent[p] ~= p do
+				p = parent[p]
+			end
+			return p
+		end
+		for _, p in ipairs(participants) do
+			parent[p] = p
+		end
+		for i, a in ipairs(participants) do
+			for k = i + 1, #participants do
+				local b = participants[k]
+				if a.joueur and b.joueur then
+					local ok, amis = pcall(function()
+						return (a.joueur :: Player):IsFriendsWith((b.joueur :: Player).UserId)
+					end)
+					if ok and amis then
+						parent[racine(a)] = racine(b)
+						amisDe[a] = amisDe[a] or {}
+						amisDe[b] = amisDe[b] or {}
+						table.insert(amisDe[a], b)
+						table.insert(amisDe[b], a)
+					end
+				end
+			end
+		end
+		local groupes: { [Participant]: { Participant } } = {}
+		local ordre: { { Participant } } = {}
+		for _, p in ipairs(participants) do
+			local r = racine(p)
+			if not groupes[r] then
+				groupes[r] = {}
+				table.insert(ordre, groupes[r])
+			end
+			table.insert(groupes[r], p)
+		end
+		table.sort(ordre, function(x, y)
+			return #x > #y
+		end)
+		local places = { Police = nombrePolice, Fugitif = #participants - nombrePolice }
+		for _, groupe in ipairs(ordre) do
+			local equipe: string? = nil
+			for _, nom in ipairs(if math.random() < 0.5 then { "Police", "Fugitif" } else { "Fugitif", "Police" }) do
+				if places[nom] >= #groupe and (not equipe or places[nom] > places[equipe :: string]) then
+					equipe = nom
+				end
+			end
+			for _, p in ipairs(groupe) do
+				local nom = equipe
+				if not nom or places[nom] <= 0 then
+					nom = if places.Police >= places.Fugitif then "Police" else "Fugitif"
+				end
+				roleChoisi[p] = nom
+				places[nom] -= 1
+			end
+		end
+	end
 	local police, fugitifs = {}, {}
 	for i, p in ipairs(participants) do
-		p.role = if i <= nombrePolice then "Police" else "Fugitif"
+		p.role = roleChoisi[p] or (if i <= nombrePolice then "Police" else "Fugitif")
 		p.arrete = false
 		p.vies = P.Vies or 3
 		p.attente = false
@@ -767,6 +830,19 @@ local function jouerManche(participants: { Participant })
 		if p.joueur then
 			scoresDrift[p.joueur] = { total = 0, meilleur = 0 }
 			Partie:FireClient(p.joueur, { type = "tirage", equipe = p.role, nbPolice = #police, nbFugitifs = #fugitifs })
+			-- (message : tes amis sont avec toi)
+			local noms = {}
+			for _, ami in ipairs(amisDe[p] or {}) do
+				if ami.role == p.role then
+					table.insert(noms, ami.nom)
+				end
+			end
+			if #noms > 0 then
+				local joueurAmi = p.joueur
+				task.delay(4.5, function()
+					Partie:FireClient(joueurAmi, { type = "info", texte = ("👥 Tu es dans la même équipe que %s"):format(table.concat(noms, ", ")) })
+				end)
+			end
 		end
 	end
 	task.wait(4) -- le temps de l'animation du tirage
@@ -1191,7 +1267,24 @@ Partie.OnServerEvent:Connect(function(joueur: Player, info)
 		return -- (pendant sa manche, le joueur ne peut rien changer)
 	end
 	if info.type == "pret" then
+		local avant = joueur:GetAttribute("Pret") == true
 		joueur:SetAttribute("Pret", info.valeur == true)
+		-- 👥 On prévient ses AMIS présents sur le serveur (pas déjà en file ni en manche)
+		if info.valeur == true and not avant then
+			task.spawn(function()
+				local alerte = remotes:FindFirstChild("Alerte") :: RemoteEvent?
+				for _, autre in ipairs(Players:GetPlayers()) do
+					if autre ~= joueur and not autre:GetAttribute("Pret") and autre:GetAttribute("Role") == nil then
+						local ok, amis = pcall(function()
+							return autre:IsFriendsWith(joueur.UserId)
+						end)
+						if ok and amis and alerte then
+							alerte:FireClient(autre, { etat = "message", texte = ("👥 %s cherche une partie EN LIGNE : rejoins-le !"):format(joueur.DisplayName) })
+						end
+					end
+				end
+			end)
+		end
 	elseif info.type == "battle" then
 		task.spawn(lancerBattle, joueur)
 	elseif info.type == "garage" then

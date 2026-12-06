@@ -573,6 +573,8 @@ local D: { { string } } = {
 	{ "⭐ Premium : +1 tour de roue gratuit chaque jour !", "⭐ Premium: +1 free wheel spin every day!", "⭐ Premium: ¡+1 giro de ruleta gratis cada día!" },
 	{ "👑 VIP activé : pièces x2 !", "👑 VIP activated: x2 coins!", "👑 VIP activado: ¡monedas x2!" },
 	{ "ⓘ Infos de la roue", "ⓘ Wheel info", "ⓘ Info de la ruleta" },
+	{ "👥 Tu es dans la même équipe que %s", "👥 You're on the same team as %s", "👥 Estás en el mismo equipo que %s" },
+	{ "👥 %s cherche une partie EN LIGNE : rejoins-le !", "👥 %s is looking for an ONLINE match: join them!", "👥 %s busca una partida EN LÍNEA: ¡únete!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },

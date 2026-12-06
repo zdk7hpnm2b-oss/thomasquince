@@ -2417,6 +2417,8 @@ local D: { { string } } = {
 	{ "⭐ Premium : +1 tour de roue gratuit chaque jour !", "⭐ Premium: +1 free wheel spin every day!", "⭐ Premium: ¡+1 giro de ruleta gratis cada día!" },
 	{ "👑 VIP activé : pièces x2 !", "👑 VIP activated: x2 coins!", "👑 VIP activado: ¡monedas x2!" },
 	{ "ⓘ Infos de la roue", "ⓘ Wheel info", "ⓘ Info de la ruleta" },
+	{ "👥 Tu es dans la même équipe que %s", "👥 You're on the same team as %s", "👥 Estás en el mismo equipo que %s" },
+	{ "👥 %s cherche une partie EN LIGNE : rejoins-le !", "👥 %s is looking for an ONLINE match: join them!", "👥 %s busca una partida EN LÍNEA: ¡únete!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -7383,9 +7385,72 @@ local function jouerManche(participants: { Participant })
 	end
 	participantsManche = participants
 	local nombrePolice = math.max(1, math.floor(#participants / 2))
+	-- 👥 AMIS DANS LA MÊME ÉQUIPE : les joueurs amis sur Roblox sont regroupés, puis chaque
+	-- groupe va dans l'équipe où il tient en entier (sinon on complète au mieux)
+	local roleChoisi: { [Participant]: string } = {}
+	local amisDe: { [Participant]: { Participant } } = {}
+	do
+		local parent: { [Participant]: Participant } = {}
+		local function racine(p: Participant): Participant
+			while parent[p] and parent[p] ~= p do
+				p = parent[p]
+			end
+			return p
+		end
+		for _, p in ipairs(participants) do
+			parent[p] = p
+		end
+		for i, a in ipairs(participants) do
+			for k = i + 1, #participants do
+				local b = participants[k]
+				if a.joueur and b.joueur then
+					local ok, amis = pcall(function()
+						return (a.joueur :: Player):IsFriendsWith((b.joueur :: Player).UserId)
+					end)
+					if ok and amis then
+						parent[racine(a)] = racine(b)
+						amisDe[a] = amisDe[a] or {}
+						amisDe[b] = amisDe[b] or {}
+						table.insert(amisDe[a], b)
+						table.insert(amisDe[b], a)
+					end
+				end
+			end
+		end
+		local groupes: { [Participant]: { Participant } } = {}
+		local ordre: { { Participant } } = {}
+		for _, p in ipairs(participants) do
+			local r = racine(p)
+			if not groupes[r] then
+				groupes[r] = {}
+				table.insert(ordre, groupes[r])
+			end
+			table.insert(groupes[r], p)
+		end
+		table.sort(ordre, function(x, y)
+			return #x > #y
+		end)
+		local places = { Police = nombrePolice, Fugitif = #participants - nombrePolice }
+		for _, groupe in ipairs(ordre) do
+			local equipe: string? = nil
+			for _, nom in ipairs(if math.random() < 0.5 then { "Police", "Fugitif" } else { "Fugitif", "Police" }) do
+				if places[nom] >= #groupe and (not equipe or places[nom] > places[equipe :: string]) then
+					equipe = nom
+				end
+			end
+			for _, p in ipairs(groupe) do
+				local nom = equipe
+				if not nom or places[nom] <= 0 then
+					nom = if places.Police >= places.Fugitif then "Police" else "Fugitif"
+				end
+				roleChoisi[p] = nom
+				places[nom] -= 1
+			end
+		end
+	end
 	local police, fugitifs = {}, {}
 	for i, p in ipairs(participants) do
-		p.role = if i <= nombrePolice then "Police" else "Fugitif"
+		p.role = roleChoisi[p] or (if i <= nombrePolice then "Police" else "Fugitif")
 		p.arrete = false
 		p.vies = P.Vies or 3
 		p.attente = false
@@ -7404,6 +7469,19 @@ local function jouerManche(participants: { Participant })
 		if p.joueur then
 			scoresDrift[p.joueur] = { total = 0, meilleur = 0 }
 			Partie:FireClient(p.joueur, { type = "tirage", equipe = p.role, nbPolice = #police, nbFugitifs = #fugitifs })
+			-- (message : tes amis sont avec toi)
+			local noms = {}
+			for _, ami in ipairs(amisDe[p] or {}) do
+				if ami.role == p.role then
+					table.insert(noms, ami.nom)
+				end
+			end
+			if #noms > 0 then
+				local joueurAmi = p.joueur
+				task.delay(4.5, function()
+					Partie:FireClient(joueurAmi, { type = "info", texte = ("👥 Tu es dans la même équipe que %s"):format(table.concat(noms, ", ")) })
+				end)
+			end
 		end
 	end
 	task.wait(4) -- le temps de l'animation du tirage
@@ -7828,7 +7906,24 @@ Partie.OnServerEvent:Connect(function(joueur: Player, info)
 		return -- (pendant sa manche, le joueur ne peut rien changer)
 	end
 	if info.type == "pret" then
+		local avant = joueur:GetAttribute("Pret") == true
 		joueur:SetAttribute("Pret", info.valeur == true)
+		-- 👥 On prévient ses AMIS présents sur le serveur (pas déjà en file ni en manche)
+		if info.valeur == true and not avant then
+			task.spawn(function()
+				local alerte = remotes:FindFirstChild("Alerte") :: RemoteEvent?
+				for _, autre in ipairs(Players:GetPlayers()) do
+					if autre ~= joueur and not autre:GetAttribute("Pret") and autre:GetAttribute("Role") == nil then
+						local ok, amis = pcall(function()
+							return autre:IsFriendsWith(joueur.UserId)
+						end)
+						if ok and amis and alerte then
+							alerte:FireClient(autre, { etat = "message", texte = ("👥 %s cherche une partie EN LIGNE : rejoins-le !"):format(joueur.DisplayName) })
+						end
+					end
+				end
+			end)
+		end
 	elseif info.type == "battle" then
 		task.spawn(lancerBattle, joueur)
 	elseif info.type == "garage" then
@@ -8100,6 +8195,25 @@ local function retirerDeLaFile(joueur: Player)
 	joueur:SetAttribute("Pret", false)
 end
 
+-- Amitiés Roblox (mises en cache : la file est vérifiée toutes les secondes)
+local amities: { [string]: boolean } = {}
+local function cleAmitie(a: Player, b: Player): string
+	return if a.UserId < b.UserId then a.UserId .. ":" .. b.UserId else b.UserId .. ":" .. a.UserId
+end
+local function sontAmis(a: Player, b: Player): boolean
+	return amities[cleAmitie(a, b)] == true
+end
+local function verifierAmities(joueur: Player)
+	for _, autre in ipairs(file) do
+		if autre ~= joueur and amities[cleAmitie(joueur, autre)] == nil then
+			local ok, amis = pcall(function()
+				return joueur:IsFriendsWith(autre.UserId)
+			end)
+			amities[cleAmitie(joueur, autre)] = ok and amis == true
+		end
+	end
+end
+
 Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 	if type(info) ~= "table" then
 		return
@@ -8115,6 +8229,7 @@ Voyage.OnServerEvent:Connect(function(joueur: Player, info)
 			table.insert(file, joueur)
 			entreeDansLaFile[joueur] = os.clock()
 			joueur:SetAttribute("Pret", true)
+			task.spawn(verifierAmities, joueur)
 		end
 	end
 end)
@@ -8135,9 +8250,29 @@ task.spawn(function()
 		-- (bots de test seulement dans Studio : en ligne, que des vraies personnes)
 		local avecBots = game:GetService("RunService"):IsStudio() and (P.BotsTest or 0) > 0 and #file >= 1 and os.clock() - plusAncien >= ATTENTE_BOTS
 		if #file >= JOUEURS_MIN or avecBots then
+			-- 👥 Les AMIS restent ensemble : on range la file pour que chaque joueur soit suivi
+			-- de ses amis (ordre d'arrivée respecté pour le reste), puis on prend les premiers
+			local rangee: { Player } = {}
+			local place: { [Player]: boolean } = {}
+			for _, j in ipairs(file) do
+				if not place[j] then
+					local aTraiter = { j }
+					place[j] = true
+					while #aTraiter > 0 do
+						local x = table.remove(aTraiter, 1) :: Player
+						table.insert(rangee, x)
+						for _, y in ipairs(file) do
+							if not place[y] and sontAmis(x, y) then
+								place[y] = true
+								table.insert(aTraiter, y)
+							end
+						end
+					end
+				end
+			end
 			local groupe = {}
-			for i = 1, math.min(#file, MAX_PAR_PARTIE) do
-				table.insert(groupe, file[i])
+			for i = 1, math.min(#rangee, MAX_PAR_PARTIE) do
+				table.insert(groupe, rangee[i])
 			end
 			for _, j in ipairs(groupe) do
 				-- (d'abord « trouvée », puis on quitte la file : l'écran de recherche ne clignote pas)
