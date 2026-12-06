@@ -5,10 +5,12 @@ Tant qu'un numéro est à `0`, l'achat est **gratuit dans Studio** (pour tester)
 ## Comment faire (pour chaque ligne)
 
 1. create.roblox.com → **Créations** → ton expérience **Golden Mall Drift** → **Monétisation** → **Produits pour développeurs** → **Créer**.
-2. Colle le **Nom** et la **Description**, mets le **Prix**, ajoute une image (les icônes du dossier `icones/` conviennent).
-3. Enregistre, copie le **numéro** (ID) du produit.
-4. Dans `src/ReplicatedStorage/KartConfig.luau`, remplace `ProduitId = 0` de cette ligne par ce numéro.
-5. Quand tout est rempli : relance `python3 outils/make_place.py src GoldenMallDrift.rbxlx` (ou demande-le moi) puis publie.
+2. Mets **exactement le Nom** du tableau (les emojis, accents et majuscules ne comptent pas : « Traînée de feu », « traînée de feu » ou « 🔥 Traînée de feu » marchent tous), la **Description** et le **Prix**. Ajoute une image (les icônes du dossier `icones/` conviennent).
+3. Enregistre. **C'est tout !** Le jeu retrouve tout seul chaque produit grâce à son nom au démarrage du serveur (message dans l'Output : « X produits Robux branchés automatiquement »).
+
+Plus besoin de recopier les numéros. (La colonne « Où coller le numéro » ne sert que si tu veux forcer un numéro à la main : un numéro écrit dans `KartConfig.luau` reste prioritaire.)
+
+⚠️ Une faute d'orthographe dans le nom = le produit n'est pas trouvé (l'achat dit alors « Ce produit n'est pas encore en vente »).
 
 ## 1. Le Pass VIP → un GAME PASS (pas un produit)
 
@@ -89,7 +91,7 @@ Monétisation → **Passes** → Créer. Il apparaît aussi dans l'onglet *Bouti
 
 ## 9. Karts exclusifs dans le garage
 
-Les karts **Licorne Galaxie** (R$ 399) et **Traîneau de Noël** (R$ 199) se vendent aussi depuis le garage : colle **le même numéro** que la ligne du magasin (`KartGalaxie`, `KartTraineau`) dans `Config.Karts.Galaxie.ProduitId` et `Config.Karts.Traineau.ProduitId`.
+Rien à créer en plus : les karts **Licorne Galaxie** et **Traîneau de Noël** du garage utilisent automatiquement les produits « 🦄 Kart Licorne Galaxie » et « 🛷 Traîneau de Noël » du magasin.
 
 ## À activer aussi (sans code)
 

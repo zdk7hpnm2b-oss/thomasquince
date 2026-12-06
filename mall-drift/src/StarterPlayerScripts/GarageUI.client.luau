@@ -904,6 +904,16 @@ for _, offre in ipairs(Config.Boutique or {}) do
 	carte.AutoButtonColor = false
 	carte.Text = ""
 	carte.Parent = pageOffres
+	if offre.AleatoirePayant then
+		-- (pays où les objets aléatoires payants sont interdits : on retire l'offre)
+		local function verifier()
+			if joueur:GetAttribute("AleatoirePayantInterdit") then
+				carte:Destroy()
+			end
+		end
+		joueur:GetAttributeChangedSignal("AleatoirePayantInterdit"):Connect(verifier)
+		verifier()
+	end
 	coins(carte, 10)
 	local bord = contour(carte, couleur, 1)
 	animer(carte)

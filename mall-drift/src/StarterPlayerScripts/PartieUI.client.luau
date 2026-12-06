@@ -1340,6 +1340,21 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 	local cat = offre.Categorie or "Offres"
 	cartesParCategorie[cat] = cartesParCategorie[cat] or {}
 	table.insert(cartesParCategorie[cat], b)
+	if offre.AleatoirePayant then
+		-- (pays où les objets aléatoires payants sont interdits : on retire l'offre)
+		local function verifier()
+			if joueur:GetAttribute("AleatoirePayantInterdit") and b.Parent then
+				local liste = cartesParCategorie[cat]
+				local i = table.find(liste, b)
+				if i then
+					table.remove(liste, i)
+				end
+				b:Destroy()
+			end
+		end
+		joueur:GetAttributeChangedSignal("AleatoirePayantInterdit"):Connect(verifier)
+		verifier()
+	end
 end
 
 local boutonsOnglets: { [string]: TextButton } = {}

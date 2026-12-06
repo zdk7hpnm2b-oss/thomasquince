@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX40"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX41"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX41"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX42"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1339,8 +1339,8 @@ Config.Boutique = {
 	-- ⭐ OFFRES
 	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
-	{ Id = "PackLegende", Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
-	{ Id = "PackDemarrage", Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
+	{ Id = "PackLegende", AleatoirePayant = true, Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
+	{ Id = "PackDemarrage", AleatoirePayant = true, Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
 	-- 🎄 NOËL (seulement pendant les fêtes)
 	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
 	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
@@ -1354,8 +1354,8 @@ Config.Boutique = {
 	{ Id = "TraineeCoeurs", Icone = "💖", Couleur = Color3.fromRGB(255, 70, 160), Categorie = "Traînées", Nom = "💖 Traînée de cœurs", Description = "Des cœurs roses partout derrière toi", Trainee = "Cœurs", ProduitId = 0, PrixAffiche = "R$ 59", Unique = true },
 	{ Id = "TraineeGalaxie", Icone = "🌌", Couleur = Color3.fromRGB(110, 60, 230), Categorie = "Traînées", Nom = "🌌 Traînée galaxie", Description = "Le cosmos derrière ton kart", Trainee = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 129", Unique = true },
 	-- 🎡 ROUE
-	{ Id = "Tours3", Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
+	{ Id = "Tours3", AleatoirePayant = true, Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
+	{ Id = "Tours10", AleatoirePayant = true, Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
 	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 7 500 pièces", Description = "Le Bolide Sport tout de suite !", Pieces = 7500, ProduitId = 0, PrixAffiche = "R$ 149" },
@@ -2025,6 +2025,90 @@ function Config.AppliquerAmbiance(nuit: boolean)
 	flou.FarIntensity = 0
 	flou.NearIntensity = 0
 	Lighting:SetAttribute("Nuit", nuit)
+end
+
+---------------------------------------------------------------------
+-- PRODUITS ROBUX BRANCHÉS TOUT SEULS
+-- Crée chaque produit sur create.roblox.com avec le NOM de PRODUITS_A_CREER.md
+-- (emojis, accents et majuscules ne comptent pas) : le serveur lit la liste des
+-- produits du jeu au démarrage et remplit les ProduitId restés à 0.
+---------------------------------------------------------------------
+local ACCENTS = {
+	["à"] = "a", ["â"] = "a", ["ä"] = "a", ["á"] = "a", ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e",
+	["î"] = "i", ["ï"] = "i", ["í"] = "i", ["ô"] = "o", ["ö"] = "o", ["ó"] = "o", ["ù"] = "u", ["û"] = "u",
+	["ü"] = "u", ["ú"] = "u", ["ç"] = "c", ["ñ"] = "n", ["œ"] = "oe", ["æ"] = "ae",
+	["À"] = "a", ["Â"] = "a", ["É"] = "e", ["È"] = "e", ["Ê"] = "e", ["Î"] = "i", ["Ô"] = "o", ["Û"] = "u", ["Ç"] = "c",
+}
+function Config.NomProduitNormal(nom: string): string
+	local s = string.lower(nom)
+	for accent, lettre in pairs(ACCENTS) do
+		s = string.gsub(s, accent, lettre)
+	end
+	s = string.gsub(s, "[^%w]", "") -- (plus d'emojis, d'espaces ni de ponctuation)
+	return string.lower(s)
+end
+function Config.BrancherProduits(ids: { [string]: number })
+	local function trouver(...: string): number?
+		for _, nom in ipairs({ ... }) do
+			local id = ids[Config.NomProduitNormal(nom)]
+			if id then
+				return id
+			end
+		end
+		return nil
+	end
+	for _, offre in ipairs(Config.Boutique or {}) do
+		if (offre.ProduitId or 0) == 0 then
+			offre.ProduitId = trouver(offre.Nom, offre.Id) or 0
+		end
+	end
+	for _, pp in ipairs(Config.PeinturesPremium or {}) do
+		if (pp.ProduitId or 0) == 0 then
+			pp.ProduitId = trouver(pp.Nom, "Peinture " .. pp.Nom) or 0
+		end
+	end
+	for _, k in pairs(Config.Karts) do
+		if k.Exclusif and (k.ProduitId or 0) == 0 then
+			k.ProduitId = trouver("Kart " .. k.Nom, k.Nom) or 0
+		end
+	end
+	if Config.Cadeaux and (Config.Cadeaux.ProduitJackpot or 0) == 0 then
+		Config.Cadeaux.ProduitJackpot = trouver("Jackpot de la série", "Jackpot") or 0
+	end
+	if Config.Partie and (Config.Partie.ProduitVengeance or 0) == 0 then
+		Config.Partie.ProduitVengeance = trouver("Vengeance") or 0
+	end
+end
+if game:GetService("RunService"):IsClient() then
+	-- (côté joueur : le serveur publie la liste dans un attribut de ReplicatedStorage)
+	local RS = game:GetService("ReplicatedStorage")
+	local function lire()
+		local json = RS:GetAttribute("ProduitsRoblox")
+		if type(json) == "string" then
+			local ok, ids = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(json)
+			end)
+			if ok and type(ids) == "table" then
+				Config.BrancherProduits(ids)
+			end
+		end
+	end
+	RS:GetAttributeChangedSignal("ProduitsRoblox"):Connect(lire)
+	task.defer(lire)
+	-- RÈGLE ROBLOX : dans certains pays, les objets ALÉATOIRES payants (tours de roue
+	-- achetés en Robux) sont interdits. On le demande à Roblox pour ce joueur ;
+	-- les offres marquées AleatoirePayant sont alors retirées du magasin.
+	task.spawn(function()
+		local joueur = game:GetService("Players").LocalPlayer
+		local PolicyService = game:GetService("PolicyService")
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(joueur)
+		end)
+		local interdit = if ok then (type(info) == "table" and info.ArePaidRandomItemsRestricted == true) else not game:GetService("RunService"):IsStudio()
+		if interdit then
+			joueur:SetAttribute("AleatoirePayantInterdit", true)
+		end
+	end)
 end
 
 return Config
@@ -3065,7 +3149,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX42"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX43"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (Script, dans ServerScriptService)
 
 	Les nouveautés de la carte, ajoutées une fois le mall construit par MallDriftServer :
@@ -11818,7 +11902,64 @@ if SERVEUR_PRIVE then
 		end
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">ProduitsRoblox</string><ProtectedString name="Source"><![CDATA[--[[
+	ProduitsRoblox (Script, dans ServerScriptService)
+
+	Au démarrage : lit la liste des « Produits pour développeurs » du jeu
+	(create.roblox.com → Monétisation) et branche chaque produit sur le bon
+	objet du jeu grâce à son NOM. Plus besoin de recopier les numéros à la main.
+	Les numéros déjà écrits dans KartConfig restent prioritaires.
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig", 120))
+
+local function charger(): boolean
+	local ok, pages = pcall(function()
+		return MarketplaceService:GetDeveloperProductsAsync()
+	end)
+	if not ok or not pages then
+		return false
+	end
+	local ids: { [string]: number } = {}
+	local n = 0
+	while true do
+		for _, produit in ipairs(pages:GetCurrentPage()) do
+			local id = produit.ProductId or produit.DeveloperProductId
+			if type(produit.Name) == "string" and type(id) == "number" then
+				ids[Config.NomProduitNormal(produit.Name)] = id
+				n += 1
+			end
+		end
+		if pages.IsFinished then
+			break
+		end
+		local suite = pcall(function()
+			pages:AdvanceToNextPageAsync()
+		end)
+		if not suite then
+			break
+		end
+	end
+	Config.BrancherProduits(ids)
+	ReplicatedStorage:SetAttribute("ProduitsRoblox", HttpService:JSONEncode(ids))
+	print(("[Golden Mall] %d produits Robux branchés automatiquement"):format(n))
+	return true
+end
+
+task.spawn(function()
+	for essai = 1, 5 do
+		if charger() then
+			return
+		end
+		task.wait(5 * essai)
+	end
+	warn("[Golden Mall] Impossible de lire les produits Robux (jeu pas encore publié ?)")
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX17"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -12728,7 +12869,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX17"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX18"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
 	Statistiques (Script, dans ServerScriptService)
 
 	📊 Envoie au tableau de bord Roblox (Creator Hub > ton expérience > Analytics) :
@@ -12882,7 +13023,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX18"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX19"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
 	Vitrine  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : Vitrine
 
@@ -12929,7 +13070,7 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	dejaAime[joueur] = nil
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX44"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX43"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX45"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX44"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -13026,7 +13167,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -13595,7 +13736,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (LocalScript, dans StarterPlayerScripts)
 
 	Ce qui rend la carte VIVANTE, calculé chez chaque joueur (fluide, sans charger le serveur) :
@@ -14513,7 +14654,7 @@ task.spawn(function()
 		task.wait(if loin then 0.5 elseif ouverture ~= cible then 1 / 30 else 0.15)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -15419,6 +15560,16 @@ for _, offre in ipairs(Config.Boutique or {}) do
 	carte.AutoButtonColor = false
 	carte.Text = ""
 	carte.Parent = pageOffres
+	if offre.AleatoirePayant then
+		-- (pays où les objets aléatoires payants sont interdits : on retire l'offre)
+		local function verifier()
+			if joueur:GetAttribute("AleatoirePayantInterdit") then
+				carte:Destroy()
+			end
+		end
+		joueur:GetAttributeChangedSignal("AleatoirePayantInterdit"):Connect(verifier)
+		verifier()
+	end
 	coins(carte, 10)
 	local bord = contour(carte, couleur, 1)
 	animer(carte)
@@ -15820,7 +15971,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -16098,7 +16249,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -18678,7 +18829,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
 	Missions  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Missions
 
@@ -19117,7 +19268,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -19272,7 +19423,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -20401,7 +20552,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -20563,7 +20714,7 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
 	PartiePrivee (LocalScript, dans StarterPlayerScripts)
 
 	🔒 La page « PARTIE PRIVÉE » (menu > JOUER > 🔒 PARTIE PRIVÉE)
@@ -20996,7 +21147,7 @@ task.spawn(function()
 	end
 end)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -22338,6 +22489,21 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 	local cat = offre.Categorie or "Offres"
 	cartesParCategorie[cat] = cartesParCategorie[cat] or {}
 	table.insert(cartesParCategorie[cat], b)
+	if offre.AleatoirePayant then
+		-- (pays où les objets aléatoires payants sont interdits : on retire l'offre)
+		local function verifier()
+			if joueur:GetAttribute("AleatoirePayantInterdit") and b.Parent then
+				local liste = cartesParCategorie[cat]
+				local i = table.find(liste, b)
+				if i then
+					table.remove(liste, i)
+				end
+				b:Destroy()
+			end
+		end
+		joueur:GetAttributeChangedSignal("AleatoirePayantInterdit"):Connect(verifier)
+		verifier()
+	end
 end
 
 local boutonsOnglets: { [string]: TextButton } = {}
@@ -24630,7 +24796,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -24792,7 +24958,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -24858,7 +25024,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -25347,7 +25513,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
 	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
@@ -25677,7 +25843,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX36"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
 -- 🔁 Bouton « Réinitialiser le personnage » de Roblox (Échap → R sur PC, menu ☰ sur mobile)
 -- Avant : le personnage mourait et réapparaissait… au garage. Maintenant :
 --   • hors partie        → retour DIRECT au menu
@@ -25739,7 +25905,7 @@ joueur.CharacterAdded:Connect(function()
 		joueur:SetAttribute("RetourMenu", "direct")
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX36"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -26648,7 +26814,7 @@ remotes:WaitForChild("Alerte", 120).OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX38"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -26874,7 +27040,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX38"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX39"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -27553,7 +27719,7 @@ if joueur:GetAttribute("RevoirTuto") then
 	joueur:SetAttribute("RevoirTuto", false)
 	task.spawn(lancer)
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX39"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX40"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
 	Vitrine  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Vitrine
 

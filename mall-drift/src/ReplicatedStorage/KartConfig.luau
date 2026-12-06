@@ -214,8 +214,8 @@ Config.Boutique = {
 	-- ⭐ OFFRES
 	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
-	{ Id = "PackLegende", Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
-	{ Id = "PackDemarrage", Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
+	{ Id = "PackLegende", AleatoirePayant = true, Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
+	{ Id = "PackDemarrage", AleatoirePayant = true, Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
 	-- 🎄 NOËL (seulement pendant les fêtes)
 	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
 	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
@@ -229,8 +229,8 @@ Config.Boutique = {
 	{ Id = "TraineeCoeurs", Icone = "💖", Couleur = Color3.fromRGB(255, 70, 160), Categorie = "Traînées", Nom = "💖 Traînée de cœurs", Description = "Des cœurs roses partout derrière toi", Trainee = "Cœurs", ProduitId = 0, PrixAffiche = "R$ 59", Unique = true },
 	{ Id = "TraineeGalaxie", Icone = "🌌", Couleur = Color3.fromRGB(110, 60, 230), Categorie = "Traînées", Nom = "🌌 Traînée galaxie", Description = "Le cosmos derrière ton kart", Trainee = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 129", Unique = true },
 	-- 🎡 ROUE
-	{ Id = "Tours3", Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
-	{ Id = "Tours10", Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
+	{ Id = "Tours3", AleatoirePayant = true, Icone = "🎡", Couleur = Color3.fromRGB(255, 170, 0), Categorie = "Roue", Nom = "🎡 3 tours de roue", Description = "3 tours de la roue des cadeaux", Tours = 3, ProduitId = 0, PrixAffiche = "R$ 49" },
+	{ Id = "Tours10", AleatoirePayant = true, Icone = "🎡", Couleur = Color3.fromRGB(255, 120, 0), Badge = "-30%", Categorie = "Roue", Nom = "🎡 10 tours de roue", Description = "10 tours : le meilleur prix !", Tours = 10, ProduitId = 0, PrixAffiche = "R$ 129" },
 	-- 💰 PIÈCES
 	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 7 500 pièces", Description = "Le Bolide Sport tout de suite !", Pieces = 7500, ProduitId = 0, PrixAffiche = "R$ 149" },
@@ -900,6 +900,90 @@ function Config.AppliquerAmbiance(nuit: boolean)
 	flou.FarIntensity = 0
 	flou.NearIntensity = 0
 	Lighting:SetAttribute("Nuit", nuit)
+end
+
+---------------------------------------------------------------------
+-- PRODUITS ROBUX BRANCHÉS TOUT SEULS
+-- Crée chaque produit sur create.roblox.com avec le NOM de PRODUITS_A_CREER.md
+-- (emojis, accents et majuscules ne comptent pas) : le serveur lit la liste des
+-- produits du jeu au démarrage et remplit les ProduitId restés à 0.
+---------------------------------------------------------------------
+local ACCENTS = {
+	["à"] = "a", ["â"] = "a", ["ä"] = "a", ["á"] = "a", ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e",
+	["î"] = "i", ["ï"] = "i", ["í"] = "i", ["ô"] = "o", ["ö"] = "o", ["ó"] = "o", ["ù"] = "u", ["û"] = "u",
+	["ü"] = "u", ["ú"] = "u", ["ç"] = "c", ["ñ"] = "n", ["œ"] = "oe", ["æ"] = "ae",
+	["À"] = "a", ["Â"] = "a", ["É"] = "e", ["È"] = "e", ["Ê"] = "e", ["Î"] = "i", ["Ô"] = "o", ["Û"] = "u", ["Ç"] = "c",
+}
+function Config.NomProduitNormal(nom: string): string
+	local s = string.lower(nom)
+	for accent, lettre in pairs(ACCENTS) do
+		s = string.gsub(s, accent, lettre)
+	end
+	s = string.gsub(s, "[^%w]", "") -- (plus d'emojis, d'espaces ni de ponctuation)
+	return string.lower(s)
+end
+function Config.BrancherProduits(ids: { [string]: number })
+	local function trouver(...: string): number?
+		for _, nom in ipairs({ ... }) do
+			local id = ids[Config.NomProduitNormal(nom)]
+			if id then
+				return id
+			end
+		end
+		return nil
+	end
+	for _, offre in ipairs(Config.Boutique or {}) do
+		if (offre.ProduitId or 0) == 0 then
+			offre.ProduitId = trouver(offre.Nom, offre.Id) or 0
+		end
+	end
+	for _, pp in ipairs(Config.PeinturesPremium or {}) do
+		if (pp.ProduitId or 0) == 0 then
+			pp.ProduitId = trouver(pp.Nom, "Peinture " .. pp.Nom) or 0
+		end
+	end
+	for _, k in pairs(Config.Karts) do
+		if k.Exclusif and (k.ProduitId or 0) == 0 then
+			k.ProduitId = trouver("Kart " .. k.Nom, k.Nom) or 0
+		end
+	end
+	if Config.Cadeaux and (Config.Cadeaux.ProduitJackpot or 0) == 0 then
+		Config.Cadeaux.ProduitJackpot = trouver("Jackpot de la série", "Jackpot") or 0
+	end
+	if Config.Partie and (Config.Partie.ProduitVengeance or 0) == 0 then
+		Config.Partie.ProduitVengeance = trouver("Vengeance") or 0
+	end
+end
+if game:GetService("RunService"):IsClient() then
+	-- (côté joueur : le serveur publie la liste dans un attribut de ReplicatedStorage)
+	local RS = game:GetService("ReplicatedStorage")
+	local function lire()
+		local json = RS:GetAttribute("ProduitsRoblox")
+		if type(json) == "string" then
+			local ok, ids = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(json)
+			end)
+			if ok and type(ids) == "table" then
+				Config.BrancherProduits(ids)
+			end
+		end
+	end
+	RS:GetAttributeChangedSignal("ProduitsRoblox"):Connect(lire)
+	task.defer(lire)
+	-- RÈGLE ROBLOX : dans certains pays, les objets ALÉATOIRES payants (tours de roue
+	-- achetés en Robux) sont interdits. On le demande à Roblox pour ce joueur ;
+	-- les offres marquées AleatoirePayant sont alors retirées du magasin.
+	task.spawn(function()
+		local joueur = game:GetService("Players").LocalPlayer
+		local PolicyService = game:GetService("PolicyService")
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(joueur)
+		end)
+		local interdit = if ok then (type(info) == "table" and info.ArePaidRandomItemsRestricted == true) else not game:GetService("RunService"):IsStudio()
+		if interdit then
+			joueur:SetAttribute("AleatoirePayantInterdit", true)
+		end
+	end)
 end
 
 return Config
