@@ -42,15 +42,36 @@ local function retourAuLobby(joueurs: { Player }): boolean
 	if (Config.Places and Config.Places.Lobby or 0) == 0 or #joueurs == 0 then
 		return false
 	end
-	local options = Instance.new("TeleportOptions")
-	options:SetTeleportData({ ouvrirMenu = true })
-	local ok, erreur = pcall(function()
-		TeleportService:TeleportAsync(Config.Places.Lobby, joueurs, options)
-	end)
-	if not ok then
-		warn("[Manches] Retour au lobby impossible : " .. tostring(erreur))
+	-- (🔒 joueurs d'une partie privée : retour dans LEUR salon privé, groupe par groupe)
+	local groupes: { [string]: { Player } } = {}
+	for _, j in ipairs(joueurs) do
+		local salon = j:GetAttribute("SalonPrive")
+		local cle = if type(salon) == "string" then salon else ""
+		groupes[cle] = groupes[cle] or {}
+		table.insert(groupes[cle], j)
 	end
-	return ok
+	local toutOk = true
+	for salon, groupe in pairs(groupes) do
+		local options = Instance.new("TeleportOptions")
+		options:SetTeleportData({ ouvrirMenu = true, salon = if salon ~= "" then salon else nil })
+		if salon ~= "" then
+			local accesSalon = ServerStorage:FindFirstChild("AccesSalonPrive")
+			local okAcces, codeAcces = pcall(function()
+				return (accesSalon :: BindableFunction):Invoke(salon)
+			end)
+			if okAcces and type(codeAcces) == "string" then
+				options.ReservedServerAccessCode = codeAcces
+			end
+		end
+		local ok, erreur = pcall(function()
+			TeleportService:TeleportAsync(Config.Places.Lobby, groupe, options)
+		end)
+		if not ok then
+			toutOk = false
+			warn("[Manches] Retour au lobby impossible : " .. tostring(erreur))
+		end
+	end
+	return toutOk
 end
 local JOUEURS_MIN = P.JoueursMin or 2
 local INTERMISSION = P.Intermission or 20

@@ -42,6 +42,23 @@ local function teleporter(joueurs: { Player }, placeId: number, donnees: { [stri
 	if placeId == 0 or #joueurs == 0 then
 		return false
 	end
+	-- 🔒 Partie privée : le code du salon suit le groupe, et le retour au lobby
+	-- ramène dans LE salon privé (pas dans un lobby public)
+	local salon = joueurs[1]:GetAttribute("SalonPrive")
+	if type(salon) == "string" then
+		donnees.salon = salon
+		if placeId == Config.Places.Lobby and not codeServeurPrive then
+			local accesSalon = game:GetService("ServerStorage"):FindFirstChild("AccesSalonPrive")
+			if accesSalon then
+				local ok, codeAcces = pcall(function()
+					return (accesSalon :: BindableFunction):Invoke(salon)
+				end)
+				if ok and type(codeAcces) == "string" then
+					codeServeurPrive = codeAcces
+				end
+			end
+		end
+	end
 	local options = Instance.new("TeleportOptions")
 	if codeServeurPrive then
 		options.ReservedServerAccessCode = codeServeurPrive

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX31"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX32"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX33"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX34"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1700,6 +1700,12 @@ Config.Score = {
 ---------------------------------------------------------------------
 -- 🔊 SONS : tous SOUS LICENCE ROBLOX (publiés par Roblox / ProSoundEffects / APM sur le
 -- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
+-- 🔒 PARTIES PRIVÉES : un serveur rien que pour toi et tes amis (code à 6 chiffres)
+Config.PartiePrivee = {
+	MaxJoueurs = 10, -- (5 contre 5 au maximum)
+	DureeCodeHeures = 12, -- le code reste valable 12 h
+}
+
 Config.Sons = {
 	-- (tous sous licence Roblox / Pro Sound Effects : utilisables librement dans le jeu)
 	Moteur = "rbxassetid://9112787430", -- Go Kart Engine Constant 1 : un VRAI moteur de kart 4 temps
@@ -2470,6 +2476,38 @@ local D: { { string } } = {
 	{ "Fluide", "Smooth", "Fluido" },
 	{ "Oui", "Yes", "Sí" },
 	{ "Non", "No", "No" },
+	{ "🔒 PARTIE PRIVÉE", "🔒 PRIVATE GAME", "🔒 PARTIDA PRIVADA" },
+	{ "PARTIE PRIVÉE", "PRIVATE GAME", "PARTIDA PRIVADA" },
+	{ "Joue seulement avec tes amis", "Play only with your friends", "Juega solo con tus amigos" },
+	{ "Code %s · invite tes amis", "Code %s · invite your friends", "Código %s · invita a tus amigos" },
+	{ "Un serveur rien que pour toi et tes amis : aucun inconnu ne peut entrer.", "A server just for you and your friends: no strangers can join.", "Un servidor solo para ti y tus amigos: ningún desconocido puede entrar." },
+	{ "➕ CRÉER UNE PARTIE PRIVÉE", "➕ CREATE A PRIVATE GAME", "➕ CREAR UNA PARTIDA PRIVADA" },
+	{ "— ou rejoindre avec un code —", "— or join with a code —", "— o únete con un código —" },
+	{ "REJOINDRE", "JOIN", "UNIRSE" },
+	{ "Code à donner à tes amis :", "Code to give your friends:", "Código para tus amigos:" },
+	{ "📨 INVITER DES AMIS", "📨 INVITE FRIENDS", "📨 INVITAR AMIGOS" },
+	{ "🚓 LANCER POLICE CONTRE FUGITIFS (pour tout le monde)", "🚓 START POLICE VS RUNAWAYS (for everyone)", "🚓 LANZAR POLICÍA VS FUGITIVOS (para todos)" },
+	{ "👥 Joueurs : %d/%d", "👥 Players: %d/%d", "👥 Jugadores: %d/%d" },
+	{ "🚪 QUITTER LA PARTIE PRIVÉE", "🚪 LEAVE THE PRIVATE GAME", "🚪 SALIR DE LA PARTIDA PRIVADA" },
+	{ "🔒 Création de ta partie privée…", "🔒 Creating your private game…", "🔒 Creando tu partida privada…" },
+	{ "🔎 Recherche de la partie…", "🔎 Looking for the game…", "🔎 Buscando la partida…" },
+	{ "✈️ C'est parti…", "✈️ Here we go…", "✈️ ¡Vamos!…" },
+	{ "🚪 Retour au jeu public…", "🚪 Back to the public game…", "🚪 Volviendo al juego público…" },
+	{ "Le code fait 6 chiffres.", "The code has 6 digits.", "El código tiene 6 cifras." },
+	{ "Le serveur ne répond pas. Réessaie !", "The server isn't responding. Try again!", "El servidor no responde. ¡Inténtalo de nuevo!" },
+	{ "Donne ce code à tes amis : %s", "Give this code to your friends: %s", "Da este código a tus amigos: %s" },
+	{ "🚓 %s lance Police contre Fugitifs !", "🚓 %s is starting Police vs Runaways!", "🚓 ¡%s lanza Policía vs Fugitivos!" },
+	{ "🔒 %s a rejoint la partie privée !", "🔒 %s joined the private game!", "🔒 ¡%s se unió a la partida privada!" },
+	{ "👑 %s est maintenant l'hôte de la partie privée.", "👑 %s is now the host of the private game.", "👑 %s es ahora el anfitrión de la partida privada." },
+	{ "🚪 L'hôte t'a retiré de la partie privée.", "🚪 The host removed you from the private game.", "🚪 El anfitrión te sacó de la partida privada." },
+	{ "🔒 Cette partie privée est pleine.", "🔒 This private game is full.", "🔒 Esta partida privada está llena." },
+	{ "🔒 Direction la partie privée de ton ami…", "🔒 Heading to your friend's private game…", "🔒 Rumbo a la partida privada de tu amigo…" },
+	{ "Les parties privées marchent seulement dans le jeu publié (pas dans Studio).", "Private games only work in the published game (not in Studio).", "Las partidas privadas solo funcionan en el juego publicado (no en Studio)." },
+	{ "Code introuvable (ou partie terminée). Vérifie les 6 chiffres !", "Code not found (or game over). Check the 6 digits!", "Código no encontrado (o partida terminada). ¡Revisa las 6 cifras!" },
+	{ "Tu es déjà dans cette partie privée !", "You're already in this private game!", "¡Ya estás en esta partida privada!" },
+	{ "Seul l'hôte peut exclure un joueur.", "Only the host can remove a player.", "Solo el anfitrión puede sacar a un jugador." },
+	{ "Seul l'hôte peut lancer la partie pour tout le monde.", "Only the host can start the game for everyone.", "Solo el anfitrión puede lanzar la partida para todos." },
+	{ "Doucement… réessaie dans une seconde.", "Easy… try again in a second.", "Despacio… inténtalo en un segundo." },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -2732,7 +2770,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX33"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">FinitionsMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX35"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">FinitionsMall</string><ProtectedString name="Source"><![CDATA[--[[
 	FinitionsMall (Script, dans ServerScriptService)
 
 	✨ Les finitions du décor, une fois le mall construit par MallDriftServer :
@@ -6944,15 +6982,36 @@ local function retourAuLobby(joueurs: { Player }): boolean
 	if (Config.Places and Config.Places.Lobby or 0) == 0 or #joueurs == 0 then
 		return false
 	end
-	local options = Instance.new("TeleportOptions")
-	options:SetTeleportData({ ouvrirMenu = true })
-	local ok, erreur = pcall(function()
-		TeleportService:TeleportAsync(Config.Places.Lobby, joueurs, options)
-	end)
-	if not ok then
-		warn("[Manches] Retour au lobby impossible : " .. tostring(erreur))
+	-- (🔒 joueurs d'une partie privée : retour dans LEUR salon privé, groupe par groupe)
+	local groupes: { [string]: { Player } } = {}
+	for _, j in ipairs(joueurs) do
+		local salon = j:GetAttribute("SalonPrive")
+		local cle = if type(salon) == "string" then salon else ""
+		groupes[cle] = groupes[cle] or {}
+		table.insert(groupes[cle], j)
 	end
-	return ok
+	local toutOk = true
+	for salon, groupe in pairs(groupes) do
+		local options = Instance.new("TeleportOptions")
+		options:SetTeleportData({ ouvrirMenu = true, salon = if salon ~= "" then salon else nil })
+		if salon ~= "" then
+			local accesSalon = ServerStorage:FindFirstChild("AccesSalonPrive")
+			local okAcces, codeAcces = pcall(function()
+				return (accesSalon :: BindableFunction):Invoke(salon)
+			end)
+			if okAcces and type(codeAcces) == "string" then
+				options.ReservedServerAccessCode = codeAcces
+			end
+		end
+		local ok, erreur = pcall(function()
+			TeleportService:TeleportAsync(Config.Places.Lobby, groupe, options)
+		end)
+		if not ok then
+			toutOk = false
+			warn("[Manches] Retour au lobby impossible : " .. tostring(erreur))
+		end
+	end
+	return toutOk
 end
 local JOUEURS_MIN = P.JoueursMin or 2
 local INTERMISSION = P.Intermission or 20
@@ -8394,6 +8453,23 @@ local function teleporter(joueurs: { Player }, placeId: number, donnees: { [stri
 	if placeId == 0 or #joueurs == 0 then
 		return false
 	end
+	-- 🔒 Partie privée : le code du salon suit le groupe, et le retour au lobby
+	-- ramène dans LE salon privé (pas dans un lobby public)
+	local salon = joueurs[1]:GetAttribute("SalonPrive")
+	if type(salon) == "string" then
+		donnees.salon = salon
+		if placeId == Config.Places.Lobby and not codeServeurPrive then
+			local accesSalon = game:GetService("ServerStorage"):FindFirstChild("AccesSalonPrive")
+			if accesSalon then
+				local ok, codeAcces = pcall(function()
+					return (accesSalon :: BindableFunction):Invoke(salon)
+				end)
+				if ok and type(codeAcces) == "string" then
+					codeServeurPrive = codeAcces
+				end
+			end
+		end
+	end
 	local options = Instance.new("TeleportOptions")
 	if codeServeurPrive then
 		options.ReservedServerAccessCode = codeServeurPrive
@@ -9329,7 +9405,312 @@ depart.Size = Vector3.new(1, 1, 1)
 local pos = C + Vector3.new(-14, 3, MZ)
 depart.CFrame = CFrame.lookAt(pos, pos + Vector3.new(1, 0, 0)) -- (vers +X, la ligne de départ devant)
 depart.Parent = dossier
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX13"><Properties><string name="Name">PartiesPrivees</string><ProtectedString name="Source"><![CDATA[--[[
+	PartiesPrivees (Script, dans ServerScriptService)
+
+	🔒 LES PARTIES PRIVÉES ENTRE AMIS
+	  • « Créer une partie privée » : le jeu réserve un SERVEUR RIEN QUE POUR TOI
+	    (aucun inconnu ne peut y entrer) et te donne un CODE À 6 CHIFFRES.
+	  • Tes amis te rejoignent :
+	      - avec le bouton « Inviter » (invitation Roblox : ils arrivent directement chez toi)
+	      - ou en tapant le code dans « Rejoindre avec un code »
+	  • Dans la partie privée, tout le jeu marche normalement (entraînement, chrono, battle,
+	    Police contre Fugitifs) mais uniquement entre vous. Après une manche, le groupe reste
+	    ensemble. L'HÔTE peut lancer Police contre Fugitifs pour tout le monde et exclure quelqu'un.
+	  • 10 joueurs au maximum.
+	Les codes sont gardés dans MemoryStoreService (partagé entre tous les serveurs du jeu).
+	⚠️ Les téléportations ne marchent que dans le jeu PUBLIÉ (pas dans Studio).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local TeleportService = game:GetService("TeleportService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local R = Config.PartiePrivee or {}
+local MAX_JOUEURS = R.MaxJoueurs or 10
+local DUREE_CODE = (R.DureeCodeHeures or 12) * 3600
+
+local TYPE = Config.TypeDePlace()
+-- La place où vit le salon privé : le lobby (ou la place unique en « ToutEnUn »)
+local PLACE_SALON = if TYPE == "ToutEnUn" then game.PlaceId else (Config.Places.Lobby or 0)
+-- Ce serveur est-il un serveur réservé (= une partie privée) ?
+local SERVEUR_PRIVE = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+
+local codes = MemoryStoreService:GetHashMap("PartiesPriveesMallDrift")
+
+local fonction = Instance.new("RemoteFunction")
+fonction.Name = "PartiePrivee"
+fonction.Parent = remotes
+local annonce = Instance.new("RemoteEvent")
+annonce.Name = "AnnoncePrivee"
+annonce.Parent = remotes
+
+-- (pour les autres scripts : code → accès au serveur réservé, pour y revenir après un mode)
+local acces = Instance.new("BindableFunction")
+acces.Name = "AccesSalonPrive"
+acces.Parent = ServerStorage
+
+type InfoSalon = { a: string, p: number, h: number }
+
+local function lire(code: string): InfoSalon?
+	local ok, info = pcall(function()
+		return codes:GetAsync(code)
+	end)
+	if ok and type(info) == "table" and type(info.a) == "string" then
+		return info
+	end
+	return nil
+end
+acces.OnInvoke = function(code: any): (string?, number?)
+	if type(code) ~= "string" then
+		return nil
+	end
+	local info = lire(code)
+	if info then
+		return info.a, info.p
+	end
+	return nil
+end
+
+local function nettoyerCode(code: any): string?
+	if type(code) ~= "string" and type(code) ~= "number" then
+		return nil
+	end
+	local chiffres = tostring(code):gsub("%D", "")
+	if #chiffres ~= 6 then
+		return nil
+	end
+	return chiffres
+end
+
+local function teleporter(joueur: Player, placeId: number, codeAcces: string?, donnees: { [string]: any }): (boolean, string?)
+	if RunService:IsStudio() then
+		return false, "Les parties privées marchent seulement dans le jeu publié (pas dans Studio)."
+	end
+	if placeId == 0 then
+		return false, "Partie privée indisponible."
+	end
+	local options = Instance.new("TeleportOptions")
+	if codeAcces then
+		options.ReservedServerAccessCode = codeAcces
+	end
+	options:SetTeleportData(donnees)
+	local ok, err = pcall(function()
+		TeleportService:TeleportAsync(placeId, { joueur }, options)
+	end)
+	if not ok then
+		warn("[PartiesPrivees] Téléportation impossible : " .. tostring(err))
+		return false, "Le voyage a échoué. Réessaie !"
+	end
+	return true
+end
+
+-- Envoie dans la partie privée du code donné
+local function rejoindre(joueur: Player, code: string): (boolean, string?)
+	if SERVEUR_PRIVE and workspace:GetAttribute("SalonCode") == code then
+		return false, "Tu es déjà dans cette partie privée !"
+	end
+	local info = lire(code)
+	if not info then
+		return false, "Code introuvable (ou partie terminée). Vérifie les 6 chiffres !"
+	end
+	return teleporter(joueur, info.p, info.a, { salon = code, ouvrirMenu = true })
+end
+
+---------------------------------------------------------------------
+-- LES DEMANDES DES JOUEURS
+---------------------------------------------------------------------
+local dernierAppel: { [Player]: number } = {}
+local exclus: { [number]: boolean } = {}
+
+local function estHote(joueur: Player): boolean
+	return SERVEUR_PRIVE and workspace:GetAttribute("SalonHote") == joueur.UserId
+end
+
+fonction.OnServerInvoke = function(joueur: Player, action: any, valeur: any): (boolean, string?)
+	-- (anti-spam : une demande à la fois)
+	local maintenant = os.clock()
+	if dernierAppel[joueur] and maintenant - dernierAppel[joueur] < 1.5 then
+		return false, "Doucement… réessaie dans une seconde."
+	end
+	dernierAppel[joueur] = maintenant
+
+	if action == "creer" then
+		if RunService:IsStudio() then
+			return false, "Les parties privées marchent seulement dans le jeu publié (pas dans Studio)."
+		end
+		if PLACE_SALON == 0 then
+			return false, "Partie privée indisponible."
+		end
+		local ok, codeAcces = pcall(function()
+			return TeleportService:ReserveServer(PLACE_SALON)
+		end)
+		if not ok or type(codeAcces) ~= "string" then
+			warn("[PartiesPrivees] ReserveServer : " .. tostring(codeAcces))
+			return false, "Impossible de créer la partie. Réessaie !"
+		end
+		-- Un code à 6 chiffres libre
+		local code
+		for _ = 1, 8 do
+			local essai = ("%06d"):format(math.random(0, 999999))
+			if essai:sub(1, 1) ~= "0" and not lire(essai) then
+				code = essai
+				break
+			end
+		end
+		if not code then
+			return false, "Impossible de créer la partie. Réessaie !"
+		end
+		local enregistre = pcall(function()
+			codes:SetAsync(code, { a = codeAcces, p = PLACE_SALON, h = joueur.UserId }, DUREE_CODE)
+		end)
+		if not enregistre then
+			return false, "Impossible de créer la partie. Réessaie !"
+		end
+		return teleporter(joueur, PLACE_SALON, codeAcces, { salon = code, hote = joueur.UserId, ouvrirMenu = true })
+	elseif action == "rejoindre" then
+		local code = nettoyerCode(valeur)
+		if not code then
+			return false, "Le code fait 6 chiffres."
+		end
+		return rejoindre(joueur, code)
+	elseif action == "quitter" then
+		if not SERVEUR_PRIVE then
+			return false
+		end
+		return teleporter(joueur, PLACE_SALON, nil, { ouvrirMenu = true })
+	elseif action == "exclure" then
+		if not estHote(joueur) then
+			return false, "Seul l'hôte peut exclure un joueur."
+		end
+		local cible = Players:GetPlayerByUserId(tonumber(valeur) or 0)
+		if not cible or cible == joueur then
+			return false
+		end
+		exclus[cible.UserId] = true
+		annonce:FireClient(cible, { type = "message", texte = "🚪 L'hôte t'a retiré de la partie privée." })
+		task.delay(1.5, function()
+			if cible.Parent then
+				local ok = teleporter(cible, PLACE_SALON, nil, { ouvrirMenu = true })
+				if not ok then
+					cible:Kick("Tu as été retiré de la partie privée.")
+				end
+			end
+		end)
+		return true
+	elseif action == "lancer" then
+		if not estHote(joueur) then
+			return false, "Seul l'hôte peut lancer la partie pour tout le monde."
+		end
+		for _, j in ipairs(Players:GetPlayers()) do
+			annonce:FireClient(j, { type = "lancer", hote = joueur.DisplayName })
+		end
+		return true
+	end
+	return false
+end
+
+---------------------------------------------------------------------
+-- ARRIVÉES ET DÉPARTS
+---------------------------------------------------------------------
+local function arrivee(joueur: Player)
+	local donnees = joueur:GetJoinData()
+	local tp = donnees and donnees.TeleportData
+	local salon = if type(tp) == "table" then nettoyerCode(tp.salon) else nil
+	if salon then
+		-- (retenu dans toutes les places : pour revenir dans le salon après un mode)
+		joueur:SetAttribute("SalonPrive", salon)
+	end
+
+	if SERVEUR_PRIVE then
+		if salon and workspace:GetAttribute("SalonCode") == nil then
+			workspace:SetAttribute("SalonCode", salon)
+			local hote = if type(tp) == "table" then tonumber(tp.hote) else nil
+			workspace:SetAttribute("SalonHote", hote or joueur.UserId)
+		end
+		if workspace:GetAttribute("SalonHote") == nil then
+			workspace:SetAttribute("SalonHote", joueur.UserId)
+		end
+		-- Exclu, ou partie pleine : retour au jeu public
+		if exclus[joueur.UserId] or #Players:GetPlayers() > MAX_JOUEURS then
+			task.delay(3, function()
+				if joueur.Parent then
+					annonce:FireClient(joueur, { type = "message", texte = "🔒 Cette partie privée est pleine." })
+					task.wait(2)
+					if not teleporter(joueur, PLACE_SALON, nil, { ouvrirMenu = true }) then
+						joueur:Kick("Cette partie privée est pleine.")
+					end
+				end
+			end)
+			return
+		end
+		task.delay(4, function()
+			for _, j in ipairs(Players:GetPlayers()) do
+				if j ~= joueur then
+					annonce:FireClient(j, { type = "message", texte = ("🔒 %s a rejoint la partie privée !"):format(joueur.DisplayName) })
+				end
+			end
+		end)
+	end
+
+	-- Arrivé par une INVITATION (le code est dans les données de lancement) :
+	-- direction la partie privée de l'ami
+	local code = nettoyerCode(donnees and donnees.LaunchData)
+	if code and workspace:GetAttribute("SalonCode") ~= code then
+		task.delay(4, function()
+			if not joueur.Parent then
+				return
+			end
+			annonce:FireClient(joueur, { type = "message", texte = "🔒 Direction la partie privée de ton ami…" })
+			local ok, erreur = rejoindre(joueur, code)
+			if not ok and erreur then
+				annonce:FireClient(joueur, { type = "message", texte = erreur })
+			end
+		end)
+	end
+end
+Players.PlayerAdded:Connect(arrivee)
+for _, j in ipairs(Players:GetPlayers()) do
+	task.spawn(arrivee, j)
+end
+
+Players.PlayerRemoving:Connect(function(joueur)
+	dernierAppel[joueur] = nil
+	-- L'hôte part : le joueur suivant devient l'hôte
+	if SERVEUR_PRIVE and workspace:GetAttribute("SalonHote") == joueur.UserId then
+		for _, j in ipairs(Players:GetPlayers()) do
+			if j ~= joueur then
+				workspace:SetAttribute("SalonHote", j.UserId)
+				annonce:FireClient(j, { type = "message", texte = ("👑 %s est maintenant l'hôte de la partie privée."):format(j.DisplayName) })
+				break
+			end
+		end
+	end
+end)
+
+-- (la partie privée vit tant que quelqu'un y joue : on prolonge le code)
+if SERVEUR_PRIVE then
+	task.spawn(function()
+		while true do
+			task.wait(1800)
+			local code = workspace:GetAttribute("SalonCode")
+			if type(code) == "string" and #Players:GetPlayers() > 0 then
+				local info = lire(code)
+				if info then
+					pcall(function()
+						codes:SetAsync(code, info, DUREE_CODE)
+					end)
+				end
+			end
+		end
+	end)
+end
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX14"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -10235,7 +10616,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX14"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX15"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
 	Statistiques (Script, dans ServerScriptService)
 
 	📊 Envoie au tableau de bord Roblox (Creator Hub > ton expérience > Analytics) :
@@ -10389,7 +10770,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX35"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX34"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX37"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX36"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -10486,7 +10867,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -11055,7 +11436,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -12282,7 +12663,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -12512,7 +12893,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -14765,7 +15146,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -14920,7 +15301,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -15592,7 +15973,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -15754,7 +16135,427 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
+	PartiePrivee (LocalScript, dans StarterPlayerScripts)
+
+	🔒 La page « PARTIE PRIVÉE » (menu > JOUER > 🔒 PARTIE PRIVÉE)
+	  • Hors partie privée : « Créer une partie privée » ou « Rejoindre avec un code »
+	  • Dans une partie privée : le CODE à donner aux amis, « Inviter des amis »,
+	    la liste des joueurs, et pour l'HÔTE : « Lancer Police contre Fugitifs »
+	    pour tout le monde + ✕ pour exclure quelqu'un. « Quitter » ramène au jeu public.
+	Le serveur s'occupe du reste (script PartiesPrivees).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
+local fonction = remotes:WaitForChild("PartiePrivee", 30) :: RemoteFunction?
+local annonce = remotes:WaitForChild("AnnoncePrivee", 30) :: RemoteEvent?
+if not fonction or not annonce then
+	return
+end
+local MAX = (Config.PartiePrivee or {}).MaxJoueurs or 10
+
+local OR = Color3.fromRGB(255, 205, 70)
+local VIOLET = Color3.fromRGB(150, 90, 255)
+local FOND = Color3.fromRGB(22, 22, 28)
+local CASE = Color3.fromRGB(38, 38, 48)
+
+local function codeSalon(): string?
+	local c = workspace:GetAttribute("SalonCode")
+	return if type(c) == "string" then c else nil
+end
+local function suisHote(): boolean
+	return workspace:GetAttribute("SalonHote") == joueur.UserId
+end
+local function joli(code: string): string
+	return code:sub(1, 3) .. " " .. code:sub(4, 6)
+end
+
+---------------------------------------------------------------------
+-- LA FENÊTRE
+---------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "PagePartiePrivee"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 37 -- (au-dessus du menu)
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.Enabled = false
+gui.Parent = joueur:WaitForChild("PlayerGui")
+
+local voile = Instance.new("TextButton")
+voile.Size = UDim2.fromScale(1, 1)
+voile.BackgroundColor3 = Color3.new(0, 0, 0)
+voile.BackgroundTransparency = 0.45
+voile.Text = ""
+voile.AutoButtonColor = false
+voile.Parent = gui
+
+local LARGEUR, HAUTEUR = 560, 500
+local fenetre = Instance.new("Frame")
+fenetre.AnchorPoint = Vector2.new(0.5, 0.5)
+fenetre.Position = UDim2.fromScale(0.5, 0.5)
+fenetre.Size = UDim2.fromOffset(LARGEUR, HAUTEUR)
+fenetre.BackgroundColor3 = FOND
+fenetre.Active = true
+fenetre.Parent = gui
+Instance.new("UICorner", fenetre).CornerRadius = UDim.new(0, 18)
+do
+	local bord = Instance.new("UIStroke")
+	bord.Color = VIOLET
+	bord.Thickness = 2
+	bord.Parent = fenetre
+end
+local echelle = Instance.new("UIScale")
+echelle.Parent = fenetre
+local function majEchelle()
+	local vue = workspace.CurrentCamera.ViewportSize
+	echelle.Scale = math.clamp(math.min((vue.X - 40) / LARGEUR, (vue.Y - 30) / HAUTEUR), 0.45, 1.2)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
+majEchelle()
+
+local function texte(parent: Instance, t: string, taille: UDim2, position: UDim2, couleur: Color3?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = taille
+	l.Position = position
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = couleur or Color3.new(1, 1, 1)
+	l.Text = t
+	l.Parent = parent
+	return l
+end
+local function bouton(parent: Instance, t: string, taille: UDim2, position: UDim2, couleur: Color3?): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = taille
+	b.Position = position
+	b.BackgroundColor3 = couleur or CASE
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = t
+	b.Parent = parent
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 9)
+	marge.PaddingBottom = UDim.new(0, 9)
+	marge.PaddingLeft = UDim.new(0, 10)
+	marge.PaddingRight = UDim.new(0, 10)
+	marge.Parent = b
+	return b
+end
+
+texte(fenetre, "🔒 PARTIE PRIVÉE", UDim2.new(0, 360, 0, 40), UDim2.fromOffset(24, 16), VIOLET).TextXAlignment = Enum.TextXAlignment.Left
+local fermer = bouton(fenetre, "✕", UDim2.fromOffset(44, 44), UDim2.new(1, -60, 0, 14), Color3.fromRGB(200, 40, 50))
+local statut = texte(fenetre, "", UDim2.new(1, -48, 0, 22), UDim2.new(0, 24, 1, -36), OR)
+
+-- (deux contenus : « dehors » et « dans la partie privée »)
+local dehors = Instance.new("Frame")
+dehors.BackgroundTransparency = 1
+dehors.Size = UDim2.new(1, 0, 1, -110)
+dehors.Position = UDim2.fromOffset(0, 70)
+dehors.Parent = fenetre
+local dedans = dehors:Clone()
+dedans.Parent = fenetre
+
+---------------------------------------------------------------------
+-- DEHORS : créer / rejoindre
+---------------------------------------------------------------------
+texte(dehors, "Un serveur rien que pour toi et tes amis : aucun inconnu ne peut entrer.", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 0), Color3.fromRGB(210, 210, 220))
+local creer = bouton(dehors, "➕ CRÉER UNE PARTIE PRIVÉE", UDim2.new(1, -48, 0, 70), UDim2.fromOffset(24, 56), VIOLET)
+texte(dehors, "— ou rejoindre avec un code —", UDim2.new(1, -48, 0, 26), UDim2.fromOffset(24, 150), Color3.fromRGB(170, 170, 185))
+local saisie = Instance.new("TextBox")
+saisie.Size = UDim2.new(1, -228, 0, 64)
+saisie.Position = UDim2.fromOffset(24, 192)
+saisie.BackgroundColor3 = CASE
+saisie.TextColor3 = OR
+saisie.PlaceholderText = "123 456"
+saisie.PlaceholderColor3 = Color3.fromRGB(110, 110, 125)
+saisie.Text = ""
+saisie.Font = Enum.Font.FredokaOne
+saisie.TextScaled = true
+saisie.ClearTextOnFocus = false
+saisie.Parent = dehors
+saisie:SetAttribute("SansTraduction", true)
+Instance.new("UICorner", saisie).CornerRadius = UDim.new(0, 10)
+do
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 10)
+	m.PaddingBottom = UDim.new(0, 10)
+	m.Parent = saisie
+end
+-- (seulement des chiffres, 6 au maximum)
+saisie:GetPropertyChangedSignal("Text"):Connect(function()
+	local chiffres = saisie.Text:gsub("%D", ""):sub(1, 6)
+	local voulu = if #chiffres > 3 then chiffres:sub(1, 3) .. " " .. chiffres:sub(4) else chiffres
+	if saisie.Text ~= voulu then
+		saisie.Text = voulu
+	end
+end)
+local rejoindre = bouton(dehors, "REJOINDRE", UDim2.fromOffset(180, 64), UDim2.new(1, -204, 0, 192), Color3.fromRGB(40, 170, 90))
+
+---------------------------------------------------------------------
+-- DEDANS : code, invitations, joueurs, hôte
+---------------------------------------------------------------------
+texte(dedans, "Code à donner à tes amis :", UDim2.new(0, 300, 0, 24), UDim2.fromOffset(24, 0), Color3.fromRGB(210, 210, 220)).TextXAlignment = Enum.TextXAlignment.Left
+local grosCode = texte(dedans, "", UDim2.new(0, 250, 0, 56), UDim2.fromOffset(24, 28), OR)
+grosCode.TextXAlignment = Enum.TextXAlignment.Left
+grosCode:SetAttribute("SansTraduction", true)
+local inviter = bouton(dedans, "📨 INVITER DES AMIS", UDim2.fromOffset(250, 60), UDim2.new(1, -274, 0, 24), Color3.fromRGB(40, 140, 255))
+local lancer = bouton(dedans, "🚓 LANCER POLICE CONTRE FUGITIFS (pour tout le monde)", UDim2.new(1, -48, 0, 52), UDim2.fromOffset(24, 96), Color3.fromRGB(220, 40, 60))
+local titreListe = texte(dedans, "", UDim2.new(1, -48, 0, 22), UDim2.fromOffset(24, 158), Color3.fromRGB(210, 210, 220))
+titreListe.TextXAlignment = Enum.TextXAlignment.Left
+local liste = Instance.new("ScrollingFrame")
+liste.Size = UDim2.new(1, -48, 0, 150)
+liste.Position = UDim2.fromOffset(24, 184)
+liste.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+liste.BorderSizePixel = 0
+liste.ScrollBarThickness = 6
+liste.AutomaticCanvasSize = Enum.AutomaticSize.Y
+liste.CanvasSize = UDim2.new()
+liste.Parent = dedans
+Instance.new("UICorner", liste).CornerRadius = UDim.new(0, 10)
+do
+	local d = Instance.new("UIGridLayout")
+	d.CellSize = UDim2.new(0.5, -9, 0, 38)
+	d.CellPadding = UDim2.fromOffset(6, 6)
+	d.SortOrder = Enum.SortOrder.LayoutOrder
+	d.Parent = liste
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 6)
+	m.PaddingLeft = UDim.new(0, 6)
+	m.PaddingRight = UDim.new(0, 6)
+	m.Parent = liste
+end
+local quitter = bouton(dedans, "🚪 QUITTER LA PARTIE PRIVÉE", UDim2.new(1, -48, 0, 44), UDim2.fromOffset(24, 344), Color3.fromRGB(70, 70, 82))
+
+---------------------------------------------------------------------
+-- MISE À JOUR
+---------------------------------------------------------------------
+local function majListe()
+	for _, e in ipairs(liste:GetChildren()) do
+		if e:IsA("Frame") then
+			e:Destroy()
+		end
+	end
+	local hote = workspace:GetAttribute("SalonHote")
+	local joueurs = Players:GetPlayers()
+	titreListe.Text = ("👥 Joueurs : %d/%d"):format(#joueurs, MAX)
+	for i, j in ipairs(joueurs) do
+		local ligne = Instance.new("Frame")
+		ligne.LayoutOrder = if j.UserId == hote then 0 else i
+		ligne.BackgroundColor3 = CASE
+		ligne.Parent = liste
+		Instance.new("UICorner", ligne).CornerRadius = UDim.new(0, 8)
+		local nom = texte(ligne, (if j.UserId == hote then "👑 " else "") .. j.DisplayName, UDim2.new(1, -50, 1, -12), UDim2.fromOffset(10, 6))
+		nom.TextXAlignment = Enum.TextXAlignment.Left
+		nom:SetAttribute("SansTraduction", true)
+		if suisHote() and j ~= joueur then
+			local x = Instance.new("TextButton")
+			x.Size = UDim2.fromOffset(32, 28)
+			x.Position = UDim2.new(1, -36, 0.5, -14)
+			x.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
+			x.TextColor3 = Color3.new(1, 1, 1)
+			x.Font = Enum.Font.FredokaOne
+			x.TextScaled = true
+			x.Text = "✕"
+			x.Parent = ligne
+			Instance.new("UICorner", x).CornerRadius = UDim.new(0, 8)
+			local confirmer = false
+			x.Activated:Connect(function()
+				if not confirmer then
+					confirmer = true -- (2e clic = on confirme)
+					x.Text = "?"
+					task.delay(3, function()
+						confirmer = false
+						if x.Parent then
+							x.Text = "✕"
+						end
+					end)
+					return
+				end
+				fonction:InvokeServer("exclure", j.UserId)
+			end)
+		end
+	end
+end
+
+local function maj()
+	local code = codeSalon()
+	dehors.Visible = code == nil
+	dedans.Visible = code ~= nil
+	if code then
+		grosCode.Text = joli(code)
+		lancer.Visible = suisHote()
+		majListe()
+	end
+	-- La carte du menu montre le code de la partie
+	local playerGui = joueur:FindFirstChild("PlayerGui")
+	local carte = playerGui and playerGui:FindFirstChild("CartePrivee", true)
+	local desc = carte and carte:FindFirstChild("Description")
+	if desc and desc:IsA("TextLabel") then
+		desc.Text = if code then ("Code %s · invite tes amis"):format(joli(code)) else "Joue seulement avec tes amis"
+	end
+end
+workspace:GetAttributeChangedSignal("SalonCode"):Connect(maj)
+workspace:GetAttributeChangedSignal("SalonHote"):Connect(maj)
+Players.PlayerAdded:Connect(maj)
+Players.PlayerRemoving:Connect(function()
+	task.defer(maj)
+end)
+
+local occupe = false
+local function demander(action: string, valeur: any?, attente: string)
+	if occupe then
+		return
+	end
+	occupe = true
+	statut.Text = attente
+	local ok, reponse, message = pcall(function()
+		return fonction:InvokeServer(action, valeur)
+	end)
+	occupe = false
+	if not ok then
+		statut.Text = "Le serveur ne répond pas. Réessaie !"
+	elseif reponse then
+		statut.Text = if action == "creer" or action == "rejoindre" or action == "quitter" then "✈️ C'est parti…" else ""
+	else
+		statut.Text = message or ""
+	end
+end
+
+local function ouvrir(ouverte: boolean)
+	gui.Enabled = ouverte
+	if ouverte then
+		statut.Text = ""
+		maj()
+		majEchelle()
+		local base = echelle.Scale
+		echelle.Scale = base * 0.85
+		TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
+	end
+end
+
+creer.Activated:Connect(function()
+	demander("creer", nil, "🔒 Création de ta partie privée…")
+end)
+rejoindre.Activated:Connect(function()
+	local chiffres = saisie.Text:gsub("%D", "")
+	if #chiffres ~= 6 then
+		statut.Text = "Le code fait 6 chiffres."
+		return
+	end
+	demander("rejoindre", chiffres, "🔎 Recherche de la partie…")
+end)
+saisie.FocusLost:Connect(function(entree)
+	if entree then
+		local chiffres = saisie.Text:gsub("%D", "")
+		if #chiffres == 6 then
+			demander("rejoindre", chiffres, "🔎 Recherche de la partie…")
+		end
+	end
+end)
+inviter.Activated:Connect(function()
+	local code = codeSalon()
+	if not code then
+		return
+	end
+	local ok = pcall(function()
+		local options = Instance.new("ExperienceInviteOptions")
+		options.LaunchData = code -- (l'ami invité arrive directement dans cette partie privée)
+		options.PromptMessage = "Viens drifter avec moi dans ma partie privée !"
+		SocialService:PromptGameInvite(joueur, options)
+	end)
+	if not ok then
+		statut.Text = ("Donne ce code à tes amis : %s"):format(joli(code))
+	end
+end)
+lancer.Activated:Connect(function()
+	demander("lancer", nil, "")
+	ouvrir(false)
+end)
+quitter.Activated:Connect(function()
+	demander("quitter", nil, "🚪 Retour au jeu public…")
+end)
+fermer.Activated:Connect(function()
+	ouvrir(false)
+end)
+voile.Activated:Connect(function()
+	ouvrir(false)
+end)
+joueur:GetAttributeChangedSignal("OuvrirPartiePrivee"):Connect(function()
+	if joueur:GetAttribute("OuvrirPartiePrivee") then
+		joueur:SetAttribute("OuvrirPartiePrivee", nil)
+		ouvrir(true)
+	end
+end)
+task.delay(3, maj)
+
+---------------------------------------------------------------------
+-- LES ANNONCES DU SERVEUR (petite bulle en haut de l'écran)
+---------------------------------------------------------------------
+local bulles = Instance.new("ScreenGui")
+bulles.Name = "BullesPrivee"
+bulles.ResetOnSpawn = false
+bulles.DisplayOrder = 46
+bulles.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+bulles.Parent = joueur.PlayerGui
+
+local function bulle(t: string, avecBouton: boolean?)
+	local b = Instance.new("Frame")
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Position = UDim2.new(0.5, 0, 0, -80)
+	b.Size = UDim2.fromOffset(if avecBouton then 520 else 440, 58)
+	b.BackgroundColor3 = FOND
+	b.Parent = bulles
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 14)
+	local trait = Instance.new("UIStroke")
+	trait.Color = VIOLET
+	trait.Thickness = 2
+	trait.Parent = b
+	require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(b)
+	local l = texte(b, t, UDim2.new(1, if avecBouton then -170 else -24, 1, -18), UDim2.fromOffset(12, 9))
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	if avecBouton then
+		local ok = bouton(b, "REJOINDRE", UDim2.fromOffset(140, 42), UDim2.new(1, -150, 0.5, -21), Color3.fromRGB(40, 170, 90))
+		ok.Activated:Connect(function()
+			joueur:SetAttribute("LancerEnLigne", true) -- (le script PartieUI met dans la file)
+			b:Destroy()
+		end)
+	end
+	TweenService:Create(b, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 12) }):Play()
+	task.delay(if avecBouton then 12 else 5, function()
+		if b.Parent then
+			local t2 = TweenService:Create(b, TweenInfo.new(0.3), { Position = UDim2.new(0.5, 0, 0, -80) })
+			t2:Play()
+			t2.Completed:Wait()
+			b:Destroy()
+		end
+	end)
+end
+
+annonce.OnClientEvent:Connect(function(info)
+	if type(info) ~= "table" then
+		return
+	end
+	if info.type == "message" and type(info.texte) == "string" then
+		bulle(info.texte)
+	elseif info.type == "lancer" then
+		if suisHote() then
+			joueur:SetAttribute("LancerEnLigne", true) -- (l'hôte entre dans la file directement)
+		elseif joueur:GetAttribute("Role") == nil and not joueur:GetAttribute("Pret") then
+			bulle(("🚓 %s lance Police contre Fugitifs !"):format(tostring(info.hote or "L'hôte")), true)
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -16416,7 +17217,15 @@ local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Colo
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
 local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
-local HAUTEUR_MODES = 4 * 48 + 3 * 6 + 2
+do -- 🔒 PARTIE PRIVÉE (la page est gérée par le script « PartiePrivee »)
+	local cartePrivee, _, descPrivee = carteMode("🔒", "PARTIE PRIVÉE", "Joue seulement avec tes amis", Color3.fromRGB(150, 90, 255), false, listeModes, true)
+	cartePrivee.Name = "CartePrivee"
+	descPrivee.Name = "Description"
+	cartePrivee.Activated:Connect(function()
+		joueur:SetAttribute("OuvrirPartiePrivee", true)
+	end)
+end
+local HAUTEUR_MODES = 5 * 48 + 4 * 6 + 2
 local modesOuverts = false
 local function ouvrirModes(ouvert: boolean)
 	modesOuverts = ouvert
@@ -18551,6 +19360,15 @@ local function jouerEnLigne()
 	end
 end
 carteEnLigne.Activated:Connect(jouerEnLigne)
+-- 🔒 Partie privée : l'hôte lance Police contre Fugitifs → on rejoint la file d'un clic
+joueur:GetAttributeChangedSignal("LancerEnLigne"):Connect(function()
+	if joueur:GetAttribute("LancerEnLigne") then
+		joueur:SetAttribute("LancerEnLigne", nil)
+		if not joueur:GetAttribute("Pret") and joueur:GetAttribute("Role") == nil then
+			jouerEnLigne()
+		end
+	end
+end)
 carteVedette.Activated:Connect(jouerEnLigne)
 -- La carte vedette vit : gyrophares qui tournent, badge qui clignote, joueurs connectés
 task.spawn(function()
@@ -19219,7 +20037,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -19381,7 +20199,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -19447,7 +20265,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -19936,7 +20754,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
 	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
@@ -20216,7 +21034,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -20923,7 +21741,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -21146,7 +21964,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 

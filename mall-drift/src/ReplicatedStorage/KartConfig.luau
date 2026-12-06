@@ -576,6 +576,12 @@ Config.Score = {
 ---------------------------------------------------------------------
 -- 🔊 SONS : tous SOUS LICENCE ROBLOX (publiés par Roblox / ProSoundEffects / APM sur le
 -- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
+-- 🔒 PARTIES PRIVÉES : un serveur rien que pour toi et tes amis (code à 6 chiffres)
+Config.PartiePrivee = {
+	MaxJoueurs = 10, -- (5 contre 5 au maximum)
+	DureeCodeHeures = 12, -- le code reste valable 12 h
+}
+
 Config.Sons = {
 	-- (tous sous licence Roblox / Pro Sound Effects : utilisables librement dans le jeu)
 	Moteur = "rbxassetid://9112787430", -- Go Kart Engine Constant 1 : un VRAI moteur de kart 4 temps

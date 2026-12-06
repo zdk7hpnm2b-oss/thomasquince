@@ -660,7 +660,15 @@ local carteEntrainement = carteMode("🏁", "ENTRAÎNEMENT", "Drift libre", Colo
 local carteEnLigne, titreEnLigne, descEnLigne = carteMode("🌐", "EN LIGNE", "Police contre Fugitifs", Color3.fromRGB(50, 140, 255), false, listeModes, true)
 local carteBattle = carteMode("🔥", "DRIFT BATTLE", "1 minute, meilleur score", Color3.fromRGB(255, 60, 130), false, listeModes, true)
 local carteChrono = carteMode("⏱️", "CHRONO", "1 tour du mall + l'étage", Color3.fromRGB(255, 200, 40), false, listeModes, true)
-local HAUTEUR_MODES = 4 * 48 + 3 * 6 + 2
+do -- 🔒 PARTIE PRIVÉE (la page est gérée par le script « PartiePrivee »)
+	local cartePrivee, _, descPrivee = carteMode("🔒", "PARTIE PRIVÉE", "Joue seulement avec tes amis", Color3.fromRGB(150, 90, 255), false, listeModes, true)
+	cartePrivee.Name = "CartePrivee"
+	descPrivee.Name = "Description"
+	cartePrivee.Activated:Connect(function()
+		joueur:SetAttribute("OuvrirPartiePrivee", true)
+	end)
+end
+local HAUTEUR_MODES = 5 * 48 + 4 * 6 + 2
 local modesOuverts = false
 local function ouvrirModes(ouvert: boolean)
 	modesOuverts = ouvert
@@ -2795,6 +2803,15 @@ local function jouerEnLigne()
 	end
 end
 carteEnLigne.Activated:Connect(jouerEnLigne)
+-- 🔒 Partie privée : l'hôte lance Police contre Fugitifs → on rejoint la file d'un clic
+joueur:GetAttributeChangedSignal("LancerEnLigne"):Connect(function()
+	if joueur:GetAttribute("LancerEnLigne") then
+		joueur:SetAttribute("LancerEnLigne", nil)
+		if not joueur:GetAttribute("Pret") and joueur:GetAttribute("Role") == nil then
+			jouerEnLigne()
+		end
+	end
+end)
 carteVedette.Activated:Connect(jouerEnLigne)
 -- La carte vedette vit : gyrophares qui tournent, badge qui clignote, joueurs connectés
 task.spawn(function()
