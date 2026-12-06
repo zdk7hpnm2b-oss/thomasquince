@@ -30,6 +30,7 @@ local son = Instance.new("Sound")
 son.Name = "MusiqueDeFond"
 son.Looped = false
 son.Volume = 0
+son.SoundGroup = Config.GroupeSon("Musique") -- (volume réglable dans ⚙️ RÉGLAGES)
 son.Parent = SoundService
 
 local indice = 0

@@ -574,10 +574,33 @@ Config.Score = {
 -- SONS (optionnel) : colle un identifiant de la Boîte à outils > Audio
 -- ex. "rbxassetid://1234567". Vide = pas de son.
 ---------------------------------------------------------------------
+-- 🔊 SONS : tous SOUS LICENCE ROBLOX (publiés par Roblox / ProSoundEffects / APM sur le
+-- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
 Config.Sons = {
-	Moteur = "",
-	Drift = "",
-	Eclaboussure = "",
+	Moteur = "rbxassetid://80317022777602", -- Car-Engine-Loop (Roblox) : en boucle, monte avec la vitesse
+	Drift = "rbxassetid://9120399077", -- Vehicle Skids Long Heavy Tire Squeal 3 (ProSoundEffects)
+	Boost = "rbxassetid://12222095", -- Rocket whoosh 01 (Roblox)
+	Eclaboussure = "rbxassetid://9125703162", -- Mud Puddle Splash (ProSoundEffects)
+}
+-- 🔉 Groupes de sons (côté joueur) : « Musique » et « Effets ». Leur volume se règle
+-- dans la page ⚙️ RÉGLAGES (attributs VolumeMusique / VolumeEffets du joueur).
+function Config.GroupeSon(nom: string): SoundGroup
+	local SoundService = game:GetService("SoundService")
+	local g = SoundService:FindFirstChild("Groupe" .. nom)
+	if not (g and g:IsA("SoundGroup")) then
+		g = Instance.new("SoundGroup")
+		g.Name = "Groupe" .. nom
+		g.Volume = 1
+		g.Parent = SoundService
+	end
+	return g :: SoundGroup
+end
+-- 🏬 AMBIANCE DU MALL (entendue partout dans le mall, plus fort près de la fontaine)
+Config.Ambiance = {
+	Foule = "rbxassetid://9112821242", -- Las Vegas Shopping Mall 1 (ProSoundEffects) : foule, pas, brouhaha
+	Fontaine = "rbxassetid://9120557629", -- Water Fountain 1 (ProSoundEffects)
+	Annonce = "rbxassetid://1840084286", -- Musical Doorbell (APM) : le « ding-dong » des annonces
+	MinutesEntreAnnonces = 3,
 }
 
 -- 🎵 MUSIQUE DE FOND : morceaux SOUS LICENCE ROBLOX (catalogue APM, gratuits et autorisés

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX27"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX28"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX28"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX29"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -1698,10 +1698,33 @@ Config.Score = {
 -- SONS (optionnel) : colle un identifiant de la Boîte à outils > Audio
 -- ex. "rbxassetid://1234567". Vide = pas de son.
 ---------------------------------------------------------------------
+-- 🔊 SONS : tous SOUS LICENCE ROBLOX (publiés par Roblox / ProSoundEffects / APM sur le
+-- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
 Config.Sons = {
-	Moteur = "",
-	Drift = "",
-	Eclaboussure = "",
+	Moteur = "rbxassetid://80317022777602", -- Car-Engine-Loop (Roblox) : en boucle, monte avec la vitesse
+	Drift = "rbxassetid://9120399077", -- Vehicle Skids Long Heavy Tire Squeal 3 (ProSoundEffects)
+	Boost = "rbxassetid://12222095", -- Rocket whoosh 01 (Roblox)
+	Eclaboussure = "rbxassetid://9125703162", -- Mud Puddle Splash (ProSoundEffects)
+}
+-- 🔉 Groupes de sons (côté joueur) : « Musique » et « Effets ». Leur volume se règle
+-- dans la page ⚙️ RÉGLAGES (attributs VolumeMusique / VolumeEffets du joueur).
+function Config.GroupeSon(nom: string): SoundGroup
+	local SoundService = game:GetService("SoundService")
+	local g = SoundService:FindFirstChild("Groupe" .. nom)
+	if not (g and g:IsA("SoundGroup")) then
+		g = Instance.new("SoundGroup")
+		g.Name = "Groupe" .. nom
+		g.Volume = 1
+		g.Parent = SoundService
+	end
+	return g :: SoundGroup
+end
+-- 🏬 AMBIANCE DU MALL (entendue partout dans le mall, plus fort près de la fontaine)
+Config.Ambiance = {
+	Foule = "rbxassetid://9112821242", -- Las Vegas Shopping Mall 1 (ProSoundEffects) : foule, pas, brouhaha
+	Fontaine = "rbxassetid://9120557629", -- Water Fountain 1 (ProSoundEffects)
+	Annonce = "rbxassetid://1840084286", -- Musical Doorbell (APM) : le « ding-dong » des annonces
+	MinutesEntreAnnonces = 3,
 }
 
 -- 🎵 MUSIQUE DE FOND : morceaux SOUS LICENCE ROBLOX (catalogue APM, gratuits et autorisés
@@ -2656,7 +2679,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX29"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX30"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MallDriftServer</string><ProtectedString name="Source"><![CDATA[--[[
 	MallDriftServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : MallDriftServer
 
@@ -9793,7 +9816,104 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX31"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX30"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX32"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX31"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX13"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+	AmbianceMall (LocalScript, dans StarterPlayerScripts)
+
+	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
+	  • le brouhaha d'un grand centre commercial (foule, pas, voix lointaines) quand on est
+	    DANS le mall, très bas dehors (parking, garage)
+	  • le bruit de l'eau, en 3D, autour de la fontaine de la place centrale
+	  • de temps en temps le « ding-dong » des annonces du mall
+	Tout passe par le groupe « Effets » (volume réglable dans ⚙️ RÉGLAGES).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local A = Config.Ambiance or {}
+local groupe = Config.GroupeSon("Effets")
+
+-- Le mall fait 420 x 320 studs, centré en (0, 0) (voir MallDriftServer)
+local DEMI_X, DEMI_Z, HAUT = 212, 162, 60
+local function dansLeMall(p: Vector3): boolean
+	return math.abs(p.X) < DEMI_X and math.abs(p.Z) < DEMI_Z and p.Y < HAUT
+end
+
+-- 1) La foule (2D, en boucle)
+local foule: Sound? = nil
+if (A.Foule or "") ~= "" then
+	local s = Instance.new("Sound")
+	s.Name = "AmbianceFoule"
+	s.SoundId = A.Foule
+	s.Looped = true
+	s.Volume = 0
+	s.SoundGroup = groupe
+	s.Parent = SoundService
+	s:Play()
+	foule = s
+end
+
+-- 2) La fontaine (3D : on l'entend en s'approchant de la place centrale)
+task.spawn(function()
+	if (A.Fontaine or "") == "" then
+		return
+	end
+	local carte = workspace:WaitForChild("GoldenMall", 60)
+	local fontaine = carte and carte:WaitForChild("Fontaine", 30)
+	local eau = fontaine and fontaine:WaitForChild("Eau", 30)
+	if not (eau and eau:IsA("BasePart")) then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = "AmbianceFontaine"
+	s.SoundId = A.Fontaine
+	s.Looped = true
+	s.Volume = 0.7
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 14
+	s.RollOffMaxDistance = 110
+	s.SoundGroup = groupe
+	s.Parent = eau
+	s:Play()
+end)
+
+-- Volume de la foule selon l'endroit (dans le mall ou dehors), en douceur
+local camera = workspace.CurrentCamera
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		camera = workspace.CurrentCamera
+		if foule and camera then
+			local voulu = if dansLeMall(camera.CFrame.Position) then 0.32 else 0.05
+			TweenService:Create(foule, TweenInfo.new(0.6), { Volume = voulu }):Play()
+		end
+	end
+end)
+
+-- 3) Le « ding-dong » des annonces du mall (seulement si on est dans le mall)
+task.spawn(function()
+	if (A.Annonce or "") == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = "AmbianceAnnonce"
+	s.SoundId = A.Annonce
+	s.Volume = 0.3
+	s.SoundGroup = groupe
+	s.Parent = SoundService
+	local minutes = A.MinutesEntreAnnonces or 3
+	while true do
+		task.wait(minutes * 60 * (0.8 + math.random() * 0.4))
+		if camera and dansLeMall(camera.CFrame.Position) and not joueur:GetAttribute("EnTuto") then
+			s:Play()
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -10362,7 +10482,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -11589,7 +11709,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -11807,7 +11927,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -12233,6 +12353,11 @@ local function terminerDrift(reussi: boolean)
 			local poursuivi = joueur:GetAttribute("Poursuivi") == true or joueur:GetAttribute("Role") == "Fugitif"
 			local multiplicateur = if poursuivi then (Config.Score.BoostEvasion or 1.5) else 1
 			tempsBoost = reglageBoost.Duree * (if poursuivi then 1.2 else 1)
+			if kart.sons.boost then
+				kart.sons.boost.Volume = math.clamp(0.35 + 0.3 * puissance, 0.35, 0.8) -- (plus fort si gros boost)
+				kart.sons.boost.TimePosition = 0
+				kart.sons.boost:Play()
+			end
 			poussee = (bp.PousseeMin or 4) + (bp.PousseeParPuissance or 10) * puissance -- (coup de pied, selon la puissance)
 			-- Flammes et lumière plus grosses avec un boost puissant
 			local taille = 0.6 + 0.6 * puissance
@@ -12288,6 +12413,7 @@ local function creerSon(id: string, boucle: boolean): Sound?
 	s.SoundId = id
 	s.Looped = boucle
 	s.Volume = 0.5
+	s.SoundGroup = Config.GroupeSon("Effets") -- (volume réglable dans ⚙️ RÉGLAGES)
 	s.Parent = kart.chassis
 	return s
 end
@@ -13145,6 +13271,7 @@ local function entrerDansKart(siege: Seat)
 	kart.sons.moteur = creerSon(Config.Sons.Moteur, true)
 	kart.sons.drift = creerSon(Config.Sons.Drift, true)
 	kart.sons.eau = creerSon(Config.Sons.Eclaboussure, false)
+	kart.sons.boost = creerSon(Config.Sons.Boost or "", false)
 	if kart.sons.moteur then
 		kart.sons.moteur:Play()
 	end
@@ -13612,13 +13739,23 @@ RunService.Heartbeat:Connect(function(dt: number)
 	etaitMouille = mouille
 
 	if kart.sons.moteur then
-		kart.sons.moteur.PlaybackSpeed = 0.8 + vitesse / s.VitesseMax * 0.8
+		-- régime : monte avec la vitesse, un peu plus quand on appuie (et au boost)
+		local regime = 0.75 + vitesse / s.VitesseMax * 0.75 + math.abs(gaz) * 0.08 + (if tempsBoost > 0 then 0.12 else 0)
+		local m = kart.sons.moteur
+		m.PlaybackSpeed += (regime - m.PlaybackSpeed) * math.clamp(dt * 6, 0, 1)
+		m.Volume = 0.22 + math.abs(gaz) * 0.13 + math.clamp(vitesse / s.VitesseMax, 0, 1) * 0.1
 	end
 	if kart.sons.drift then
-		if drift.actif and not kart.sons.drift.IsPlaying then
-			kart.sons.drift:Play()
-		elseif not drift.actif and kart.sons.drift.IsPlaying then
-			kart.sons.drift:Stop()
+		local d = kart.sons.drift
+		if drift.actif and not d.IsPlaying then
+			d.Volume = 0
+			d:Play()
+		end
+		-- (fondu : le crissement monte et descend en douceur, plus fort quand le kart est de travers)
+		local voulu = if drift.actif then math.clamp(0.25 + vitesse / s.VitesseMax * 0.45, 0.25, 0.7) else 0
+		d.Volume += (voulu - d.Volume) * math.clamp(dt * 10, 0, 1)
+		if not drift.actif and d.IsPlaying and d.Volume < 0.02 then
+			d:Stop()
 		end
 	end
 
@@ -13981,7 +14118,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -14136,7 +14273,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -14807,7 +14944,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX19"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -14839,6 +14976,7 @@ local son = Instance.new("Sound")
 son.Name = "MusiqueDeFond"
 son.Looped = false
 son.Volume = 0
+son.SoundGroup = Config.GroupeSon("Musique") -- (volume réglable dans ⚙️ RÉGLAGES)
 son.Parent = SoundService
 
 local indice = 0
@@ -14968,7 +15106,7 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -18433,7 +18571,7 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -18595,7 +18733,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -18661,7 +18799,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -19150,7 +19288,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -19777,7 +19915,7 @@ remotes:WaitForChild("Alerte").OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -20000,7 +20138,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 

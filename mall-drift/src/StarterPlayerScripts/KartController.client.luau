@@ -424,6 +424,11 @@ local function terminerDrift(reussi: boolean)
 			local poursuivi = joueur:GetAttribute("Poursuivi") == true or joueur:GetAttribute("Role") == "Fugitif"
 			local multiplicateur = if poursuivi then (Config.Score.BoostEvasion or 1.5) else 1
 			tempsBoost = reglageBoost.Duree * (if poursuivi then 1.2 else 1)
+			if kart.sons.boost then
+				kart.sons.boost.Volume = math.clamp(0.35 + 0.3 * puissance, 0.35, 0.8) -- (plus fort si gros boost)
+				kart.sons.boost.TimePosition = 0
+				kart.sons.boost:Play()
+			end
 			poussee = (bp.PousseeMin or 4) + (bp.PousseeParPuissance or 10) * puissance -- (coup de pied, selon la puissance)
 			-- Flammes et lumière plus grosses avec un boost puissant
 			local taille = 0.6 + 0.6 * puissance
@@ -479,6 +484,7 @@ local function creerSon(id: string, boucle: boolean): Sound?
 	s.SoundId = id
 	s.Looped = boucle
 	s.Volume = 0.5
+	s.SoundGroup = Config.GroupeSon("Effets") -- (volume réglable dans ⚙️ RÉGLAGES)
 	s.Parent = kart.chassis
 	return s
 end
@@ -1336,6 +1342,7 @@ local function entrerDansKart(siege: Seat)
 	kart.sons.moteur = creerSon(Config.Sons.Moteur, true)
 	kart.sons.drift = creerSon(Config.Sons.Drift, true)
 	kart.sons.eau = creerSon(Config.Sons.Eclaboussure, false)
+	kart.sons.boost = creerSon(Config.Sons.Boost or "", false)
 	if kart.sons.moteur then
 		kart.sons.moteur:Play()
 	end
@@ -1803,13 +1810,23 @@ RunService.Heartbeat:Connect(function(dt: number)
 	etaitMouille = mouille
 
 	if kart.sons.moteur then
-		kart.sons.moteur.PlaybackSpeed = 0.8 + vitesse / s.VitesseMax * 0.8
+		-- régime : monte avec la vitesse, un peu plus quand on appuie (et au boost)
+		local regime = 0.75 + vitesse / s.VitesseMax * 0.75 + math.abs(gaz) * 0.08 + (if tempsBoost > 0 then 0.12 else 0)
+		local m = kart.sons.moteur
+		m.PlaybackSpeed += (regime - m.PlaybackSpeed) * math.clamp(dt * 6, 0, 1)
+		m.Volume = 0.22 + math.abs(gaz) * 0.13 + math.clamp(vitesse / s.VitesseMax, 0, 1) * 0.1
 	end
 	if kart.sons.drift then
-		if drift.actif and not kart.sons.drift.IsPlaying then
-			kart.sons.drift:Play()
-		elseif not drift.actif and kart.sons.drift.IsPlaying then
-			kart.sons.drift:Stop()
+		local d = kart.sons.drift
+		if drift.actif and not d.IsPlaying then
+			d.Volume = 0
+			d:Play()
+		end
+		-- (fondu : le crissement monte et descend en douceur, plus fort quand le kart est de travers)
+		local voulu = if drift.actif then math.clamp(0.25 + vitesse / s.VitesseMax * 0.45, 0.25, 0.7) else 0
+		d.Volume += (voulu - d.Volume) * math.clamp(dt * 10, 0, 1)
+		if not drift.actif and d.IsPlaying and d.Volume < 0.02 then
+			d:Stop()
 		end
 	end
 
