@@ -2483,6 +2483,13 @@ SortirKart.Parent = remotes
 local DriftTermine = Instance.new("RemoteEvent")
 DriftTermine.Name = "DriftTermine"
 DriftTermine.Parent = remotes
+-- 📊 STATISTIQUES (script Statistiques) : pièces gagnées / dépensées, étapes des nouveaux joueurs
+local function stat(action: string, joueur: Player, ...: any)
+	local e = game:GetService("ServerStorage"):FindFirstChild("Statistique")
+	if e and e:IsA("BindableEvent") then
+		e:Fire(action, joueur, ...)
+	end
+end
 local Alerte = Instance.new("RemoteEvent") -- utilisé par le script de la sécurité
 Alerte.Name = "Alerte"
 Alerte.Parent = remotes
@@ -2704,6 +2711,8 @@ local function chargerProfil(joueur: Player)
 	end
 	profil.Premium = joueur.MembershipType == Enum.MembershipType.Premium
 	profils[joueur] = profil
+	stat("etape", joueur, 1, "Arrivee")
+	stat("solde", joueur, profil.Pieces)
 	-- (pour le client : tuto automatique la 1re fois seulement, pop-up de la roue s'il reste un tour gratuit)
 	joueur:SetAttribute("ToursGratuits", toursGratuitsRestants(profil))
 	joueur:SetAttribute("TutoFait", profil.TutoFait == true)
@@ -3152,7 +3161,9 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 
 	local niveauAvant = niveauDe(profil)
 	profil.XP += points
-	profil.Pieces += math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil)
+	local gainDrift = math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil)
+	profil.Pieces += gainDrift
+	stat("source", joueur, gainDrift, profil.Pieces, "Gameplay", "Drift")
 	if points > profil.Record then
 		profil.Record = points
 	end
@@ -3168,7 +3179,9 @@ AjouterXP.Event:Connect(function(joueur: Player, quantite: number)
 	end
 	local niveauAvant = niveauDe(profil)
 	profil.XP += math.max(0, math.floor(quantite))
-	profil.Pieces += math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil)
+	local gainXP = math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil)
+	profil.Pieces += gainXP
+	stat("source", joueur, gainXP, profil.Pieces, "Gameplay", "Modes")
 	local niveauApres = niveauDe(profil)
 	majClassement(joueur, profil)
 	ProfilMisAJour:FireClient(joueur, versionPublique(profil), niveauApres > niveauAvant and niveauApres or nil)
@@ -3186,6 +3199,7 @@ do
 			return
 		end
 		profil.Pieces += math.floor(quantite)
+		stat("source", joueur, math.floor(quantite), profil.Pieces, "Gameplay", "Recompense")
 		task.spawn(sauvegarder, joueur)
 		ProfilMisAJour:FireClient(joueur, versionPublique(profil))
 		if message then
@@ -3283,6 +3297,7 @@ local function accorderProduit(joueur: Player, profil: Profil, produit: { [strin
 			Alerte:FireClient(joueur, { etat = "message", texte = ("💰 1er achat de pièces : x2 ! +%d 💰"):format(pieces) })
 		end
 		profil.Pieces += pieces
+		stat("source", joueur, pieces, profil.Pieces, "IAP", tostring(produit.Id or produit.Nom or "Produit"))
 	end
 	if produit.Premium then
 		profil.Possessions.Premium[produit.Premium] = true
@@ -3372,6 +3387,7 @@ Acheter.OnServerInvoke = function(joueur: Player, info: any)
 		end
 		profil.Pieces -= c.Prix
 		profil.Possessions.Couleurs[c.Nom] = true
+		stat("depense", joueur, c.Prix, profil.Pieces, "Shop", "Couleur_" .. c.Nom)
 		task.spawn(sauvegarder, joueur)
 		return { ok = true, message = ("%s achetée ! -%d 💰"):format(c.Nom, c.Prix), profil = versionPublique(profil) }
 	elseif info.type == "kart" then
@@ -3392,6 +3408,7 @@ Acheter.OnServerInvoke = function(joueur: Player, info: any)
 		end
 		profil.Pieces -= k.Prix
 		profil.Possessions.Karts[id] = true
+		stat("depense", joueur, k.Prix, profil.Pieces, "Shop", "Kart_" .. id)
 		task.spawn(sauvegarder, joueur)
 		return { ok = true, message = ("%s acheté ! -%d 💰"):format(k.Nom, k.Prix), profil = versionPublique(profil) }
 	elseif info.type == "test" then
@@ -3455,6 +3472,7 @@ local function donnerCadeau(joueur: Player, profil: Profil, case: { [string]: an
 	local bonus = multiplicateurPieces(profil)
 	local function pieces(n: number): string
 		profil.Pieces += n * bonus
+		stat("source", joueur, n * bonus, profil.Pieces, "TimedReward", "Roue")
 		return ("+%d 💰%s"):format(n * bonus, if bonus > 1 then " (VIP x2)" else "")
 	end
 	if case.Type == "Pieces" then
@@ -3547,6 +3565,7 @@ do
 	local function donner(joueur: Player, profil: Profil, c: { [string]: any })
 		if c.Pieces then
 			profil.Pieces += c.Pieces
+			stat("source", joueur, c.Pieces, profil.Pieces, "TimedReward", "Cadeau")
 		end
 		if c.Tours then
 			profil.ToursRoue += c.Tours
@@ -3776,6 +3795,7 @@ DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 		return
 	end
 	joueur:SetAttribute("EnTuto", true)
+	stat("etape", joueur, 2, "Tuto commence")
 	local parking = workspace:FindFirstChild("ParkingTuto")
 	local depart = parking and parking:FindFirstChild("DepartTuto") :: BasePart?
 	if depart and workspace.StreamingEnabled then
@@ -3882,6 +3902,7 @@ TutoTermine.OnServerEvent:Connect(function(joueur: Player)
 		profil.TutoFait = true
 		task.spawn(sauvegarder, joueur)
 	end
+	stat("etape", joueur, 3, "Tuto termine")
 	joueur:SetAttribute("TutoFait", true)
 	if joueur:GetAttribute("EnTuto") then
 		joueur:SetAttribute("EnTuto", nil)
