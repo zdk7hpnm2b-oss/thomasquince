@@ -1313,6 +1313,23 @@ do
 					end
 				end
 			end
+			-- 📱 Dans le MENU (et le menu du garage, la page d'attente) : AUCUNE touche de jeu à l'écran
+			-- (le joystick et le bouton sauter de Roblox apparaissaient en bas, par-dessus le menu)
+			if cadre and cadre:IsA("GuiObject") then
+				local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
+				local menu = hudPartie and hudPartie:FindFirstChild("Menu")
+				local dansMenu = (menu ~= nil and menu:IsA("GuiObject") and menu.Visible)
+					or joueur:GetAttribute("MenuGarage") == true or joueur:GetAttribute("EnSalle") == true
+				if dansMenu then
+					if cadre.Visible then
+						cadre.Visible = false
+						cadre:SetAttribute("CacheParMenu", true)
+					end
+				elseif cadre:GetAttribute("CacheParMenu") then
+					cadre.Visible = true
+					cadre:SetAttribute("CacheParMenu", nil)
+				end
+			end
 			if not actif then
 				tactile.gaz, tactile.frein, tactile.driftBascule = false, false, false
 				boutonDrift.Text = "DRIFT"
