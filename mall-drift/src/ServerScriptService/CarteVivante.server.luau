@@ -276,6 +276,56 @@ if TYPE == "ToutEnUn" then
 		-- Entrée : allée SUD, bout EST (rez-de-chaussée)
 		porteService(210, -1, 137, 0, "🅿️ ZONE DRIFT · P1 ⬇", Color3.fromRGB(120, 220, 255))
 		teleporteur("EntreeZoneDrift", Vector3.new(205.5, SOL + 4, 137), Vector3.new(7, 8, 16), depart.CFrame, "libre", "🅿️ ZONE DRIFT : drifte autour des cônes !")
+		-- ✨ UNE ENTRÉE QU'ON NE PEUT PAS RATER
+		local CYAN = Color3.fromRGB(70, 220, 255)
+		local entree = Instance.new("Model")
+		entree.Name = "EntreeZoneDrift"
+		entree.Parent = raccourcis
+		-- Cadre néon autour de la porte + lumière cyan qui inonde le bout de l'allée
+		for _, s in ipairs({ -1, 1 }) do
+			local montant = deco(bloc("NeonZoneDrift", Vector3.new(0.6, 14, 0.6), CFrame.new(208.2, SOL + 7, 137 + s * 9.6), CYAN, Enum.Material.Neon, entree))
+			montant.CastShadow = false
+		end
+		local haut = deco(bloc("NeonZoneDrift", Vector3.new(0.6, 0.6, 19.8), CFrame.new(208.2, SOL + 14, 137), CYAN, Enum.Material.Neon, entree))
+		haut.CastShadow = false
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = CYAN
+		lumiere.Range = 34
+		lumiere.Brightness = 2.5
+		lumiere.Parent = haut
+		-- Grand panneau suspendu au-dessus de l'allée, visible de loin (des deux côtés)
+		local panneau = deco(bloc("GrandPanneauZoneDrift", Vector3.new(0.4, 4.5, 22), CFrame.new(196, SOL + 19, 137), Color3.fromRGB(10, 14, 24), Enum.Material.SmoothPlastic, entree))
+		panneau.CastShadow = false
+		texte(panneau, Enum.NormalId.Left, "🅿️ ZONE DRIFT", CYAN)
+		texte(panneau, Enum.NormalId.Right, "🅿️ ZONE DRIFT", CYAN)
+		for _, dy in ipairs({ -2.35, 2.35 }) do
+			deco(bloc("NeonZoneDrift", Vector3.new(0.5, 0.25, 22.4), CFrame.new(196, SOL + 19 + dy, 137), CYAN, Enum.Material.Neon, entree)).CastShadow = false
+		end
+		for _, s in ipairs({ -1, 1 }) do
+			deco(bloc("CableZoneDrift", Vector3.new(0.1, 4, 0.1), CFrame.new(196, SOL + 23.2, 137 + s * 9), Color3.fromRGB(40, 40, 44), Enum.Material.Metal, entree)).CastShadow = false
+		end
+		-- Des flèches lumineuses au sol, de la place centrale jusqu'à la porte (elles « courent »)
+		local indice = 0
+		for x = 44, 196, 13 do
+			indice += 1
+			for _, s in ipairs({ -1, 1 }) do
+				local debut = Vector3.new(x - 2, SOL + 0.04, 137 + s * 2.4)
+				local fin = Vector3.new(x, SOL + 0.04, 137)
+				local branche = deco(bloc("ChevronZoneDrift", Vector3.new(0.7, 0.05, (fin - debut).Magnitude + 0.5), CFrame.lookAt((debut + fin) / 2, fin), CYAN, Enum.Material.Neon, entree))
+				branche.CastShadow = false
+				branche:SetAttribute("Indice", indice)
+			end
+		end
+		-- Étincelles devant la porte
+		local etincelles = Instance.new("ParticleEmitter")
+		etincelles.Color = ColorSequence.new(CYAN, Color3.new(1, 1, 1))
+		etincelles.LightEmission = 1
+		etincelles.Size = NumberSequence.new(0.4, 0)
+		etincelles.Lifetime = NumberRange.new(0.8, 1.4)
+		etincelles.Rate = 18
+		etincelles.Speed = NumberRange.new(2, 5)
+		etincelles.SpreadAngle = Vector2.new(70, 70)
+		etincelles.Parent = haut
 		-- Sortie : contre le mur ouest du parking (une porte dans le béton)
 		local C = depart.Position - Vector3.new(-14, 3, 36) -- (centre du parking : voir ParkingTuto)
 		local mur = C + Vector3.new(-85, 0, 0)

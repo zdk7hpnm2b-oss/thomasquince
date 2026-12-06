@@ -201,33 +201,114 @@ do
 end
 
 ---------------------------------------------------------------------
--- 🚶 PASSANTS QUI SE PROMÈNENT (et s'écartent quand un kart arrive)
+-- 🚶 PASSANTS QUI SE PROMÈNENT : chacun son allure, sa taille, ses habits, son trajet.
+--   Ils flânent, s'arrêtent devant les vitrines, font demi-tour… et s'écartent devant
+--   les karts. Mais si TU leur fonces dessus, ils se vengent :
+--   🍅 une tomate → ton écran est éclaboussé (tu ne vois presque rien 2 secondes)
+--   🍌 une banane → ton kart glisse et part en tête-à-queue
 ---------------------------------------------------------------------
 do
 	local SOL, ETAGE = 1, 25
-	-- Les trajets (au sol, en évitant le milieu des allées où roulent les karts)
+	local Y0, Y1 = SOL, SOL + ETAGE
 	local TRAJETS = {
-		{ Vector3.new(-195, SOL, -148), Vector3.new(195, SOL, -148) }, -- allée nord, côté façades
-		{ Vector3.new(-195, SOL, 153), Vector3.new(-30, SOL, 153) }, -- allée sud, côté entrée
-		{ Vector3.new(30, SOL, 153), Vector3.new(195, SOL, 153) },
-		{ Vector3.new(95, SOL, -110), Vector3.new(95, SOL, -20) }, -- allées transversales
-		{ Vector3.new(-95, SOL, 20), Vector3.new(-95, SOL, 110) },
-		{ Vector3.new(177, SOL, -110), Vector3.new(177, SOL, -20) },
-		{ Vector3.new(-177, SOL, -110), Vector3.new(-177, SOL, -20) },
-		{ Vector3.new(-31, SOL + ETAGE, -110), Vector3.new(-31, SOL + ETAGE, 110) }, -- galeries de l'atrium
-		{ Vector3.new(31, SOL + ETAGE, -110), Vector3.new(31, SOL + ETAGE, 110) },
-		{ Vector3.new(-190, SOL + ETAGE, -146), Vector3.new(190, SOL + ETAGE, -146) }, -- 1er étage, allée nord
-		{ Vector3.new(-190, SOL + ETAGE, 146), Vector3.new(190, SOL + ETAGE, 146) }, -- 1er étage, allée sud
+		{ Vector3.new(-195, Y0, -148), Vector3.new(-20, Y0, -148) }, -- allée nord, côté façades
+		{ Vector3.new(20, Y0, -150), Vector3.new(195, Y0, -150) },
+		{ Vector3.new(-195, Y0, 153), Vector3.new(-30, Y0, 153) }, -- allée sud, côté entrée
+		{ Vector3.new(30, Y0, 154), Vector3.new(180, Y0, 154) },
+		{ Vector3.new(95, Y0, -110), Vector3.new(95, Y0, -20) }, -- allées entre les îlots
+		{ Vector3.new(103, Y0, 20), Vector3.new(103, Y0, 110) },
+		{ Vector3.new(-95, Y0, 20), Vector3.new(-95, Y0, 110) },
+		{ Vector3.new(-103, Y0, -110), Vector3.new(-103, Y0, -20) },
+		{ Vector3.new(177, Y0, -110), Vector3.new(177, Y0, -20) },
+		{ Vector3.new(169, Y0, 20), Vector3.new(169, Y0, 110) },
+		{ Vector3.new(-177, Y0, -110), Vector3.new(-177, Y0, -20) },
+		{ Vector3.new(-31, Y1, -110), Vector3.new(-31, Y1, 110) }, -- galeries de l'atrium
+		{ Vector3.new(31, Y1, -110), Vector3.new(31, Y1, 110) },
+		{ Vector3.new(-190, Y1, -147), Vector3.new(-40, Y1, -147) }, -- 1er étage
+		{ Vector3.new(40, Y1, 147), Vector3.new(190, Y1, 147) },
+		{ Vector3.new(-99, Y1, -105), Vector3.new(-99, Y1, -25) },
+		{ Vector3.new(99, Y1, 25), Vector3.new(99, Y1, 105) },
+		{ Vector3.new(-160, Y1, 5), Vector3.new(-60, Y1, 5) },
 	}
 	local ANIM_MARCHE = "rbxassetid://507777826"
-	local REACTIONS = { "😱", "😮", "Attention !", "Hé !", "😅", "Wow !" }
+	local ANIM_REPOS = "rbxassetid://507766388"
+	local REACTIONS = { "😱", "😮", "Attention !", "Hé !", "😅", "Wow !", "Doucement !" }
+	local COLERE = { "😡", "Hé ho !", "Tiens, prends ça !", "🤬", "Non mais !" }
+	local HAUTS = {
+		Color3.fromRGB(240, 240, 240), Color3.fromRGB(30, 30, 35), Color3.fromRGB(200, 50, 60), Color3.fromRGB(50, 90, 170),
+		Color3.fromRGB(70, 140, 80), Color3.fromRGB(240, 190, 60), Color3.fromRGB(150, 90, 170), Color3.fromRGB(240, 140, 170),
+		Color3.fromRGB(255, 120, 40), Color3.fromRGB(60, 190, 200), Color3.fromRGB(130, 130, 135), Color3.fromRGB(100, 70, 50),
+	}
+	local BAS = {
+		Color3.fromRGB(40, 55, 95), Color3.fromRGB(30, 30, 35), Color3.fromRGB(110, 110, 115), Color3.fromRGB(190, 170, 130),
+		Color3.fromRGB(70, 60, 50), Color3.fromRGB(240, 240, 240), Color3.fromRGB(90, 40, 40),
+	}
+	local SACS = { Color3.fromRGB(225, 175, 45), Color3.fromRGB(230, 40, 60), Color3.fromRGB(250, 250, 250), Color3.fromRGB(20, 20, 24), Color3.fromRGB(255, 120, 170) }
 
 	type Passant = {
 		modele: Model, racine: BasePart, hauteur: number, a: Vector3, b: Vector3,
-		t: number, sens: number, vitesse: number, decal: number, decalVoulu: number,
-		esquiveJusqua: number, piste: AnimationTrack?, bulle: TextLabel?,
+		t: number, sens: number, vitesse: number, voie: number, decal: number, decalVoulu: number,
+		esquiveJusqua: number, surpris: boolean, pauseJusqua: number, regardPause: Vector3?,
+		prochainLancer: number, assomeJusqua: number,
+		marche: AnimationTrack?, repos: AnimationTrack?, bulle: TextLabel?,
 	}
 	local passants: { Passant } = {}
+	local hasard = Random.new()
+
+	local function dire(p: Passant, liste: { string }, duree: number)
+		if p.bulle then
+			local texteBulle = liste[hasard:NextInteger(1, #liste)]
+			p.bulle.Text = texteBulle
+			task.delay(duree, function()
+				if p.bulle and p.bulle.Text == texteBulle then
+					p.bulle.Text = ""
+				end
+			end)
+		end
+	end
+
+	-- Habits au hasard (sinon deux copies du même client seraient jumelles)
+	local function rhabiller(m: Model)
+		local haut, bas = HAUTS[hasard:NextInteger(1, #HAUTS)], BAS[hasard:NextInteger(1, #BAS)]
+		local manchesCourtes = hasard:NextNumber() < 0.4
+		for _, d in ipairs(m:GetChildren()) do
+			if d:IsA("BasePart") then
+				local n = d.Name
+				if n == "UpperTorso" or n == "LowerTorso" and hasard:NextNumber() < 0.3 then
+					d.Color = haut
+				elseif string.find(n, "UpperArm") or (not manchesCourtes and string.find(n, "LowerArm")) then
+					d.Color = haut
+				elseif string.find(n, "Leg") or n == "LowerTorso" then
+					d.Color = bas
+				elseif string.find(n, "Foot") then
+					d.Color = if hasard:NextNumber() < 0.5 then Color3.fromRGB(245, 245, 245) else Color3.fromRGB(25, 25, 28)
+				end
+			end
+		end
+	end
+
+	-- Un sac de shopping dans la main
+	local function donnerSac(m: Model)
+		local main = m:FindFirstChild("RightHand")
+		if not main or not main:IsA("BasePart") then
+			return
+		end
+		local sac = Instance.new("Part")
+		sac.Name = "Sac"
+		sac.Size = Vector3.new(0.9, 1.1, 0.45)
+		sac.Color = SACS[hasard:NextInteger(1, #SACS)]
+		sac.Material = Enum.Material.SmoothPlastic
+		sac.CanCollide = false
+		sac.CanQuery = false
+		sac.CanTouch = false
+		sac.Massless = true
+		sac.CFrame = main.CFrame * CFrame.new(0, -0.75, 0)
+		local soudure = Instance.new("WeldConstraint")
+		soudure.Part0 = main
+		soudure.Part1 = sac
+		soudure.Parent = sac
+		sac.Parent = m
+	end
 
 	task.spawn(function()
 		local dossierPNJ = workspace:WaitForChild("PNJ", 60)
@@ -248,11 +329,19 @@ do
 		if #modeles == 0 then
 			return
 		end
-		local local_ = Instance.new("Folder")
-		local_.Name = "PassantsLocaux"
-		local_.Parent = workspace
-		local hasard = Random.new()
-		local nombre = if leger() then 8 else 16
+		local dossier = Instance.new("Folder")
+		dossier.Name = "PassantsLocaux"
+		dossier.Parent = workspace
+		-- Trajets mélangés : au plus 2 personnes par trajet, en sens opposés (personne ne se suit)
+		local ordre = {}
+		for i = 1, #TRAJETS do
+			ordre[i] = i
+		end
+		for i = #ordre, 2, -1 do
+			local j = hasard:NextInteger(1, i)
+			ordre[i], ordre[j] = ordre[j], ordre[i]
+		end
+		local nombre = if leger() then 9 else 18
 		for i = 1, nombre do
 			local source = modeles[hasard:NextInteger(1, #modeles)]
 			source.Archivable = true
@@ -264,33 +353,51 @@ do
 			if copie and racine and racine:IsA("BasePart") and hum then
 				copie.Name = "Passant"
 				racine.Anchored = true
-				local trajet = TRAJETS[(i - 1) % #TRAJETS + 1]
+				rhabiller(copie)
+				-- Taille : des adultes de toutes les tailles… et quelques enfants
+				local echelle = if hasard:NextNumber() < 0.15 then hasard:NextNumber(0.62, 0.72) else hasard:NextNumber(0.86, 1.08)
+				pcall(function()
+					copie:ScaleTo(echelle)
+				end)
+				if hasard:NextNumber() < 0.5 then
+					donnerSac(copie)
+				end
+				local trajet = TRAJETS[ordre[(i - 1) % #ordre + 1]]
+				local deuxieme = i > #ordre -- (le 2e sur ce trajet part dans l'autre sens, ailleurs)
+				local presse = hasard:NextNumber() < 0.25
 				local p: Passant = {
 					modele = copie, racine = racine, hauteur = hum.HipHeight + racine.Size.Y / 2,
-					a = trajet[1], b = trajet[2], t = hasard:NextNumber(), sens = if hasard:NextNumber() < 0.5 then 1 else -1,
-					vitesse = hasard:NextNumber(3.6, 5.4), decal = 0, decalVoulu = 0, esquiveJusqua = 0,
+					a = trajet[1], b = trajet[2],
+					t = if deuxieme then hasard:NextNumber(0.55, 0.95) else hasard:NextNumber(0.05, 0.45),
+					sens = if deuxieme then -1 else 1,
+					vitesse = if presse then hasard:NextNumber(6, 7.5) else hasard:NextNumber(2.6, 4.6),
+					voie = hasard:NextNumber(-2.5, 2.5), decal = 0, decalVoulu = 0,
+					esquiveJusqua = 0, surpris = false, pauseJusqua = 0, prochainLancer = 0, assomeJusqua = 0,
 				}
-				copie.Parent = local_
+				p.decal = p.voie
+				p.decalVoulu = p.voie
+				copie.Parent = dossier
 				local animateur = hum:FindFirstChildOfClass("Animator")
 				if animateur then
 					for _, piste in ipairs(animateur:GetPlayingAnimationTracks()) do
 						piste:Stop(0)
 					end
-					local anim = Instance.new("Animation")
-					anim.AnimationId = ANIM_MARCHE
 					pcall(function()
-						local piste = animateur:LoadAnimation(anim)
-						piste.Looped = true
-						piste:Play()
-						piste:AdjustSpeed(p.vitesse / 5)
-						p.piste = piste
+						local a1 = Instance.new("Animation")
+						a1.AnimationId = ANIM_MARCHE
+						p.marche = animateur:LoadAnimation(a1)
+						local a2 = Instance.new("Animation")
+						a2.AnimationId = ANIM_REPOS
+						p.repos = animateur:LoadAnimation(a2)
+						p.marche.Looped = true
+						p.repos.Looped = true
+						p.marche:Play(0.2, 1, p.vitesse / 5)
 					end)
 				end
-				-- La petite bulle de réaction
 				local tete = copie:FindFirstChild("Head")
 				if tete and tete:IsA("BasePart") then
 					local bb = Instance.new("BillboardGui")
-					bb.Size = UDim2.fromOffset(110, 30)
+					bb.Size = UDim2.fromOffset(130, 30)
 					bb.StudsOffset = Vector3.new(0, 2.2, 0)
 					bb.MaxDistance = 70
 					bb.Parent = tete
@@ -310,15 +417,183 @@ do
 		end
 	end)
 
+	-----------------------------------------------------------------
+	-- 🍅🍌 LES PROJECTILES
+	-----------------------------------------------------------------
+	local ecran = Instance.new("ScreenGui")
+	ecran.Name = "EcranTomate"
+	ecran.ResetOnSpawn = false
+	ecran.IgnoreGuiInset = true
+	ecran.DisplayOrder = 20 -- (sous les menus)
+	ecran.Parent = joueur:WaitForChild("PlayerGui")
+	local cri = Instance.new("TextLabel")
+	cri.AnchorPoint = Vector2.new(0.5, 0.5)
+	cri.Position = UDim2.fromScale(0.5, 0.32)
+	cri.Size = UDim2.new(0.7, 0, 0, 56)
+	cri.BackgroundTransparency = 1
+	cri.Font = Enum.Font.FredokaOne
+	cri.TextScaled = true
+	cri.TextColor3 = Color3.new(1, 1, 1)
+	cri.TextTransparency = 1
+	cri.ZIndex = 5
+	cri.Parent = ecran
+	local criContour = Instance.new("UIStroke")
+	criContour.Thickness = 3
+	criContour.Transparency = 1
+	criContour.Parent = cri
+	local function crier(txt: string, couleur: Color3)
+		cri.Text = txt
+		cri.TextColor3 = couleur
+		cri.TextTransparency = 0
+		criContour.Transparency = 0.2
+		task.delay(1.2, function()
+			if cri.Text == txt then
+				TweenService:Create(cri, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+				TweenService:Create(criContour, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			end
+		end)
+	end
+	local function sonSplat(volume: number)
+		local s = Instance.new("Sound")
+		s.SoundId = (Config.Sons and Config.Sons.Eclaboussure) or "rbxassetid://9125703162"
+		s.Volume = volume
+		s.PlaybackSpeed = hasard:NextNumber(0.9, 1.15)
+		s.Parent = ecran
+		s:Play()
+		game:GetService("Debris"):AddItem(s, 3)
+	end
+
+	-- 🍅 L'écran plein de tomate : de grosses taches, des pépins, des coulures qui descendent
+	local function tomateSurEcran()
+		sonSplat(0.8)
+		crier("🍅 SPLATCH !", Color3.fromRGB(255, 90, 70))
+		local taches = {}
+		local function tache(x: number, y: number, taille: number, couleur: Color3, transparence: number)
+			local f = Instance.new("Frame")
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Position = UDim2.fromScale(x, y)
+			f.Size = UDim2.fromOffset(taille, taille * hasard:NextNumber(0.75, 1.15))
+			f.Rotation = hasard:NextNumber(0, 360)
+			f.BackgroundColor3 = couleur
+			f.BackgroundTransparency = transparence
+			f.BorderSizePixel = 0
+			f.Parent = ecran
+			Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0)
+			table.insert(taches, f)
+			return f
+		end
+		local cote = math.max(ecran.AbsoluteSize.X, ecran.AbsoluteSize.Y)
+		-- 3 grosses taches qui couvrent presque tout, puis des éclaboussures autour
+		for _ = 1, 3 do
+			tache(hasard:NextNumber(0.25, 0.75), hasard:NextNumber(0.3, 0.7), cote * hasard:NextNumber(0.35, 0.55), Color3.fromRGB(205, 30, 25), 0.04)
+		end
+		for _ = 1, 14 do
+			tache(hasard:NextNumber(0.05, 0.95), hasard:NextNumber(0.05, 0.95), cote * hasard:NextNumber(0.04, 0.13), Color3.fromRGB(225, 50, 35), 0.08)
+		end
+		for _ = 1, 18 do -- pépins
+			tache(hasard:NextNumber(0.15, 0.85), hasard:NextNumber(0.15, 0.85), hasard:NextNumber(6, 11), Color3.fromRGB(240, 220, 120), 0.1)
+		end
+		-- Coulures
+		local coulures = {}
+		for _ = 1, 7 do
+			local c = Instance.new("Frame")
+			c.AnchorPoint = Vector2.new(0.5, 0)
+			c.Position = UDim2.fromScale(hasard:NextNumber(0.15, 0.85), hasard:NextNumber(0.35, 0.65))
+			c.Size = UDim2.fromOffset(hasard:NextNumber(10, 22), hasard:NextNumber(40, 110))
+			c.BackgroundColor3 = Color3.fromRGB(190, 25, 20)
+			c.BackgroundTransparency = 0.1
+			c.BorderSizePixel = 0
+			c.Parent = ecran
+			Instance.new("UICorner", c).CornerRadius = UDim.new(0.5, 0)
+			table.insert(taches, c)
+			table.insert(coulures, c)
+		end
+		-- Tout coule doucement, puis s'efface (environ 2 secondes sans rien voir)
+		for _, c in ipairs(coulures) do
+			TweenService:Create(c, TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = c.Position + UDim2.fromScale(0, 0.35), Size = c.Size + UDim2.fromOffset(0, 80),
+			}):Play()
+		end
+		task.delay(1.6, function()
+			for _, f in ipairs(taches) do
+				TweenService:Create(f, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+			end
+			task.wait(1)
+			for _, f in ipairs(taches) do
+				f:Destroy()
+			end
+		end)
+	end
+
+	-- 🍌 La peau de banane : le kart glisse (comme sur l'eau) et part en tête-à-queue
+	local function bananeSousLeKart(ch: BasePart)
+		joueur:SetAttribute("PeauDeBanane", os.clock())
+		crier("🍌 GLISSADE !", Color3.fromRGB(255, 225, 60))
+		local sens = if hasard:NextNumber() < 0.5 then 1 else -1
+		ch.AssemblyAngularVelocity += Vector3.new(0, sens * 6.5, 0)
+		-- La peau reste par terre un moment
+		local peau = Instance.new("Part")
+		peau.Name = "PeauDeBanane"
+		peau.Size = Vector3.new(1.4, 0.15, 0.6)
+		peau.Color = Color3.fromRGB(245, 210, 40)
+		peau.Material = Enum.Material.SmoothPlastic
+		peau.Anchored = true
+		peau.CanCollide = false
+		peau.CanQuery = false
+		peau.CanTouch = false
+		peau.CFrame = CFrame.new(ch.Position - Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, hasard:NextNumber(0, 6.28), 0)
+		peau.Parent = workspace
+		game:GetService("Debris"):AddItem(peau, 8)
+	end
+
+	-- Le lancer : le projectile part de la main du passant et vole jusqu'à mon kart (en cloche)
+	local function lancer(p: Passant, ch: BasePart)
+		local tomate = hasard:NextNumber() < 0.5
+		local objet = Instance.new("Part")
+		objet.Name = if tomate then "Tomate" else "Banane"
+		objet.Shape = if tomate then Enum.PartType.Ball else Enum.PartType.Block
+		objet.Size = if tomate then Vector3.new(0.9, 0.9, 0.9) else Vector3.new(0.45, 0.45, 1.5)
+		objet.Color = if tomate then Color3.fromRGB(215, 35, 30) else Color3.fromRGB(250, 215, 45)
+		objet.Material = Enum.Material.SmoothPlastic
+		objet.Anchored = true
+		objet.CanCollide = false
+		objet.CanQuery = false
+		objet.CanTouch = false
+		local depart = p.racine.Position + Vector3.new(0, 1.5, 0)
+		objet.Position = depart
+		objet.Parent = workspace
+		local debut = os.clock()
+		local duree = 0.38
+		local connexion: RBXScriptConnection
+		connexion = RunService.RenderStepped:Connect(function()
+			local k = math.clamp((os.clock() - debut) / duree, 0, 1)
+			local arrivee = ch.Position + Vector3.new(0, 2.2, 0)
+			local pos = depart:Lerp(arrivee, k) + Vector3.new(0, 4 * k * (1 - k) * 4, 0)
+			objet.CFrame = CFrame.new(pos) * CFrame.Angles(k * 12, k * 9, 0)
+			if k >= 1 then
+				connexion:Disconnect()
+				objet:Destroy()
+				if ch.Parent then
+					if tomate then
+						tomateSurEcran()
+					else
+						sonSplat(0.4)
+						bananeSousLeKart(ch)
+					end
+				end
+			end
+		end)
+	end
+
 	-- Les karts autour (les miens, ceux des autres, les bots, ceux de la démo du menu)
 	local karts: { BasePart } = {}
 	task.spawn(function()
 		while true do
 			local liste = {}
 			for _, nom in ipairs({ "KartsJoueurs", "BotsManche", "KartsDemoMenu" }) do
-				local dossier = workspace:FindFirstChild(nom)
-				if dossier then
-					for _, k in ipairs(dossier:GetChildren()) do
+				local d = workspace:FindFirstChild(nom)
+				if d then
+					for _, k in ipairs(d:GetChildren()) do
 						local corps = if k:IsA("Model") then (k.PrimaryPart or k:FindFirstChildWhichIsA("BasePart")) else nil
 						if corps then
 							table.insert(liste, corps)
@@ -331,60 +606,111 @@ do
 		end
 	end)
 
+	local dernierLancer = 0
 	RunService.Heartbeat:Connect(function(dt)
 		if #passants == 0 then
 			return
 		end
 		local oeil = camera.CFrame.Position
 		local maintenant = os.clock()
+		local moi = monChassis()
 		for _, p in ipairs(passants) do
 			local longueur = (p.b - p.a).Magnitude
 			local dir = (p.b - p.a).Unit
 			local cote = Vector3.new(-dir.Z, 0, dir.X)
-			local centre = p.a + dir * (p.t * longueur)
-			local ici = centre + cote * p.decal
+			local ici = p.a + dir * (p.t * longueur) + cote * p.decal
 			if (ici - oeil).Magnitude < 220 then
-				-- Un kart arrive ? On saute sur le côté !
+				-- Un kart arrive ? On saute sur le côté… sauf si on est surpris (et là, gare !)
 				for _, k in ipairs(karts) do
 					local ecart = ici - k.Position
-					if math.abs(ecart.Y) < 6 and Vector3.new(ecart.X, 0, ecart.Z).Magnitude < 16 then
+					local aPlat = Vector3.new(ecart.X, 0, ecart.Z).Magnitude
+					if math.abs(ecart.Y) < 6 and aPlat < 16 then
 						local v = k.AssemblyLinearVelocity
-						if v.Magnitude > 8 and v:Dot(ecart) > 0 then -- (il vient vers moi)
+						if v.Magnitude > 8 and v:Dot(ecart) > 0 then
 							if maintenant > p.esquiveJusqua then
-								local s = if ecart:Dot(cote) >= 0 then 1 else -1
-								p.decalVoulu = math.clamp(p.decal + s * 6, -7, 7)
-								if p.bulle and math.random() < 0.6 then
-									p.bulle.Text = REACTIONS[math.random(1, #REACTIONS)]
-									task.delay(1.4, function()
-										if p.bulle then
-											p.bulle.Text = ""
-										end
-									end)
+								-- (contre MON kart, 1 fois sur 3 il ne réagit pas à temps)
+								p.surpris = k == moi and hasard:NextNumber() < 0.35
+								if not p.surpris then
+									local s = if ecart:Dot(cote) >= 0 then 1 else -1
+									p.decalVoulu = math.clamp(p.decal + s * 6, -8, 8)
+									if hasard:NextNumber() < 0.5 then
+										dire(p, REACTIONS, 1.4)
+									end
 								end
 							end
 							p.esquiveJusqua = maintenant + 2.5
+						end
+						-- 💥 Percuté par MON kart !
+						if k == moi and aPlat < 4.2 and v.Magnitude > 12 and maintenant > p.prochainLancer then
+							p.prochainLancer = maintenant + 8
+							p.assomeJusqua = maintenant + 1.2
+							p.decalVoulu = math.clamp(p.decal + (if ecart:Dot(cote) >= 0 then 5 else -5), -9, 9)
+							p.esquiveJusqua = maintenant + 2.5
+							dire(p, COLERE, 1.8)
+							if maintenant - dernierLancer > 3 then
+								dernierLancer = maintenant
+								local cible = k
+								task.delay(0.35, function()
+									lancer(p, cible)
+								end)
+							end
 						end
 					end
 				end
 				local esquive = maintenant < p.esquiveJusqua
 				if not esquive then
-					p.decalVoulu = 0
+					p.decalVoulu = p.voie
+					p.surpris = false
 				end
-				local vitesseCote = if esquive then 16 else 3
+				local vitesseCote = if esquive then 16 else 2.5
 				local d = p.decalVoulu - p.decal
 				p.decal += math.clamp(d, -vitesseCote * dt, vitesseCote * dt)
-				-- Il avance (un peu moins vite pendant l'esquive), demi-tour au bout
-				local avance = if esquive then 0.3 else 1
+				-- Flâner : de temps en temps, on s'arrête devant une vitrine… ou on fait demi-tour
+				local enPause = maintenant < p.pauseJusqua
+				if not esquive and not enPause and hasard:NextNumber() < dt * 0.05 then
+					p.pauseJusqua = maintenant + hasard:NextNumber(2, 6)
+					p.regardPause = cote * (if hasard:NextNumber() < 0.5 then 1 else -1)
+					enPause = true
+					if p.marche and p.repos then
+						p.marche:Stop(0.3)
+						p.repos:Play(0.3)
+					end
+				elseif not esquive and not enPause and hasard:NextNumber() < dt * 0.012 then
+					p.sens = -p.sens
+				end
+				if not enPause and p.regardPause then
+					p.regardPause = nil
+					if p.marche and p.repos then
+						p.repos:Stop(0.3)
+						p.marche:Play(0.3, 1, p.vitesse / 5)
+					end
+				end
+				if esquive and enPause then
+					p.pauseJusqua = 0 -- (un kart arrive : on arrête de flâner)
+				end
+				local avance = if enPause then 0 elseif maintenant < p.assomeJusqua then 0 elseif esquive then 0.3 else 1
 				p.t += p.sens * p.vitesse * avance * dt / longueur
 				if p.t > 1 then
 					p.t, p.sens = 1, -1
 				elseif p.t < 0 then
 					p.t, p.sens = 0, 1
 				end
-				if p.piste then
-					p.piste:AdjustSpeed(if esquive and math.abs(d) > 0.5 then 2.2 else p.vitesse / 5)
+				if p.marche and not enPause then
+					p.marche:AdjustSpeed(if esquive and math.abs(d) > 0.5 then 2.2 else p.vitesse / 5)
 				end
-				local regard = if esquive and math.abs(d) > 0.5 then cote * math.sign(d) + dir * p.sens * 0.3 else dir * p.sens
+				local regard
+				if maintenant < p.assomeJusqua and moi then
+					regard = Vector3.new(moi.Position.X - ici.X, 0, moi.Position.Z - ici.Z) -- (il te regarde, furieux)
+				elseif enPause and p.regardPause then
+					regard = p.regardPause
+				elseif esquive and math.abs(d) > 0.5 then
+					regard = cote * math.sign(d) + dir * p.sens * 0.3
+				else
+					regard = dir * p.sens
+				end
+				if regard.Magnitude < 0.05 then
+					regard = dir
+				end
 				local pos = ici + Vector3.new(0, p.hauteur, 0)
 				p.racine.CFrame = CFrame.lookAt(pos, pos + regard)
 			end
@@ -536,3 +862,39 @@ do
 		task.wait(if leger() then 1 else 0.5)
 	end
 end
+
+-- ✨ Les flèches lumineuses de la ZONE DRIFT « courent » vers la porte
+task.spawn(function()
+	local chevrons: { BasePart } = {}
+	local raccourcis = carte:WaitForChild("Raccourcis", 60)
+	if not raccourcis then
+		return
+	end
+	local debut = os.clock()
+	while #chevrons == 0 and os.clock() - debut < 40 do
+		task.wait(2)
+		for _, d in ipairs(raccourcis:GetDescendants()) do
+			if d:IsA("BasePart") and d.Name == "ChevronZoneDrift" then
+				table.insert(chevrons, d)
+			end
+		end
+	end
+	if #chevrons == 0 then
+		return
+	end
+	local maxIndice = 1
+	for _, c in ipairs(chevrons) do
+		maxIndice = math.max(maxIndice, (c:GetAttribute("Indice") or 1) :: number)
+	end
+	while true do
+		local pas = math.floor(os.clock() * 8) % (maxIndice + 3)
+		local loin = (camera.CFrame.Position - chevrons[1].Position).Magnitude > 260
+		if not loin then
+			for _, c in ipairs(chevrons) do
+				local i = (c:GetAttribute("Indice") or 1) :: number
+				c.Transparency = if math.abs(i - pas) <= 1 then 0 else 0.65
+			end
+		end
+		task.wait(if loin then 1 else 0.125)
+	end
+end)

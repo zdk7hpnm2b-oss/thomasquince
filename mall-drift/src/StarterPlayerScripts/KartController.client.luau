@@ -1919,7 +1919,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 
 	local auSol = surface ~= nil
-	local mouille = surface == "mouille"
+	-- (🍌 peau de banane lancée par un passant : ça glisse comme sur l'eau pendant un moment)
+	local mouille = surface == "mouille" or (surface ~= nil and os.clock() - ((joueur:GetAttribute("PeauDeBanane") or 0) :: number) < 1.8)
 
 	tempsBoost = math.max(tempsBoost - dt, 0)
 
