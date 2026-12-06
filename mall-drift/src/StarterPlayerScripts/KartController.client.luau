@@ -1865,7 +1865,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 				+ (if not auSol and math.abs(gaz) > 0.2 then 0.1 else 0)
 				+ (if tempsBoost > 0 then 0.1 else 0)
 			m.PlaybackSpeed += (regime - m.PlaybackSpeed) * math.clamp(dt * 8, 0, 1)
-			local volume = 0.28 + math.abs(gaz) * 0.17 + math.min(ratio, 1) * 0.12 + (if tempsBoost > 0 then 0.08 else 0)
+			-- (électrique : presque silencieux à l'arrêt, le sifflement monte avec la vitesse)
+			local volume = 0.1 + math.abs(gaz) * 0.12 + math.min(ratio, 1) * 0.28 + (if tempsBoost > 0 then 0.1 else 0)
 			m.Volume += (volume - m.Volume) * math.clamp(dt * 10, 0, 1)
 		end
 		local r = kart.sons.roulement
@@ -1873,6 +1874,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 			local voulu = if auSol then math.min(ratio, 1) * 0.22 else 0
 			r.Volume += (voulu - r.Volume) * math.clamp(dt * 10, 0, 1)
 			r.PlaybackSpeed = 0.8 + 0.4 * math.min(ratio, 1)
+		end
+		-- (pendant la cinématique d'arrestation, le kart se fait discret : on entend la police)
+		local discret = if joueur:GetAttribute("CinematiqueArrestation") then 0.2 else 1
+		if m then
+			m.Volume *= discret
+		end
+		if r then
+			r.Volume *= discret
 		end
 		local d = kart.sons.drift
 		if d then

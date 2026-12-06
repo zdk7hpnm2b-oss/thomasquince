@@ -584,14 +584,21 @@ Config.PartiePrivee = {
 
 Config.Sons = {
 	-- (tous sous licence Roblox / Pro Sound Effects : utilisables librement dans le jeu)
-	Moteur = "rbxassetid://9112787430", -- Go Kart Engine Constant 1 : un VRAI moteur de kart 4 temps
+	Moteur = "rbxassetid://9112908932", -- moteur ÉLECTRIQUE : sifflement qui monte avec la vitesse (Pro Sound Effects)
 	Roulement = "rbxassetid://9112887000", -- Tires Constant On Bridge 1 : le bruit des pneus qui roulent
 	Drift = "rbxassetid://9120398885", -- Vehicle Skids Long Corner Skids 1 : crissement de pneus en virage
 	Boost = "rbxassetid://12222095", -- Rocket whoosh 01 (Roblox) : coupé net quand le boost s'arrête
 	Eclaboussure = "rbxassetid://9125703162", -- Mud Puddle Splash (ProSoundEffects)
 	-- Régime du moteur (vitesse de lecture) : au ralenti → à fond
-	RegimeRalenti = 0.8,
-	RegimeMax = 1.25,
+	RegimeRalenti = 0.6, -- (électrique : grave et discret à l'arrêt…)
+	RegimeMax = 1.55, -- (… sifflement aigu à pleine vitesse)
+	-- 🚓 Police
+	Sirene = "rbxassetid://9112871822", -- Siren Composite 1 : la sirène qui te suit pendant la poursuite
+	SireneCoup = "rbxassetid://9119164345", -- Siren Variety 5 : coup de sirène quand on se fait attraper
+	Menottes = "rbxassetid://9114764435", -- Handcuff Movement 19 : clic des menottes
+	Radio = "rbxassetid://9125773804", -- Police Radio Call : la radio de la police
+	Barreaux = "rbxassetid://9114885622", -- Jail Cell Door 13 : la porte de la cellule
+	Tampon = "rbxassetid://9114026047", -- Date Stamp : le tampon « ATTRAPÉ ! » sur la fiche
 }
 -- 🔉 Groupes de sons (côté joueur) : « Musique » et « Effets ». Leur volume se règle
 -- dans la page ⚙️ RÉGLAGES (attributs VolumeMusique / VolumeEffets du joueur).

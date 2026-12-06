@@ -421,7 +421,125 @@ flash.BackgroundTransparency = 1
 flash.BorderSizePixel = 0
 flash.ZIndex = 9
 flash.Parent = gui
-local PROPRES = { [stroboscope] = true, [tampon] = true, [sousTampon] = true, [noir] = true, [flash] = true }
+-- 🔊 Les sons de la police (sous licence Roblox / Pro Sound Effects)
+local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
+local SONS = Config.Sons or {}
+local sonsCinematique: { Sound } = {}
+local function sonUnique(id: string?, volume: number)
+	if not id or id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume
+	s.SoundGroup = Config.GroupeSon("Effets")
+	s.Parent = game:GetService("SoundService")
+	s:Play()
+	table.insert(sonsCinematique, s)
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+	game:GetService("Debris"):AddItem(s, 10)
+end
+task.spawn(function() -- (chargés à l'avance : chaque son tombe pile au bon moment)
+	local liste = {}
+	for _, cle in ipairs({ "Sirene", "SireneCoup", "Menottes", "Radio", "Barreaux", "Tampon" }) do
+		if SONS[cle] then
+			table.insert(liste, SONS[cle])
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(liste)
+	end)
+end)
+
+-- 📸 LA FICHE DE POLICE : ta photo d'identité judiciaire (avec la toise derrière),
+-- ton nom, un numéro de dossier et le motif de l'arrestation. Le tampon s'écrase dessus.
+local fiche = Instance.new("Frame")
+fiche.AnchorPoint = Vector2.new(0.5, 0.5)
+fiche.Size = UDim2.fromOffset(460, 270)
+fiche.Position = UDim2.fromScale(0.5, 0.5)
+fiche.BackgroundColor3 = Color3.fromRGB(245, 240, 226)
+fiche.Visible = false
+fiche.ZIndex = 8
+fiche.Parent = gui
+Ecran.Adapter(fiche)
+Instance.new("UICorner", fiche).CornerRadius = UDim.new(0, 10)
+local enTeteFiche = Instance.new("TextLabel")
+enTeteFiche.Size = UDim2.new(1, 0, 0, 38)
+enTeteFiche.BackgroundColor3 = Color3.fromRGB(25, 45, 110)
+enTeteFiche.TextColor3 = Color3.new(1, 1, 1)
+enTeteFiche.Font = Enum.Font.FredokaOne
+enTeteFiche.TextScaled = true
+enTeteFiche.Text = "🚓 POLICE DU GOLDEN MALL"
+enTeteFiche.ZIndex = 9
+enTeteFiche.Parent = fiche
+Instance.new("UICorner", enTeteFiche).CornerRadius = UDim.new(0, 10)
+do
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 6)
+	m.PaddingBottom = UDim.new(0, 6)
+	m.Parent = enTeteFiche
+end
+-- La toise (lignes de taille) derrière la photo
+local toise = Instance.new("Frame")
+toise.Size = UDim2.fromOffset(170, 200)
+toise.Position = UDim2.fromOffset(18, 52)
+toise.BackgroundColor3 = Color3.fromRGB(70, 74, 84)
+toise.ZIndex = 9
+toise.Parent = fiche
+for i = 1, 7 do
+	local ligne = Instance.new("Frame")
+	ligne.Size = UDim2.new(1, 0, 0, 2)
+	ligne.Position = UDim2.fromOffset(0, i * 25)
+	ligne.BackgroundColor3 = Color3.fromRGB(200, 200, 205)
+	ligne.BackgroundTransparency = 0.4
+	ligne.BorderSizePixel = 0
+	ligne.ZIndex = 10
+	ligne.Parent = toise
+end
+local photo = Instance.new("ImageLabel")
+photo.Size = UDim2.fromOffset(170, 170)
+photo.Position = UDim2.fromOffset(0, 30)
+photo.BackgroundTransparency = 1
+photo.ZIndex = 11
+photo.Parent = toise
+task.spawn(function()
+	local ok, image = pcall(function()
+		return Players:GetUserThumbnailAsync(joueur.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size180x180)
+	end)
+	if ok and image then
+		photo.Image = image
+	end
+end)
+local function ligneFiche(y: number, taille: number, couleur: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -222, 0, taille)
+	l.Position = UDim2.fromOffset(206, y)
+	l.BackgroundTransparency = 1
+	l.TextColor3 = couleur
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.ZIndex = 9
+	l.Parent = fiche
+	return l
+end
+local nomFiche = ligneFiche(56, 34, Color3.fromRGB(25, 25, 30))
+nomFiche.Text = joueur.DisplayName
+nomFiche:SetAttribute("SansTraduction", true)
+local dossierFiche = ligneFiche(98, 22, Color3.fromRGB(90, 90, 100))
+local motifFiche = ligneFiche(132, 44, Color3.fromRGB(180, 30, 40))
+local parFiche = ligneFiche(186, 22, Color3.fromRGB(90, 90, 100))
+local MOTIFS = {
+	"Motif : excès de drift",
+	"Motif : délit de fuite en kart",
+	"Motif : dérapage dans le food court",
+	"Motif : course poursuite dans le mall",
+	"Motif : trop de style au volant",
+}
+
+local PROPRES = { [stroboscope] = true, [tampon] = true, [sousTampon] = true, [noir] = true, [flash] = true, [fiche] = true }
 for _, b in ipairs(barreaux) do
 	PROPRES[b] = true
 end
@@ -520,6 +638,11 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		b.cadre.Position = UDim2.fromScale(0, if b.haut then 0 else 1)
 		TweenService:Create(b.cadre, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, if b.haut then 0.13 else 0.87) }):Play()
 	end
+	-- Sons : coup de sirène, clic des menottes, radio de la police
+	joueur:SetAttribute("CinematiqueArrestation", true) -- (le moteur du kart se fait discret)
+	sonUnique(SONS.SireneCoup, 0.7)
+	task.delay(0.35, sonUnique, SONS.Menottes, 0.9)
+	task.delay(1.35, sonUnique, SONS.Radio, 0.55)
 	-- Impact : flash blanc
 	flash.BackgroundTransparency = 0.1
 	TweenService:Create(flash, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
@@ -576,6 +699,7 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 
 	-- Plan 3 : les barreaux de prison tombent et rebondissent
 	task.delay(2.4, function()
+		sonUnique(SONS.Barreaux, 0.75)
 		for i, b in ipairs(barreaux) do
 			b.Visible = true
 			b.Position = UDim2.new(i / 10, 0, 0, 0)
@@ -585,7 +709,21 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		end
 	end)
 	-- Le tampon « ATTRAPÉ ! » s'écrase (de très gros à normal, un peu penché)
-	task.delay(2.6, function()
+	-- La fiche de police arrive (flash photo), puis le tampon s'écrase dessus
+	task.delay(2.5, function()
+		dossierFiche.Text = ("Dossier n° %d"):format(math.random(1000, 9999))
+		motifFiche.Text = MOTIFS[math.random(1, #MOTIFS)]
+		parFiche.Text = if parQui then ("Arrêté par : %s"):format(parQui) else "Arrêté par : la sécurité du mall"
+		fiche.Visible = true
+		fiche.Rotation = 8
+		fiche.Position = UDim2.fromScale(0.5, 1.4)
+		TweenService:Create(fiche, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.52), Rotation = -3 }):Play()
+	end)
+	task.delay(2.75, function()
+		sonUnique(SONS.Tampon, 1)
+		tampon.ZIndex = 12
+		tampon.Position = UDim2.fromScale(0.58, 0.6)
+		tampon.Size = UDim2.new(0.42, 0, 0, 90)
 		tampon.Visible = true
 		tampon.TextTransparency = 0
 		contourTampon.Transparency = 0
@@ -595,9 +733,6 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		TweenService:Create(tampon, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Rotation = -8 }):Play()
 		flash.BackgroundTransparency = 0.5
 		TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-		sousTampon.Text = if parQui then ("par %s"):format(parQui) else "La sécurité du mall t'a eu…"
-		task.wait(0.25)
-		sousTampon.Visible = true
 	end)
 	-- Fin : fondu au noir, puis on rend l'écran (le serveur ramène au garage pendant le noir :
 	-- on part alors DIRECTEMENT au menu, sans passer par le garage)
@@ -610,6 +745,14 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		stroboscope.BackgroundTransparency = 1
 		tampon.Visible = false
 		sousTampon.Visible = false
+		fiche.Visible = false
+		joueur:SetAttribute("CinematiqueArrestation", nil)
+		for _, son in ipairs(sonsCinematique) do
+			if son.Parent then
+				TweenService:Create(son, TweenInfo.new(0.5), { Volume = 0 }):Play()
+			end
+		end
+		table.clear(sonsCinematique)
 		for _, b in ipairs(barreaux) do
 			b.Visible = false
 		end
@@ -662,6 +805,65 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		end
 		TweenService:Create(noir, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		enArrestation = false
+	end)
+end
+
+---------------------------------------------------------------------
+-- 🚨 LA SIRÈNE QUI TE SUIT : pendant une poursuite (sécurité du mall à tes trousses,
+-- ou tu es FUGITIF et un policier est près de toi), la sirène vient de la police :
+-- elle se rapproche, passe à gauche / à droite et s'éloigne quand tu la sèmes.
+---------------------------------------------------------------------
+do
+	local ancre = Instance.new("Attachment")
+	ancre.Name = "SirenePoursuite"
+	ancre.Parent = workspace.Terrain
+	local sirene = Instance.new("Sound")
+	sirene.SoundId = SONS.Sirene or ""
+	sirene.Looped = true
+	sirene.Volume = 0
+	sirene.RollOffMinDistance = 25
+	sirene.RollOffMaxDistance = 180
+	sirene.SoundGroup = Config.GroupeSon("Effets")
+	sirene.Parent = ancre
+	local function region()
+		if sirene.TimeLength > 4 then
+			sirene.PlaybackRegionsEnabled = true
+			sirene.LoopRegion = NumberRange.new(sirene.TimeLength * 0.1, sirene.TimeLength * 0.9)
+		end
+	end
+	sirene.Loaded:Connect(region)
+	region()
+	local volume, voulu, prochainScan = 0, 0, 0
+	local cible: Vector3? = nil
+	RunService.Heartbeat:Connect(function(dt)
+		local maintenant = os.clock()
+		if maintenant > prochainScan then
+			prochainScan = maintenant + 0.2
+			voulu, cible = 0, nil
+			local moi = maPosition()
+			local poursuivi = niveauAlerte > 0 or joueur:GetAttribute("Role") == "Fugitif"
+			if moi and poursuivi and not enArrestation and not joueur:GetAttribute("Spectateur") then
+				local flic = positionPolicier(moi)
+				if flic then
+					cible = flic + Vector3.new(0, 3, 0)
+					voulu = 0.6
+				elseif niveauAlerte > 0 then
+					-- (repéré mais personne en vue : la sirène est derrière toi, plus loin)
+					cible = moi - camera.CFrame.LookVector * Vector3.new(1, 0, 1) * 30 + Vector3.new(0, 3, 0)
+					voulu = 0.35
+				end
+			end
+		end
+		if cible then
+			ancre.WorldPosition = ancre.WorldPosition:Lerp(cible, math.clamp(dt * 6, 0, 1))
+		end
+		volume += (voulu - volume) * math.clamp(dt * (if voulu > volume then 4 else 1.5), 0, 1)
+		sirene.Volume = volume
+		if volume > 0.01 and not sirene.IsPlaying then
+			sirene:Play()
+		elseif volume <= 0.01 and voulu == 0 and sirene.IsPlaying then
+			sirene:Stop()
+		end
 	end)
 end
 
