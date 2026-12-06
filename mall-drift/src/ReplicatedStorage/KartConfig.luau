@@ -322,6 +322,91 @@ Config.Chrono = {
 	GainsCourse = { 300, 180, 110, 70, 50, 50 }, -- pièces selon la place (1er, 2e…)
 }
 
+-- 🗺️ LES 5 CIRCUITS CHRONO (portes dans l'ordre ; Y = 0 rez-de-chaussée, 25 = 1er étage)
+--   Recul : distance de la ligne de départ derrière la 1re porte
+--   Store : nom du classement des records (le Grand Tour garde l'ancien : records conservés)
+--   Le classement de la SEMAINE se joue sur « le circuit de la semaine » (il change chaque lundi)
+do
+	local E = 25
+	local function m(o: number, a: number, b: number)
+		return {
+			{ Nom = "OR", Icone = "🥇", Temps = o, Pieces = 100 },
+			{ Nom = "ARGENT", Icone = "🥈", Temps = a, Pieces = 50 },
+			{ Nom = "BRONZE", Icone = "🥉", Temps = b, Pieces = 25 },
+		}
+	end
+	Config.Chrono.Circuits = {
+		{
+			Id = "grand", Nom = "Le Grand Tour", Icone = "🏬", Description = "Tout le mall : rez-de-chaussée + 1er étage",
+			Store = "Chrono_MeilleurTour_v2", TourMinimum = 24, Medailles = m(68, 84, 104),
+			Portes = {
+				Vector3.new(60, 0, 137), Vector3.new(160, 0, 137), Vector3.new(173, 0, 40), Vector3.new(173, 0, -60),
+				Vector3.new(120, 0, -137), Vector3.new(0, 0, -137), Vector3.new(-120, 0, -137), Vector3.new(-173, 0, -60),
+				Vector3.new(-173, 0, 40), Vector3.new(-160, 0, 137), Vector3.new(-50, 0, 137),
+				Vector3.new(-14, 0, 116), Vector3.new(-14, E, 2),
+				Vector3.new(-30, E, -60), Vector3.new(0, E, -137), Vector3.new(99, E, -80), Vector3.new(70, E, 0),
+				Vector3.new(14, E, 6), Vector3.new(14, 0, 118),
+			},
+		},
+		{
+			Id = "anneau", Nom = "L'Anneau de vitesse", Icone = "💨", Description = "Le grand ovale du rez-de-chaussée : pied au plancher !",
+			Store = "Chrono_Anneau_v1", TourMinimum = 15, Medailles = m(45, 56, 69),
+			Portes = {
+				Vector3.new(40, 0, 137), Vector3.new(140, 0, 137), Vector3.new(173, 0, 60), Vector3.new(173, 0, -60),
+				Vector3.new(120, 0, -137), Vector3.new(0, 0, -137), Vector3.new(-120, 0, -137), Vector3.new(-173, 0, -60),
+				Vector3.new(-173, 0, 60), Vector3.new(-120, 0, 137),
+			},
+		},
+		{
+			Id = "serpent", Nom = "Le Serpent", Icone = "🐍", Description = "Zigzag entre les îlots : virages serrés, drifts à gogo",
+			Store = "Chrono_Serpent_v1", TourMinimum = 17, Medailles = m(54, 66, 82),
+			Portes = {
+				Vector3.new(60, 0, 137), Vector3.new(99, 0, 137), Vector3.new(99, 0, 70), Vector3.new(99, 0, 0),
+				Vector3.new(173, 0, 0), Vector3.new(173, 0, -70), Vector3.new(173, 0, -137), Vector3.new(99, 0, -137),
+				Vector3.new(30, 0, -137), Vector3.new(-40, 0, -137), Vector3.new(-99, 0, -137), Vector3.new(-99, 0, -70),
+				Vector3.new(-99, 0, 0), Vector3.new(-173, 0, 0), Vector3.new(-173, 0, 70), Vector3.new(-173, 0, 137),
+				Vector3.new(-99, 0, 137),
+			},
+		},
+		{
+			Id = "coulisses", Nom = "Les Coulisses", Icone = "🤫", Description = "Raccourci secret, rampe, 1er étage et monte-charge",
+			Store = "Chrono_Coulisses_v1", TourMinimum = 12, Medailles = m(42, 52, 64), Recul = 40,
+			Portes = {
+				Vector3.new(-140, 0, 137), Vector3.new(-99, 0, 137), Vector3.new(-99, 0, 73),
+				Vector3.new(-62, 0, 73), -- (à travers les 2 boutiques : le raccourci secret)
+				Vector3.new(-29, 0, 120), Vector3.new(-14, 0, 116), Vector3.new(-14, E, 2),
+				Vector3.new(-30, E, -60), Vector3.new(-30, E, -137), Vector3.new(-120, E, -137),
+				Vector3.new(-173, E, -60), Vector3.new(-173, E, 60),
+				Vector3.new(-195, E, 137), -- (le monte-charge qui redescend)
+			},
+		},
+		{
+			Id = "express", Nom = "Montée express", Icone = "🛗", Description = "Monte-charge, tour de l'étage et grande descente",
+			Store = "Chrono_Express_v1", TourMinimum = 14, Medailles = m(44, 55, 68),
+			Portes = {
+				Vector3.new(40, 0, 137), Vector3.new(120, 0, 137), Vector3.new(180, 0, 80), Vector3.new(185, 0, -60),
+				Vector3.new(195, 0, -137), -- (le monte-charge qui monte)
+				Vector3.new(150, E, -137), Vector3.new(60, E, -137), Vector3.new(-99, E, -137), Vector3.new(-99, E, -60),
+				Vector3.new(-99, E, 0), Vector3.new(-40, E, 0), Vector3.new(14, E, 6), Vector3.new(14, 0, 118),
+			},
+		},
+	}
+end
+function Config.CircuitChrono(id: any)
+	for _, c in ipairs(Config.Chrono.Circuits) do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
+end
+-- Le circuit de la semaine (classement hebdo) : change chaque semaine, à tour de rôle
+function Config.CircuitDeLaSemaine(numeroSemaine: number?)
+	local n = numeroSemaine or os.time() // 604800
+	local liste = Config.Chrono.Circuits
+	return liste[n % #liste + 1]
+end
+
 -- 🎁 CADEAUX GRATUITS (ce qui fait revenir les joueurs chaque jour)
 Config.Cadeaux = {
 	-- Cadeaux de temps de jeu (à chaque partie) : plus on reste, plus c'est gros

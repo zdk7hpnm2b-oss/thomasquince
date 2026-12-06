@@ -118,8 +118,9 @@ flecheBord.Text = "➤"
 flecheBord.Visible = false
 
 -- Les portes (construites par le serveur, invisibles hors course)
-local function portesDansLOrdre(): { Model }
-	local dossier = workspace:FindFirstChild("ChronoPortes")
+local function portesDansLOrdre(idCircuit: any): { Model }
+	local racine = workspace:FindFirstChild("ChronoPortes")
+	local dossier = racine and type(idCircuit) == "string" and racine:FindFirstChild(idCircuit)
 	local liste = {}
 	if dossier then
 		for _, p in ipairs(dossier:GetChildren()) do
@@ -207,7 +208,7 @@ type Course = {
 	splits: { number }, meilleursSplits: { number }?,
 	trace: { Point }, meilleureTrace: { Point }?, prochainEchantillon: number,
 	departCF: CFrame?, replace: boolean,
-	multi: boolean, passees: number, nb: number,
+	multi: boolean, passees: number, nb: number, circuit: string?,
 }
 local course: Course? = nil
 -- (au lobby, pas de course : la place Entraînement s'en charge → on n'attend pas)
@@ -269,8 +270,10 @@ lignesResultats.TextSize = 22
 local piedResultats = texte(resultats, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -44), Color3.fromRGB(170, 170, 185))
 
 local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?, info: any)
+	local circuitFini = c and Config.CircuitChrono(c.circuit)
+	local medailles = if circuitFini then circuitFini.Medailles else (C.Medailles or {})
 	local medaille = nil
-	for _, m in ipairs(C.Medailles or {}) do
+	for _, m in ipairs(medailles) do
 		if m.Nom == nomMedaille then
 			medaille = m
 		end
@@ -291,7 +294,7 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 	end
 	lignesResultats.Text = table.concat(lignes, "\n")
 	local seuils = {}
-	for _, m in ipairs(C.Medailles or {}) do
+	for _, m in ipairs(medailles) do
 		table.insert(seuils, ("%s %s"):format(m.Icone, formatTemps(m.Temps)))
 	end
 	piedResultats.Text = "Objectifs : " .. table.concat(seuils, "  ")
@@ -367,7 +370,9 @@ end
 local function arreterCourse()
 	local c = course
 	course = nil
-	colorerPortes(if c then c.portes else portesDansLOrdre(), nil)
+	if c then
+		colorerPortes(c.portes, nil)
+	end
 	flecheBord.Visible = false
 	listeCourse.Visible = false
 	texteRecord.TextColor3 = Color3.fromRGB(160, 160, 175)
@@ -454,7 +459,7 @@ do
 		end)
 		return b
 	end
-	local boutonSolo = grosBouton(0, "👻", "SOLO", "Bats ton fantôme et ton record", Color3.fromRGB(40, 150, 220))
+	local boutonSolo = grosBouton(0, "👻", "SOLO", "Un des 5 circuits au hasard, contre ton fantôme", Color3.fromRGB(40, 150, 220))
 	local boutonLigne = grosBouton(0.5, "🏁", "EN LIGNE", "Course contre d'autres joueurs (2 à 6)", Color3.fromRGB(230, 60, 60))
 
 	-- Le bandeau d'attente (et d'invitation pour les autres joueurs)
@@ -549,6 +554,7 @@ do
 		end
 	end)
 
+	-- (le circuit est tiré AU HASARD par le serveur : jamais 2 fois le même d'affilée)
 	local function choisir(solo: boolean)
 		fond.Visible = false
 		if solo then
@@ -601,6 +607,8 @@ do
 			action.Text = "ANNULER"
 			action.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
 			ligne1.Text = ("🏁 COURSE EN LIGNE · %d/%d pilotes"):format(n, info.max or 6)
+			local circuitSalle = Config.CircuitChrono(info.circuit)
+			ligne1.Text = ligne1.Text .. (if circuitSalle then " · " .. circuitSalle.Icone .. " " .. circuitSalle.Nom else "")
 			ligne2.Text = if info.reste then ("Départ dans %d s"):format(info.reste)
 				elseif info.resteSeul then ("En attente d'un adversaire… (solo dans %d s)"):format(info.resteSeul)
 				else "En attente d'un adversaire…"
@@ -656,24 +664,30 @@ end
 
 if Chrono then
 	-- (le fantôme et les meilleurs écarts restent d'une course à l'autre pendant la session)
-	local fantomeSession: { Point }? = nil
-	local splitsSession: { number }? = nil
+	-- (un fantôme et des écarts par circuit)
+	local fantomesSession: { [string]: { Point } } = {}
+	local splitsSessions: { [string]: { number } } = {}
 
 	Chrono.OnClientEvent:Connect(function(info)
 		if type(info) ~= "table" then
 			return
 		end
 		if info.type == "debut" then
-			local portes = portesDansLOrdre()
+			local idCircuit = if type(info.circuit) == "string" then info.circuit else "grand"
+			local portes = portesDansLOrdre(idCircuit)
 			local depart = os.clock() + 3.2 -- (après le 3, 2, 1)
 			course = {
 				depart = depart, debutTour = depart, tour = 1, porte = 1, tours = info.tours or 1, portes = portes,
 				meilleur = nil, record = if type(info.record) == "number" then info.record / 1000 else nil, temps = {},
-				splits = {}, meilleursSplits = splitsSession,
-				trace = {}, meilleureTrace = fantomeSession, prochainEchantillon = 0,
+				splits = {}, meilleursSplits = splitsSessions[idCircuit],
+				trace = {}, meilleureTrace = fantomesSession[idCircuit], prochainEchantillon = 0,
 				departCF = if typeof(info.depart) == "CFrame" then info.depart else nil, replace = false,
-				multi = info.multi == true, passees = 0, nb = tonumber(info.nb) or 1,
+				multi = info.multi == true, passees = 0, nb = tonumber(info.nb) or 1, circuit = idCircuit,
 			}
+			local circuitInfo = Config.CircuitChrono(idCircuit)
+			if circuitInfo then
+				task.delay(0.3, montrerGrand, ("%s %s"):format(circuitInfo.Icone, circuitInfo.Nom), OR, 2.6)
+			end
 			if info.multi then
 				course.meilleureTrace = nil -- (course à plusieurs : pas de fantôme, les vrais karts suffisent)
 			end
@@ -816,8 +830,10 @@ if Chrono then
 					c.meilleur = temps
 					c.meilleursSplits = c.splits
 					c.meilleureTrace = c.trace
-					fantomeSession = c.trace
-					splitsSession = c.splits
+					if c.circuit then
+						fantomesSession[c.circuit] = c.trace
+						splitsSessions[c.circuit] = c.splits
+					end
 					texteMeilleur.Text = ("Meilleur : %s"):format(formatTemps(temps))
 				end
 				local estRecord = not c.record or temps < (c.record :: number)
@@ -850,7 +866,7 @@ if Chrono then
 			if donnees.course then
 				attente.rejoindre(tonumber(donnees.attendus))
 			else
-				Chrono:FireServer("lancer")
+				Chrono:FireServer("lancer", donnees.circuit)
 			end
 		end
 	end)
@@ -949,6 +965,43 @@ local monResultat = texte(page, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -5
 monResultat.ZIndex = 41
 
 local donnees: any = nil
+-- Onglet RECORDS : une rangée de boutons pour choisir le circuit
+local circuitClassement = (Config.Chrono.Circuits or {})[1] and Config.Chrono.Circuits[1].Id or "grand"
+local selecteur = Instance.new("Frame")
+selecteur.Size = UDim2.new(1, -40, 0, 30)
+selecteur.Position = UDim2.new(0, 20, 0, 134)
+selecteur.BackgroundTransparency = 1
+selecteur.Visible = false
+selecteur.ZIndex = 41
+selecteur.Parent = page
+local boutonsCircuits: { [string]: TextButton } = {}
+do
+	local d = Instance.new("UIListLayout")
+	d.FillDirection = Enum.FillDirection.Horizontal
+	d.Padding = UDim.new(0, 6)
+	d.Parent = selecteur
+	local liste5 = Config.Chrono.Circuits or {}
+	for i, circuit in ipairs(liste5) do
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = i
+		b.Size = UDim2.new(1 / #liste5, -6, 1, 0)
+		b.BackgroundColor3 = Color3.fromRGB(34, 34, 40)
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.FontFace = POLICE
+		b.TextScaled = true
+		b.Text = ("%s %s"):format(circuit.Icone, circuit.Nom)
+		b.ZIndex = 42
+		b.Parent = selecteur
+		coins(b, 6)
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 5)
+		marge.PaddingBottom = UDim.new(0, 5)
+		marge.PaddingLeft = UDim.new(0, 4)
+		marge.PaddingRight = UDim.new(0, 4)
+		marge.Parent = b
+		boutonsCircuits[circuit.Id] = b
+	end
+end
 local COULEURS_RANG = { Color3.fromRGB(255, 205, 50), Color3.fromRGB(210, 215, 225), Color3.fromRGB(220, 140, 70) }
 
 local function remplir()
@@ -965,11 +1018,31 @@ local function remplir()
 		return
 	end
 	local bloc = donnees[ongletActif] or {}
+	selecteur.Visible = ongletActif == "chrono"
+	info.Visible = ongletActif ~= "chrono"
+	if ongletActif == "chrono" then
+		-- (records : le bloc du circuit choisi dans la rangée de boutons)
+		for id, b in pairs(boutonsCircuits) do
+			b.BackgroundColor3 = if id == circuitClassement then OR else Color3.fromRGB(34, 34, 40)
+			b.TextColor3 = if id == circuitClassement then Color3.fromRGB(30, 20, 0) else Color3.new(1, 1, 1)
+		end
+		local trouve = {}
+		for _, c in ipairs(bloc.circuits or {}) do
+			if c.id == circuitClassement then
+				trouve = c
+			end
+		end
+		bloc = trouve
+	end
 	local top = bloc.top or {}
 	if ongletActif == "semaine" or ongletActif == "chronoSemaine" then
 		local reste = bloc.finDans or 0
 		local r = bloc.recompenses or {}
 		info.Text = ("🏆 1er %s 💰 · 2e %s · 3e %s · 4e à 10e %s  —  fin dans %dj %dh"):format(r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, reste // 86400, (reste % 86400) // 3600)
+		local circuitSemaine = ongletActif == "chronoSemaine" and Config.CircuitChrono(bloc.circuit)
+		if circuitSemaine then
+			info.Text = ("⭐ Circuit de la semaine : %s %s"):format(circuitSemaine.Icone, circuitSemaine.Nom) .. "  —  " .. info.Text
+		end
 		if ongletActif == "semaine" then
 			monResultat.Text = ("Ton meilleur score de la semaine : %d pts"):format(bloc.monScore or 0)
 		else
@@ -1009,6 +1082,12 @@ end
 for nom, b in pairs(onglets) do
 	b.Activated:Connect(function()
 		ongletActif = nom
+		remplir()
+	end)
+end
+for id, b in pairs(boutonsCircuits) do
+	b.Activated:Connect(function()
+		circuitClassement = id
 		remplir()
 	end)
 end

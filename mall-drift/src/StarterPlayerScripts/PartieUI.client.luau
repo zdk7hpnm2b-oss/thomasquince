@@ -394,8 +394,7 @@ echelleColonne.Parent = colonne
 local function ajusterColonne()
 	echelleColonne.Scale = math.clamp(camera.ViewportSize.Y / 920, 0.5, 1)
 end
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterColonne)
-ajusterColonne()
+ajusterColonne() -- (ensuite, c'est ajusterDroite qui règle les 2 colonnes selon leur contenu)
 
 local POLICE_COURSE = Font.fromEnum(Enum.Font.FredokaOne)
 local ROUGE_MENU = Color3.fromRGB(225, 30, 45)
@@ -811,15 +810,46 @@ dispoDroite.Parent = colonneDroite
 local echelleDroite = Instance.new("UIScale")
 echelleDroite.Parent = colonneDroite
 local function ajusterDroite()
-	-- (même taille que la colonne de gauche ; plus petit sur téléphone)
-	echelleDroite.Scale = math.clamp(camera.ViewportSize.Y / 920, 0.5, 1)
-	echelleColonne.Scale = echelleDroite.Scale
+	-- Les 2 colonnes rétrécissent selon la hauteur de l'écran ET selon leur contenu :
+	-- tout doit tenir à l'écran, sans jamais se chevaucher (téléphone compris)
+	local ecran = camera.ViewportSize
+	local base = math.clamp(ecran.Y / 920, 0.5, 1)
+	-- Droite : hauteur réelle du contenu (sans l'échelle), sous les 50 px du haut
+	local hautDroite = dispoDroite.AbsoluteContentSize.Y / math.max(echelleDroite.Scale, 0.01)
+	local sDroite = if hautDroite > 10 then math.min(base, (ecran.Y - 50 - 14) / hautDroite) else base
+	-- Gauche : titre + boutons, en comptant la liste JOUER ouverte (pas de saut quand on l'ouvre)
+	local hautBoutons = dispositionBoutons.AbsoluteContentSize.Y / math.max(echelleColonne.Scale, 0.01)
+		- listeModes.AbsoluteSize.Y / math.max(echelleColonne.Scale, 0.01) + HAUTEUR_MODES
+	local sGauche = math.min(base, (ecran.Y - 12) / (0.05 * ecran.Y + 116 + hautBoutons))
 	-- (téléphone avec encoche : les colonnes sortent de la zone de l'encoche)
 	local g, d = require(ReplicatedStorage.Ecran).Marges()
-	colonne.Position = UDim2.new(0, math.max(46, g + 16), 0, 0)
-	colonneDroite.Position = UDim2.new(1, -math.max(30, d + 12), 0, 50)
+	local xGauche, margeDroite = math.max(46, g + 16), math.max(30, d + 12)
+	-- Écran étroit : les colonnes ne doivent pas se toucher (20 px d'écart au moins)
+	local largeurDispo = ecran.X - xGauche - margeDroite - 20
+	local largeurVoulue = 470 * sGauche + 300 * sDroite
+	if largeurVoulue > largeurDispo and largeurVoulue > 0 then
+		local f = largeurDispo / largeurVoulue
+		sGauche *= f
+		sDroite *= f
+	end
+	sGauche, sDroite = math.max(sGauche, 0.3), math.max(sDroite, 0.3)
+	if math.abs(echelleDroite.Scale - sDroite) > 0.004 then
+		echelleDroite.Scale = sDroite
+	end
+	if math.abs(echelleColonne.Scale - sGauche) > 0.004 then
+		echelleColonne.Scale = sGauche
+	end
+	colonne.Position = UDim2.new(0, xGauche, 0, 0)
+	colonneDroite.Position = UDim2.new(1, -margeDroite, 0, 50)
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterDroite)
+-- (une carte apparaît ou disparaît dans une colonne : on réajuste)
+dispoDroite:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	task.defer(ajusterDroite)
+end)
+dispositionBoutons:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	task.defer(ajusterDroite)
+end)
 task.delay(1, ajusterDroite) -- (la zone sûre est connue un peu après le lancement)
 ajusterDroite()
 -- Ligne du haut : pièces + bouton fermer
