@@ -364,6 +364,7 @@ bandeau.Size = UDim2.fromOffset(440, 64)
 bandeau.Position = UDim2.new(0.5, 0, 0, -80)
 bandeau.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
 bandeau.BackgroundTransparency = 0.08
+bandeau.Visible = false -- (caché hors annonce : sinon il dépasse sous la barre Roblox)
 bandeau.Parent = bandeauGui
 coins(bandeau, 10)
 do
@@ -387,14 +388,24 @@ MissionsMaj.OnClientEvent:Connect(function(info)
 		return
 	end
 	if info.type == "terminee" then
+		if joueur:GetAttribute("EnTuto") then
+			return -- (pendant le tuto : rien d'autre que la carte du tuto ; la pastille du menu suffit)
+		end
 		numeroBandeau += 1
+		bandeau.Visible = true
 		local n = numeroBandeau
 		bandeauTitre.Text = "🎯 MISSION TERMINÉE !"
 		bandeauSous.Text = ("Réclame +%d 💰 dans le menu (Missions du jour)"):format(info.gain or 0)
 		TweenService:Create(bandeau, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 16) }):Play()
 		task.delay(4, function()
 			if n == numeroBandeau then
-				TweenService:Create(bandeau, TweenInfo.new(0.35), { Position = UDim2.new(0.5, 0, 0, -80) }):Play()
+				local t = TweenService:Create(bandeau, TweenInfo.new(0.35), { Position = UDim2.new(0.5, 0, 0, -80) })
+				t.Completed:Connect(function()
+					if n == numeroBandeau then
+						bandeau.Visible = false
+					end
+				end)
+				t:Play()
 			end
 		end)
 	elseif info.missions then

@@ -412,6 +412,8 @@ if Aimer then
 	bulle.TextXAlignment = Enum.TextXAlignment.Center
 	bulle.BackgroundTransparency = 0.1
 	bulle.BackgroundColor3 = ROSE
+	bulle.Text = ""
+	bulle.Visible = false -- (cachée tant que personne n'aime ton kart)
 	coins(bulle, 10)
 	local marge = Instance.new("UIPadding")
 	marge.PaddingTop = UDim.new(0, 8)
@@ -422,11 +424,21 @@ if Aimer then
 		if type(info) == "table" and info.type == "aime" then
 			n += 1
 			local moi = n
+			if joueur:GetAttribute("EnTuto") then
+				return -- (pas pendant le tuto)
+			end
 			bulle.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
+			bulle.Visible = true
 			TweenService:Create(bulle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
 			task.delay(3, function()
 				if moi == n then
-					TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) }):Play()
+					local t = TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
+					t.Completed:Connect(function()
+						if moi == n then
+							bulle.Visible = false
+						end
+					end)
+					t:Play()
 				end
 			end)
 		end

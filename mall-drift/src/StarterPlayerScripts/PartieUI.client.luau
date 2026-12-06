@@ -2862,7 +2862,7 @@ majMenu()
 ouvrirMenu = function(ouvert: boolean)
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" -- (la barre d'état passerait par-dessus le menu / le chrono)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -3053,9 +3053,12 @@ end
 local derniereFermeture = 0
 local aPiedDepuis: number? = nil
 -- Pendant une course chrono, la barre d'état du haut ne sert à rien (et gênerait le chrono)
-joueur:GetAttributeChangedSignal("Role"):Connect(function()
-	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono"
-end)
+-- (pendant le TUTO non plus : seule la carte du tuto reste à l'écran)
+local function majBarreEtat()
+	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
+end
+joueur:GetAttributeChangedSignal("Role"):Connect(majBarreEtat)
+joueur:GetAttributeChangedSignal("EnTuto"):Connect(majBarreEtat)
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not fondMenu.Visible then
 		derniereFermeture = os.clock()

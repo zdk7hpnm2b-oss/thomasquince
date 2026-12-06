@@ -2805,6 +2805,7 @@ local D: { { string } } = {
 	{ "TOURNER LA ROUE", "SPIN THE WHEEL", "GIRAR LA RULETA" },
 	{ "Plus tard", "Later", "Más tarde" },
 	{ "PASSER  ›", "SKIP  ›", "SALTAR  ›" },
+	{ "PASSER LE TUTO  ›", "SKIP TUTORIAL  ›", "SALTAR TUTORIAL  ›" },
 	{ "Bouton DRIFT + tourne pour glisser !", "DRIFT button + steer to slide!", "¡Botón DRIFT + gira para derrapar!" },
 	{ "Maintiens SHIFT en tournant pour glisser !", "Hold SHIFT while turning to slide!", "¡Mantén SHIFT mientras giras para derrapar!" },
 	{ "🎁 CE QUE TU PEUX GAGNER", "🎁 WHAT YOU CAN WIN", "🎁 LO QUE PUEDES GANAR" },
@@ -18849,6 +18850,7 @@ bandeau.Size = UDim2.fromOffset(440, 64)
 bandeau.Position = UDim2.new(0.5, 0, 0, -80)
 bandeau.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
 bandeau.BackgroundTransparency = 0.08
+bandeau.Visible = false -- (caché hors annonce : sinon il dépasse sous la barre Roblox)
 bandeau.Parent = bandeauGui
 coins(bandeau, 10)
 do
@@ -18872,14 +18874,24 @@ MissionsMaj.OnClientEvent:Connect(function(info)
 		return
 	end
 	if info.type == "terminee" then
+		if joueur:GetAttribute("EnTuto") then
+			return -- (pendant le tuto : rien d'autre que la carte du tuto ; la pastille du menu suffit)
+		end
 		numeroBandeau += 1
+		bandeau.Visible = true
 		local n = numeroBandeau
 		bandeauTitre.Text = "🎯 MISSION TERMINÉE !"
 		bandeauSous.Text = ("Réclame +%d 💰 dans le menu (Missions du jour)"):format(info.gain or 0)
 		TweenService:Create(bandeau, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 16) }):Play()
 		task.delay(4, function()
 			if n == numeroBandeau then
-				TweenService:Create(bandeau, TweenInfo.new(0.35), { Position = UDim2.new(0.5, 0, 0, -80) }):Play()
+				local t = TweenService:Create(bandeau, TweenInfo.new(0.35), { Position = UDim2.new(0.5, 0, 0, -80) })
+				t.Completed:Connect(function()
+					if n == numeroBandeau then
+						bandeau.Visible = false
+					end
+				end)
+				t:Play()
 			end
 		end)
 	elseif info.missions then
@@ -23654,7 +23666,7 @@ majMenu()
 ouvrirMenu = function(ouvert: boolean)
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" -- (la barre d'état passerait par-dessus le menu / le chrono)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -23845,9 +23857,12 @@ end
 local derniereFermeture = 0
 local aPiedDepuis: number? = nil
 -- Pendant une course chrono, la barre d'état du haut ne sert à rien (et gênerait le chrono)
-joueur:GetAttributeChangedSignal("Role"):Connect(function()
-	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono"
-end)
+-- (pendant le TUTO non plus : seule la carte du tuto reste à l'écran)
+local function majBarreEtat()
+	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
+end
+joueur:GetAttributeChangedSignal("Role"):Connect(majBarreEtat)
+joueur:GetAttributeChangedSignal("EnTuto"):Connect(majBarreEtat)
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not fondMenu.Visible then
 		derniereFermeture = os.clock()
@@ -26823,22 +26838,43 @@ lueur.Transparency = NumberSequence.new({
 lueur.Parent = barre
 local pourcentage = texte(carte, UDim2.new(0, 60, 0, 14), UDim2.new(0, 30, 0, 122), Color3.fromRGB(170, 170, 180), Enum.Font.FredokaOne)
 
+-- « PASSER » : en haut à droite de l'écran (pas sur la carte : il cachait les touches)
 local boutonPasser = Instance.new("TextButton")
-boutonPasser.AnchorPoint = Vector2.new(1, 1)
-boutonPasser.Size = UDim2.new(0, 110, 0, 26)
-boutonPasser.Position = UDim2.new(1, -14, 1, -10)
-boutonPasser.BackgroundTransparency = 0.2
-boutonPasser.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-boutonPasser.TextColor3 = Color3.fromRGB(230, 230, 235)
+boutonPasser.AnchorPoint = Vector2.new(1, 0)
+boutonPasser.Size = UDim2.new(0, 150, 0, 36)
+boutonPasser.Position = UDim2.new(1, -16, 0, 12)
+boutonPasser.BackgroundTransparency = 0.15
+boutonPasser.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+boutonPasser.TextColor3 = Color3.new(1, 1, 1)
 boutonPasser.Font = Enum.Font.FredokaOne
 boutonPasser.TextScaled = true
-boutonPasser.Text = "PASSER  ›"
-boutonPasser.Parent = carte
+boutonPasser.Text = "PASSER LE TUTO  ›"
+boutonPasser.Visible = false
+boutonPasser.ZIndex = 5
+boutonPasser.Parent = gui
 coins(boutonPasser, 8)
 local margePasser = Instance.new("UIPadding")
-margePasser.PaddingTop = UDim.new(0, 4)
-margePasser.PaddingBottom = UDim.new(0, 4)
+margePasser.PaddingTop = UDim.new(0, 7)
+margePasser.PaddingBottom = UDim.new(0, 7)
+margePasser.PaddingLeft = UDim.new(0, 8)
+margePasser.PaddingRight = UDim.new(0, 8)
 margePasser.Parent = boutonPasser
+do
+	local trait = Instance.new("UIStroke")
+	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	trait.Color = Color3.fromRGB(120, 120, 135)
+	trait.Parent = boutonPasser
+	-- (visible en même temps que la carte du tuto ; à l'écart de l'encoche des téléphones)
+	local function majPasser()
+		boutonPasser.Visible = carte.Visible
+		local ok, _, droite = pcall(function()
+			return require(ReplicatedStorage:WaitForChild("Ecran")).Marges()
+		end)
+		boutonPasser.Position = UDim2.new(1, -math.max(16, (if ok and type(droite) == "number" then droite else 0) + 12), 0, 12)
+	end
+	carte:GetPropertyChangedSignal("Visible"):Connect(majPasser)
+	majPasser()
+end
 
 -- Écran de transition : on ne voit pas le garage, on arrive directement sur la piste
 local transition = Instance.new("Frame")
@@ -27728,6 +27764,8 @@ if Aimer then
 	bulle.TextXAlignment = Enum.TextXAlignment.Center
 	bulle.BackgroundTransparency = 0.1
 	bulle.BackgroundColor3 = ROSE
+	bulle.Text = ""
+	bulle.Visible = false -- (cachée tant que personne n'aime ton kart)
 	coins(bulle, 10)
 	local marge = Instance.new("UIPadding")
 	marge.PaddingTop = UDim.new(0, 8)
@@ -27738,11 +27776,21 @@ if Aimer then
 		if type(info) == "table" and info.type == "aime" then
 			n += 1
 			local moi = n
+			if joueur:GetAttribute("EnTuto") then
+				return -- (pas pendant le tuto)
+			end
 			bulle.Text = ("❤️ %s aime ton kart !"):format(tostring(info.nom))
+			bulle.Visible = true
 			TweenService:Create(bulle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -180, 0, 90) }):Play()
 			task.delay(3, function()
 				if moi == n then
-					TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) }):Play()
+					local t = TweenService:Create(bulle, TweenInfo.new(0.3), { Position = UDim2.new(0.5, -180, 0, -60) })
+					t.Completed:Connect(function()
+						if moi == n then
+							bulle.Visible = false
+						end
+					end)
+					t:Play()
 				end
 			end)
 		end

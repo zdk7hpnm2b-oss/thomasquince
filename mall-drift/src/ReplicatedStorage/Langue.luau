@@ -776,6 +776,7 @@ local D: { { string } } = {
 	{ "TOURNER LA ROUE", "SPIN THE WHEEL", "GIRAR LA RULETA" },
 	{ "Plus tard", "Later", "Más tarde" },
 	{ "PASSER  ›", "SKIP  ›", "SALTAR  ›" },
+	{ "PASSER LE TUTO  ›", "SKIP TUTORIAL  ›", "SALTAR TUTORIAL  ›" },
 	{ "Bouton DRIFT + tourne pour glisser !", "DRIFT button + steer to slide!", "¡Botón DRIFT + gira para derrapar!" },
 	{ "Maintiens SHIFT en tournant pour glisser !", "Hold SHIFT while turning to slide!", "¡Mantén SHIFT mientras giras para derrapar!" },
 	{ "🎁 CE QUE TU PEUX GAGNER", "🎁 WHAT YOU CAN WIN", "🎁 LO QUE PUEDES GANAR" },

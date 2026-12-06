@@ -165,22 +165,43 @@ lueur.Transparency = NumberSequence.new({
 lueur.Parent = barre
 local pourcentage = texte(carte, UDim2.new(0, 60, 0, 14), UDim2.new(0, 30, 0, 122), Color3.fromRGB(170, 170, 180), Enum.Font.FredokaOne)
 
+-- « PASSER » : en haut à droite de l'écran (pas sur la carte : il cachait les touches)
 local boutonPasser = Instance.new("TextButton")
-boutonPasser.AnchorPoint = Vector2.new(1, 1)
-boutonPasser.Size = UDim2.new(0, 110, 0, 26)
-boutonPasser.Position = UDim2.new(1, -14, 1, -10)
-boutonPasser.BackgroundTransparency = 0.2
-boutonPasser.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-boutonPasser.TextColor3 = Color3.fromRGB(230, 230, 235)
+boutonPasser.AnchorPoint = Vector2.new(1, 0)
+boutonPasser.Size = UDim2.new(0, 150, 0, 36)
+boutonPasser.Position = UDim2.new(1, -16, 0, 12)
+boutonPasser.BackgroundTransparency = 0.15
+boutonPasser.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+boutonPasser.TextColor3 = Color3.new(1, 1, 1)
 boutonPasser.Font = Enum.Font.FredokaOne
 boutonPasser.TextScaled = true
-boutonPasser.Text = "PASSER  ›"
-boutonPasser.Parent = carte
+boutonPasser.Text = "PASSER LE TUTO  ›"
+boutonPasser.Visible = false
+boutonPasser.ZIndex = 5
+boutonPasser.Parent = gui
 coins(boutonPasser, 8)
 local margePasser = Instance.new("UIPadding")
-margePasser.PaddingTop = UDim.new(0, 4)
-margePasser.PaddingBottom = UDim.new(0, 4)
+margePasser.PaddingTop = UDim.new(0, 7)
+margePasser.PaddingBottom = UDim.new(0, 7)
+margePasser.PaddingLeft = UDim.new(0, 8)
+margePasser.PaddingRight = UDim.new(0, 8)
 margePasser.Parent = boutonPasser
+do
+	local trait = Instance.new("UIStroke")
+	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	trait.Color = Color3.fromRGB(120, 120, 135)
+	trait.Parent = boutonPasser
+	-- (visible en même temps que la carte du tuto ; à l'écart de l'encoche des téléphones)
+	local function majPasser()
+		boutonPasser.Visible = carte.Visible
+		local ok, _, droite = pcall(function()
+			return require(ReplicatedStorage:WaitForChild("Ecran")).Marges()
+		end)
+		boutonPasser.Position = UDim2.new(1, -math.max(16, (if ok and type(droite) == "number" then droite else 0) + 12), 0, 12)
+	end
+	carte:GetPropertyChangedSignal("Visible"):Connect(majPasser)
+	majPasser()
+end
 
 -- Écran de transition : on ne voit pas le garage, on arrive directement sur la piste
 local transition = Instance.new("Frame")
