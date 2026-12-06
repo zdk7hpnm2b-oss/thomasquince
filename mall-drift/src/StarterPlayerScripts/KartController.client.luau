@@ -953,6 +953,28 @@ do
 	local boutonDrift = rond("Drift", "DRIFT", Color3.fromRGB(235, 40, 55))
 	local boutonCam = rond("Camera", "🎥", Color3.fromRGB(30, 30, 40))
 	local boutonRedresser = rond("Redresser", "↺", Color3.fromRGB(30, 30, 40))
+	-- ⚡ AUTO / 🕹️ MANUEL : accélération automatique (activée par défaut sur téléphone)
+	local boutonAuto = rond("GazAuto", "⚡ AUTO", Color3.fromRGB(30, 150, 80))
+	local coinAuto = boutonAuto:FindFirstChildOfClass("UICorner")
+	if coinAuto then
+		coinAuto.CornerRadius = UDim.new(0.5, 0)
+	end
+	local margeAuto = boutonAuto:FindFirstChildOfClass("UIPadding")
+	if margeAuto then
+		margeAuto.PaddingTop = UDim.new(0.2, 0)
+		margeAuto.PaddingBottom = UDim.new(0.2, 0)
+	end
+	local function majAuto()
+		local auto = joueur:GetAttribute("GazAuto") ~= false
+		boutonAuto.Text = if auto then "⚡ AUTO" else "🕹️ MANUEL"
+		boutonAuto.BackgroundColor3 = if auto then Color3.fromRGB(30, 150, 80) else Color3.fromRGB(30, 30, 40)
+	end
+	joueur:GetAttributeChangedSignal("GazAuto"):Connect(majAuto)
+	majAuto()
+	boutonAuto.Activated:Connect(function()
+		joueur:SetAttribute("GazAuto", joueur:GetAttribute("GazAuto") == false)
+		message(if joueur:GetAttribute("GazAuto") ~= false then "⚡ ACCÉLÉRATION AUTO" else "🕹️ JOYSTICK : VERS LE HAUT POUR ACCÉLÉRER", Color3.new(1, 1, 1), 1.2)
+	end)
 
 	-- Placement : relatif à la taille de l'écran (même rendu sur tous les téléphones)
 	local function placerBoutons()
@@ -967,6 +989,11 @@ do
 		boutonCam.Position = UDim2.new(1, cx - d / 2 - 14 - p / 2, 1, cy + d * 0.12)
 		boutonRedresser.Size = UDim2.fromOffset(p, p)
 		boutonRedresser.Position = UDim2.new(1, cx - d * 0.12, 1, cy - d / 2 - 14 - p / 2)
+		-- (pilule au-dessus de 🎥, à gauche de ↺ : ne touche aucun autre bouton)
+		local camX, camY = cx - d / 2 - 14 - p / 2, cy + d * 0.12
+		local hAuto = math.max(math.floor(p * 0.62), 30)
+		boutonAuto.Size = UDim2.fromOffset(math.floor(p * 1.3), hAuto)
+		boutonAuto.Position = UDim2.new(1, camX - p * 0.15, 1, camY - p / 2 - 12 - hAuto / 2)
 	end
 	placerBoutons()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerBoutons)
@@ -1279,6 +1306,7 @@ local function sortirDuKart()
 end
 
 local function entrerDansKart(siege: Seat)
+	joueur:SetAttribute("GazAutoArme", false) -- (l'accélération auto attend le 1er geste du joueur)
 	local modele = siege.Parent
 	local typeKart = modele and modele:GetAttribute("KartType")
 	if not typeKart then
@@ -1475,6 +1503,17 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	if math.abs(volantDirect) > math.abs(volant) then
 		volant = volantDirect
+	end
+	-- 📱 ACCÉLÉRATION AUTO (téléphone) : le kart accélère tout seul, le joystick sert juste
+	-- à tourner (vers le bas = freiner / reculer). Elle démarre au 1er geste du joueur
+	-- (jamais pendant un écran noir ou le menu). Bouton ⚡ AUTO pour la couper.
+	if Ecran.Tactile() and joueur:GetAttribute("GazAuto") ~= false and not menuAffiche() then
+		if not joueur:GetAttribute("GazAutoArme") and mv.Magnitude > 0.25 then
+			joueur:SetAttribute("GazAutoArme", true)
+		end
+		if joueur:GetAttribute("GazAutoArme") then
+			gaz = if mv.Z > 0.55 then -1 else 1
+		end
 	end
 	-- Volant progressif : on braque vite, on revient au centre un peu plus vite encore
 	local vitesseVolant = if math.abs(volant) > math.abs(volantLisse) then 9 else 12

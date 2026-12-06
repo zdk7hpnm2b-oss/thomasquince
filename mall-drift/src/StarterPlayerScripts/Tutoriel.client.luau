@@ -339,7 +339,7 @@ type Etape = { titre: string, consigne: string, touches: { Touche }, progres: ()
 local ETAPES: { Etape } = {
 	{
 		titre = "ACCÉLÈRE ET TOURNE",
-		consigne = if TACTILE then "Joystick : vers le haut pour accélérer, à gauche / à droite pour tourner"
+		consigne = if TACTILE then "Touche le joystick : le kart accélère tout seul ⚡ Gauche / droite pour tourner, vers le bas pour freiner"
 			else ("%s pour accélérer (%s pour freiner), %s et %s pour tourner"):format(L_AVANCE, L_FREIN, L_GAUCHE, L_DROITE),
 		touches = if TACTILE then {} else {
 			{ t = L_AVANCE, test = function() return enfoncee(AVANCER) end },
