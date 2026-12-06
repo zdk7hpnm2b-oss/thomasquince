@@ -2801,6 +2801,7 @@ local D: { { string } } = {
 	{ "👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR", "👀 Preview %s · win it on the 🎡 DAILY WHEEL", "👀 Vista previa %s · gánala en la 🎡 RULETA DEL DÍA" },
 	{ "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", "📱 PHONE / TABLET DRIVING", "📱 CONDUCCIÓN EN MÓVIL / TABLETA" },
 	{ "(S'applique quand tu joues sur un écran tactile.)", "(Applies when you play on a touch screen.)", "(Se aplica cuando juegas en una pantalla táctil.)" },
+	{ "x%.1f  🌀 TOUPIE : points réduits", "x%.1f  🌀 SPINNING: fewer points", "x%.1f  🌀 TROMPO: menos puntos" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -16424,7 +16425,8 @@ if nuit == nil then
 end
 
 local scoreTotal, meilleurDrift = 0, 0
-local drift = { actif = false, points = 0, temps = 0, rotation = 0, horsDrift = 0, combo = 1, nb360 = 0 }
+local drift = { actif = false, points = 0, temps = 0, rotation = 0, horsDrift = 0, combo = 1, nb360 = 0,
+	chemin = 0, echantillons = {} :: { any }, prochainEch = 0, angleSens = 0, facteur = 1 }
 
 local parametresRayon = RaycastParams.new()
 parametresRayon.FilterType = Enum.RaycastFilterType.Exclude
@@ -16558,6 +16560,7 @@ local function terminerDrift(reussi: boolean)
 	end
 	drift.actif = false
 	drift.points, drift.temps, drift.rotation, drift.horsDrift, drift.combo, drift.nb360 = 0, 0, 0, 0, 1, 0
+	drift.chemin, drift.echantillons, drift.prochainEch, drift.angleSens, drift.facteur = 0, {}, 0, 0, 1
 	blocDrift.Visible = false
 	joueur:SetAttribute("TutoDriftPoints", 0)
 end
@@ -18151,10 +18154,37 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 		drift.horsDrift = 0
 		drift.temps += dt
-		drift.combo = math.min(1 + drift.temps * Config.Score.ComboParSeconde, Config.Score.ComboMax)
+		-- ANTI-TOUPIE : tourner en rond sur place (ou toujours du même côté) rapporte de moins en moins.
+		-- 1) Est-ce qu'on AVANCE ? (distance à vol d'oiseau sur ~2,5 s / chemin parcouru)
+		drift.chemin += vitesse * dt
+		local maintenant = os.clock()
+		if maintenant >= drift.prochainEch then
+			drift.prochainEch = maintenant + 0.25
+			table.insert(drift.echantillons, { ch.Position, drift.chemin })
+			if #drift.echantillons > 10 then
+				table.remove(drift.echantillons, 1)
+			end
+		end
+		local facteurToupie = 1
+		local ancien = drift.echantillons[1]
+		if ancien and drift.chemin - ancien[2] > 25 then
+			local avance = (ch.Position - ancien[1]).Magnitude / (drift.chemin - ancien[2])
+			facteurToupie = math.clamp((avance - 0.15) / 0.4, 0.1, 1)
+		end
+		-- 2) Toujours dans le même sens ? Après un tour complet sans changer de côté, ça baisse
+		if math.abs(rotationReelle) > 0.4 then
+			if drift.angleSens ~= 0 and math.sign(rotationReelle) ~= math.sign(drift.angleSens) then
+				drift.angleSens = 0 -- (changement de côté : beau drift enchaîné !)
+			end
+			drift.angleSens += rotationReelle * dt
+		end
+		local facteurSens = math.clamp(1 - (math.abs(drift.angleSens) - 2 * math.pi) / (4 * math.pi), 0.2, 1)
+		drift.facteur = math.min(facteurToupie, facteurSens)
+		-- le combo ne monte que pendant un VRAI drift (pas en tournant sur place)
+		drift.combo = math.min(drift.combo + dt * Config.Score.ComboParSeconde * (if drift.facteur > 0.6 then 1 else 0), Config.Score.ComboMax)
 		-- plus l'angle est beau (jusqu'à ~60°), plus ça rapporte
 		local beaute = math.clamp(angleGlisse / 45, 0.3, 1.5)
-		local gain = vitesse * beaute * drift.combo * Config.Score.PointsParStud * dt
+		local gain = vitesse * beaute * drift.combo * Config.Score.PointsParStud * dt * drift.facteur
 		if mouille then
 			gain *= Config.Mouille.BonusPoints
 		end
@@ -18172,14 +18202,17 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if math.abs(drift.rotation) >= 2 * math.pi then
 			drift.rotation -= math.sign(drift.rotation) * 2 * math.pi
 			drift.nb360 += 1
-			local bonus = math.floor(Config.Score.Bonus360 * drift.combo)
-			drift.points += bonus
-			message(("360° !  +%d"):format(bonus), Color3.fromRGB(255, 150, 60), 0.8)
+			-- 1er 360 : bonus plein ; les suivants valent de moins en moins (÷2 à chaque fois)
+			local bonus = math.floor(Config.Score.Bonus360 * drift.combo * drift.facteur / (2 ^ (drift.nb360 - 1)))
+			if bonus >= 5 then
+				drift.points += bonus
+				message(("360° !  +%d"):format(bonus), Color3.fromRGB(255, 150, 60), 0.8)
+			end
 		end
 		local pts = math.floor(drift.points)
 		pointsLabel.Text = ("+%d"):format(pts)
 		joueur:SetAttribute("TutoDriftPoints", pts) -- (pour le tuto)
-		comboLabel.Text = ("x%.1f%s"):format(drift.combo, mouille and "  💧 BONUS EAU" or "")
+		comboLabel.Text = ("x%.1f%s"):format(drift.combo, if drift.facteur < 0.5 then "  🌀 TOUPIE : points réduits" elseif mouille then "  💧 BONUS EAU" else "")
 		etoilesLabel.Text = texteEtoiles(nombreEtoiles(pts))
 	end
 
