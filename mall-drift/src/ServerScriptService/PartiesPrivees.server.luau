@@ -34,8 +34,6 @@ local PLACE_SALON = if TYPE == "ToutEnUn" then game.PlaceId else (Config.Places.
 -- Ce serveur est-il un serveur réservé (= une partie privée) ?
 local SERVEUR_PRIVE = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 
-local codes = MemoryStoreService:GetHashMap("PartiesPriveesMallDrift")
-
 local fonction = Instance.new("RemoteFunction")
 fonction.Name = "PartiePrivee"
 fonction.Parent = remotes
@@ -48,9 +46,22 @@ local acces = Instance.new("BindableFunction")
 acces.Name = "AccesSalonPrive"
 acces.Parent = ServerStorage
 
+-- (créé APRÈS les remotes : si MemoryStore est indisponible — Studio sans accès API —
+--  la page s'ouvre quand même et affiche un message clair au lieu de ne rien faire)
+local okCodes, codes = pcall(function()
+	return MemoryStoreService:GetHashMap("PartiesPriveesMallDrift")
+end)
+if not okCodes then
+	warn("[PartiesPrivees] MemoryStore indisponible : " .. tostring(codes))
+	codes = nil
+end
+
 type InfoSalon = { a: string, p: number, h: number }
 
 local function lire(code: string): InfoSalon?
+	if not codes then
+		return nil
+	end
 	local ok, info = pcall(function()
 		return codes:GetAsync(code)
 	end)
@@ -159,7 +170,7 @@ fonction.OnServerInvoke = function(joueur: Player, action: any, valeur: any): (b
 		if not code then
 			return false, "Impossible de créer la partie. Réessaie !"
 		end
-		local enregistre = pcall(function()
+		local enregistre = codes ~= nil and pcall(function()
 			codes:SetAsync(code, { a = codeAcces, p = PLACE_SALON, h = joueur.UserId }, DUREE_CODE)
 		end)
 		if not enregistre then
@@ -294,7 +305,7 @@ if SERVEUR_PRIVE then
 			local code = workspace:GetAttribute("SalonCode")
 			if type(code) == "string" and #Players:GetPlayers() > 0 then
 				local info = lire(code)
-				if info then
+				if info and codes then
 					pcall(function()
 						codes:SetAsync(code, info, DUREE_CODE)
 					end)

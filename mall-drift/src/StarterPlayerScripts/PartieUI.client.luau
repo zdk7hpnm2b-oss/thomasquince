@@ -2384,8 +2384,19 @@ local function surCircuit(distance: number): (Vector3, Vector3, number)
 end
 
 local dossierDemo: Folder? = nil
-local kartsDemo: { { modele: Model, decalage: number, vitesse: number, angle: number, fumee: ParticleEmitter, voie: number, voieCible: number, style: number, prochainChangement: number } } = {}
-local COULEURS_DEMO = { { "Rouge", "Rose" }, { "Bleu", "Cyan" }, { "Jaune", "Vert" }, { "Violet", "Violet" } } -- (4 : plus léger)
+local kartsDemo: { any } = {}
+-- 🚓 LA DÉMO DU MENU = une vraie mini-partie POLICE CONTRE FUGITIFS (visible seulement par toi) :
+--   2 policiers (bleu/blanc, gyrophares) chassent 3 fugitifs. Les fugitifs driftent, esquivent
+--   et boostent quand la police colle ; quand un policier les touche : tête-à-queue,
+--   « 🚔 ATTRAPÉ ! », puis le fugitif RÉAPPARAÎT plus loin et la chasse reprend.
+--   Ordre : 1 = police A, 2 = fugitif, 3 = police B, 4 et 5 = fugitifs (la caméra suit 1 ou 3).
+local COULEURS_DEMO = {
+	{ police = true, c = { "Blanc", "Bleu" } },
+	{ police = false, c = { "Rouge", "Orange" } },
+	{ police = true, c = { "Bleu", "Blanc" } },
+	{ police = false, c = { "Jaune", "Vert" } },
+	{ police = false, c = { "Violet", "Rose" } },
+}
 
 local function creerKartsDemo()
 	if dossierDemo then
@@ -2395,21 +2406,22 @@ local function creerKartsDemo()
 	dossier.Name = "KartsDemoMenu"
 	dossier.Parent = workspace
 	dossierDemo = dossier
-	for i, couleurs in ipairs(COULEURS_DEMO) do
+	for i, infos in ipairs(COULEURS_DEMO) do
+		local couleurs = infos.c
 		local perso = table.clone(Config.PersoParDefaut)
 		perso.Carrosserie = couleurs[1]
 		perso.Neon = couleurs[2]
 		perso.Finition = "Métallisé"
 		perso.Numero = math.random(1, 99)
 		local m = KartBuilder.Construire(perso, CFrame.new(0, -50, 0), true)
-		-- Un petit pilote avec son casque
 		local base = (m.PrimaryPart :: BasePart).CFrame
-		local function morceau(nom: string, taille: Vector3, decal: CFrame, couleur: Color3, sphere: boolean?)
+		local function morceau(nom: string, taille: Vector3, decal: CFrame, couleur: Color3, sphere: boolean?, neon: boolean?): Part
 			local p = Instance.new("Part")
 			p.Name = nom
 			p.Size = taille
 			p.CFrame = base * decal
 			p.Color = couleur
+			p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.Anchored = true
 			p.CanCollide = false
 			p.CanQuery = false
@@ -2420,11 +2432,25 @@ local function creerKartsDemo()
 				mesh.Parent = p
 			end
 			p.Parent = m
+			return p
 		end
 		local couleurKart = (Config.Couleur(couleurs[1]) or Config.Couleurs[1]).Couleur
-		morceau("CorpsPilote", Vector3.new(1.7, 1.6, 0.9), CFrame.new(0, 1.65, 1.35), Color3.fromRGB(30, 30, 36))
+		morceau("CorpsPilote", Vector3.new(1.7, 1.6, 0.9), CFrame.new(0, 1.65, 1.35), if infos.police then Color3.fromRGB(20, 30, 70) else Color3.fromRGB(30, 30, 36))
 		morceau("CasquePilote", Vector3.new(1.35, 1.35, 1.4), CFrame.new(0, 3.05, 1.25), couleurKart, true)
 		morceau("Visiere", Vector3.new(1, 0.45, 0.5), CFrame.new(0, 3.05, 0.72), Color3.fromRGB(20, 25, 35), true)
+		local gyros = nil
+		if infos.police then
+			-- Rampe de gyrophares rouge / bleu + une vraie lumière qui clignote
+			morceau("Rampe", Vector3.new(2.4, 0.25, 0.6), CFrame.new(0, 3.95, 1.6), Color3.fromRGB(30, 30, 35))
+			local rouge = morceau("GyroRouge", Vector3.new(0.9, 0.35, 0.5), CFrame.new(-0.6, 4.2, 1.6), Color3.fromRGB(255, 30, 30), false, true)
+			local bleu = morceau("GyroBleu", Vector3.new(0.9, 0.35, 0.5), CFrame.new(0.6, 4.2, 1.6), Color3.fromRGB(30, 80, 255), false, true)
+			local lumiere = Instance.new("PointLight")
+			lumiere.Range = 18
+			lumiere.Brightness = 3
+			lumiere.Shadows = false
+			lumiere.Parent = rouge
+			gyros = { rouge = rouge, bleu = bleu, lumiere = lumiere }
+		end
 		for _, d in ipairs(m:GetDescendants()) do
 			if d:IsA("BasePart") then
 				d.CanCollide = false
@@ -2444,13 +2470,37 @@ local function creerKartsDemo()
 		att.Position = Vector3.new(0, -0.3, 2.8)
 		att.Parent = m.PrimaryPart
 		fumee.Parent = att
+		-- « 🚔 ATTRAPÉ ! » au-dessus du fugitif quand il se fait prendre
+		local bulle = nil
+		if not infos.police then
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromScale(9, 2.2)
+			bb.StudsOffset = Vector3.new(0, 6, 0)
+			bb.AlwaysOnTop = true
+			bb.Enabled = false
+			bb.Parent = m.PrimaryPart
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.FredokaOne
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 60, 60)
+			t.Text = "🚔 ATTRAPÉ !"
+			t.Parent = bb
+			local contour = Instance.new("UIStroke")
+			contour.Thickness = 3
+			contour.Color = Color3.new(1, 1, 1)
+			contour.Parent = t
+			bulle = bb
+		end
 		m.Parent = dossier
-		-- 2 DUELS séparés d'un demi-tour (1 poursuit 2, 3 poursuit 4) au lieu d'un train de 4 karts collés
-		local depart = (if i <= 2 then 0 else LONGUEUR_DEMO / 2) + (if i % 2 == 0 then 16 + math.random(0, 6) else 0)
+		-- Départ : chaque policier part juste derrière « son » fugitif, les autres sont devant
+		local depart = ({ 0, 26, LONGUEUR_DEMO / 2, LONGUEUR_DEMO / 2 + 30, LONGUEUR_DEMO * 0.25 })[i]
 		table.insert(kartsDemo, {
-			modele = m, decalage = depart, vitesse = 40, angle = 0, fumee = fumee,
-			voie = 0, voieCible = (if i % 2 == 0 then 1.5 else -1.5), style = 0.94 + math.random() * 0.12,
+			modele = m, police = infos.police, decalage = depart, vitesse = 40, angle = 0, fumee = fumee,
+			voie = 0, voieCible = (math.random() * 2 - 1) * 2, style = 0.94 + math.random() * 0.12,
 			prochainChangement = os.clock() + math.random(2, 5),
+			gyros = gyros, bulle = bulle, attrape = 0, grace = 0, boost = 0, cible = nil, pause = 0,
 		})
 	end
 end
@@ -2464,68 +2514,132 @@ local function retirerKartsDemo()
 end
 
 local tempsDemo = 0
--- Du vrai GAMEPLAY dans le fond du menu : chaque kart a son style, freine avant les virages,
--- accélère en sortie, le poursuivant colle le pare-chocs puis tente de DÉPASSER par l'extérieur,
--- le leader défend sa ligne. Les places peuvent s'échanger.
 local function animerKartsDemo(dt: number)
 	tempsDemo += dt
 	dt = math.min(dt, 1 / 20)
 	local maintenant = os.clock()
+	local function ecartEntre(derriere, devant): number -- (> 0 : « devant » est devant « derriere »)
+		local e = (devant.decalage - derriere.decalage) % LONGUEUR_DEMO
+		return if e > LONGUEUR_DEMO / 2 then e - LONGUEUR_DEMO else e
+	end
 	for i, k in ipairs(kartsDemo) do
-		local rival = kartsDemo[if i % 2 == 1 then i + 1 else i - 1]
-		-- écart avec l'adversaire du duel (> 0 : il est devant moi)
-		local ecart = 0
-		if rival then
-			ecart = (rival.decalage - k.decalage) % LONGUEUR_DEMO
-			if ecart > LONGUEUR_DEMO / 2 then
-				ecart -= LONGUEUR_DEMO
-			end
-		end
-		-- Vitesse voulue : vite en ligne droite, on FREINE avant un virage (on regarde devant)
 		local _, _, courbureIci = surCircuit(k.decalage)
 		local _, _, courbureDevant = surCircuit(k.decalage + 22)
 		local virage = math.abs(courbureIci) > 0.05 or math.abs(courbureDevant) > 0.05
-		local voulue = (if virage then 33 else 55) * k.style
-		if rival then
-			if ecart > 0 then
-				-- je poursuis
-				if ecart > 24 then
-					voulue += 6 -- (je recolle)
-				elseif ecart < 9 then
-					-- je suis dans ses roues : je déboîte pour tenter le dépassement
-					if math.abs(k.voie - rival.voie) < 2.5 then
-						k.voieCible = if rival.voie > 0 then -3 else 3
+		local voulue
+		if k.attrape > 0 then
+			-- ATTRAPÉ : tête-à-queue et arrêt, puis réapparition plus loin
+			voulue = 0
+			if maintenant > k.attrape then
+				k.attrape = 0
+				k.grace = maintenant + 5 -- (5 s tranquille avant que la police le rechasse)
+				k.decalage += LONGUEUR_DEMO * 0.4
+				k.vitesse = 30
+				k.angle = 0
+				if k.bulle then
+					k.bulle.Enabled = false
+				end
+			end
+		elseif k.police then
+			if maintenant < k.pause then
+				voulue = 0 -- (le policier reste à côté du fugitif arrêté)
+			else
+				-- Choisit le fugitif le plus proche DEVANT lui (et pas déjà pris / en sursis)
+				local meilleur, cible = math.huge, nil
+				for _, f in ipairs(kartsDemo) do
+					if not f.police and f.attrape == 0 and maintenant > f.grace then
+						local e = ecartEntre(k, f)
+						if e > 0 and e < meilleur then
+							meilleur, cible = e, f
+						end
 					end
-					voulue += if math.abs(k.voie - rival.voie) > 2.5 then 5 else -4
 				end
-				if ecart < 4 and math.abs(k.voie - rival.voie) < 2.5 then
-					voulue = math.min(voulue, rival.vitesse - 3) -- (jamais dans son pare-chocs)
+				k.cible = cible
+				voulue = (if virage then 36 else 60) * k.style
+				if cible then
+					k.voieCible = cible.voie -- (il se met dans sa ligne)
+					if meilleur < 12 then
+						voulue = math.min(voulue, cible.vitesse + 5)
+					end
+					-- CONTACT : arrestation !
+					if meilleur < 4.5 and math.abs(k.voie - cible.voie) < 1.8 then
+						cible.attrape = maintenant + 2.4
+						cible.vitesse *= 0.5
+						if cible.bulle then
+							cible.bulle.Enabled = true
+						end
+						k.pause = maintenant + 2.2
+						k.cible = nil
+					end
 				end
-			elseif ecart > -10 and maintenant > k.prochainChangement then
-				-- je mène et il est tout près : je ferme la porte (je me mets sur sa ligne)
-				k.voieCible = math.clamp(rival.voie, -3, 3)
-				k.prochainChangement = maintenant + math.random(2, 4)
+			end
+		else
+			-- FUGITIF : roule vite, et si la police colle, il boost et esquive
+			voulue = (if virage then 33 else 53) * k.style
+			local menace = nil
+			for _, p in ipairs(kartsDemo) do
+				if p.police and p.cible == k then
+					local e = ecartEntre(p, k)
+					if e > 0 and e < 20 then
+						menace = p
+					end
+				end
+			end
+			if menace and maintenant > k.prochainChangement then
+				k.voieCible = if menace.voie > 0 then -3 else 3 -- (coup de volant pour l'esquiver)
+				k.prochainChangement = maintenant + 1.2 + math.random()
+				if math.random() < 0.5 then
+					k.boost = maintenant + 1.2 -- (petit boost pour s'échapper)
+				end
+			end
+			if maintenant < k.boost then
+				voulue += 10
 			end
 		end
-		if maintenant > k.prochainChangement then
+		if k.attrape == 0 and not k.police and maintenant > k.prochainChangement then
 			k.voieCible = (math.random() * 2 - 1) * 2.5 -- (petits changements de trajectoire)
 			k.prochainChangement = maintenant + math.random(3, 6)
 		end
+		-- Personne ne roule DANS un autre kart (sauf le policier, qui touche sa cible)
+		for _, autre in ipairs(kartsDemo) do
+			if autre ~= k and autre ~= k.cible and k.attrape == 0 then
+				local e = ecartEntre(k, autre)
+				if autre.attrape > 0 and e > 0 and e < 22 and math.abs(k.voie - autre.voie) < 2.5 then
+					k.voieCible = if autre.voie > 0 then -3.5 else 3.5 -- (il contourne le kart arrêté)
+				end
+				if e > 0 and e < 6 and math.abs(k.voie - autre.voie) < 2.2 then
+					voulue = math.min(voulue, autre.vitesse - 2)
+				end
+			end
+		end
 		-- Accélère doucement, freine fort
 		local acc = if voulue > k.vitesse then 14 else 30
-		k.vitesse += math.clamp(voulue - k.vitesse, -acc * dt, acc * dt)
-		k.voie += (k.voieCible - k.voie) * math.clamp(dt * 1.6, 0, 1)
+		k.vitesse = math.max(k.vitesse + math.clamp(voulue - k.vitesse, -acc * dt, acc * dt), 0)
+		k.voie += (math.clamp(k.voieCible, -3.5, 3.5) - k.voie) * math.clamp(dt * 1.8, 0, 1)
 		k.decalage += k.vitesse * dt
 		local pos, direction, courbure = surCircuit(k.decalage)
 		local droite = Vector3.new(-direction.Z, 0, direction.X)
 		pos += droite * k.voie
-		-- Dans les virages, le kart part en glisse (plus il va vite, plus il est de travers)
-		local intensite = math.clamp((k.vitesse - 22) / 18, 0.4, 1.15) * k.style
-		local cible = if math.abs(courbure) > 0.05 then -math.sign(courbure) * math.rad(36) * intensite else 0
-		-- (petit contre-braquage qui vit en sortie de virage)
-		cible += math.sin(tempsDemo * 3 + i) * math.rad(3) * math.clamp(math.abs(k.angle) * 3, 0, 1)
-		k.angle += (cible - k.angle) * math.clamp(dt * 4, 0, 1)
-		k.fumee.Enabled = math.abs(k.angle) > 0.2
+		if k.attrape > 0 then
+			k.angle += dt * math.max(k.vitesse, 4) * 0.35 -- (tête-à-queue : il tourne sur lui-même)
+		else
+			local cible
+			-- Dans les virages, le kart part en glisse (plus il va vite, plus il est de travers)
+			local intensite = math.clamp((k.vitesse - 22) / 18, 0.4, 1.15) * k.style
+			cible = if math.abs(courbure) > 0.05 then -math.sign(courbure) * math.rad(36) * intensite else 0
+			cible += math.sin(tempsDemo * 3 + i) * math.rad(3) * math.clamp(math.abs(k.angle) * 3, 0, 1)
+			if k.angle > math.pi or k.angle < -math.pi then
+				k.angle = 0
+			end
+			k.angle += (cible - k.angle) * math.clamp(dt * 4, 0, 1)
+		end
+		k.fumee.Enabled = math.abs(k.angle) > 0.2 and k.vitesse > 8
+		if k.gyros then
+			local rouge = math.floor(tempsDemo * 6) % 2 == 0
+			k.gyros.rouge.Transparency = if rouge then 0 else 0.7
+			k.gyros.bleu.Transparency = if rouge then 0.7 else 0
+			k.gyros.lumiere.Color = if rouge then Color3.fromRGB(255, 40, 40) else Color3.fromRGB(40, 90, 255)
+		end
 		local cf = CFrame.lookAt(pos + Vector3.new(0, 2.1, 0), pos + Vector3.new(0, 2.1, 0) + direction) * CFrame.Angles(0, k.angle, 0)
 		k.modele:PivotTo(cf)
 	end

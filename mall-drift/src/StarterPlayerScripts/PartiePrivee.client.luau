@@ -17,11 +17,9 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes")
-local fonction = remotes:WaitForChild("PartiePrivee", 30) :: RemoteFunction?
-local annonce = remotes:WaitForChild("AnnoncePrivee", 30) :: RemoteEvent?
-if not fonction or not annonce then
-	return
-end
+-- (la page doit TOUJOURS s'ouvrir, même si le serveur n'a pas encore créé ses remotes)
+local fonction: RemoteFunction? = nil
+local annonce: RemoteEvent? = nil
 local MAX = (Config.PartiePrivee or {}).MaxJoueurs or 10
 
 local OR = Color3.fromRGB(255, 205, 70)
@@ -202,6 +200,7 @@ local quitter = bouton(dedans, "🚪 QUITTER LA PARTIE PRIVÉE", UDim2.new(1, -4
 ---------------------------------------------------------------------
 -- MISE À JOUR
 ---------------------------------------------------------------------
+local demander: (string, any?, string) -> () -- (définie plus bas)
 local function majListe()
 	for _, e in ipairs(liste:GetChildren()) do
 		if e:IsA("Frame") then
@@ -244,7 +243,7 @@ local function majListe()
 					end)
 					return
 				end
-				fonction:InvokeServer("exclure", j.UserId)
+				demander("exclure", j.UserId, "")
 			end)
 		end
 	end
@@ -275,14 +274,21 @@ Players.PlayerRemoving:Connect(function()
 end)
 
 local occupe = false
-local function demander(action: string, valeur: any?, attente: string)
+demander = function(action: string, valeur: any?, attente: string)
 	if occupe then
 		return
 	end
 	occupe = true
 	statut.Text = attente
+	fonction = fonction or remotes:WaitForChild("PartiePrivee", 5) :: RemoteFunction?
+	local f = fonction
+	if not f then
+		occupe = false
+		statut.Text = "Le serveur ne répond pas. Réessaie !"
+		return
+	end
 	local ok, reponse, message = pcall(function()
-		return fonction:InvokeServer(action, valeur)
+		return f:InvokeServer(action, valeur)
 	end)
 	occupe = false
 	if not ok then
@@ -404,7 +410,13 @@ local function bulle(t: string, avecBouton: boolean?)
 	end)
 end
 
-annonce.OnClientEvent:Connect(function(info)
+task.spawn(function()
+	fonction = remotes:WaitForChild("PartiePrivee", 60) :: RemoteFunction?
+	annonce = remotes:WaitForChild("AnnoncePrivee", 60) :: RemoteEvent?
+	if not annonce then
+		return
+	end
+	annonce.OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
 		return
 	end
@@ -417,4 +429,5 @@ annonce.OnClientEvent:Connect(function(info)
 			bulle(("🚓 %s lance Police contre Fugitifs !"):format(tostring(info.hote or "L'hôte")), true)
 		end
 	end
+end)
 end)
