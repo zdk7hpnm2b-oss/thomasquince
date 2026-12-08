@@ -197,9 +197,18 @@ do
 		local ok, _, droite = pcall(function()
 			return require(ReplicatedStorage:WaitForChild("Ecran")).Marges()
 		end)
-		boutonPasser.Position = UDim2.new(1, -math.max(16, (if ok and type(droite) == "number" then droite else 0) + 12), 0, 12)
+		local marge = math.max(16, (if ok and type(droite) == "number" then droite else 0) + 12)
+		-- En haut à droite, DANS la barre Roblox s'il y a la place ; sinon (écran étroit) juste
+		-- en dessous, pour ne jamais passer sous le logo, le menu ☰ ou le chat de Roblox
+		local barre = game:GetService("GuiService").TopbarInset
+		local ecran = workspace.CurrentCamera.ViewportSize.X
+		local gauche = ecran - marge - boutonPasser.AbsoluteSize.X
+		local y = if barre.Max.Y > 0 and gauche < barre.Min.X + 8 then barre.Max.Y + 8 else 12
+		boutonPasser.Position = UDim2.new(1, -marge, 0, y)
 	end
 	carte:GetPropertyChangedSignal("Visible"):Connect(majPasser)
+	game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(majPasser)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majPasser)
 	majPasser()
 end
 
