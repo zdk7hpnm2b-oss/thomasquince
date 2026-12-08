@@ -772,7 +772,6 @@ local D: { { string } } = {
 	{ "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", "📱 PHONE / TABLET DRIVING", "📱 CONDUCCIÓN EN MÓVIL / TABLETA" },
 	{ "(S'applique quand tu joues sur un écran tactile.)", "(Applies when you play on a touch screen.)", "(Se aplica cuando juegas en una pantalla táctil.)" },
 	{ "x%.1f  🌀 TOUPIE : points réduits", "x%.1f  🌀 SPINNING: fewer points", "x%.1f  🌀 TROMPO: menos puntos" },
-	{ "🎓 REVOIR LE TUTO", "🎓 REPLAY THE TUTORIAL", "🎓 VER EL TUTORIAL" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },

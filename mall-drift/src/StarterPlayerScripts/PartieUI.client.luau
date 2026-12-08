@@ -3108,8 +3108,10 @@ task.spawn(function()
 	if EN_LOBBY or TYPE == "ToutEnUn" then -- (dans les modes de jeu : bouton ☰ MENU)
 		-- 1re venue dans le jeu : le TUTO se lance directement (pas de menu).
 		-- Les fois suivantes : le menu s'affiche tout de suite.
+		-- (la sauvegarde Roblox peut mettre plusieurs secondes à se charger : on l'attend
+		-- jusqu'à 20 s, sinon un nouveau joueur tomberait sur le menu au lieu du tuto)
 		local attente = os.clock()
-		while joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 4 do
+		while joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 20 do
 			task.wait(0.05)
 		end
 		if joueur:GetAttribute("TutoFait") == false and not TeleportService:GetLocalPlayerTeleportData() then
@@ -3117,6 +3119,20 @@ task.spawn(function()
 			return
 		end
 		ouvrirMenu(true)
+		if joueur:GetAttribute("TutoFait") == nil then
+			-- (sauvegarde vraiment lente : si elle dit « tuto jamais fait », on le lance quand même)
+			local connexion: RBXScriptConnection? = nil
+			connexion = joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
+				if connexion then
+					connexion:Disconnect()
+				end
+				if joueur:GetAttribute("TutoFait") == false and joueur:GetAttribute("Role") == nil
+					and not joueur:GetAttribute("Pret") and not TeleportService:GetLocalPlayerTeleportData() then
+					ouvrirMenu(false)
+					joueur:SetAttribute("RevoirTuto", true)
+				end
+			end)
+		end
 		local donnees = TeleportService:GetLocalPlayerTeleportData()
 		if EN_LOBBY and type(donnees) == "table" and donnees.fileAuto and Voyage and not joueur:GetAttribute("Pret") then
 			Voyage:FireServer({ mode = "PoliceFugitifs" }) -- (demandé depuis un autre mode)
