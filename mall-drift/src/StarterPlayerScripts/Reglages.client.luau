@@ -255,6 +255,10 @@ do
 	table.insert(majs, majAide)
 	y += 50
 end
+-- 🎓 Revoir le tuto (il ne se lance tout seul qu'à la 1re venue dans le jeu)
+local boutonTuto = bouton(contenu, "🎓 REVOIR LE TUTO", UDim2.new(0, 240, 0, 44), UDim2.fromOffset(24, y + 10))
+boutonTuto.BackgroundColor3 = Color3.fromRGB(150, 90, 255)
+y += 64
 contenu.CanvasSize = UDim2.fromOffset(0, y + 10)
 fenetre.Size = UDim2.fromOffset(560, math.min(y + 90, 470))
 
@@ -276,6 +280,14 @@ local function ouvrir(ouverte: boolean)
 end
 fermer.Activated:Connect(function()
 	ouvrir(false)
+end)
+boutonTuto.Activated:Connect(function()
+	if joueur:GetAttribute("Role") ~= nil or joueur:GetAttribute("EnTuto") then
+		return -- (pas pendant une manche en ligne)
+	end
+	ouvrir(false)
+	joueur:SetAttribute("FermerMenu", true)
+	joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe)
 end)
 voile.Activated:Connect(function()
 	ouvrir(false)

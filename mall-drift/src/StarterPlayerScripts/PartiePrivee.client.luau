@@ -367,6 +367,27 @@ joueur:GetAttributeChangedSignal("OuvrirPartiePrivee"):Connect(function()
 end)
 task.delay(3, maj)
 
+-- Arrivée dans une partie privée : la fenêtre s'ouvre TOUTE SEULE avec le code
+-- (plus besoin de repasser par le menu puis la bande « Partie privée »)
+do
+	local dejaOuverte = false
+	local function ouvrirALArrivee()
+		if dejaOuverte or not codeSalon() then
+			return
+		end
+		dejaOuverte = true
+		task.wait(2) -- (le temps que le menu s'affiche)
+		if joueur:GetAttribute("EnTuto") or joueur:GetAttribute("Role") ~= nil then
+			return
+		end
+		ouvrir(true)
+	end
+	workspace:GetAttributeChangedSignal("SalonCode"):Connect(function()
+		task.spawn(ouvrirALArrivee)
+	end)
+	task.spawn(ouvrirALArrivee)
+end
+
 ---------------------------------------------------------------------
 -- LES ANNONCES DU SERVEUR (petite bulle en haut de l'écran)
 ---------------------------------------------------------------------

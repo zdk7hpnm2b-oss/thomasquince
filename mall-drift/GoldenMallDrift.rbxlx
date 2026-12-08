@@ -2886,6 +2886,7 @@ local D: { { string } } = {
 	{ "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", "📱 PHONE / TABLET DRIVING", "📱 CONDUCCIÓN EN MÓVIL / TABLETA" },
 	{ "(S'applique quand tu joues sur un écran tactile.)", "(Applies when you play on a touch screen.)", "(Se aplica cuando juegas en una pantalla táctil.)" },
 	{ "x%.1f  🌀 TOUPIE : points réduits", "x%.1f  🌀 SPINNING: fewer points", "x%.1f  🌀 TROMPO: menos puntos" },
+	{ "🎓 REVOIR LE TUTO", "🎓 REPLAY THE TUTORIAL", "🎓 VER EL TUTORIAL" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -20624,6 +20625,15 @@ local function suivant()
 	son:Play()
 end
 son.Ended:Connect(suivant)
+-- (diagnostic dans l'Output : la musique s'est-elle chargée ? quels volumes ?)
+task.delay(15, function()
+	print(("[Golden Mall] Sons : musique %s · bouton 🎵 %s · volume musique %d %% · effets %d %%"):format(
+		if son.IsLoaded and son.TimeLength > 0 then "chargée ✓" else "PAS chargée ✗",
+		if joueur:GetAttribute("Musique") == false then "NON" else "OUI",
+		math.floor(Config.GroupeSon("Musique").Volume * 100 + 0.5),
+		math.floor(Config.GroupeSon("Effets").Volume * 100 + 0.5)
+	))
+end)
 -- (morceau impossible à charger : on passe au suivant au lieu de rester muet)
 task.spawn(function()
 	while true do
@@ -21109,6 +21119,27 @@ joueur:GetAttributeChangedSignal("OuvrirPartiePrivee"):Connect(function()
 	end
 end)
 task.delay(3, maj)
+
+-- Arrivée dans une partie privée : la fenêtre s'ouvre TOUTE SEULE avec le code
+-- (plus besoin de repasser par le menu puis la bande « Partie privée »)
+do
+	local dejaOuverte = false
+	local function ouvrirALArrivee()
+		if dejaOuverte or not codeSalon() then
+			return
+		end
+		dejaOuverte = true
+		task.wait(2) -- (le temps que le menu s'affiche)
+		if joueur:GetAttribute("EnTuto") or joueur:GetAttribute("Role") ~= nil then
+			return
+		end
+		ouvrir(true)
+	end
+	workspace:GetAttributeChangedSignal("SalonCode"):Connect(function()
+		task.spawn(ouvrirALArrivee)
+	end)
+	task.spawn(ouvrirALArrivee)
+end
 
 ---------------------------------------------------------------------
 -- LES ANNONCES DU SERVEUR (petite bulle en haut de l'écran)
@@ -25803,6 +25834,10 @@ do
 	table.insert(majs, majAide)
 	y += 50
 end
+-- 🎓 Revoir le tuto (il ne se lance tout seul qu'à la 1re venue dans le jeu)
+local boutonTuto = bouton(contenu, "🎓 REVOIR LE TUTO", UDim2.new(0, 240, 0, 44), UDim2.fromOffset(24, y + 10))
+boutonTuto.BackgroundColor3 = Color3.fromRGB(150, 90, 255)
+y += 64
 contenu.CanvasSize = UDim2.fromOffset(0, y + 10)
 fenetre.Size = UDim2.fromOffset(560, math.min(y + 90, 470))
 
@@ -25824,6 +25859,14 @@ local function ouvrir(ouverte: boolean)
 end
 fermer.Activated:Connect(function()
 	ouvrir(false)
+end)
+boutonTuto.Activated:Connect(function()
+	if joueur:GetAttribute("Role") ~= nil or joueur:GetAttribute("EnTuto") then
+		return -- (pas pendant une manche en ligne)
+	end
+	ouvrir(false)
+	joueur:SetAttribute("FermerMenu", true)
+	joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe)
 end)
 voile.Activated:Connect(function()
 	ouvrir(false)
