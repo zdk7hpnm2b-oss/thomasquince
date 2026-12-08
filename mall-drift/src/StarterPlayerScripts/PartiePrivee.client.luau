@@ -376,7 +376,15 @@ do
 			return
 		end
 		dejaOuverte = true
-		task.wait(2) -- (le temps que le menu s'affiche)
+		-- (on attend la fin de l'écran de chargement, puis la fenêtre apparaît tout de suite)
+		local debut = os.clock()
+		repeat
+			task.wait(0.1)
+			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
+			local chargement = hud and hud:FindFirstChild("EcranVoyage")
+			local enCharge = chargement ~= nil and (chargement :: GuiObject).Visible
+		until not enCharge or os.clock() - debut > 25
+		task.wait(0.2)
 		if joueur:GetAttribute("EnTuto") or joueur:GetAttribute("Role") ~= nil then
 			return
 		end

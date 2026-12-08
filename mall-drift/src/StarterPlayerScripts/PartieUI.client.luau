@@ -3110,15 +3110,23 @@ task.spawn(function()
 		-- Les fois suivantes : le menu s'affiche tout de suite.
 		-- (la sauvegarde Roblox peut mettre plusieurs secondes à se charger : on l'attend
 		-- jusqu'à 20 s, sinon un nouveau joueur tomberait sur le menu au lieu du tuto)
+		-- (écran de chargement par-dessus tout : on ne voit JAMAIS le garage une seconde avant le menu)
+		ecranVoyage.Visible = true
+		texteVoyage.Text = "Chargement…"
+		local arriveeVoyage = TeleportService:GetLocalPlayerTeleportData() ~= nil
 		local attente = os.clock()
-		while joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 20 do
+		while not arriveeVoyage and joueur:GetAttribute("TutoFait") == nil and os.clock() - attente < 20 do
 			task.wait(0.05)
 		end
-		if joueur:GetAttribute("TutoFait") == false and not TeleportService:GetLocalPlayerTeleportData() then
-			joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe)
+		if not arriveeVoyage and joueur:GetAttribute("TutoFait") == false then
+			joueur:SetAttribute("RevoirTuto", true) -- (le script Tutoriel s'en occupe, avec son propre écran noir)
+			task.delay(1.5, function()
+				ecranVoyage.Visible = false
+			end)
 			return
 		end
 		ouvrirMenu(true)
+		ecranVoyage.Visible = false
 		if joueur:GetAttribute("TutoFait") == nil then
 			-- (sauvegarde vraiment lente : si elle dit « tuto jamais fait », on le lance quand même)
 			local connexion: RBXScriptConnection? = nil
