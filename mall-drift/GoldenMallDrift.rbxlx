@@ -443,7 +443,7 @@ function KartBuilder.Peindre(modele: Model, perso: { [string]: any })
 	modele:SetAttribute("NeonArcEnCiel", neon.Nom == "Arc-en-ciel")
 
 	for _, p in ipairs(modele:GetDescendants()) do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and not p:GetAttribute("Cache") then
 			local role = p:GetAttribute("Peinture")
 			if role == "Carrosserie" then
 				if premium then
@@ -601,46 +601,146 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	end
 
 	-------------------------------------------------------------------
-	-- LE KART DE DRIFT : coque basse, nez arrondi, capot bombé, colonne de
-	-- direction, siège baquet à l'arrière, levier de drift, roues pivotantes
+	-- LE KART DE DRIFT, style « crazy cart » revisité : cadre ouvert en tubes
+	-- (couleur carrosserie), roue motrice avant dans sa fourche avec garde-boue,
+	-- colonne de direction au-dessus de la roue, petit volant rond, siège baquet,
+	-- levier de drift, roulettes arrière pivotantes, néons sous le cadre.
 	-------------------------------------------------------------------
 	local NOIR_MAT = Color3.fromRGB(28, 28, 32)
-	local GRIS_FONCE = Color3.fromRGB(55, 55, 62)
+	local CAOUTCHOUC = Color3.fromRGB(22, 22, 25)
+	local ACIER = Color3.fromRGB(50, 50, 56)
+	local ALU = Color3.fromRGB(175, 178, 185)
+	local COQUE_SIEGE = Color3.fromRGB(30, 30, 34)
+	local BLANC_PEINT = Color3.new(1, 1, 1) -- (repeint par Peindre selon le rôle)
 
-	-- Coque (aux couleurs du joueur)
-	piece("Coque", Vector3.new(3.6, 0.5, 5.4), CFrame.new(0, -0.1, -0.1), Color3.new(1, 1, 1), "Carrosserie")
-	for _, cote in ipairs({ -1, 1 }) do
-		piece("BordCoque", Vector3.new(0.3, 0.45, 5), CFrame.new(cote * 1.7, 0.35, -0.1), Color3.new(1, 1, 1), "Carrosserie")
-		piece("Bande", Vector3.new(0.32, 0.05, 5), CFrame.new(cote * 1.7, 0.6, -0.1), Color3.new(1, 1, 1), "Bandes")
-		-- Petite lumière bleue sur le côté
-		piece("LedCote", Vector3.new(0.06, 0.14, 0.45), CFrame.new(cote * 1.87, 0.2, 0.7), Color3.fromRGB(60, 140, 255), nil, Enum.Material.Neon)
+	-- Un tube de a à b (positions par rapport au châssis)
+	local function tube(nom: string, a: Vector3, b: Vector3, d: number, couleur: Color3, peinture: string?, matiere: Enum.Material?): Part
+		local direction = b - a
+		local haut = if math.abs(direction.Unit.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis
+		local cf = CFrame.lookAt((a + b) / 2, b, haut) * CFrame.Angles(0, math.rad(90), 0)
+		return piece(nom, Vector3.new(direction.Magnitude + d * 0.6, d, d), cf, couleur, peinture, matiere, CYL)
 	end
-	-- Nez arrondi + capot bombé devant la colonne
-	arrondi("Nez", Vector3.new(3.6, 0.75, 1.6), CFrame.new(0, 0.05, -2.8), Color3.new(1, 1, 1), "Carrosserie")
-	arrondi("Capot", Vector3.new(1.7, 0.9, 1.9), CFrame.new(0, 0.45, -2.15), Color3.new(1, 1, 1), "Carrosserie")
-	-- Plancher antidérapant (où vont les pieds)
-	piece("ReposePieds", Vector3.new(3, 0.08, 2.2), CFrame.new(0, 0.2, -0.6), GRIS_FONCE, nil, Enum.Material.DiamondPlate)
-
-	-- Roue avant motrice (cachée sous le nez) + roues arrière pivotantes à jantes blanches
-	piece("Roue", Vector3.new(0.7, 1.1, 1.1), CFrame.new(0, -0.05, -2.3), NOIR_MAT, nil, Enum.Material.SmoothPlastic, CYL)
-	piece("BarreArriere", Vector3.new(3.2, 0.25, 0.3), CFrame.new(0, 0.25, 2.75), NOIR_MAT, nil, Enum.Material.Metal)
-	for _, cote in ipairs({ -1, 1 }) do
-		local x = cote * 1.35
-		piece("Roue", Vector3.new(0.45, 0.9, 0.9), CFrame.new(x, -0.12, 3.05), NOIR_MAT, nil, Enum.Material.SmoothPlastic, CYL)
-		piece("Jante", Vector3.new(0.47, 0.5, 0.5), CFrame.new(x, -0.12, 3.05), Color3.new(1, 1, 1), "Jantes", Enum.Material.SmoothPlastic, CYL)
-		piece("Fourche", Vector3.new(0.12, 0.55, 0.12), CFrame.new(x - 0.3, 0.12, 2.95), NOIR_MAT, nil, Enum.Material.Metal)
-		piece("Fourche", Vector3.new(0.12, 0.55, 0.12), CFrame.new(x + 0.3, 0.12, 2.95), NOIR_MAT, nil, Enum.Material.Metal)
-		piece("TeteFourche", Vector3.new(0.75, 0.15, 0.3), CFrame.new(x, 0.4, 2.85), NOIR_MAT, nil, Enum.Material.Metal)
+	-- Une rotule (boule) aux coudes du cadre
+	local function rotule(position: Vector3, d: number)
+		piece("Rotule", Vector3.new(d, d, d), CFrame.new(position), BLANC_PEINT, "Carrosserie", nil, Enum.PartType.Ball)
+	end
+	-- Une roue réaliste : bande de roulement, flancs arrondis, jante, moyeu, écrou
+	local function roue(position: Vector3, d: number, l: number, rayons: boolean)
+		local cf = CFrame.new(position)
+		piece("Roue", Vector3.new(l * 0.72, d, d), cf, CAOUTCHOUC, nil, Enum.Material.Rubber, CYL)
+		piece("Roue", Vector3.new(l, d * 0.9, d * 0.9), cf, CAOUTCHOUC, nil, Enum.Material.Rubber, CYL)
+		piece("Jante", Vector3.new(l + 0.02, d * 0.56, d * 0.56), cf, BLANC_PEINT, "Jantes", nil, CYL)
+		piece("Roue", Vector3.new(l + 0.04, d * 0.4, d * 0.4), cf, Color3.fromRGB(60, 60, 66), nil, Enum.Material.Metal, CYL)
+		piece("Jante", Vector3.new(l + 0.07, d * 0.2, d * 0.2), cf, ALU, nil, Enum.Material.Metal, CYL)
+		if rayons then
+			for i = 0, 4 do
+				local a = i * math.pi * 2 / 5
+				piece("Jante", Vector3.new(l + 0.03, d * 0.07, d * 0.16), cf * CFrame.new(0, math.cos(a) * d * 0.18, math.sin(a) * d * 0.18) * CFrame.Angles(a, 0, 0), BLANC_PEINT, "Jantes", Enum.Material.Metal)
+			end
+		end
 	end
 
-	-- Colonne de direction + volant
-	piece("Colonne", Vector3.new(0.2, 1.75, 0.2), CFrame.new(0, 1.0, -1.45) * CFrame.Angles(math.rad(-18), 0, 0), Color3.fromRGB(40, 40, 46), nil, Enum.Material.Metal)
-	piece("BagueColonne", Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 1.2, -1.38) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(235, 235, 240), nil, Enum.Material.SmoothPlastic, CYL)
-	piece("Volant", Vector3.new(0.14, 1.55, 1.55), CFrame.new(0, 1.85, -1.2) * CFrame.Angles(math.rad(-55), math.rad(90), 0), NOIR_MAT, nil, Enum.Material.SmoothPlastic, CYL)
-	piece("MoyeuVolant", Vector3.new(0.18, 0.5, 0.5), CFrame.new(0, 1.86, -1.18) * CFrame.Angles(math.rad(-55), math.rad(90), 0), Color3.fromRGB(70, 70, 78), nil, Enum.Material.Metal, CYL)
-	-- Écran digital sur le volant : vitesse, régime, état de la piste (mis à jour par le pilote)
-	local ecran = piece("EcranVolant", Vector3.new(0.78, 0.46, 0.08), CFrame.new(0, 1.36, -1.58) * CFrame.Angles(math.rad(-35), 0, 0), Color3.fromRGB(12, 14, 18), nil, Enum.Material.Glass)
-	piece("CadreEcran", Vector3.new(0.86, 0.54, 0.06), CFrame.new(0, 1.36, -1.6) * CFrame.Angles(math.rad(-35), 0, 0), NOIR_MAT, nil, Enum.Material.SmoothPlastic)
+	-- ── Le cadre tubulaire ──
+	local T = 0.22
+	local coudes: { Vector3 } = {}
+	local function coude(p: Vector3)
+		for _, q in ipairs(coudes) do
+			if (q - p).Magnitude < 0.05 then
+				return
+			end
+		end
+		table.insert(coudes, p)
+	end
+	local NEZ = { Vector3.new(1.65, -0.15, -1.3), Vector3.new(1.6, -0.14, -2.0), Vector3.new(1.35, -0.12, -2.7), Vector3.new(0.95, -0.11, -3.2), Vector3.new(0.45, -0.1, -3.45), Vector3.new(0, -0.1, -3.5) }
+	for _, k in ipairs({ -1, 1 }) do
+		local function m(v: Vector3): Vector3
+			return Vector3.new(v.X * k, v.Y, v.Z)
+		end
+		-- longeron, pare-chocs latéral, arceau derrière le siège
+		tube("Cadre", m(Vector3.new(1.65, -0.15, -1.3)), m(Vector3.new(1.65, -0.15, 2.55)), T, BLANC_PEINT, "Carrosserie")
+		tube("Cadre", m(Vector3.new(1.65, -0.15, -0.9)), m(Vector3.new(1.92, 0.32, -0.5)), T * 0.8, BLANC_PEINT, "Carrosserie")
+		tube("Cadre", m(Vector3.new(1.92, 0.32, -0.5)), m(Vector3.new(1.92, 0.32, 1.6)), T * 0.8, BLANC_PEINT, "Carrosserie")
+		tube("Cadre", m(Vector3.new(1.92, 0.32, 1.6)), m(Vector3.new(1.65, -0.15, 2.0)), T * 0.8, BLANC_PEINT, "Carrosserie")
+		tube("Cadre", m(Vector3.new(1.65, -0.15, 2.55)), m(Vector3.new(1.15, 1.6, 2.78)), T, BLANC_PEINT, "Carrosserie")
+		tube("Cadre", m(Vector3.new(1.15, 0.5, 1.55)), m(Vector3.new(1.15, 1.6, 2.78)), T * 0.75, BLANC_PEINT, "Carrosserie")
+		for _, p in ipairs({ Vector3.new(1.65, -0.15, 2.55), Vector3.new(1.92, 0.32, -0.5), Vector3.new(1.92, 0.32, 1.6), Vector3.new(1.15, 1.6, 2.78) }) do
+			coude(m(p))
+		end
+		-- le nez : les tubes s'arrondissent autour de la roue avant
+		for i = 1, #NEZ - 1 do
+			tube("Cadre", m(NEZ[i]), m(NEZ[i + 1]), T, BLANC_PEINT, "Carrosserie")
+			coude(m(NEZ[i]))
+		end
+		-- jambe de force vers la tête de direction
+		tube("Cadre", m(Vector3.new(1.35, -0.12, -2.7)), m(Vector3.new(0.3, 0.98, -2.45)), T * 0.8, BLANC_PEINT, "Carrosserie")
+		-- LED bleue sur le pare-chocs
+		piece("LedCote", Vector3.new(0.05, 0.12, 0.4), CFrame.new(k * 2.04, 0.32, -0.1), Color3.fromRGB(60, 140, 255), nil, Enum.Material.Neon)
+	end
+	coude(Vector3.new(0, -0.1, -3.5))
+	tube("Cadre", Vector3.new(-1.65, -0.15, 2.55), Vector3.new(1.65, -0.15, 2.55), T, BLANC_PEINT, "Carrosserie")
+	tube("Cadre", Vector3.new(-1.15, 1.6, 2.78), Vector3.new(1.15, 1.6, 2.78), T, BLANC_PEINT, "Carrosserie")
+	tube("Cadre", Vector3.new(-1.65, -0.15, 0.1), Vector3.new(1.65, -0.15, 0.1), T * 0.7, BLANC_PEINT, "Carrosserie")
+	tube("Cadre", Vector3.new(-1.6, -0.14, -1.9), Vector3.new(1.6, -0.14, -1.9), T * 0.75, BLANC_PEINT, "Carrosserie")
+	for _, p in ipairs(coudes) do
+		rotule(p, T * 1.05)
+	end
+
+	-- Plancher en tôle + tapis antidérapant + pédale d'accélérateur
+	piece("Plancher", Vector3.new(3.05, 0.07, 3.7), CFrame.new(0, -0.17, 0.55), Color3.fromRGB(70, 72, 78), nil, Enum.Material.DiamondPlate)
+	piece("Tapis", Vector3.new(1.9, 0.02, 1.25), CFrame.new(0, -0.125, -0.65), COQUE_SIEGE, nil, Enum.Material.Rubber)
+	piece("SupportPedale", Vector3.new(0.55, 0.05, 0.3), CFrame.new(0.5, -0.11, -1.08), ACIER, nil, Enum.Material.Metal)
+	piece("Pedale", Vector3.new(0.5, 0.07, 0.75), CFrame.new(0.5, 0.058, -1.44) * CFrame.Angles(math.rad(25), 0, 0), ALU, nil, Enum.Material.Metal)
+	piece("Pedale", Vector3.new(0.44, 0.03, 0.6), CFrame.new(0.5, 0.1, -1.45) * CFrame.Angles(math.rad(25), 0, 0), CAOUTCHOUC, nil, Enum.Material.Rubber)
+
+	-- ── Train avant : roue motrice + moteur-moyeu, fourche, garde-boue ──
+	roue(Vector3.new(0, 0.08, -2.6), 1.3, 0.7, true)
+	piece("Roue", Vector3.new(0.5, 0.75, 0.75), CFrame.new(0, 0.08, -2.6), Color3.fromRGB(40, 40, 46), nil, Enum.Material.Metal, CYL)
+	piece("Jante", Vector3.new(0.74, 0.3, 0.3), CFrame.new(0, 0.08, -2.6), ALU, nil, Enum.Material.Metal, CYL)
+	for _, k in ipairs({ -1, 1 }) do
+		tube("Fourche", Vector3.new(k * 0.46, 0.08, -2.6), Vector3.new(k * 0.4, 0.98, -2.45), 0.13, ACIER, nil, Enum.Material.Metal)
+		piece("Fourche", Vector3.new(0.06, 0.22, 0.22), CFrame.new(k * 0.53, 0.08, -2.6), ALU, nil, Enum.Material.Metal, CYL)
+	end
+	piece("TeteFourche", Vector3.new(0.95, 0.09, 0.24), CFrame.new(0, 0.98, -2.45) * CFrame.Angles(math.rad(-12), 0, 0), ACIER, nil, Enum.Material.Metal)
+	piece("TeteFourche", Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0.98, -2.45), ALU, nil, Enum.Material.Metal, Enum.PartType.Ball)
+	-- garde-boue arrondi (couleur carrosserie) + bande de course
+	local function arc(nom: string, rayon: number, largeur: number, epaisseur: number, peinture: string)
+		local N = 12
+		local a0, a1 = math.pi * 0.95, math.pi * 0.12
+		local precedent: Vector3? = nil
+		for i = 0, N do
+			local th = a0 + (a1 - a0) * i / N
+			local point = Vector3.new(0, 0.08 + rayon * math.sin(th), -2.6 - rayon * math.cos(th))
+			if precedent then
+				local cf = CFrame.lookAt((precedent + point) / 2, point, Vector3.yAxis)
+				piece(nom, Vector3.new(largeur, epaisseur, (point - precedent).Magnitude + 0.02), cf, BLANC_PEINT, peinture)
+			end
+			precedent = point
+		end
+	end
+	arc("GardeBoue", 0.78, 0.86, 0.07, "Carrosserie")
+	arc("BandeGardeBoue", 0.81, 0.22, 0.04, "Bandes")
+
+	-- ── Direction : colonne inclinée, écran digital, petit volant rond ──
+	tube("Colonne", Vector3.new(0, 0.98, -2.45), Vector3.new(0, 1.74, -1.42), 0.15, ACIER, nil, Enum.Material.Metal)
+	local ecran = piece("EcranVolant", Vector3.new(0.44, 0.24, 0.07), CFrame.new(0, 1.47, -1.83) * CFrame.Angles(math.rad(-42), 0, 0), Color3.fromRGB(12, 14, 18), nil, Enum.Material.Glass)
+	piece("CadreEcran", Vector3.new(0.5, 0.3, 0.06), CFrame.new(0, 1.47, -1.845) * CFrame.Angles(math.rad(-42), 0, 0), COQUE_SIEGE, nil, Enum.Material.SmoothPlastic)
+	local cfVolant = CFrame.new(0, 1.8, -1.3) * CFrame.Angles(math.rad(48), 0, 0)
+	-- (pièce invisible « Volant » : c'est elle que suivent les mains du pilote)
+	piece("Volant", Vector3.new(0.1, 1.0, 1.0), cfVolant * CFrame.Angles(0, 0, math.rad(90)), NOIR_MAT, nil, nil, CYL).Transparency = 1
+	local RAYON_VOLANT = 0.5
+	local SEGMENTS = 16
+	for i = 0, SEGMENTS - 1 do
+		local a0 = i * 2 * math.pi / SEGMENTS
+		local a1 = (i + 1) * 2 * math.pi / SEGMENTS
+		local p0 = cfVolant * Vector3.new(RAYON_VOLANT * math.cos(a0), 0, RAYON_VOLANT * math.sin(a0))
+		local p1 = cfVolant * Vector3.new(RAYON_VOLANT * math.cos(a1), 0, RAYON_VOLANT * math.sin(a1))
+		tube("CerceauVolant", p0, p1, 0.13, CAOUTCHOUC, nil, Enum.Material.Rubber)
+	end
+	for _, a in ipairs({ 0, math.pi, math.pi / 2 }) do
+		tube("BrancheVolant", cfVolant.Position, cfVolant * Vector3.new(RAYON_VOLANT * math.cos(a), 0, RAYON_VOLANT * math.sin(a)), 0.09, Color3.fromRGB(40, 40, 46), nil, Enum.Material.Metal)
+	end
+	piece("MoyeuVolant", Vector3.new(0.1, 0.34, 0.34), cfVolant * CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.rad(90)), BLANC_PEINT, "Carrosserie", nil, CYL)
+	piece("LogoVolant", Vector3.new(0.11, 0.14, 0.14), cfVolant * CFrame.new(0, 0.04, 0) * CFrame.Angles(0, 0, math.rad(90)), BLANC_PEINT, "Neon", Enum.Material.Neon, CYL)
 	local tableau = Instance.new("SurfaceGui")
 	tableau.Name = "Tableau"
 	tableau.Face = Enum.NormalId.Back -- tourné vers le pilote
@@ -687,21 +787,47 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	remplissage.BorderSizePixel = 0
 	remplissage.Parent = barre
 
-	-- Siège baquet (couleur du siège) : dossier + petits rebords
-	piece("Dossier", Vector3.new(2.1, 1.3, 0.3), CFrame.new(0, 1.05, 2.15) * CFrame.Angles(math.rad(-15), 0, 0), Color3.new(1, 1, 1), "Siege", Enum.Material.SmoothPlastic)
+	-- ── Siège baquet (couleur du siège) : coque noire, dossier incliné, appuie-tête ──
+	local DOS = CFrame.Angles(math.rad(18), 0, 0)
+	piece("Batterie", Vector3.new(1.7, 0.32, 1.4), CFrame.new(0, 0.13, 1.2), COQUE_SIEGE, nil, Enum.Material.Metal)
+	piece("Batterie", Vector3.new(0.3, 0.1, 0.3), CFrame.new(0.55, 0.33, 0.55), Color3.fromRGB(220, 30, 35), nil, Enum.Material.Metal)
+	piece("CoqueSiege", Vector3.new(1.85, 0.18, 1.75), CFrame.new(0, 0.38, 1.22), COQUE_SIEGE)
+	piece("Coussin", Vector3.new(1.55, 0.26, 0.42), CFrame.new(0, 0.62, 0.55) * CFrame.Angles(0.25, 0, 0), BLANC_PEINT, "Siege", Enum.Material.Fabric)
+	piece("CoqueSiege", Vector3.new(1.85, 1.55, 0.2), CFrame.new(0, 1.15, 2.3) * DOS, COQUE_SIEGE)
+	piece("Dossier", Vector3.new(1.45, 1.3, 0.22), CFrame.new(0, 1.12, 2.16) * DOS, BLANC_PEINT, "Siege", Enum.Material.Fabric)
+	piece("CoqueSiege", Vector3.new(1.85, 0.24, 0.24), CFrame.new(0, 1.89, 2.55), COQUE_SIEGE, nil, nil, CYL)
+	arrondi("AppuieTete", Vector3.new(1.0, 0.62, 0.34), CFrame.new(0, 2.1, 2.56) * DOS, BLANC_PEINT, "Siege", Enum.Material.Fabric)
+	arrondi("CoqueSiege", Vector3.new(1.06, 0.68, 0.22), CFrame.new(0, 2.1, 2.66) * DOS, COQUE_SIEGE)
+	piece("Bande", Vector3.new(0.12, 1.25, 0.04), CFrame.new(0, 1.12, 2.04) * DOS, BLANC_PEINT, "Bandes", Enum.Material.Fabric)
 	for _, cote in ipairs({ -1, 1 }) do
-		piece("RebordSiege", Vector3.new(0.25, 0.5, 1.8), CFrame.new(cote * 1.1, 0.75, 1.25), Color3.new(1, 1, 1), "Siege", Enum.Material.SmoothPlastic)
+		piece("RebordSiege", Vector3.new(0.24, 0.55, 1.6), CFrame.new(cote * 0.92, 0.68, 1.28), BLANC_PEINT, "Siege", Enum.Material.Fabric)
+		piece("CoqueSiege", Vector3.new(0.26, 0.62, 1.62), CFrame.new(cote * 1.0, 0.62, 1.28), COQUE_SIEGE)
+		piece("RebordSiege", Vector3.new(0.26, 1.25, 0.5), CFrame.new(cote * 0.86, 1.2, 2.12) * DOS, BLANC_PEINT, "Siege", Enum.Material.Fabric)
 	end
 
-	-- Levier de drift rouge (côté droit) avec sa poignée noire
-	piece("LevierDrift", Vector3.new(0.14, 0.14, 1.9), CFrame.new(1.45, 0.85, 1.35) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(220, 30, 35), nil, Enum.Material.SmoothPlastic)
-	piece("PoigneeLevier", Vector3.new(0.22, 0.22, 0.55), CFrame.new(1.45, 1.15, 0.45) * CFrame.Angles(math.rad(-20), 0, 0), NOIR_MAT, nil, Enum.Material.Fabric)
+	-- ── Levier de drift rouge : support, tige, poignée, pommeau ──
+	piece("LevierDrift", Vector3.new(0.2, 0.3, 0.4), CFrame.new(1.32, 0.05, 1.3), ACIER, nil, Enum.Material.Metal)
+	tube("LevierDrift", Vector3.new(1.35, 0.1, 1.3), Vector3.new(1.42, 1.2, 0.4), 0.14, Color3.fromRGB(220, 30, 35))
+	piece("PoigneeLevier", Vector3.new(0.22, 0.6, 0.22), CFrame.new(1.43, 1.38, 0.27) * CFrame.Angles(math.rad(-40), 0, 0), CAOUTCHOUC, nil, Enum.Material.Rubber)
+	piece("PoigneeLevier", Vector3.new(0.26, 0.26, 0.26), CFrame.new(1.44, 1.6, 0.08), Color3.fromRGB(220, 30, 35), nil, nil, Enum.PartType.Ball)
 
-	-- Néons sous le kart (underglow) + la lumière qu'ils projettent sur le sol
+	-- ── Roulettes arrière pivotantes : platine, pivot, fourche, roue ──
 	for _, cote in ipairs({ -1, 1 }) do
-		piece("Neon", Vector3.new(0.25, 0.12, 5.2), CFrame.new(cote * 1.6, -0.4, -0.1), Color3.new(1, 1, 1), "Neon", Enum.Material.Neon)
-		piece("Neon", Vector3.new(3, 0.12, 0.25), CFrame.new(0, -0.4, cote * 2.6), Color3.new(1, 1, 1), "Neon", Enum.Material.Neon)
+		local x = cote * 1.35
+		piece("TeteFourche", Vector3.new(0.5, 0.14, 0.5), CFrame.new(x, 0.48, 2.78), ACIER, nil, Enum.Material.Metal)
+		piece("TeteFourche", Vector3.new(0.3, 0.18, 0.18), CFrame.new(x, 0.34, 2.85) * CFrame.Angles(0, 0, math.rad(90)), ALU, nil, Enum.Material.Metal, CYL)
+		for _, s in ipairs({ -1, 1 }) do
+			piece("Fourche", Vector3.new(0.07, 0.62, 0.36), CFrame.new(x + s * 0.3, 0.08, 2.98) * CFrame.Angles(math.rad(-20), 0, 0), ACIER, nil, Enum.Material.Metal)
+		end
+		roue(Vector3.new(x, -0.12, 3.07), 0.9, 0.46, false)
 	end
+
+	-- Néons sous le cadre (underglow) + la lumière qu'ils projettent sur le sol
+	for _, cote in ipairs({ -1, 1 }) do
+		piece("Neon", Vector3.new(0.18, 0.1, 3.8), CFrame.new(cote * 1.65, -0.33, 0.6), BLANC_PEINT, "Neon", Enum.Material.Neon)
+	end
+	piece("Neon", Vector3.new(3, 0.1, 0.18), CFrame.new(0, -0.33, 2.55), BLANC_PEINT, "Neon", Enum.Material.Neon)
+	piece("Neon", Vector3.new(2.8, 0.1, 0.18), CFrame.new(0, -0.33, -1.9), BLANC_PEINT, "Neon", Enum.Material.Neon)
 	local attLumiere = Instance.new("Attachment")
 	attLumiere.Name = "SousLeKart"
 	attLumiere.Position = Vector3.new(0, -0.7, 0)
@@ -713,10 +839,10 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	lumiereNeon.Shadows = false
 	lumiereNeon.Parent = attLumiere
 
-	-- Plaque numéro à l'avant + autocollant et numéro sur les côtés
-	local plaque = piece("PlaqueNumero", Vector3.new(1.1, 0.45, 0.08), CFrame.new(0, 0.25, -3.62), Color3.fromRGB(245, 245, 245))
+	-- Plaque numéro au dos du siège (comme une plaque de course) + autocollant et numéro sur les flancs du siège
+	local plaque = piece("PlaqueNumero", Vector3.new(0.8, 0.5, 0.04), CFrame.new(0, 1.25, 2.44) * DOS, Color3.fromRGB(245, 245, 245))
 	local sgPlaque = Instance.new("SurfaceGui")
-	sgPlaque.Face = Enum.NormalId.Front
+	sgPlaque.Face = Enum.NormalId.Back -- (tournée vers l'arrière : lisible par ceux qui suivent)
 	sgPlaque.LightInfluence = 0.5
 	sgPlaque.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sgPlaque.PixelsPerStud = 60
@@ -730,7 +856,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	textePlaque.TextColor3 = Color3.fromRGB(20, 20, 24)
 	textePlaque.Parent = sgPlaque
 	for _, cote in ipairs({ -1, 1 }) do
-		local flanc = piece("Flanc", Vector3.new(0.05, 0.4, 1.8), CFrame.new(cote * 1.88, 0.3, -0.9), Color3.new(1, 1, 1), nil)
+		local flanc = piece("Flanc", Vector3.new(0.05, 0.45, 1.4), CFrame.new(cote * 1.14, 0.62, 1.28), Color3.new(1, 1, 1), nil)
 		flanc.Transparency = 1
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = cote < 0 and Enum.NormalId.Left or Enum.NormalId.Right
@@ -753,9 +879,9 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 
 	-- Éléments propres à chaque modèle de kart
 	if typeKart == "Chariot" then
-		local panier = piece("Panier", Vector3.new(3.6, 2, 2.2), CFrame.new(0, 1.4, -2.1), GRIS, nil, Enum.Material.DiamondPlate)
+		local panier = piece("Panier", Vector3.new(3.0, 1.6, 1.8), CFrame.new(0, 1.7, -2.75), GRIS, nil, Enum.Material.DiamondPlate)
 		panier.Transparency = 0.35
-		piece("Poignee", Vector3.new(3.4, 0.25, 0.25), CFrame.new(0, 2.6, -1), Color3.fromRGB(220, 40, 40))
+		piece("Poignee", Vector3.new(2.8, 0.25, 0.25), CFrame.new(0, 2.6, -1.75), Color3.fromRGB(220, 40, 40))
 	elseif typeKart == "Bolide" or typeKart == "ProDubai" then
 		local dore = typeKart == "ProDubai"
 		piece("Aileron", Vector3.new(4.2, 0.2, 1), CFrame.new(0, 2.5, 3), NOIR, (not dore) and "Carrosserie" or nil, dore and Enum.Material.Foil or nil).Color = dore and OR or NOIR
@@ -778,7 +904,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 				aile:SetAttribute("ArcEnCiel", true)
 			end
 		end
-		local corne = arrondi("CorneLicorne", Vector3.new(0.32, 1.5, 0.32), CFrame.new(0, 1.05, -2.55) * CFrame.Angles(math.rad(-30), 0, 0), OR, nil, Enum.Material.Foil)
+		local corne = arrondi("CorneLicorne", Vector3.new(0.32, 1.5, 0.32), CFrame.new(0, 1.0, -3.15) * CFrame.Angles(math.rad(-55), 0, 0), OR, nil, Enum.Material.Foil)
 		corne.Reflectance = 0.4
 		for _, cote in ipairs({ -1, 1 }) do
 			piece("SupportAileron", Vector3.new(0.18, 1.6, 0.35), CFrame.new(cote * 1.2, 1.7, 3.05), Color3.fromRGB(250, 250, 255), nil, Enum.Material.SmoothPlastic)
@@ -840,8 +966,10 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 		local ROUGE_NOEL = Color3.fromRGB(190, 20, 35)
 		local VERT_NOEL = Color3.fromRGB(20, 120, 55)
 		for _, p in ipairs(modele:GetChildren()) do
-			if p:IsA("BasePart") and (p.Name == "Roue" or p.Name == "Jante" or p.Name == "Fourche" or p.Name == "TeteFourche") then
+			if p:IsA("BasePart") and (p.Name == "Roue" or p.Name == "Jante" or p.Name == "Fourche" or p.Name == "TeteFourche"
+				or p.Name == "GardeBoue" or p.Name == "BandeGardeBoue") then
 				p.Transparency = 1 -- (un traîneau glisse sur ses patins)
+				p:SetAttribute("Cache", true)
 			end
 		end
 		for _, cote in ipairs({ -1, 1 }) do
@@ -967,7 +1095,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 	-- Le siège (on s'assoit dedans)
 	local siege = Instance.new("Seat")
 	siege.Name = "Siege"
-	siege.Size = Vector3.new(2, 0.45, 1.9)
+	siege.Size = Vector3.new(1.55, 0.26, 1.55) -- (le coussin du baquet)
 	siege.CFrame = chassis.CFrame * CFrame.new(0, 0.55, 1.2)
 	siege.Material = Enum.Material.Fabric
 	siege.CanCollide = false
