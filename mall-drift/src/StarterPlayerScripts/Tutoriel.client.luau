@@ -437,7 +437,7 @@ local function montrerEtape(n: number)
 	TweenService:Create(titre, TweenInfo.new(0.35, Enum.EasingStyle.Quint), { Position = UDim2.new(0, 30, 0, 32), TextTransparency = 0 }):Play()
 end
 
-local function terminer(vu: boolean)
+local function terminer(vu: boolean, echec: boolean?)
 	if not enCours then
 		return
 	end
@@ -469,7 +469,9 @@ local function terminer(vu: boolean)
 	local attente = joueur.CharacterAdded:Connect(function()
 		reapparu = true
 	end)
-	remotes:WaitForChild("TutoTermine", 120):FireServer()
+	-- (échec technique au démarrage : on revient au menu SANS marquer le tuto comme fait,
+	--  il se relancera à la prochaine venue)
+	remotes:WaitForChild("TutoTermine", 120):FireServer(if echec then { echec = true } else nil)
 	local typePlace = Config.TypeDePlace()
 	if typePlace == "Lobby" or typePlace == "ToutEnUn" then
 		local debut = os.clock()
@@ -580,9 +582,9 @@ local function lancer()
 	if not chassisDuKart() then
 		-- Échec : on ne laisse JAMAIS le joueur à pied au garage → retour propre au menu
 		-- (même chemin que « PASSER » : écran noir, réapparition, menu + récompenses)
-		warn("[Tutoriel] pas de kart reçu : tuto passé")
+		warn("[Tutoriel] pas de kart reçu : retour au menu (le tuto sera reproposé)")
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom -- (fin de la pré-chauffe)
-		terminer(false)
+		terminer(false, true)
 		return
 	end
 	task.wait(0.12) -- (le temps que la caméra se place derrière le kart)

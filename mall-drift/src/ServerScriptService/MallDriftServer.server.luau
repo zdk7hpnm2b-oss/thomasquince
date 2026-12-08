@@ -2649,7 +2649,7 @@ local function sauvegarder(joueur: Player, liberer: boolean?): boolean
 	if not profil or not profil.Charge or not magasin then
 		return false
 	end
-	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait,
+	local donnees = { XP = profil.XP, Record = profil.Record, Perso = profil.Perso, Pieces = profil.Pieces, Possessions = profil.Possessions, TutoFait = profil.TutoFait, TutoV2 = profil.TutoFait,
 		ToursRoue = profil.ToursRoue, DernierJourRoue = profil.DernierJourRoue, ToursGratuitsJour = profil.ToursGratuitsJour,
 		SerieJours = profil.SerieJours, DernierJourConnexion = profil.DernierJourConnexion, JourSeriePris = profil.JourSeriePris, Langue = profil.Langue, Musique = profil.Musique, Reglages = profil.Reglages }
 	donnees.Verrou = if liberer then nil else { s = SESSION, t = os.time() }
@@ -2738,7 +2738,9 @@ local function chargerProfil(joueur: Player)
 				profil.XP = type(donnees.XP) == "number" and math.max(0, math.floor(donnees.XP)) or 0
 				profil.Record = type(donnees.Record) == "number" and math.max(0, math.floor(donnees.Record)) or 0
 				profil.Pieces = type(donnees.Pieces) == "number" and math.max(0, math.floor(donnees.Pieces)) or 0
-				profil.TutoFait = donnees.TutoFait == true
+				-- (remise à zéro unique : un ancien bug marquait le tuto « fait » quand il n'avait
+				--  pas pu démarrer → ces comptes le revoient une fois)
+				profil.TutoFait = donnees.TutoFait == true and donnees.TutoV2 == true
 				profil.ToursRoue = type(donnees.ToursRoue) == "number" and math.clamp(math.floor(donnees.ToursRoue), 0, 9999) or 0
 				profil.DernierJourRoue = type(donnees.DernierJourRoue) == "number" and donnees.DernierJourRoue or 0
 				profil.ToursGratuitsJour = type(donnees.ToursGratuitsJour) == "number" and donnees.ToursGratuitsJour or 0
@@ -3861,6 +3863,8 @@ end
 -- TUTO : le joueur reçoit un kart dans le PARKING P1 du mall (petit circuit à part, script ParkingTuto)
 DebutTuto.OnServerEvent:Connect(function(joueur: Player)
 	if not profils[joueur] or tropRapide(joueur, "tuto", 3) or joueur:GetAttribute("EnSalle") then
+		warn(("[Tuto] départ refusé pour %s (profil chargé : %s, en salle : %s)"):format(joueur.Name,
+			tostring(profils[joueur] ~= nil), tostring(joueur:GetAttribute("EnSalle") == true)))
 		return
 	end
 	joueur:SetAttribute("EnTuto", true)
@@ -3988,14 +3992,17 @@ do
 	end)
 end
 
-TutoTermine.OnServerEvent:Connect(function(joueur: Player)
+TutoTermine.OnServerEvent:Connect(function(joueur: Player, info: any)
 	local profil = profils[joueur]
-	if profil and not profil.TutoFait then
-		profil.TutoFait = true
-		task.spawn(sauvegarder, joueur)
+	local echec = type(info) == "table" and info.echec == true -- (le tuto n'a pas pu démarrer)
+	if not echec then
+		if profil and not profil.TutoFait then
+			profil.TutoFait = true
+			task.spawn(sauvegarder, joueur)
+		end
+		stat("etape", joueur, 3, "Tuto termine")
+		joueur:SetAttribute("TutoFait", true)
 	end
-	stat("etape", joueur, 3, "Tuto termine")
-	joueur:SetAttribute("TutoFait", true)
 	if joueur:GetAttribute("EnTuto") then
 		joueur:SetAttribute("EnTuto", nil)
 		do
