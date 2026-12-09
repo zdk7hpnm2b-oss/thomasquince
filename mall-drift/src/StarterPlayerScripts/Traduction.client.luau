@@ -3,11 +3,9 @@
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
 	  en anglais ou en espagnol grâce au module Langue.
-	• Au premier lancement, la langue est choisie toute seule : celle du compte
-	  Roblox du joueur, sinon celle de son pays (France → français, Espagne,
-	  Mexique… → espagnol, tous les autres → anglais).
-	• Dans le menu (en haut à droite) : 🇫🇷 FR · 🇬🇧 EN · 🇪🇸 ES pour changer.
-	  Le choix est sauvegardé dans le profil du joueur.
+	• La langue est TOUJOURS celle du compte Roblox du joueur (aucun choix dans le menu) :
+	  français / anglais / espagnol = nos traductions ; toute autre langue = texte anglais
+	  traduit par la traduction automatique de Roblox (à activer dans le Creator Hub).
 ]]
 
 local Players = game:GetService("Players")
@@ -17,6 +15,12 @@ local TweenService = game:GetService("TweenService")
 local joueur = Players.LocalPlayer
 local Langue = require(ReplicatedStorage:WaitForChild("Langue"))
 local IconesTexte = require(ReplicatedStorage:WaitForChild("IconesTexte"))
+-- La langue du compte Roblox, tout de suite (avant de traduire le moindre texte)
+Langue.Detecter()
+-- FR / EN / ES : nos traductions faites main → la traduction automatique de Roblox est coupée
+-- (sinon elle retraduirait nos textes). Autres langues : elle reste active et traduit
+-- notre texte anglais dans la langue du joueur.
+local ROBLOX_TRADUIT = Langue.AutreLangue == true
 
 -- Traduit, puis met la vraie icône du pack à la place de l'emoji (s'il y en a une)
 local function final(objet: Instance, propriete: string, source: string): string
@@ -64,6 +68,11 @@ local function suivreProp(objet: Instance, propriete: string)
 end
 
 local function suivre(objet: Instance)
+	if not ROBLOX_TRADUIT and (objet:IsA("GuiBase2d") or objet:IsA("ProximityPrompt")) then
+		pcall(function()
+			(objet :: any).AutoLocalize = false
+		end)
+	end
 	if objet:GetAttribute("SansTraduction") then
 		return
 	end

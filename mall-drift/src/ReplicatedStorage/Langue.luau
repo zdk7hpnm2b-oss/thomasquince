@@ -1034,34 +1034,24 @@ end
 
 -- Langue par défaut : celle du compte Roblox, sinon le pays du joueur
 local defaut: string? = nil
-local PAYS_FR = { FR = true, BE = true, CH = true, LU = true, MC = true, CA = false, SN = true, CI = true, MA = true, DZ = true, TN = true, CM = true, ML = true, BF = true, NE = true, GN = true, BJ = true, TG = true, CD = true, CG = true, GA = true, MG = true, HT = true, RE = true, GP = true, MQ = true, GF = true, NC = true, PF = true, YT = true }
-local PAYS_ES = { ES = true, MX = true, AR = true, CO = true, CL = true, PE = true, VE = true, EC = true, GT = true, CU = true, BO = true, DO = true, HN = true, PY = true, SV = true, NI = true, CR = true, PA = true, UY = true, PR = true, GQ = true }
 
 function Langue.Detecter(): string
+	-- La langue du COMPTE ROBLOX du joueur, et rien d'autre (pas de choix dans le menu) :
+	--   • français / anglais / espagnol → nos traductions faites main
+	--   • toute autre langue (allemand, portugais, italien, turc, japonais…) → le jeu s'affiche
+	--     en anglais et la TRADUCTION AUTOMATIQUE de Roblox le met dans la langue du joueur
 	if defaut then
 		return defaut
 	end
 	local LocalizationService = game:GetService("LocalizationService")
-	local locale = string.lower(string.sub(LocalizationService.RobloxLocaleId or "", 1, 2))
-	if locale == "fr" or locale == "es" then
-		defaut = locale
-		return locale
-	end
 	local joueur = Players.LocalPlayer
-	local ok, pays = pcall(function()
-		return LocalizationService:GetCountryRegionForPlayerAsync(joueur)
-	end)
-	if ok and type(pays) == "string" then
-		if PAYS_FR[pays] then
-			defaut = "fr"
-		elseif PAYS_ES[pays] then
-			defaut = "es"
-		end
+	local id = LocalizationService.RobloxLocaleId
+	if (id == nil or id == "") and joueur then
+		id = joueur.LocaleId
 	end
-	if not defaut then
-		-- (Québec : langue du compte ; sinon l'anglais pour tous les autres pays)
-		defaut = if ok and pays == "CA" and locale == "fr" then "fr" else "en"
-	end
+	local locale = string.lower(string.sub(id or "", 1, 2))
+	defaut = if locale == "fr" or locale == "es" then locale else "en"
+	Langue.AutreLangue = locale ~= "" and locale ~= "fr" and locale ~= "es" and locale ~= "en"
 	return defaut :: string
 end
 
