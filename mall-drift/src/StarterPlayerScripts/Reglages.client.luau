@@ -169,7 +169,7 @@ local PRESETS = {
 		valeurs = { AssistanceConduite = "auto", GazAuto = true, DriftTactile = "maintenir", SensibiliteVolant = 1 },
 	},
 	{
-		nom = "🏆 Pro", aide = "Pro : aucune aide, tu gères tout toi-même.",
+		nom = "🏆  Pro", aide = "Pro : aucune aide, tu gères tout toi-même.",
 		valeurs = { AssistanceConduite = "aucune", GazAuto = false, DriftTactile = "maintenir", SensibiliteVolant = 1.2 },
 	},
 }
