@@ -2009,6 +2009,7 @@ Config.ReglagesParDefaut = {
 	TailleBoutons = 1, -- 0.8 (petits) à 1.25 (grands)
 	-- 🤖 ASSISTANCE DE CONDUITE : "aucune", "auto" (légère sur téléphone seulement), "legere", "forte"
 	AssistanceConduite = "auto",
+	AstuceReglagesVue = false, -- (la flèche « ⚙️ RÉGLAGES » après le 1er tuto : montrée une seule fois)
 }
 function Config.NettoyerReglages(r: any): { [string]: any }?
 	if type(r) ~= "table" then
@@ -2047,6 +2048,9 @@ function Config.NettoyerReglages(r: any): { [string]: any }?
 	nombre("TailleBoutons", 0.8, 1.25)
 	if r.AssistanceConduite == "aucune" or r.AssistanceConduite == "auto" or r.AssistanceConduite == "legere" or r.AssistanceConduite == "forte" then
 		propre.AssistanceConduite = r.AssistanceConduite
+	end
+	if type(r.AstuceReglagesVue) == "boolean" then
+		propre.AstuceReglagesVue = r.AstuceReglagesVue
 	end
 	return propre
 end
@@ -3077,6 +3081,8 @@ local D: { { string } } = {
 	{ "② Ou règle chaque option toi-même :", "② Or set each option yourself:", "② O ajusta cada opción tú mismo:" },
 	{ "📱 Téléphone", "📱 Phone", "📱 Móvil" },
 	{ "✅ Enregistré !", "✅ Saved!", "✅ ¡Guardado!" },
+	{ "Règle ici la difficulté (Facile, Normal, Pro) et les commandes du kart !", "Set the difficulty (Easy, Normal, Pro) and the kart controls here!", "¡Ajusta aquí la dificultad (Fácil, Normal, Pro) y los controles del kart!" },
+	{ "👍 Compris", "👍 Got it", "👍 Entendido" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -26143,6 +26149,14 @@ local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 local DEFAUT = Config.ReglagesParDefaut or {}
 
+-- (le joueur fait-il son 1er tuto pendant CETTE session ? → la flèche vers ⚙️ RÉGLAGES après)
+local tutoCetteSession = joueur:GetAttribute("EnTuto") == true
+joueur:GetAttributeChangedSignal("EnTuto"):Connect(function()
+	if joueur:GetAttribute("EnTuto") == true then
+		tutoCetteSession = true
+	end
+end)
+
 local OR = Color3.fromRGB(255, 205, 70)
 local FOND = Color3.fromRGB(22, 22, 28)
 local CASE = Color3.fromRGB(38, 38, 48)
@@ -26561,7 +26575,9 @@ end
 local defaut = bouton(fenetre, "↺ Par défaut", UDim2.fromOffset(200, 48), UDim2.new(0, 22, 1, -58))
 defaut.Activated:Connect(function()
 	for cle, v in pairs(DEFAUT) do
-		joueur:SetAttribute(cle, v)
+		if cle ~= "AstuceReglagesVue" then -- (la flèche du 1er jour ne revient pas)
+			joueur:SetAttribute(cle, v)
+		end
 	end
 	sauver()
 	montrerEnregistre()
@@ -26618,6 +26634,137 @@ voile.Activated:Connect(function()
 end)
 
 ---------------------------------------------------------------------
+-- 👉 LA FLÈCHE « ⚙️ RÉGLAGES » (1re partie seulement)
+-- Après le tuto et la pop-up du tour de roue : une flèche qui saute au-dessus du
+-- bouton RÉGLAGES + une bulle « règle la difficulté et les commandes ici ».
+-- Montrée UNE fois : c'est gardé dans les réglages sauvegardés (AstuceReglagesVue).
+---------------------------------------------------------------------
+local function astuceReglages(boutonReglages: TextButton, menu: GuiObject)
+	local playerGui = joueur:WaitForChild("PlayerGui")
+	local function dejaVue(): boolean
+		return joueur:GetAttribute("AstuceReglagesVue") == true
+	end
+	-- 1) Seulement pour un joueur qui vient de faire son 1er tuto
+	while not tutoCetteSession or joueur:GetAttribute("EnTuto") == true do
+		if dejaVue() then
+			return
+		end
+		task.wait(0.5)
+	end
+	-- 2) Attendre la pop-up du tour de roue (et la roue elle-même si on l'a tournée)
+	local popupVue = false
+	local debut = os.clock()
+	local calme = 0
+	while true do
+		task.wait(0.25)
+		if dejaVue() then
+			return
+		end
+		local popup = playerGui:FindFirstChild("PopupRoue") :: ScreenGui?
+		if popup and popup.Enabled then
+			popupVue = true
+		end
+		local autrePage = false
+		for _, nom in ipairs({ "PageCadeaux", "Magasin", "RoueDuJour", "Apercu", "PageClassement" }) do
+			local pg = menu:FindFirstChild(nom)
+			if pg and pg:IsA("GuiObject") and pg.Visible then
+				autrePage = true
+			end
+		end
+		local libre = menu.Visible and boutonReglages.Visible and not gui.Enabled and not autrePage
+			and not (popup and popup.Enabled) and joueur:GetAttribute("EnTuto") ~= true
+		calme = if libre then calme + 0.25 else 0
+		-- (pop-up vue puis fermée, ou pas de pop-up du tout au bout de 8 s)
+		if calme >= 1.5 and (popupVue or os.clock() - debut > 8) then
+			break
+		end
+	end
+
+	-- 3) La flèche et la bulle
+	local hud = boutonReglages:FindFirstAncestorOfClass("ScreenGui")
+	local g = Instance.new("ScreenGui")
+	g.Name = "AstuceReglages"
+	g.ResetOnSpawn = false
+	g.DisplayOrder = 35 -- (au-dessus du menu, sous la page Réglages)
+	if hud then
+		g.IgnoreGuiInset = hud.IgnoreGuiInset
+		g.ScreenInsets = hud.ScreenInsets
+	end
+	g.Parent = playerGui
+
+	local fleche = Instance.new("TextLabel")
+	fleche.AnchorPoint = Vector2.new(0.5, 0)
+	fleche.Size = UDim2.fromOffset(56, 56)
+	fleche.BackgroundTransparency = 1
+	fleche.Font = Enum.Font.FredokaOne
+	fleche.TextScaled = true
+	fleche.Text = "⬆️"
+	fleche:SetAttribute("SansTraduction", true)
+	fleche.Parent = g
+
+	local bulle = Instance.new("Frame")
+	bulle.AnchorPoint = Vector2.new(1, 0)
+	bulle.Size = UDim2.fromOffset(300, 128)
+	bulle.BackgroundColor3 = FOND
+	bulle.Parent = g
+	Instance.new("UICorner", bulle).CornerRadius = UDim.new(0, 14)
+	do
+		local bord = Instance.new("UIStroke")
+		bord.Color = OR
+		bord.Thickness = 2
+		bord.Parent = bulle
+	end
+	local echelleBulle = Instance.new("UIScale")
+	echelleBulle.Scale = Ecran.Facteur()
+	echelleBulle.Parent = bulle
+	local titre = texte(bulle, "⚙️ RÉGLAGES", UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 8), OR)
+	titre.TextXAlignment = Enum.TextXAlignment.Center
+	local phrase = texte(bulle, "Règle ici la difficulté (Facile, Normal, Pro) et les commandes du kart !", UDim2.new(1, -24, 0, 40), UDim2.fromOffset(12, 36))
+	phrase.TextWrapped = true
+	phrase.TextXAlignment = Enum.TextXAlignment.Center
+	local okAstuce = bouton(bulle, "👍 Compris", UDim2.fromOffset(140, 38), UDim2.new(0.5, -70, 1, -46))
+	okAstuce.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+
+	-- Le bouton RÉGLAGES clignote en or pour attirer l'œil
+	local trait = boutonReglages:FindFirstChildOfClass("UIStroke")
+	local epaisseurAvant = trait and trait.Thickness or 2
+
+	local fini = false
+	local function terminer()
+		if fini then
+			return
+		end
+		fini = true
+		g:Destroy()
+		if trait then
+			trait.Thickness = epaisseurAvant
+			trait.Transparency = 0.3
+		end
+		changer("AstuceReglagesVue", true) -- (sauvegardé : plus jamais la flèche)
+	end
+	okAstuce.Activated:Connect(terminer)
+	boutonReglages.Activated:Connect(terminer)
+
+	local t = 0
+	while not fini and g.Parent do
+		t += task.wait()
+		-- (la flèche suit le bouton, même si l'écran tourne ou change de taille)
+		local pos, taille = boutonReglages.AbsolutePosition, boutonReglages.AbsoluteSize
+		local saut = math.abs(math.sin(t * 4)) * 10
+		fleche.Position = UDim2.fromOffset(pos.X + taille.X / 2, pos.Y + taille.Y + 4 + saut)
+		local s = echelleBulle.Scale
+		bulle.Position = UDim2.fromOffset(math.max(pos.X + taille.X, 300 * s + 8), pos.Y + taille.Y + 64)
+		local visible = menu.Visible and not gui.Enabled
+		fleche.Visible = visible
+		bulle.Visible = visible
+		if trait then
+			trait.Thickness = 2 + 2 * math.abs(math.sin(t * 4))
+			trait.Transparency = 0
+		end
+	end
+end
+
+---------------------------------------------------------------------
 -- LE BOUTON ⚙️ DANS LE MENU (même rangée que 🎵 et les langues)
 ---------------------------------------------------------------------
 task.spawn(function()
@@ -26654,6 +26801,9 @@ task.spawn(function()
 		ouvrir(true)
 	end)
 	b.Parent = barre
+	task.spawn(function()
+		astuceReglages(b, menu :: GuiObject)
+	end)
 	-- (le menu se ferme : la page aussi)
 	if menu:IsA("GuiObject") then
 		menu:GetPropertyChangedSignal("Visible"):Connect(function()

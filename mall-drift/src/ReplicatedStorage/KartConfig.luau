@@ -756,6 +756,7 @@ Config.ReglagesParDefaut = {
 	TailleBoutons = 1, -- 0.8 (petits) à 1.25 (grands)
 	-- 🤖 ASSISTANCE DE CONDUITE : "aucune", "auto" (légère sur téléphone seulement), "legere", "forte"
 	AssistanceConduite = "auto",
+	AstuceReglagesVue = false, -- (la flèche « ⚙️ RÉGLAGES » après le 1er tuto : montrée une seule fois)
 }
 function Config.NettoyerReglages(r: any): { [string]: any }?
 	if type(r) ~= "table" then
@@ -794,6 +795,9 @@ function Config.NettoyerReglages(r: any): { [string]: any }?
 	nombre("TailleBoutons", 0.8, 1.25)
 	if r.AssistanceConduite == "aucune" or r.AssistanceConduite == "auto" or r.AssistanceConduite == "legere" or r.AssistanceConduite == "forte" then
 		propre.AssistanceConduite = r.AssistanceConduite
+	end
+	if type(r.AstuceReglagesVue) == "boolean" then
+		propre.AstuceReglagesVue = r.AstuceReglagesVue
 	end
 	return propre
 end

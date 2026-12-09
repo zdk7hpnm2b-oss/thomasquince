@@ -818,6 +818,8 @@ local D: { { string } } = {
 	{ "② Ou règle chaque option toi-même :", "② Or set each option yourself:", "② O ajusta cada opción tú mismo:" },
 	{ "📱 Téléphone", "📱 Phone", "📱 Móvil" },
 	{ "✅ Enregistré !", "✅ Saved!", "✅ ¡Guardado!" },
+	{ "Règle ici la difficulté (Facile, Normal, Pro) et les commandes du kart !", "Set the difficulty (Easy, Normal, Pro) and the kart controls here!", "¡Ajusta aquí la dificultad (Fácil, Normal, Pro) y los controles del kart!" },
+	{ "👍 Compris", "👍 Got it", "👍 Entendido" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
