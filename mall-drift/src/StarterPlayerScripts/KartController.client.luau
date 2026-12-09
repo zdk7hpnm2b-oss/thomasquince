@@ -2682,7 +2682,9 @@ end
 -- Le pilote drifte-t-il ? (mon kart : l'état du drift ; les autres : le kart glisse de côté)
 local function piloteEnDrift(k: Model): boolean
 	if kart and kart.modele == k then
-		return drift.actif == true
+		-- (MON kart : la main suit le bouton DRIFT lui-même, à l'image près : on « tire » le levier
+		--  au moment où on appuie, on le lâche au moment où on relâche)
+		return driftAppuye == true and kart.chassis.AssemblyLinearVelocity.Magnitude > 4
 	end
 	local ch = k.PrimaryPart
 	if not ch then
@@ -2690,7 +2692,7 @@ local function piloteEnDrift(k: Model): boolean
 	end
 	local v = ch.AssemblyLinearVelocity
 	local plat = Vector3.new(v.X, 0, v.Z)
-	if plat.Magnitude < 14 then
+	if plat.Magnitude < 10 then
 		return false
 	end
 	local av = ch.CFrame.LookVector
@@ -2698,7 +2700,7 @@ local function piloteEnDrift(k: Model): boolean
 	if av.Magnitude < 0.1 then
 		return false
 	end
-	return math.abs(plat.Unit:Dot(av.Unit)) < 0.93 -- (plus de ~21° de glisse)
+	return math.abs(plat.Unit:Dot(av.Unit)) < 0.96 -- (plus de ~16° de glisse)
 end
 
 local function majLevier(h: Humanoid, k: Model)
@@ -2710,13 +2712,24 @@ local function majLevier(h: Humanoid, k: Model)
 	if surLevier ~= e.surLevier then
 		e.surLevier = surLevier
 		local ik = e.ikDroite :: IKControl
-		ik.SmoothTime = 0.12 -- (la main glisse jusqu'au levier, puis revient au volant)
+		ik.SmoothTime = if surLevier then 0.05 else 0.09 -- (geste vif vers le levier, retour au volant un peu plus doux)
 		ik.Target = if surLevier then e.levier else e.volantD
 		ik.Pole = if surLevier then e.coudeLevier else e.coudeVolantD
 	end
 end
 
 local tourIK = 0
+-- MON pilote : vérifié à CHAQUE image (la main part au levier en même temps que le drift)
+RunService.RenderStepped:Connect(function()
+	local k = kart and kart.modele
+	if not k then
+		return
+	end
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if h and pilotesIK[h] then
+		pcall(majLevier, h, k)
+	end
+end)
 task.spawn(function()
 	while true do
 		task.wait(0.08) -- (rapide : la main part au levier dès le début du drift)

@@ -59,9 +59,11 @@ local function sauver()
 		end
 	end)
 end
+local montrerEnregistre: () -> () = function() end -- (définie avec la fenêtre)
 local function changer(cle: string, v: any)
 	joueur:SetAttribute(cle, v)
 	sauver()
+	montrerEnregistre()
 end
 
 ---------------------------------------------------------------------
@@ -71,7 +73,7 @@ end
 --   • chaque option a une petite phrase qui explique à quoi elle sert
 --   • gros boutons (faciles à toucher sur téléphone) + « ↺ Par défaut »
 ---------------------------------------------------------------------
-local LARGEUR, HAUTEUR = 600, 540
+local LARGEUR, HAUTEUR = 600, 570
 local GRIS = Color3.fromRGB(175, 175, 192)
 
 local gui = Instance.new("ScreenGui")
@@ -150,6 +152,26 @@ end
 local function colorer(b: TextButton, choisi: boolean)
 	b.BackgroundColor3 = if choisi then OR else CASE
 	b.TextColor3 = if choisi then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
+	-- (une coche ✔ en plus de la couleur : on voit tout de suite ce qui est choisi)
+	local coche = b:FindFirstChild("Coche") :: TextLabel?
+	if not coche then
+		local c = Instance.new("TextLabel")
+		c.Name = "Coche"
+		c.AnchorPoint = Vector2.new(0.5, 0.5)
+		c.Position = UDim2.new(1, 0, 0, 0)
+		c.Size = UDim2.fromOffset(24, 24)
+		c.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
+		c.TextColor3 = Color3.new(1, 1, 1)
+		c.Font = Enum.Font.FredokaOne
+		c.TextScaled = true
+		c.Text = "✔"
+		c.ZIndex = b.ZIndex + 1
+		c:SetAttribute("SansTraduction", true)
+		Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
+		c.Parent = b
+		coche = c
+	end
+	(coche :: TextLabel).Visible = choisi
 end
 
 texte(fenetre, "⚙️ RÉGLAGES", UDim2.fromOffset(300, 38), UDim2.fromOffset(22, 14), OR)
@@ -174,7 +196,7 @@ local PRESETS = {
 	},
 }
 do
-	texte(fenetre, "Niveau de conduite :", UDim2.fromOffset(200, 24), UDim2.fromOffset(22, 64), GRIS)
+	texte(fenetre, "① Choisis ton niveau (ça règle tout d'un coup) :", UDim2.fromOffset(LARGEUR - 44, 24), UDim2.fromOffset(22, 64), GRIS)
 	local boutons = {}
 	local largeur = math.floor((LARGEUR - 44 - 2 * 8) / 3)
 	for i, p in ipairs(PRESETS) do
@@ -185,6 +207,7 @@ do
 				joueur:SetAttribute(cle, v)
 			end
 			sauver()
+			montrerEnregistre()
 		end)
 	end
 	local aidePreset = texte(fenetre, "", UDim2.fromOffset(LARGEUR - 44, 22), UDim2.fromOffset(22, 148), GRIS)
@@ -211,11 +234,12 @@ do
 end
 
 -- 2) LES ONGLETS
-local HAUT_PAGES = 222
+local HAUT_PAGES = 252
 local pages: { [string]: ScrollingFrame } = {}
 local ongletsBoutons: { [string]: TextButton } = {}
-local ONGLETS = { { "conduite", "🎮 Conduite" }, { "tactile", "📱 Tactile" }, { "son", "🔊 Son" }, { "image", "✨ Image" } }
+local ONGLETS = { { "conduite", "🎮 Conduite" }, { "tactile", "📱 Téléphone" }, { "son", "🔊 Son" }, { "image", "✨ Image" } }
 local ongletActif = "conduite"
+texte(fenetre, "② Ou règle chaque option toi-même :", UDim2.fromOffset(LARGEUR - 44, 24), UDim2.fromOffset(22, 174), GRIS)
 local function montrerOnglet(id: string)
 	ongletActif = id
 	for cle, page in pairs(pages) do
@@ -226,7 +250,7 @@ end
 do
 	local largeur = math.floor((LARGEUR - 44 - 3 * 6) / 4)
 	for i, o in ipairs(ONGLETS) do
-		local b = bouton(fenetre, o[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(22 + (i - 1) * (largeur + 6), 174))
+		local b = bouton(fenetre, o[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(22 + (i - 1) * (largeur + 6), 202))
 		ongletsBoutons[o[1]] = b
 		b.Activated:Connect(function()
 			montrerOnglet(o[1])
@@ -415,9 +439,27 @@ defaut.Activated:Connect(function()
 		joueur:SetAttribute(cle, v)
 	end
 	sauver()
+	montrerEnregistre()
 end)
 local ok = bouton(fenetre, "✅ OK", UDim2.fromOffset(160, 48), UDim2.new(1, -182, 1, -58))
 ok.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+do
+	-- « ✅ Enregistré ! » s'affiche un instant après chaque changement (c'est gardé pour la prochaine fois)
+	local note = texte(fenetre, "✅ Enregistré !", UDim2.fromOffset(150, 26), UDim2.new(0.5, -75, 1, -46), Color3.fromRGB(110, 230, 140))
+	note.TextXAlignment = Enum.TextXAlignment.Center
+	note.Visible = false
+	local jeton = 0
+	montrerEnregistre = function()
+		jeton += 1
+		local moi = jeton
+		note.Visible = true
+		task.delay(1.6, function()
+			if jeton == moi then
+				note.Visible = false
+			end
+		end)
+	end
+end
 
 local function majTout()
 	for _, f in ipairs(majs) do
