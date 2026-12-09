@@ -19272,12 +19272,11 @@ local function poserMains(h: Humanoid, pilote: Model, kart: Model)
 	}
 end
 
--- Le pilote drifte-t-il ? (mon kart : l'état du drift ; les autres : le kart glisse de côté)
+-- Le pilote drifte-t-il ? Le kart glisse de côté (pour TOUS les karts), ou bien,
+-- pour MON kart, le bouton DRIFT est appuyé (la main part au levier dès l'appui).
 local function piloteEnDrift(k: Model): boolean
-	if kart and kart.modele == k then
-		-- (MON kart : la main suit le bouton DRIFT lui-même, à l'image près : on « tire » le levier
-		--  au moment où on appuie, on le lâche au moment où on relâche)
-		return driftAppuye == true and kart.chassis.AssemblyLinearVelocity.Magnitude > 4
+	if kart and kart.modele == k and driftAppuye == true and kart.chassis.AssemblyLinearVelocity.Magnitude > 4 then
+		return true
 	end
 	local ch = k.PrimaryPart
 	if not ch then
