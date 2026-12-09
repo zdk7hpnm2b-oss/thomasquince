@@ -1,11 +1,10 @@
 --[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
-	⚙️ La page RÉGLAGES (bouton ⚙️ en haut à droite du menu, à côté de 🎵 et des langues) :
-	  • 🎵 Volume de la musique          • 🔊 Volume des effets (kart + ambiance du mall)
-	  • 🎮 Sensibilité du volant         • 🎥 Caméra au départ (Arrière / GoPro)
-	  • ✨ Graphismes (Auto / Beau / Fluide)
-	  • ⚡ Accélération auto (seulement sur téléphone / tablette)
+	⚙️ La page RÉGLAGES (bouton « ⚙️ RÉGLAGES » en haut à droite du menu, à côté de 🎵) :
+	  • 3 niveaux en un clic : 🧒 Facile / 🙂 Normal / 🏆 Pro
+	  • onglets 🎮 Conduite (aide IA, accélération, volant, caméra) · 📱 Tactile (façon de tourner,
+	    côté des pédales, taille des boutons, drift) · 🔊 Son · ✨ Image
 	Les choix sont des attributs du joueur (lus par les autres scripts) et sont sauvegardés
 	par le serveur (ils suivent le joueur la prochaine fois).
 ]]
@@ -66,8 +65,15 @@ local function changer(cle: string, v: any)
 end
 
 ---------------------------------------------------------------------
--- LA FENÊTRE
+-- LA FENÊTRE : simple et lisible
+--   • en haut : 3 PRÉRÉGLAGES en un clic (🧒 Facile / 🙂 Normal / 🏆 Pro)
+--   • des ONGLETS (🎮 Conduite · 📱 Tactile · 🔊 Son · ✨ Image) : peu de lignes par page
+--   • chaque option a une petite phrase qui explique à quoi elle sert
+--   • gros boutons (faciles à toucher sur téléphone) + « ↺ Par défaut »
 ---------------------------------------------------------------------
+local LARGEUR, HAUTEUR = 600, 540
+local GRIS = Color3.fromRGB(175, 175, 192)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "PageReglages"
 gui.ResetOnSpawn = false
@@ -87,7 +93,7 @@ voile.Parent = gui
 local fenetre = Instance.new("Frame")
 fenetre.AnchorPoint = Vector2.new(0.5, 0.5)
 fenetre.Position = UDim2.fromScale(0.5, 0.5)
-fenetre.Size = UDim2.fromOffset(560, 470)
+fenetre.Size = UDim2.fromOffset(LARGEUR, HAUTEUR)
 fenetre.BackgroundColor3 = FOND
 fenetre.Active = true
 fenetre.Parent = gui
@@ -103,7 +109,7 @@ echelle.Parent = fenetre
 local function majEchelle()
 	local vue = workspace.CurrentCamera.ViewportSize
 	-- (tient toujours dans l'écran, même sur un petit téléphone en paysage)
-	echelle.Scale = math.clamp(math.min((vue.X - 40) / 560, (vue.Y - 30) / 470), 0.45, 1.2)
+	echelle.Scale = math.clamp(math.min((vue.X - 30) / LARGEUR, (vue.Y - 20) / HAUTEUR), 0.45, 1.2)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
 majEchelle()
@@ -134,129 +140,284 @@ local function bouton(parent: Instance, t: string, taille: UDim2, position: UDim
 	b.Parent = parent
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
 	local marge = Instance.new("UIPadding")
-	marge.PaddingTop = UDim.new(0, 7)
-	marge.PaddingBottom = UDim.new(0, 7)
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
 	marge.PaddingLeft = UDim.new(0, 6)
 	marge.PaddingRight = UDim.new(0, 6)
 	marge.Parent = b
 	return b
 end
-
-texte(fenetre, "⚙️ RÉGLAGES", UDim2.new(0.6, 0, 0, 40), UDim2.fromOffset(24, 16), OR)
-local fermer = bouton(fenetre, "✕", UDim2.fromOffset(44, 44), UDim2.new(1, -60, 0, 14))
-fermer.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
-
--- (le contenu défile : sur téléphone il y a plus de lignes que d'écran)
-local contenu = Instance.new("ScrollingFrame")
-contenu.Position = UDim2.fromOffset(0, 70)
-contenu.Size = UDim2.new(1, -6, 1, -80)
-contenu.BackgroundTransparency = 1
-contenu.BorderSizePixel = 0
-contenu.ScrollBarThickness = 6
-contenu.ScrollBarImageColor3 = OR
-contenu.ScrollingDirection = Enum.ScrollingDirection.Y
-contenu.Parent = fenetre
-
-local majs: { () -> () } = {}
-local y = 4
-local HAUTEUR_LIGNE = 62
-
--- Ligne avec −  [valeur]  +
-local function ligneCurseur(titre: string, cle: string, mini: number, maxi: number, pas: number, format: (number) -> string)
-	texte(contenu, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
-	local moins = bouton(contenu, "−", UDim2.fromOffset(52, 46), UDim2.fromOffset(290, y + 4))
-	local affichage = texte(contenu, "", UDim2.fromOffset(110, 34), UDim2.fromOffset(348, y + 10), OR)
-	affichage.TextXAlignment = Enum.TextXAlignment.Center
-	local plus = bouton(contenu, "+", UDim2.fromOffset(52, 46), UDim2.fromOffset(464, y + 4))
-	local function maj()
-		affichage.Text = format(valeur(cle) or 1)
-	end
-	moins.Activated:Connect(function()
-		changer(cle, math.clamp(math.floor(((valeur(cle) or 1) - pas) * 100 + 0.5) / 100, mini, maxi))
-	end)
-	plus.Activated:Connect(function()
-		changer(cle, math.clamp(math.floor(((valeur(cle) or 1) + pas) * 100 + 0.5) / 100, mini, maxi))
-	end)
-	joueur:GetAttributeChangedSignal(cle):Connect(maj)
-	table.insert(majs, maj)
-	y += HAUTEUR_LIGNE
+local function colorer(b: TextButton, choisi: boolean)
+	b.BackgroundColor3 = if choisi then OR else CASE
+	b.TextColor3 = if choisi then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
 end
 
--- Ligne avec des choix [A] [B] [C] (large = le titre au-dessus, les choix sur toute la largeur)
-local function ligneChoix(titre: string, cle: string, choix: { { any } }, large: boolean?)
-	local x0, largeurTotale = 290, 226
-	if large then
-		texte(contenu, titre, UDim2.new(0, 480, 0, 28), UDim2.fromOffset(24, y + 6))
-		y += 36
-		x0, largeurTotale = 24, 492
-	else
-		texte(contenu, titre, UDim2.new(0, 250, 0, 30), UDim2.fromOffset(24, y + 12))
-	end
-	local largeur = math.floor((largeurTotale - (#choix - 1) * 6) / #choix)
+texte(fenetre, "⚙️ RÉGLAGES", UDim2.fromOffset(300, 38), UDim2.fromOffset(22, 14), OR)
+local fermer = bouton(fenetre, "✕", UDim2.fromOffset(50, 50), UDim2.new(1, -64, 0, 10))
+fermer.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
+
+local majs: { () -> () } = {}
+
+-- 1) LES PRÉRÉGLAGES (un clic = tout est réglé)
+local PRESETS = {
+	{
+		nom = "🧒 Facile", aide = "Facile : l'aide évite les murs, accélération et drift automatiques.",
+		valeurs = { AssistanceConduite = "forte", GazAuto = true, DriftTactile = "auto", SensibiliteVolant = 0.8 },
+	},
+	{
+		nom = "🙂 Normal", aide = "Normal : un peu d'aide sur téléphone, accélération automatique.",
+		valeurs = { AssistanceConduite = "auto", GazAuto = true, DriftTactile = "maintenir", SensibiliteVolant = 1 },
+	},
+	{
+		nom = "🏆 Pro", aide = "Pro : aucune aide, tu gères tout toi-même.",
+		valeurs = { AssistanceConduite = "aucune", GazAuto = false, DriftTactile = "maintenir", SensibiliteVolant = 1.2 },
+	},
+}
+do
+	texte(fenetre, "Niveau de conduite :", UDim2.fromOffset(200, 24), UDim2.fromOffset(22, 64), GRIS)
 	local boutons = {}
-	for i, c in ipairs(choix) do
-		local b = bouton(contenu, c[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(x0 + (i - 1) * (largeur + 6), y + 4))
+	local largeur = math.floor((LARGEUR - 44 - 2 * 8) / 3)
+	for i, p in ipairs(PRESETS) do
+		local b = bouton(fenetre, p.nom, UDim2.fromOffset(largeur, 52), UDim2.fromOffset(22 + (i - 1) * (largeur + 8), 92))
+		boutons[i] = b
 		b.Activated:Connect(function()
-			changer(cle, c[1])
+			for cle, v in pairs(p.valeurs) do
+				joueur:SetAttribute(cle, v)
+			end
+			sauver()
+		end)
+	end
+	local aidePreset = texte(fenetre, "", UDim2.fromOffset(LARGEUR - 44, 22), UDim2.fromOffset(22, 148), GRIS)
+	local function maj()
+		local actif = nil
+		for i, p in ipairs(PRESETS) do
+			local ok = true
+			for cle, v in pairs(p.valeurs) do
+				if valeur(cle) ~= v then
+					ok = false
+				end
+			end
+			colorer(boutons[i], ok)
+			if ok then
+				actif = p
+			end
+		end
+		aidePreset.Text = if actif then actif.aide else "Réglages personnalisés (choisis un niveau pour tout régler d'un coup)."
+	end
+	for cle in pairs(PRESETS[1].valeurs) do -- (les 3 niveaux règlent les mêmes options)
+		joueur:GetAttributeChangedSignal(cle):Connect(maj)
+	end
+	table.insert(majs, maj)
+end
+
+-- 2) LES ONGLETS
+local HAUT_PAGES = 222
+local pages: { [string]: ScrollingFrame } = {}
+local ongletsBoutons: { [string]: TextButton } = {}
+local ONGLETS = { { "conduite", "🎮 Conduite" }, { "tactile", "📱 Tactile" }, { "son", "🔊 Son" }, { "image", "✨ Image" } }
+local ongletActif = "conduite"
+local function montrerOnglet(id: string)
+	ongletActif = id
+	for cle, page in pairs(pages) do
+		page.Visible = cle == id
+		colorer(ongletsBoutons[cle], cle == id)
+	end
+end
+do
+	local largeur = math.floor((LARGEUR - 44 - 3 * 6) / 4)
+	for i, o in ipairs(ONGLETS) do
+		local b = bouton(fenetre, o[2], UDim2.fromOffset(largeur, 46), UDim2.fromOffset(22 + (i - 1) * (largeur + 6), 174))
+		ongletsBoutons[o[1]] = b
+		b.Activated:Connect(function()
+			montrerOnglet(o[1])
+		end)
+		local page = Instance.new("ScrollingFrame")
+		page.Name = "Page_" .. o[1]
+		page.Position = UDim2.fromOffset(0, HAUT_PAGES)
+		page.Size = UDim2.new(1, -6, 1, -HAUT_PAGES - 64)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 8
+		page.ScrollBarImageColor3 = OR
+		page.ScrollingDirection = Enum.ScrollingDirection.Y
+		page.CanvasSize = UDim2.new()
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.Visible = false
+		page.Parent = fenetre
+		pages[o[1]] = page
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 8)
+		marge.PaddingBottom = UDim.new(0, 8)
+		marge.PaddingLeft = UDim.new(0, 22)
+		marge.PaddingRight = UDim.new(0, 16)
+		marge.Parent = page
+		local liste = Instance.new("UIListLayout")
+		liste.Padding = UDim.new(0, 10)
+		liste.SortOrder = Enum.SortOrder.LayoutOrder
+		liste.Parent = page
+	end
+end
+
+-- Une « carte » par option : titre + phrase d'explication, puis les boutons en dessous
+local ordre = 0
+local function carte(page: ScrollingFrame, titre: string, explication: string): Frame
+	ordre += 1
+	local c = Instance.new("Frame")
+	c.LayoutOrder = ordre
+	c.Size = UDim2.new(1, 0, 0, 112)
+	c.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+	c.Parent = page
+	Instance.new("UICorner", c).CornerRadius = UDim.new(0, 12)
+	texte(c, titre, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 6))
+	local e = texte(c, explication, UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 33), GRIS)
+	e.Name = "Explication"
+	e.TextWrapped = true
+	return c
+end
+
+local function ligneChoix(page: ScrollingFrame, titre: string, explication: string, cle: string, choix: { { any } })
+	local c = carte(page, titre, explication)
+	local n = #choix
+	local boutons = {}
+	for i, ch in ipairs(choix) do
+		local b = bouton(c, ch[2], UDim2.new(1 / n, -10, 0, 50), UDim2.new((i - 1) / n, 8, 0, 56))
+		b.Activated:Connect(function()
+			changer(cle, ch[1])
 		end)
 		boutons[i] = b
 	end
 	local function maj()
-		for i, c in ipairs(choix) do
-			local choisi = valeur(cle) == c[1]
-			boutons[i].BackgroundColor3 = if choisi then OR else CASE
-			boutons[i].TextColor3 = if choisi then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
+		for i, ch in ipairs(choix) do
+			colorer(boutons[i], valeur(cle) == ch[1])
 		end
 	end
 	joueur:GetAttributeChangedSignal(cle):Connect(maj)
 	table.insert(majs, maj)
-	y += HAUTEUR_LIGNE
+	return c
 end
 
-local function pourcent(v: number): string
-	return ("%d %%"):format(math.floor(v * 100 + 0.5))
+-- Curseur : [ − ]  ██████░░░░ 60 %  [ + ]   (on peut aussi toucher la barre)
+local function ligneCurseur(page: ScrollingFrame, titre: string, explication: string, cle: string, mini: number, maxi: number, pas: number)
+	local c = carte(page, titre, explication)
+	local moins = bouton(c, "−", UDim2.fromOffset(60, 50), UDim2.fromOffset(8, 56))
+	local plus = bouton(c, "+", UDim2.fromOffset(60, 50), UDim2.new(1, -68, 0, 56))
+	local fond = Instance.new("TextButton")
+	fond.Text = ""
+	fond.AutoButtonColor = false
+	fond.BackgroundColor3 = CASE
+	fond.Position = UDim2.fromOffset(78, 62)
+	fond.Size = UDim2.new(1, -156, 0, 38)
+	fond.Parent = c
+	Instance.new("UICorner", fond).CornerRadius = UDim.new(0, 10)
+	local rempli = Instance.new("Frame")
+	rempli.BackgroundColor3 = OR
+	rempli.BorderSizePixel = 0
+	rempli.Size = UDim2.fromScale(0.5, 1)
+	rempli.Parent = fond
+	Instance.new("UICorner", rempli).CornerRadius = UDim.new(0, 10)
+	local chiffre = texte(fond, "", UDim2.new(1, 0, 0.7, 0), UDim2.fromScale(0, 0.15), Color3.new(1, 1, 1))
+	chiffre.TextXAlignment = Enum.TextXAlignment.Center
+	chiffre.TextStrokeTransparency = 0.4
+	local function regler(v: number)
+		local arrondi = math.floor(math.floor(v / pas + 0.5) * pas * 100 + 0.5) / 100
+		changer(cle, math.clamp(arrondi, mini, maxi))
+	end
+	local function maj()
+		local v = valeur(cle) or 1
+		rempli.Size = UDim2.fromScale(math.clamp((v - mini) / (maxi - mini), 0.03, 1), 1)
+		chiffre.Text = ("%d %%"):format(math.floor(v * 100 + 0.5))
+	end
+	moins.Activated:Connect(function()
+		regler((valeur(cle) or 1) - pas)
+	end)
+	plus.Activated:Connect(function()
+		regler((valeur(cle) or 1) + pas)
+	end)
+	fond.Activated:Connect(function(entree: InputObject?)
+		local x = if entree then entree.Position.X else nil
+		if x and fond.AbsoluteSize.X > 0 then
+			local f = math.clamp((x - fond.AbsolutePosition.X) / fond.AbsoluteSize.X, 0, 1)
+			regler(mini + f * (maxi - mini))
+		end
+	end)
+	joueur:GetAttributeChangedSignal(cle):Connect(maj)
+	table.insert(majs, maj)
 end
-ligneCurseur("🎵 Musique", "VolumeMusique", 0, 1, 0.1, pourcent)
-ligneCurseur("🔊 Effets et ambiance", "VolumeEffets", 0, 1, 0.1, pourcent)
-ligneCurseur("🎮 Sensibilité du volant", "SensibiliteVolant", 0.5, 1.5, 0.1, pourcent)
-ligneChoix("🎥 Caméra au départ", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
-ligneChoix("✨ Graphismes", "Graphismes", { { "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" } })
+
+-- 🎮 CONDUITE
 do
-	-- 📱 CONDUITE SUR TÉLÉPHONE (comme dans les meilleurs jeux de course mobiles)
-	-- (toujours affichée : réglable aussi depuis un PC, ça s'applique sur l'écran tactile)
-	texte(contenu, "📱 CONDUITE SUR TÉLÉPHONE / TABLETTE", UDim2.new(0, 480, 0, 30), UDim2.fromOffset(24, y + 14), OR)
-	y += 50
-	if not Ecran.Tactile() then
-		local note = texte(contenu, "(S'applique quand tu joues sur un écran tactile.)", UDim2.new(0, 492, 0, 20), UDim2.fromOffset(24, y - 8), Color3.fromRGB(180, 180, 195))
-		note.TextWrapped = true
-		y += 18
-	end
-	ligneChoix("🎮 Pour tourner", "ModeTactile", {
-		{ "joystick", "🕹️ Joystick" }, { "fleches", "◀ ▶ Flèches" }, { "volant", "🛞 Volant" }, { "inclinaison", "📱 Pencher" },
-	}, true)
-	ligneChoix("⚡ Accélération", "GazAuto", { { true, "Auto" }, { false, "Manuelle" } })
-	ligneChoix("💨 Drift", "DriftTactile", { { "maintenir", "Maintenir" }, { "appui", "Appui" }, { "auto", "Auto" } })
-	if game:GetService("UserInputService").AccelerometerEnabled then
-		ligneChoix("↔️ Inverser l'inclinaison", "InverserInclinaison", { { false, "Non" }, { true, "Oui" } })
-	end
-	-- (petite explication du choix en cours)
-	local aide = texte(contenu, "", UDim2.new(0, 492, 0, 40), UDim2.fromOffset(24, y + 4), Color3.fromRGB(180, 180, 195))
-	aide.TextWrapped = true
-	local AIDES = {
-		joystick = "Joystick à gauche pour tourner (et accélérer en mode manuel).",
-		fleches = "Boutons ◀ ▶ à gauche pour tourner, GAZ et FREIN à droite.",
-		volant = "Pose ton pouce sur le volant à gauche et fais-le tourner.",
-		inclinaison = "Penche le téléphone comme un volant. GAZ et FREIN à droite.",
-	}
-	local function majAide()
-		aide.Text = AIDES[valeur("ModeTactile") or "joystick"] or ""
-	end
-	joueur:GetAttributeChangedSignal("ModeTactile"):Connect(majAide)
-	table.insert(majs, majAide)
-	y += 50
+	local p = pages.conduite
+	ligneChoix(p, "🤖 Aide à la conduite", "Évite les murs et ralentit avant les virages.", "AssistanceConduite", {
+		{ "aucune", "Aucune" }, { "auto", "📱 Auto" }, { "legere", "Légère" }, { "forte", "Forte" },
+	})
+	ligneChoix(p, "⚡ Accélération", "Auto : le kart accélère tout seul (sur téléphone).", "GazAuto", { { true, "Auto" }, { false, "Manuelle" } })
+	ligneCurseur(p, "🎮 Sensibilité du volant", "Moins = le kart tourne plus doucement.", "SensibiliteVolant", 0.5, 1.5, 0.1)
+	ligneChoix(p, "🎥 Caméra au départ", "Arrière : derrière le kart. GoPro : vue du pilote.", "CameraDefaut", { { "derriere", "Arrière" }, { "gopro", "GoPro" } })
 end
-contenu.CanvasSize = UDim2.fromOffset(0, y + 10)
-fenetre.Size = UDim2.fromOffset(560, math.min(y + 90, 470))
+
+-- 📱 TACTILE (téléphone / tablette)
+do
+	local p = pages.tactile
+	if not Ecran.Tactile() then
+		ordre += 1
+		local note = texte(p, "(S'applique quand tu joues sur un écran tactile.)", UDim2.new(1, 0, 0, 20), UDim2.new(), GRIS)
+		note.LayoutOrder = ordre
+	end
+	local carteTourner = ligneChoix(p, "🕹️ Pour tourner", "", "ModeTactile", {
+		{ "joystick", "🕹️ Joystick" }, { "fleches", "◀ ▶ Flèches" }, { "volant", "🛞 Volant" }, { "inclinaison", "📱 Pencher" },
+	})
+	do
+		-- (la phrase d'explication change selon le choix)
+		local aide = carteTourner:FindFirstChild("Explication") :: TextLabel?
+		local AIDES = {
+			joystick = "Joystick pour tourner (et accélérer en mode manuel).",
+			fleches = "Boutons ◀ ▶ pour tourner, GAZ et FREIN de l'autre côté.",
+			volant = "Pose ton pouce sur le volant et fais-le tourner.",
+			inclinaison = "Penche le téléphone comme un volant.",
+		}
+		local function majAide()
+			if aide and aide:IsA("TextLabel") then
+				aide.Text = AIDES[valeur("ModeTactile") or "joystick"] or ""
+			end
+		end
+		joueur:GetAttributeChangedSignal("ModeTactile"):Connect(majAide)
+		table.insert(majs, majAide)
+	end
+	ligneChoix(p, "🔄 Côté des pédales", "Mets GAZ, FREIN et DRIFT à gauche si tu préfères.", "CommandesInversees", { { false, "À droite" }, { true, "À gauche" } })
+	ligneChoix(p, "🔘 Taille des boutons", "Plus grands = plus faciles à toucher.", "TailleBoutons", { { 0.8, "Petits" }, { 1, "Normaux" }, { 1.25, "Grands" } })
+	ligneChoix(p, "💨 Drift", "Maintenir : garde le doigt. Appui : ON/OFF. Auto : en braquant fort.", "DriftTactile", {
+		{ "maintenir", "Maintenir" }, { "appui", "Appui" }, { "auto", "Auto" },
+	})
+	if game:GetService("UserInputService").AccelerometerEnabled then
+		ligneChoix(p, "↔️ Inverser l'inclinaison", "Si le kart tourne à l'envers en penchant.", "InverserInclinaison", { { false, "Non" }, { true, "Oui" } })
+	end
+end
+
+-- 🔊 SON
+do
+	local p = pages.son
+	ligneCurseur(p, "🎵 Musique", "Le volume de la musique.", "VolumeMusique", 0, 1, 0.1)
+	ligneCurseur(p, "🔊 Effets et ambiance", "Moteur, drift et bruits du mall.", "VolumeEffets", 0, 1, 0.1)
+end
+
+-- ✨ IMAGE
+do
+	local p = pages.image
+	ligneChoix(p, "✨ Graphismes", "Fluide : pour les téléphones qui rament. Beau : plus de détails.", "Graphismes", {
+		{ "auto", "Auto" }, { "beau", "Beau" }, { "fluide", "Fluide" },
+	})
+end
+
+-- EN BAS : « ↺ Par défaut » et « ✅ OK »
+local defaut = bouton(fenetre, "↺ Par défaut", UDim2.fromOffset(200, 48), UDim2.new(0, 22, 1, -58))
+defaut.Activated:Connect(function()
+	for cle, v in pairs(DEFAUT) do
+		joueur:SetAttribute(cle, v)
+	end
+	sauver()
+end)
+local ok = bouton(fenetre, "✅ OK", UDim2.fromOffset(160, 48), UDim2.new(1, -182, 1, -58))
+ok.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
 
 local function majTout()
 	for _, f in ipairs(majs) do
@@ -267,6 +428,7 @@ end
 local function ouvrir(ouverte: boolean)
 	gui.Enabled = ouverte
 	if ouverte then
+		montrerOnglet(ongletActif)
 		majTout()
 		majEchelle()
 		local base = echelle.Scale
@@ -274,7 +436,14 @@ local function ouvrir(ouverte: boolean)
 		TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
 	end
 end
+-- (sur téléphone, on ouvre directement l'onglet Tactile la première fois)
+if Ecran.Tactile() then
+	ongletActif = "tactile"
+end
 fermer.Activated:Connect(function()
+	ouvrir(false)
+end)
+ok.Activated:Connect(function()
 	ouvrir(false)
 end)
 voile.Activated:Connect(function()
@@ -296,14 +465,13 @@ task.spawn(function()
 	local b = Instance.new("TextButton")
 	b.Name = "BoutonReglages"
 	b.LayoutOrder = -2 -- (tout à gauche de la rangée)
-	b.Size = UDim2.new(0, 40, 0, 36)
+	b.Size = UDim2.new(0, 150, 0, 36) -- (bien visible : les boutons de langue ne sont plus là)
 	b.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.Font = Enum.Font.FredokaOne
 	b.TextScaled = true
-	b.Text = "⚙️"
+	b.Text = "⚙️ RÉGLAGES"
 	b.ZIndex = 22
-	b:SetAttribute("SansTraduction", true)
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
 	local trait = Instance.new("UIStroke")
 	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border

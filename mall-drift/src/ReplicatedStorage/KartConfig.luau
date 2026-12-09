@@ -752,6 +752,10 @@ Config.ReglagesParDefaut = {
 	ModeTactile = "joystick", -- "joystick", "fleches" (boutons ◀ ▶), "volant" (volant à l'écran), "inclinaison" (pencher le téléphone)
 	DriftTactile = "maintenir", -- "maintenir" (garder le doigt sur DRIFT), "appui" (1 appui = ON, 1 appui = OFF), "auto" (drift en braquant fort)
 	InverserInclinaison = false, -- (si le kart tourne à l'envers en penchant le téléphone)
+	CommandesInversees = false, -- pédales / DRIFT à gauche, direction à droite
+	TailleBoutons = 1, -- 0.8 (petits) à 1.25 (grands)
+	-- 🤖 ASSISTANCE DE CONDUITE : "aucune", "auto" (légère sur téléphone seulement), "legere", "forte"
+	AssistanceConduite = "auto",
 }
 function Config.NettoyerReglages(r: any): { [string]: any }?
 	if type(r) ~= "table" then
@@ -783,6 +787,13 @@ function Config.NettoyerReglages(r: any): { [string]: any }?
 	end
 	if type(r.InverserInclinaison) == "boolean" then
 		propre.InverserInclinaison = r.InverserInclinaison
+	end
+	if type(r.CommandesInversees) == "boolean" then
+		propre.CommandesInversees = r.CommandesInversees
+	end
+	nombre("TailleBoutons", 0.8, 1.25)
+	if r.AssistanceConduite == "aucune" or r.AssistanceConduite == "auto" or r.AssistanceConduite == "legere" or r.AssistanceConduite == "forte" then
+		propre.AssistanceConduite = r.AssistanceConduite
 	end
 	return propre
 end

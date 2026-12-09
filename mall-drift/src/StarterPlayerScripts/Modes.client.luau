@@ -719,6 +719,8 @@ if Chrono then
 		elseif info.type == "seul" then
 			attente.seul()
 		elseif info.type == "fin" then
+			-- Fin du chrono (ou abandon) : le MENU s'ouvre tout de suite, sans passer par le garage
+			joueur:SetAttribute("RetourMenu", "direct")
 			local c = arreterCourse()
 			if info.abandon then
 				gui.Enabled = false

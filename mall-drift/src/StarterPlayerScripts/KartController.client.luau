@@ -1087,7 +1087,10 @@ do
 	local function placerBoutons()
 		local vue = camera.ViewportSize
 		local mode = modeTactile()
-		local d = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.15), 84, 150) -- (diamètre du DRIFT)
+		-- ⚙️ Réglage « Taille des boutons » (0,8 = petits … 1,25 = grands)
+		local tailleReglee = joueur:GetAttribute("TailleBoutons")
+		local facteurTaille = if type(tailleReglee) == "number" then math.clamp(tailleReglee, 0.8, 1.25) else 1
+		local d = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.15), 84, 150) * facteurTaille -- (diamètre du DRIFT)
 		local p = math.floor(d * 0.52) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
 		local bord = math.clamp(vue.Y * 0.05, 14, 36)
 		local cx, cy = -bord - d / 2, -bord - d / 2
@@ -1143,10 +1146,25 @@ do
 		volantEcran.Position = UDim2.new(0, bord + v / 2 + 6, 1, -bord - v / 2)
 		aideInclinaison.Size = UDim2.fromOffset(math.floor(vue.X * 0.3), 26)
 		aideInclinaison.Position = UDim2.new(0, bord, 1, -bord)
+		aideInclinaison.AnchorPoint = Vector2.new(0, 1)
+		aideInclinaison.TextXAlignment = Enum.TextXAlignment.Left
+		-- ⚙️ Réglage « Disposition inversée » : tout passe en miroir (pédales et DRIFT
+		-- à GAUCHE, flèches / volant à DROITE), pour les gauchers ou par préférence
+		if joueur:GetAttribute("CommandesInversees") == true then
+			for _, e in ipairs({ boutonDrift, boutonGaz, boutonFrein, boutonCam, boutonRedresser, boutonAuto, flecheGauche, flecheDroite, volantEcran }) do
+				local pos = e.Position
+				e.Position = UDim2.new(1 - pos.X.Scale, -pos.X.Offset, pos.Y.Scale, pos.Y.Offset)
+			end
+			-- (les flèches gardent leur ordre : ◀ à gauche de ▶)
+			flecheGauche.Position, flecheDroite.Position = flecheDroite.Position, flecheGauche.Position
+			aideInclinaison.AnchorPoint = Vector2.new(1, 1)
+			aideInclinaison.Position = UDim2.new(1, -bord, 1, -bord)
+			aideInclinaison.TextXAlignment = Enum.TextXAlignment.Right
+		end
 	end
 	placerBoutons()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerBoutons)
-	for _, cle in ipairs({ "ModeTactile", "GazAuto", "DriftTactile" }) do
+	for _, cle in ipairs({ "ModeTactile", "GazAuto", "DriftTactile", "CommandesInversees", "TailleBoutons" }) do
 		joueur:GetAttributeChangedSignal(cle):Connect(placerBoutons)
 	end
 
@@ -1743,6 +1761,79 @@ end
 -- La pente sous le kart (lissée) : permet de monter les rampes du 1er étage
 local normaleSol = Vector3.yAxis
 
+---------------------------------------------------------------------
+-- 🤖 ASSISTANCE DE CONDUITE (« IA » qui aide les plus jeunes)
+--   Le kart « regarde » devant lui (5 rayons) : s'il voit un mur arriver,
+--   il corrige un peu le volant vers le côté le plus dégagé et lève le pied
+--   (FORTE : il freine aussi avant le mur). Le joueur garde la main : l'aide
+--   s'ajoute à ses commandes, elle ne les remplace pas.
+--   Réglage ⚙️ « AssistanceConduite » : aucune / auto (légère sur téléphone) / legere / forte
+---------------------------------------------------------------------
+local assistance = (function()
+	local rayons = RaycastParams.new()
+	rayons.FilterType = Enum.RaycastFilterType.Exclude
+	rayons.IgnoreWater = true
+	local DIRECTIONS = { { angle = 0, poids = 1 }, { angle = 22, poids = 1 }, { angle = -22, poids = 1 }, { angle = 50, poids = 0.6 }, { angle = -50, poids = 0.6 } }
+	return function(ch: BasePart, avant: Vector3, vitesseAvant: number, volant: number, gaz: number, enDrift: boolean): (number, number)
+		local reglage = joueur:GetAttribute("AssistanceConduite")
+		local force = 0
+		if reglage == "legere" then
+			force = 0.55
+		elseif reglage == "forte" then
+			force = 1
+		elseif reglage == nil or reglage == "auto" then
+			force = if Ecran.Tactile() then 0.55 else 0
+		end
+		if force <= 0 or vitesseAvant < 8 or gaz < 0 then
+			return volant, gaz
+		end
+		local exclus = { ch.Parent :: Instance }
+		if joueur.Character then
+			table.insert(exclus, joueur.Character)
+		end
+		local dossierKarts = workspace:FindFirstChild("KartsJoueurs")
+		if dossierKarts then
+			table.insert(exclus, dossierKarts)
+		end
+		rayons.FilterDescendantsInstances = exclus
+		local portee = math.clamp(vitesseAvant * 0.9, 12, 45)
+		local origine = ch.Position + Vector3.new(0, 0.6, 0)
+		local gaucheDanger, droiteDanger, devant = 0, 0, portee
+		for _, d in ipairs(DIRECTIONS) do
+			local dir = (CFrame.Angles(0, math.rad(d.angle), 0) * avant) * (if d.angle == 0 then portee else portee * 0.75)
+			local touche = workspace:Raycast(origine, dir, rayons)
+			if touche and touche.Normal.Y < 0.6 then -- (un mur, pas une rampe ni le sol)
+				local danger = (1 - touche.Distance / dir.Magnitude) * d.poids
+				if d.angle > 0 then
+					gaucheDanger = math.max(gaucheDanger, danger) -- (angle positif = vers la gauche)
+				elseif d.angle < 0 then
+					droiteDanger = math.max(droiteDanger, danger)
+				else
+					devant = touche.Distance
+				end
+			end
+		end
+		-- Volant : on s'écarte du côté qui se rapproche du mur
+		local correction = (gaucheDanger - droiteDanger) * 1.3
+		if devant < portee * 0.7 then
+			-- mur droit devant : on tourne franchement vers le côté le plus libre
+			local urgence = 1 - devant / (portee * 0.7)
+			correction += (if gaucheDanger <= droiteDanger then -1 else 1) * urgence * 1.2
+		end
+		correction *= force * (if enDrift then 0.4 else 1)
+		volant = math.clamp(volant + correction, -1, 1)
+		-- Pédale : on lève le pied avant le mur (et en FORTE, on freine si ça devient serré)
+		if devant < portee then
+			local marge = devant / portee
+			gaz = math.min(gaz, math.clamp(marge * 1.4, 1 - force * 0.6, 1))
+			if force >= 1 and devant < math.max(vitesseAvant * 0.3, 6) then
+				gaz = -0.6
+			end
+		end
+		return volant, gaz
+	end
+end)()
+
 RunService.Heartbeat:Connect(function(dt: number)
 	if not kart then
 		return
@@ -1844,6 +1935,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			driftAppuye = false
 		end
 	end
+	-- 🤖 Assistance de conduite (si activée dans les réglages)
+	volant, gaz = assistance(ch, avant, vel:Dot(avant), volant, gaz, driftAppuye == true)
 	-- Volant progressif : on braque vite, on revient au centre un peu plus vite encore
 	-- ⚙️ RÉGLAGES : sensibilité du volant (0.5 = doux, 1.5 = très vif)
 	local sensibilite = joueur:GetAttribute("SensibiliteVolant")
@@ -2558,12 +2651,76 @@ local function poserMains(h: Humanoid, pilote: Model, kart: Model)
 			table.insert(controles, ik)
 		end
 	end
-	pilotesIK[h] = { kart = kart, controles = controles }
+	-- 🕹️ Le LEVIER DE DRIFT (à droite du siège) : la main droite y va pendant les drifts
+	local levier: Attachment?, coudeLevier: Attachment? = nil, nil
+	local poignee = kart:FindFirstChild("PoigneeLevier", true) :: BasePart?
+	local chassis = kart.PrimaryPart
+	if poignee and chassis and not poignee:GetAttribute("Cache") then
+		levier = poignee:FindFirstChild("PriseLevier") :: Attachment?
+		if not levier then
+			local a = Instance.new("Attachment")
+			a.Name = "PriseLevier"
+			a.Parent = poignee
+			a.WorldPosition = poignee.Position + chassis.CFrame.UpVector * 0.05
+			levier = a
+		end
+		coudeLevier = poignee:FindFirstChild("CoudeLevier") :: Attachment?
+		if not coudeLevier then
+			local a = Instance.new("Attachment")
+			a.Name = "CoudeLevier"
+			a.Parent = poignee
+			a.WorldPosition = poignee.Position + chassis.CFrame.RightVector * 1.2 + chassis.CFrame.UpVector * 0.6 - chassis.CFrame.LookVector * 0.6
+			coudeLevier = a
+		end
+	end
+	pilotesIK[h] = {
+		kart = kart, controles = controles, ikDroite = (if controles[1] and controles[1].Name == "MainVolantRight" then controles[1] else nil),
+		volantD = mainD, coudeVolantD = coudeD, levier = levier, coudeLevier = coudeLevier, surLevier = false,
+	}
 end
 
+-- Le pilote drifte-t-il ? (mon kart : l'état du drift ; les autres : le kart glisse de côté)
+local function piloteEnDrift(k: Model): boolean
+	if kart and kart.modele == k then
+		return drift.actif == true
+	end
+	local ch = k.PrimaryPart
+	if not ch then
+		return false
+	end
+	local v = ch.AssemblyLinearVelocity
+	local plat = Vector3.new(v.X, 0, v.Z)
+	if plat.Magnitude < 14 then
+		return false
+	end
+	local av = ch.CFrame.LookVector
+	av = Vector3.new(av.X, 0, av.Z)
+	if av.Magnitude < 0.1 then
+		return false
+	end
+	return math.abs(plat.Unit:Dot(av.Unit)) < 0.93 -- (plus de ~21° de glisse)
+end
+
+local function majLevier(h: Humanoid, k: Model)
+	local e = pilotesIK[h] :: any
+	if not e or not e.levier or not e.ikDroite or not e.ikDroite.Parent then
+		return
+	end
+	local surLevier = piloteEnDrift(k)
+	if surLevier ~= e.surLevier then
+		e.surLevier = surLevier
+		local ik = e.ikDroite :: IKControl
+		ik.SmoothTime = 0.12 -- (la main glisse jusqu'au levier, puis revient au volant)
+		ik.Target = if surLevier then e.levier else e.volantD
+		ik.Pole = if surLevier then e.coudeLevier else e.coudeVolantD
+	end
+end
+
+local tourIK = 0
 task.spawn(function()
 	while true do
-		task.wait(0.25)
+		task.wait(0.08) -- (rapide : la main part au levier dès le début du drift)
+		tourIK += 1
 		local vus: { [Humanoid]: boolean } = {}
 		local dossier = workspace:FindFirstChild("KartsJoueurs")
 		for _, k in ipairs(dossier and dossier:GetChildren() or {}) do
@@ -2572,7 +2729,10 @@ task.spawn(function()
 			local pilote = h and h.Parent
 			if h and pilote and pilote:IsA("Model") and k:IsA("Model") then
 				vus[h] = true
-				pcall(poserMains, h, pilote, k)
+				if tourIK % 3 == 0 or not pilotesIK[h] then
+					pcall(poserMains, h, pilote, k)
+				end
+				pcall(majLevier, h, k)
 			end
 		end
 		-- Descendu du kart (ou kart supprimé) : les bras redeviennent normaux
