@@ -1927,8 +1927,12 @@ RunService.Heartbeat:Connect(function(dt: number)
 	tempsBoost = math.max(tempsBoost - dt, 0)
 
 	-- 1) Accélérer / freiner
-	local vMax = s.VitesseMax + (if tempsBoost > 0 then s.Boost * forceBoost else 0)
-	local cible = if gaz >= 0 then gaz * vMax else gaz * s.VitesseMax * 0.5
+	-- 📱 Sur téléphone, on conduit au doigt : vitesse de pointe un peu plus basse et
+	-- départ plus doux, sinon le kart part tout de suite dans le mur
+	local surTelephone = modeT ~= nil
+	local vBase = s.VitesseMax * (if surTelephone then (Config.Mobile and Config.Mobile.Vitesse or 0.82) else 1)
+	local vMax = vBase + (if tempsBoost > 0 then s.Boost * forceBoost else 0)
+	local cible = if gaz >= 0 then gaz * vMax else gaz * vBase * 0.5
 	-- Power slide : en drift avec l'accélérateur, le kart garde presque toute sa vitesse
 	if driftAppuye and gaz > 0.3 then
 		cible = math.max(cible, vMax * 0.92)
@@ -1943,6 +1947,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local ratio = math.clamp(math.abs(vAvant) / math.max(vMax, 1), 0, 1)
 		local accBoost = (Config.Score.BoostProgressif and Config.Score.BoostProgressif.AccelerationBoost) or 2.5
 		taux = s.Acceleration * (1.5 - 0.8 * ratio) * (if tempsBoost > 0 then accBoost else 1)
+			* (if surTelephone then (Config.Mobile and Config.Mobile.Acceleration or 0.7) else 1)
 	end
 	-- Coup de pied du boost : une vraie poussée au moment où il se déclenche
 	-- (donnée en douceur sur ~0,3 s, pas d'un coup : sinon le kart part dans le mur)

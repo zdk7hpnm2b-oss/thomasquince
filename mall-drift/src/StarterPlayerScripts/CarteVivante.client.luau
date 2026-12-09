@@ -824,8 +824,20 @@ do
 			for _, p in ipairs(puits) do
 				p.Color = Color3.fromRGB(150, 180, 205):Lerp(Color3.fromRGB(16, 22, 50), n) -- ciel de nuit
 			end
+			-- plus de rayons de soleil la nuit (ils s'effacent doucement au crépuscule)
+			local haut, milieu = lerp(0.9, 1, n), lerp(0.95, 1, n)
+			local fondu = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, haut),
+				NumberSequenceKeypoint.new(0.55, milieu),
+				NumberSequenceKeypoint.new(1, 1),
+			})
 			for _, r in ipairs(rayons) do
-				r.Transparency = lerp(0.955, 1, n) -- plus de rayons de soleil la nuit
+				for _, f in ipairs(r:GetChildren()) do
+					if f:IsA("Beam") then
+						f.Transparency = fondu
+						f.Enabled = n < 0.98
+					end
+				end
 			end
 		end
 	end

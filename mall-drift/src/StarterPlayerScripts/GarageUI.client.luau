@@ -482,6 +482,48 @@ zone.CanvasSize = UDim2.new()
 zone.AutomaticCanvasSize = Enum.AutomaticSize.Y
 zone.Parent = panneau
 
+-- 📱 PETIT ÉCRAN (téléphone en paysage) : le panneau garde ses proportions d'ordinateur,
+-- réduit d'un bloc (UIScale), pour que la zone des couleurs / néons reste grande.
+-- Les cases de couleur sont aussi un peu plus grosses (faciles à toucher au doigt).
+do
+	local echellePanneau = Instance.new("UIScale")
+	echellePanneau.Parent = panneau
+	local HAUTEUR_VIRTUELLE = 660
+	local function ajusterPanneau()
+		local hauteur = gui.AbsoluteSize.Y
+		if hauteur < 10 then
+			return
+		end
+		local compact = hauteur * 0.92 < HAUTEUR_VIRTUELLE + 30
+		if compact then
+			local s = math.clamp(hauteur * 0.94 / HAUTEUR_VIRTUELLE, 0.45, 1)
+			echellePanneau.Scale = s
+			tailleMax.MinSize = Vector2.new(0, 0)
+			tailleMax.MaxSize = Vector2.new(math.huge, math.huge)
+			panneau.Size = UDim2.fromOffset(math.min(470, gui.AbsoluteSize.X * 0.5 / s), HAUTEUR_VIRTUELLE)
+		else
+			echellePanneau.Scale = 1
+			tailleMax.MinSize = Vector2.new(330, 420)
+			tailleMax.MaxSize = Vector2.new(470, 880)
+			panneau.Size = UDim2.new(0.34, 0, 0.92, 0)
+		end
+		for _, d in ipairs(zone:GetDescendants()) do
+			if d:IsA("UIGridLayout") then
+				local base = d:GetAttribute("TailleBase")
+				if typeof(base) ~= "UDim2" then
+					base = d.CellSize
+					d:SetAttribute("TailleBase", base)
+				end
+				local f = if compact then 1.22 else 1
+				d.CellSize = UDim2.fromOffset(math.floor(base.X.Offset * f), math.floor(base.Y.Offset * f))
+			end
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterPanneau)
+	task.defer(ajusterPanneau)
+	task.delay(2, ajusterPanneau) -- (une fois toutes les grilles créées)
+end
+
 local function page(): Frame
 	local p = Instance.new("Frame")
 	p.Size = UDim2.new(1, -8, 0, 0)

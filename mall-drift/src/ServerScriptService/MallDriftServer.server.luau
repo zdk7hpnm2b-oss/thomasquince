@@ -1810,10 +1810,38 @@ do
 				local bas = if sol then sol.Position.Y else SOL
 				local hauteur = haut.Y - bas
 				if hauteur > 4 then
-					local rayon = bloc("RayonLumiere", Vector3.new(panneau.Size.X * 0.85, hauteur, panneau.Size.Z * 0.85), CFrame.new(haut.X, bas + hauteur / 2, haut.Z), Color3.fromRGB(255, 246, 228), Enum.Material.Neon, decor)
+					-- Un rayon doux (faisceaux superposés, toujours tournés vers la caméra) qui
+					-- s'efface en descendant : plus de gros bloc lumineux aux bords nets
+					local rayon = bloc("RayonLumiere", Vector3.new(1, 1, 1), CFrame.new(haut.X, bas + hauteur / 2, haut.Z), Color3.fromRGB(255, 246, 228), Enum.Material.SmoothPlastic, decor)
 					deco(rayon)
-					rayon.Transparency = 0.955
+					rayon.Transparency = 1
 					rayon.CastShadow = false
+					local a0 = Instance.new("Attachment")
+					a0.Position = Vector3.new(0, hauteur / 2, 0)
+					a0.Parent = rayon
+					local a1 = Instance.new("Attachment")
+					a1.Position = Vector3.new(0, -hauteur / 2, 0)
+					a1.Parent = rayon
+					local largeur = math.min(panneau.Size.X, panneau.Size.Z) * 0.8
+					for _, f in ipairs({ 1, 0.68, 0.38 }) do
+						local faisceau = Instance.new("Beam")
+						faisceau.Name = "Faisceau"
+						faisceau.Attachment0 = a0
+						faisceau.Attachment1 = a1
+						faisceau.Width0 = largeur * f
+						faisceau.Width1 = largeur * f * 1.3 -- (la lumière s'élargit un peu en tombant)
+						faisceau.FaceCamera = true
+						faisceau.Segments = 1
+						faisceau.LightEmission = 1
+						faisceau.LightInfluence = 0
+						faisceau.Color = ColorSequence.new(Color3.fromRGB(255, 246, 228))
+						faisceau.Transparency = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 0.9),
+							NumberSequenceKeypoint.new(0.55, 0.95),
+							NumberSequenceKeypoint.new(1, 1),
+						})
+						faisceau.Parent = rayon
+					end
 				end
 			end
 		end

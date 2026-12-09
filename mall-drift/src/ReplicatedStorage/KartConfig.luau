@@ -492,6 +492,12 @@ Config.Autocollants = {
 }
 
 -- Le kart d'un nouveau joueur
+-- 📱 Conduite sur téléphone (au doigt, c'est plus dur qu'au clavier)
+Config.Mobile = {
+	Vitesse = 0.82, -- vitesse de pointe x0,82
+	Acceleration = 0.7, -- accélération x0,7 (départ plus doux)
+}
+
 Config.PersoParDefaut = {
 	Kart = "Basique",
 	Carrosserie = "Noir",

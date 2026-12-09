@@ -1090,6 +1090,24 @@ dispoMagasin.CellSize = UDim2.new(0.5, -10, 0, 132)
 dispoMagasin.CellPadding = UDim2.fromOffset(12, 12)
 dispoMagasin.SortOrder = Enum.SortOrder.LayoutOrder
 dispoMagasin.Parent = listeMagasin
+-- 📱 Écran peu haut (téléphone en paysage) : toute la page du magasin est réduite d'un
+-- bloc pour qu'on voie DEUX rangées de cartes (4 offres) sans avoir à défiler
+do
+	local echellePage = Instance.new("UIScale")
+	echellePage.Parent = panneauMagasin
+	local HAUTEUR_UTILE = 150 + 2 * 132 + 12 + 26 -- (en-tête + 2 rangées de cartes + marges)
+	local function ajusterMagasin()
+		local h = fondMenu.AbsoluteSize.Y
+		if h < 10 then
+			return
+		end
+		local s = math.clamp(h / HAUTEUR_UTILE, 0.5, 1)
+		echellePage.Scale = s
+		panneauMagasin.Size = UDim2.fromScale(1 / s, 1 / s)
+	end
+	fondMenu:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterMagasin)
+	task.defer(ajusterMagasin)
+end
 
 local function dejaAchete(offre): boolean
 	local p = profilMenu and profilMenu.Possessions
