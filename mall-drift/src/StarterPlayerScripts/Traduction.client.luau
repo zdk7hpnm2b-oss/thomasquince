@@ -193,6 +193,7 @@ task.spawn(function()
 		marge.PaddingLeft = UDim.new(0, 6)
 		marge.PaddingRight = UDim.new(0, 6)
 		marge.Parent = b
+		b.Visible = false -- (la langue est AUTOMATIQUE : celle du compte Roblox ; plus de boutons dans le menu)
 		b.Parent = barre
 		boutons[l.code] = b
 		b.Activated:Connect(function()

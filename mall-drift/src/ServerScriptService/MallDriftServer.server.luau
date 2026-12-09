@@ -2816,9 +2816,8 @@ local function chargerProfil(joueur: Player)
 	for cle, valeur in pairs(profil.Reglages or {}) do
 		joueur:SetAttribute(cle, valeur) -- ⚙️ (les réglages suivent le joueur)
 	end
-	if profil.Langue then
-		joueur:SetAttribute("Langue", profil.Langue) -- (la langue choisie suit le joueur dans toutes les parties)
-	end
+	-- (la langue n'est plus choisie à la main : c'est toujours celle du compte Roblox du joueur,
+	--  détectée sur son appareil ; un ancien choix sauvegardé n'est plus appliqué)
 
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
