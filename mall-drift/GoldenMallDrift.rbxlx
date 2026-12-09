@@ -17502,7 +17502,7 @@ end
 activerToucheConduire(true)
 
 -- 📱 État des commandes tactiles (lu par la conduite à chaque image)
-local tactile = { volant = 0, gaz = false, frein = false, geste = false, driftBascule = false }
+local tactile = { volant = 0, gaz = false, frein = false, geste = false, driftBascule = false, braquageFort = 0 }
 local function modeTactile(): string
 	local m = joueur:GetAttribute("ModeTactile")
 	return if m == "fleches" or m == "volant" or m == "inclinaison" then m else "joystick"
@@ -17755,13 +17755,31 @@ do
 	maintenu(boutonFrein, function(v)
 		tactile.frein = v
 	end)
+	-- ◀ ▶ PROGRESSIFS : un petit appui = un petit coup de volant ; en gardant le doigt,
+	-- le braquage monte doucement jusqu'au maximum (~0,5 s). Doigt levé : retour au centre.
+	local valeurFleches = 0
 	maintenu(flecheGauche, function(v)
 		gauche = v
-		tactile.volant = (if droite then 1 else 0) - (if gauche then 1 else 0)
 	end)
 	maintenu(flecheDroite, function(v)
 		droite = v
-		tactile.volant = (if droite then 1 else 0) - (if gauche then 1 else 0)
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		if not flecheGauche.Visible then
+			valeurFleches = 0
+			return
+		end
+		local cible = (if droite then 1 else 0) - (if gauche then 1 else 0)
+		if cible ~= 0 then
+			if valeurFleches * cible <= 0 then
+				valeurFleches = cible * 0.3 -- (départ : un léger braquage)
+			end
+			valeurFleches = math.clamp(valeurFleches + cible * dt * 1.5, -1, 1)
+		else
+			local retour = dt * 6
+			valeurFleches = if math.abs(valeurFleches) <= retour then 0 else valeurFleches - math.sign(valeurFleches) * retour
+		end
+		tactile.volant = valeurFleches
 	end)
 	-- Volant à l'écran : l'angle du doigt autour du centre = l'angle du volant (±100° = à fond)
 	local doigtVolant: InputObject? = nil
@@ -18486,10 +18504,28 @@ RunService.Heartbeat:Connect(function(dt: number)
 	-- 📱 DRIFT AUTO : on drifte en braquant fort à bonne vitesse (pas de bouton à tenir)
 	if modeT and joueur:GetAttribute("DriftTactile") == "auto" then
 		local vitesseAvant = math.abs(ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector))
-		if math.abs(volant) > 0.7 and vitesseAvant > 25 then
+		-- (il faut braquer À FOND pendant ~0,35 s : un virage normal reste un virage, pas un drift)
+		if math.abs(volant) > 0.92 and vitesseAvant > 28 then
+			tactile.braquageFort = (tactile.braquageFort or 0) + dt
+		else
+			tactile.braquageFort = 0
+		end
+		if tactile.braquageFort > 0.35 then
 			driftAppuye = true
-		elseif math.abs(volant) < 0.3 or vitesseAvant < 12 then
+		elseif math.abs(volant) < 0.4 or vitesseAvant < 12 then
 			driftAppuye = false
+		end
+	end
+	-- 📱 DIRECTION PROGRESSIVE AU TACTILE (toutes les façons de tourner) :
+	--   • petit geste = petit virage (courbe douce près du centre ; les flèches ont déjà leur rampe)
+	--   • à grande vitesse on braque un peu moins (sauf en drift) : on tourne au lieu de partir en glisse
+	if modeT then
+		if modeT ~= "fleches" then
+			volant = math.sign(volant) * math.abs(volant) ^ 1.5
+		end
+		if not driftAppuye then
+			local vMaxKart = (kart.stats and kart.stats.VitesseMax) or 60
+			volant *= 1 - 0.35 * math.clamp(vitesse / vMaxKart, 0, 1)
 		end
 	end
 	-- 🤖 Assistance de conduite (si activée dans les réglages)
@@ -18499,7 +18535,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local sensibilite = joueur:GetAttribute("SensibiliteVolant")
 	sensibilite = if type(sensibilite) == "number" then math.clamp(sensibilite, 0.5, 1.5) else 1
 	volant = math.clamp(volant * (0.6 + 0.4 * sensibilite), -1, 1)
-	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then 9 else 12) * sensibilite
+	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then (if modeT then 6 else 9) else 12) * sensibilite
 	volantLisse += (volant - volantLisse) * math.clamp(dt * vitesseVolant, 0, 1)
 	if depart then
 		local t = os.clock() - depart.debut
@@ -18620,7 +18656,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local adherence = if driftAppuye then s.AdherenceDrift else s.Adherence
 	-- Plus on va vite, moins les pneus accrochent : le kart part en glisse tout seul à fond
 	local glisse = Config.Glisse or { PerteAdherenceAFond = 0.45, CoupDeVolant = 1.6 }
-	adherence *= 1 - glisse.PerteAdherenceAFond * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
+	-- (au tactile, sans DRIFT : les pneus accrochent plus → un virage reste un virage)
+	local perte = glisse.PerteAdherenceAFond * (if modeT and not driftAppuye then 0.45 else 1)
+	adherence *= 1 - perte * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
 	-- Coup de volant : au moment où on déclenche le drift en tournant, l'arrière décroche
 	-- Le drift démarre dès qu'on tient SHIFT en tournant (même si SHIFT était appuyé avant)
 	if driftAppuye and driftSens == 0 and math.abs(volant) > 0.25 and math.abs(vAvant) > 12 then
