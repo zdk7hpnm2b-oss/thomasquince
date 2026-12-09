@@ -803,7 +803,7 @@ local D: { { string } } = {
 	{ "Niveau de conduite :", "Driving level:", "Nivel de conducción:" },
 	{ "🧒 Facile", "🧒 Easy", "🧒 Fácil" },
 	{ "🙂 Normal", "🙂 Normal", "🙂 Normal" },
-	{ "🏆  Pro", "🏆  Pro", "🏆  Pro" },
+	{ "Pro 🏆", "Pro 🏆", "Pro 🏆" },
 	{ "Facile : l'aide évite les murs, accélération et drift automatiques.", "Easy: the assist avoids walls, automatic acceleration and drift.", "Fácil: la ayuda evita las paredes, aceleración y derrape automáticos." },
 	{ "Normal : un peu d'aide sur téléphone, accélération automatique.", "Normal: a little help on phone, automatic acceleration.", "Normal: un poco de ayuda en el móvil, aceleración automática." },
 	{ "Pro : aucune aide, tu gères tout toi-même.", "Pro: no help, you handle everything yourself.", "Pro: sin ayuda, lo controlas todo tú." },
