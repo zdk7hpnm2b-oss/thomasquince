@@ -893,7 +893,9 @@ margeBouton.Parent = boutonConduire
 local function menuAffiche(): boolean
 	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
 	local menu = hudPartie and hudPartie:FindFirstChild("Menu")
+	local pageReglages = joueur.PlayerGui:FindFirstChild("PageReglages") :: ScreenGui?
 	return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
+		or (pageReglages ~= nil and pageReglages.Enabled) -- (⚙️ réglages ouverts en jeu : pas d'accélération auto, boutons cachés)
 		or joueur:GetAttribute("EnTuto") == true or joueur:GetAttribute("TutoFait") == false -- (tuto en cours / à venir)
 end
 -- Le bouton CONDUIRE (F) : en plus du menu, jamais pendant une partie en ligne

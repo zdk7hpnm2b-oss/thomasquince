@@ -682,3 +682,78 @@ task.spawn(function()
 		end)
 	end
 end)
+
+---------------------------------------------------------------------
+-- ⚙️ LE PETIT BOUTON EN JEU (en haut à droite, à gauche de « ☰ MENU ») :
+-- on change ses réglages sans quitter la partie (aussi pendant une manche ou un chrono,
+-- là où le bouton MENU est caché : il prend alors sa place).
+---------------------------------------------------------------------
+task.spawn(function()
+	local playerGui = joueur:WaitForChild("PlayerGui")
+	local hud = playerGui:WaitForChild("PartieHUD", 60) :: ScreenGui?
+	if not hud then
+		return
+	end
+	local menu = hud:WaitForChild("Menu", 30) :: GuiObject?
+	local boutonMenu = hud:WaitForChild("BoutonMenu", 30) :: GuiObject?
+	local g = Instance.new("ScreenGui")
+	g.Name = "ReglagesEnJeu"
+	g.ResetOnSpawn = false
+	g.DisplayOrder = hud.DisplayOrder
+	g.IgnoreGuiInset = hud.IgnoreGuiInset
+	g.ScreenInsets = hud.ScreenInsets
+	g.Parent = playerGui
+
+	local b = Instance.new("TextButton")
+	b.Name = "BoutonReglagesJeu"
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Size = UDim2.fromOffset(46, 46)
+	b.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+	b.BackgroundTransparency = 0.15
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.FredokaOne
+	b.TextScaled = true
+	b.Text = "⚙️"
+	b:SetAttribute("SansTraduction", true)
+	b.Parent = g
+	Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+	local trait = Instance.new("UIStroke")
+	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	trait.Color = OR
+	trait.Thickness = 2
+	trait.Parent = b
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
+	marge.PaddingLeft = UDim.new(0, 8)
+	marge.PaddingRight = UDim.new(0, 8)
+	marge.Parent = b
+	b.Activated:Connect(function()
+		ouvrir(true)
+	end)
+
+	game:GetService("RunService").RenderStepped:Connect(function()
+		local montrer = joueur:GetAttribute("IntroFinie") == true
+			and not (menu and menu.Visible)
+			and not gui.Enabled
+			and joueur:GetAttribute("EnTuto") ~= true
+			and joueur:GetAttribute("MenuGarage") ~= true
+			and joueur:GetAttribute("EnSalle") ~= true
+			and joueur:GetAttribute("Spectateur") ~= true
+		b.Visible = montrer
+		if not montrer then
+			return
+		end
+		-- (même taille et même hauteur que le bouton MENU ; juste à sa gauche s'il est là)
+		local f = Ecran.Facteur()
+		local cote = math.floor(46 * f + 0.5)
+		b.Size = UDim2.fromOffset(cote, cote)
+		if boutonMenu and boutonMenu.Visible and boutonMenu.AbsoluteSize.X > 0 then
+			local p, t = boutonMenu.AbsolutePosition, boutonMenu.AbsoluteSize
+			local origine = g.AbsolutePosition
+			b.Position = UDim2.fromOffset(p.X - origine.X - 10, p.Y - origine.Y + (t.Y - cote) / 2)
+		else
+			b.Position = UDim2.new(1, -16, 0, 128) -- (la place du bouton MENU, caché pendant une manche)
+		end
+	end)
+end)
