@@ -73,6 +73,7 @@ local function libre(p: BasePart): BasePart
 	-- Objet qu'on peut renverser avec le kart
 	p.Anchored = false
 	p.CustomPhysicalProperties = PhysicalProperties.new(0.3, 0.5, 0.2)
+	p:SetAttribute("Libre", true) -- (remis à sa place tout seul quand personne ne regarde : voir en bas)
 	return p
 end
 
@@ -4106,6 +4107,55 @@ task.spawn(function()
 			end
 		end
 		task.wait(5)
+	end
+end)
+
+-- 🧹 RANGEMENT : les objets renversables (chaises, mannequins, ballons, cartons…) reviennent
+-- à leur place quand plus personne n'est à côté. Sans ça, au fil de la partie, les magasins se
+-- remplissent d'objets éparpillés, coincés dans les murs ou tombés sous la carte.
+task.spawn(function()
+	task.wait(8) -- (le temps que tout soit posé et immobile)
+	local objets: { { p: BasePart, cf: CFrame } } = {}
+	for _, x in ipairs(workspace:GetDescendants()) do
+		if x:IsA("BasePart") and x:GetAttribute("Libre") then
+			table.insert(objets, { p = x, cf = x.CFrame })
+		end
+	end
+	while true do
+		task.wait(15)
+		local positions = {}
+		for _, j in ipairs(Players:GetPlayers()) do
+			local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r then
+				table.insert(positions, r.Position)
+			end
+		end
+		for i, o in ipairs(objets) do
+			local p = o.p
+			if p.Parent and not p.Anchored then
+				local pos = p.Position
+				local deplace = (pos - o.cf.Position).Magnitude > 1.5 or p.CFrame.UpVector:Dot(o.cf.UpVector) < 0.95
+				if deplace then
+					local quelquUn = false
+					for _, q in ipairs(positions) do
+						-- (on range sans que personne ne le voie : loin de tout joueur…
+						-- …sauf si l'objet est tombé sous la carte)
+						if (q - pos).Magnitude < 60 and (q - o.cf.Position).Magnitude < 60 and pos.Y > -20 then
+							quelquUn = true
+							break
+						end
+					end
+					if not quelquUn then
+						p.AssemblyLinearVelocity = Vector3.zero
+						p.AssemblyAngularVelocity = Vector3.zero
+						p.CFrame = o.cf -- (les pièces soudées suivent)
+					end
+				end
+			end
+			if i % 50 == 0 then
+				task.wait() -- (on étale le travail)
+			end
+		end
 	end
 end)
 

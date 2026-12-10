@@ -3090,12 +3090,19 @@ local D: { { string } } = {
 	{ "🏳️ pas fini", "🏳️ did not finish", "🏳️ no terminó" },
 	{ "🏆 VICTOIRE", "🏆 VICTORY", "🏆 VICTORIA" },
 	{ "🏆 VICTOIRE DE LA POLICE", "🏆 POLICE WIN", "🏆 VICTORIA DE LA POLICÍA" },
-	{ "🏆 VICTOIRE DES FUGITIFS", "🏆 FUGITIVES WIN", "🏆 VICTORIA DE LOS FUGITIVOS" },
+	{ "🏆 VICTOIRE DES FUGITIFS", "🏆 RUNAWAYS WIN", "🏆 VICTORIA DE LOS FUGITIVOS" },
 	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
-	{ "🏃 LES FUGITIFS GAGNENT !", "🏃 THE FUGITIVES WIN!", "🏃 ¡GANAN LOS FUGITIVOS!" },
 	{ "📊 CLASSEMENT DES DRIFTS", "📊 DRIFT RANKING", "📊 CLASIFICACIÓN DE DERRAPES" },
 	{ "🚓 Police", "🚓 Police", "🚓 Policía" },
-	{ "🏃 Fugitif", "🏃 Fugitive", "🏃 Fugitivo" },
+	{ "🏃 Fugitif", "🏃 Runaway", "🏃 Fugitivo" },
+	{ "⚠️ Roblox n'a pas pu charger ta sauvegarde. Reviens dans quelques minutes : ta progression est en sécurité.", "⚠️ Roblox couldn't load your save. Come back in a few minutes: your progress is safe.", "⚠️ Roblox no pudo cargar tu partida. Vuelve en unos minutos: tu progreso está a salvo." },
+	{ "Kart inconnu.", "Unknown kart.", "Kart desconocido." },
+	{ "Roi du drift : %s (%d pts)", "Drift king: %s (%d pts)", "Rey del drift: %s (%d pts)" },
+	{ "+%d XP de participation", "+%d XP for taking part", "+%d XP por participar" },
+	{ "+%d XP pour les gagnants", "+%d XP for the winners", "+%d XP para los ganadores" },
+	{ "%d pts (meilleur drift %d)", "%d pts (best drift %d)", "%d pts (mejor drift %d)" },
+	{ "pas fini", "did not finish", "no terminó" },
+	{ "Course", "Race", "Carrera" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -4378,6 +4385,7 @@ local function libre(p: BasePart): BasePart
 	-- Objet qu'on peut renverser avec le kart
 	p.Anchored = false
 	p.CustomPhysicalProperties = PhysicalProperties.new(0.3, 0.5, 0.2)
+	p:SetAttribute("Libre", true) -- (remis à sa place tout seul quand personne ne regarde : voir en bas)
 	return p
 end
 
@@ -8411,6 +8419,55 @@ task.spawn(function()
 			end
 		end
 		task.wait(5)
+	end
+end)
+
+-- 🧹 RANGEMENT : les objets renversables (chaises, mannequins, ballons, cartons…) reviennent
+-- à leur place quand plus personne n'est à côté. Sans ça, au fil de la partie, les magasins se
+-- remplissent d'objets éparpillés, coincés dans les murs ou tombés sous la carte.
+task.spawn(function()
+	task.wait(8) -- (le temps que tout soit posé et immobile)
+	local objets: { { p: BasePart, cf: CFrame } } = {}
+	for _, x in ipairs(workspace:GetDescendants()) do
+		if x:IsA("BasePart") and x:GetAttribute("Libre") then
+			table.insert(objets, { p = x, cf = x.CFrame })
+		end
+	end
+	while true do
+		task.wait(15)
+		local positions = {}
+		for _, j in ipairs(Players:GetPlayers()) do
+			local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r then
+				table.insert(positions, r.Position)
+			end
+		end
+		for i, o in ipairs(objets) do
+			local p = o.p
+			if p.Parent and not p.Anchored then
+				local pos = p.Position
+				local deplace = (pos - o.cf.Position).Magnitude > 1.5 or p.CFrame.UpVector:Dot(o.cf.UpVector) < 0.95
+				if deplace then
+					local quelquUn = false
+					for _, q in ipairs(positions) do
+						-- (on range sans que personne ne le voie : loin de tout joueur…
+						-- …sauf si l'objet est tombé sous la carte)
+						if (q - pos).Magnitude < 60 and (q - o.cf.Position).Magnitude < 60 and pos.Y > -20 then
+							quelquUn = true
+							break
+						end
+					end
+					if not quelquUn then
+						p.AssemblyLinearVelocity = Vector3.zero
+						p.AssemblyAngularVelocity = Vector3.zero
+						p.CFrame = o.cf -- (les pièces soudées suivent)
+					end
+				end
+			end
+			if i % 50 == 0 then
+				task.wait() -- (on étale le travail)
+			end
+		end
 	end
 end)
 
@@ -18735,7 +18792,7 @@ end
 ---------------------------------------------------------------------
 do
 	local DISTANCE_CONTACT = ((Config.Partie or {}).DistanceArrestation or 8) + 1
-	local derniersEnvois: { [Instance]: number } = {}
+	local derniersEnvois: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- (oublie les karts disparus)
 	RunService.Heartbeat:Connect(function()
 		if not kart or not kart.chassis.Parent or joueur:GetAttribute("Role") ~= "Police" or not workspace:GetAttribute("MancheEnCours") then
 			return
@@ -18911,6 +18968,9 @@ local function sortirDuKart()
 	activerToucheConduire(true)
 end
 
+-- La pente sous le kart (lissée) : permet de monter les rampes du 1er étage
+local normaleSol = Vector3.yAxis
+
 local function entrerDansKart(siege: Seat)
 	joueur:SetAttribute("GazAutoArme", false) -- (l'accélération auto attend le 1er geste du joueur)
 	local camDefaut = joueur:GetAttribute("CameraDefaut") -- (⚙️ RÉGLAGES : caméra au départ)
@@ -19062,11 +19122,15 @@ local function surfaceSous(chassis: BasePart): (string?, Vector3, BasePart?)
 	if resultat.Instance:GetAttribute("Mouille") then
 		return "mouille", resultat.Normal, resultat.Instance
 	end
+	-- Un objet qui bouge (chaise, ballon, carton, autre kart…) : on roule dessus comme sur du plat,
+	-- le kart ne doit pas se coucher sur son bord ni décoller
+	if not resultat.Instance.Anchored then
+		return "normal", Vector3.yAxis, nil
+	end
 	return "normal", resultat.Normal, resultat.Instance
 end
 
--- La pente sous le kart (lissée) : permet de monter les rampes du 1er étage
-local normaleSol = Vector3.yAxis
+-- (normaleSol, la pente sous le kart, est déclarée plus haut, avant entrerDansKart, qui la remet à plat)
 
 ---------------------------------------------------------------------
 -- 🤖 ASSISTANCE DE CONDUITE (« IA » qui aide les plus jeunes)
@@ -19165,7 +19229,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 	-- Le sol sous le kart (et sa pente, pour les rampes)
 	local surface, normale, pieceSol = surfaceSous(ch)
-	local cibleNormale = if surface and normale.Y > 0.6 then normale else Vector3.yAxis
+	-- (seules les vraies pentes, comme les rampes à ~15°, inclinent le kart : pas le bord d'un meuble)
+	local cibleNormale = if surface and normale.Y > 0.85 then normale else Vector3.yAxis
 	normaleSol = normaleSol:Lerp(cibleNormale, math.clamp(dt * 10, 0, 1)).Unit
 	-- L'avant et le côté du kart, couchés le long de la pente
 	local avantPente = (avant - normaleSol * avant:Dot(normaleSol)).Unit
@@ -26057,8 +26122,15 @@ Partie.OnClientEvent:Connect(function(info)
 			("🔥 %d POINTS"):format(info.total or 0),
 			("Meilleur drift : %d"):format(info.meilleur or 0),
 			if info.nouveauRecord then Color3.fromRGB(255, 205, 70) else Color3.fromRGB(255, 90, 170), 3)
+		-- La caméra reste figée sur la dernière image du drift pendant la carte du score
+		-- (sinon on voyait le garage 3 s, le temps que le menu s'ouvre)
+		if not DANS_UNE_PLACE_DE_JEU then
+			joueur:SetAttribute("EnCeremonie", true) -- (les autres caméras et le menu attendent)
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
+				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 			end
 		end)

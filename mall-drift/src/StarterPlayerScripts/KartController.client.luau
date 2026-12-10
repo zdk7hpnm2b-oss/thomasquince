@@ -1448,7 +1448,7 @@ end
 ---------------------------------------------------------------------
 do
 	local DISTANCE_CONTACT = ((Config.Partie or {}).DistanceArrestation or 8) + 1
-	local derniersEnvois: { [Instance]: number } = {}
+	local derniersEnvois: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- (oublie les karts disparus)
 	RunService.Heartbeat:Connect(function()
 		if not kart or not kart.chassis.Parent or joueur:GetAttribute("Role") ~= "Police" or not workspace:GetAttribute("MancheEnCours") then
 			return
@@ -1624,6 +1624,9 @@ local function sortirDuKart()
 	activerToucheConduire(true)
 end
 
+-- La pente sous le kart (lissée) : permet de monter les rampes du 1er étage
+local normaleSol = Vector3.yAxis
+
 local function entrerDansKart(siege: Seat)
 	joueur:SetAttribute("GazAutoArme", false) -- (l'accélération auto attend le 1er geste du joueur)
 	local camDefaut = joueur:GetAttribute("CameraDefaut") -- (⚙️ RÉGLAGES : caméra au départ)
@@ -1775,11 +1778,15 @@ local function surfaceSous(chassis: BasePart): (string?, Vector3, BasePart?)
 	if resultat.Instance:GetAttribute("Mouille") then
 		return "mouille", resultat.Normal, resultat.Instance
 	end
+	-- Un objet qui bouge (chaise, ballon, carton, autre kart…) : on roule dessus comme sur du plat,
+	-- le kart ne doit pas se coucher sur son bord ni décoller
+	if not resultat.Instance.Anchored then
+		return "normal", Vector3.yAxis, nil
+	end
 	return "normal", resultat.Normal, resultat.Instance
 end
 
--- La pente sous le kart (lissée) : permet de monter les rampes du 1er étage
-local normaleSol = Vector3.yAxis
+-- (normaleSol, la pente sous le kart, est déclarée plus haut, avant entrerDansKart, qui la remet à plat)
 
 ---------------------------------------------------------------------
 -- 🤖 ASSISTANCE DE CONDUITE (« IA » qui aide les plus jeunes)
@@ -1878,7 +1885,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 	-- Le sol sous le kart (et sa pente, pour les rampes)
 	local surface, normale, pieceSol = surfaceSous(ch)
-	local cibleNormale = if surface and normale.Y > 0.6 then normale else Vector3.yAxis
+	-- (seules les vraies pentes, comme les rampes à ~15°, inclinent le kart : pas le bord d'un meuble)
+	local cibleNormale = if surface and normale.Y > 0.85 then normale else Vector3.yAxis
 	normaleSol = normaleSol:Lerp(cibleNormale, math.clamp(dt * 10, 0, 1)).Unit
 	-- L'avant et le côté du kart, couchés le long de la pente
 	local avantPente = (avant - normaleSol * avant:Dot(normaleSol)).Unit

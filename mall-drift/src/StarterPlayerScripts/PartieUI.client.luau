@@ -3615,8 +3615,15 @@ Partie.OnClientEvent:Connect(function(info)
 			("🔥 %d POINTS"):format(info.total or 0),
 			("Meilleur drift : %d"):format(info.meilleur or 0),
 			if info.nouveauRecord then Color3.fromRGB(255, 205, 70) else Color3.fromRGB(255, 90, 170), 3)
+		-- La caméra reste figée sur la dernière image du drift pendant la carte du score
+		-- (sinon on voyait le garage 3 s, le temps que le menu s'ouvre)
+		if not DANS_UNE_PLACE_DE_JEU then
+			joueur:SetAttribute("EnCeremonie", true) -- (les autres caméras et le menu attendent)
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
+				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 			end
 		end)
