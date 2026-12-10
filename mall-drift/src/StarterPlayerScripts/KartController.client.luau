@@ -2609,7 +2609,7 @@ task.spawn(function()
 		end
 		if joueur:GetAttribute("IntroFinie") and not joueur:GetAttribute("MenuGarage") and not joueur:GetAttribute("EnSalle") then
 			controles:Enable()
-			if not kart and camera.CameraType == Enum.CameraType.Scriptable and not joueur:GetAttribute("CameraGarage") then
+			if not kart and camera.CameraType == Enum.CameraType.Scriptable and not joueur:GetAttribute("CameraGarage") and not joueur:GetAttribute("EnCeremonie") then
 				camera.CameraType = Enum.CameraType.Custom
 			end
 		end

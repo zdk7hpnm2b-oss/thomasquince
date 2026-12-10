@@ -1142,6 +1142,52 @@ local function jouerManche(participants: { Participant })
 		classementEnvoye[i] = { nom = ligne.nom, total = ligne.total, meilleur = ligne.meilleur }
 	end
 	envoyerATous({ type = "fin", gagnant = gagnant, xp = P.XPVictoire or 300, classement = classementEnvoye, roi = if roi and roi.total > 0 then roi.nom else nil })
+	-- 🏆 LE PODIUM D'ÉQUIPE (2,5 s après la fin) : les gagnants sur la plaque dorée, les perdants en bas,
+	-- puis les STATS de la partie, puis le menu (script PodiumServer)
+	do
+		local lancer = ServerStorage:FindFirstChild("LancerPodium") :: BindableEvent?
+		if lancer then
+			local roleGagnant = if gagnant == "Police" then "Police" else "Fugitif"
+			local gagnants, perdants, spectateurs = {}, {}, {}
+			for _, p in ipairs(participants) do
+				local e = {
+					joueur = p.joueur, nom = p.nom,
+					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" else nil,
+					couleur = if p.role == "Police" then Color3.fromRGB(26, 58, 138) else Color3.fromRGB(255, 122, 26),
+				}
+				if p.joueur and not p.joueur.Parent then
+					continue
+				end
+				table.insert(if p.role == roleGagnant then gagnants else perdants, e)
+				if p.joueur then
+					table.insert(spectateurs, p.joueur)
+				end
+			end
+			local lignes = {}
+			for i, ligne in ipairs(classement) do
+				table.insert(lignes, {
+					texte = ("%d. %s — %d pts (meilleur drift %d)"):format(i, ligne.nom, math.floor(ligne.total), math.floor(ligne.meilleur)),
+					id = ligne.joueur and ligne.joueur.UserId or nil,
+				})
+			end
+			local police = gagnant == "Police"
+			task.delay(2.5, function()
+				lancer:Fire({
+					type = "equipe",
+					titre = if police then "🏆 VICTOIRE DE LA POLICE" else "🏆 VICTOIRE DES FUGITIFS",
+					sous = if roi and roi.total > 0 then ("Roi du drift : %s (%d pts)"):format(roi.nom, math.floor(roi.total)) else "",
+					banniere = if police then "🚓 LA POLICE GAGNE !" else "🏃 LES FUGITIFS GAGNENT !",
+					ecran = "🚓 VS 🏃",
+					gagnants = gagnants, perdants = perdants, spectateurs = spectateurs,
+					stats = {
+						titre = "📊 CLASSEMENT DES DRIFTS",
+						lignes = lignes,
+						pied = ("+%d XP de participation · +%d XP pour les gagnants"):format(P.XPParticipation or 50, P.XPVictoire or 300),
+					},
+				})
+			end)
+		end
+	end
 	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
 	for _, p in ipairs(participants) do
 		if p.joueur and p.joueur.Parent then

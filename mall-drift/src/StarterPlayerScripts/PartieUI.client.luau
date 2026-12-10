@@ -2896,6 +2896,9 @@ end
 majMenu()
 
 ouvrirMenu = function(ouvert: boolean)
+	if ouvert and joueur:GetAttribute("EnCeremonie") then
+		return -- (🏆 le podium de fin passe d'abord : il ouvrira le menu lui-même)
+	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
 	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
@@ -3114,7 +3117,7 @@ task.spawn(function()
 		else
 			aPiedDepuis = nil
 		end
-		if aPied and not occupe and not fondMenu.Visible and os.clock() - derniereFermeture > 5 and aPiedDepuis and os.clock() - aPiedDepuis > 5.5 then
+		if aPied and not occupe and not fondMenu.Visible and not joueur:GetAttribute("EnCeremonie") and os.clock() - derniereFermeture > 5 and aPiedDepuis and os.clock() - aPiedDepuis > 5.5 then
 			ouvrirMenu(true)
 		end
 	end

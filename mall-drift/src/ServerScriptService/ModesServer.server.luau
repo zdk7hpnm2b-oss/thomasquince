@@ -282,7 +282,7 @@ local GAINS_COURSE = C.GainsCourse or { 300, 180, 110, 70, 50, 50 }
 
 type EnCourse = { debut: number, tours: number, meilleur: number?, course: number?, passees: number, tPassee: number, circuit: any }
 local enCourse: { [Player]: EnCourse } = {}
-type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number, circuit: any }
+type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number, circuit: any, resultats: { [Player]: any }?, podiumFait: boolean? }
 local courses: { [number]: Course } = {}
 local prochaineCourse = 0
 local salle = { joueurs = {} :: { Player }, ouverte = 0, depart = nil :: number?, attendus = 0, dernierN = 0, circuit = CIRCUITS[1] }
@@ -293,6 +293,14 @@ local function finCourse(joueur: Player, abandon: boolean, place: number?, nb: n
 		return
 	end
 	enCourse[joueur] = nil
+	-- (on garde son résultat pour le podium de fin de course)
+	do
+		local co = c.course and courses[c.course]
+		if co then
+			co.resultats = co.resultats or {}
+			;(co.resultats :: any)[joueur] = { meilleur = c.meilleur, place = place, passees = c.passees, abandon = abandon }
+		end
+	end
 	if joueur.Parent then
 		joueur:SetAttribute("Role", nil)
 		RetirerKart:Invoke(joueur)
@@ -417,6 +425,76 @@ local function lancerSolo(joueur: Player, idCircuit: any)
 	end)
 end
 
+-- 🏆 LE PODIUM DE FIN DE COURSE (à partir de 2 pilotes) : 2,5 s après la fin,
+-- les 3 premiers sur le podium avec leur coupe, les 4e-6e qui dansent, puis les STATS, puis le menu
+local function formaterTemps(ms: number?): string
+	if not ms then
+		return "—"
+	end
+	local s = ms / 1000
+	return ("%d:%05.2f"):format(math.floor(s / 60), s % 60)
+end
+
+local function lancerPodiumCourse(co: Course)
+	if co.podiumFait or co.nb < 2 then
+		return
+	end
+	co.podiumFait = true
+	local res = co.resultats or {}
+	-- Ordre : les arrivés dans l'ordre, puis les autres (le plus de portes passées)
+	local ordre = {}
+	for _, j in ipairs(co.arrivees) do
+		table.insert(ordre, j)
+	end
+	local autres = {}
+	for _, j in ipairs(co.joueurs) do
+		if not table.find(co.arrivees, j) then
+			table.insert(autres, j)
+		end
+	end
+	table.sort(autres, function(a, b)
+		local ra, rb = res[a], res[b]
+		return (ra and ra.passees or 0) > (rb and rb.passees or 0)
+	end)
+	for _, j in ipairs(autres) do
+		table.insert(ordre, j)
+	end
+	local gagnants, perdants, spectateurs, lignes = {}, {}, {}, {}
+	for i, j in ipairs(ordre) do
+		local r = res[j]
+		local arrive = table.find(co.arrivees, j) ~= nil
+		local temps = if arrive and r then "⏱ " .. formaterTemps(r.meilleur) else "🏳️ pas fini"
+		if j.Parent then
+			local e = { joueur = j, nom = j.DisplayName, ligne2 = temps }
+			table.insert(if #gagnants < 3 then gagnants else perdants, e)
+			-- (seuls ceux qui ne sont pas déjà repartis dans une autre partie voient la cinématique)
+			if not (r and r.abandon) and not j:GetAttribute("Role") and not j:GetAttribute("EnSalle") and not j:GetAttribute("EnTuto") then
+				table.insert(spectateurs, j)
+			end
+		end
+		table.insert(lignes, {
+			texte = ("%d. %s — %s"):format(i, j.DisplayName, if arrive and r then formaterTemps(r.meilleur) else "pas fini"),
+			id = j.UserId,
+		})
+	end
+	if #gagnants == 0 or #spectateurs == 0 then
+		return
+	end
+	local lancer = ServerStorage:FindFirstChild("LancerPodium") :: BindableEvent?
+	if not lancer then
+		return
+	end
+	task.delay(2.5, function()
+		lancer:Fire({
+			type = "chrono",
+			titre = "🏆 PODIUM",
+			sous = co.circuit and co.circuit.Nom and ("Course · " .. tostring(co.circuit.Nom)) or "Course en ligne",
+			gagnants = gagnants, perdants = perdants, spectateurs = spectateurs,
+			stats = { titre = "📊 RÉSULTATS DE LA COURSE", lignes = lignes, pied = "Temps = ton meilleur tour" },
+		})
+	end)
+end
+
 local function lancerCourse(pilotes: { Player }, circuit: any)
 	prochaineCourse += 1
 	local id = prochaineCourse
@@ -436,6 +514,9 @@ local function lancerCourse(pilotes: { Player }, circuit: any)
 			if enCourse[j] and enCourse[j].course == id then
 				finCourse(j, true)
 			end
+		end
+		if courses[id] then
+			lancerPodiumCourse(co)
 		end
 		courses[id] = nil
 	end)
@@ -519,6 +600,7 @@ task.spawn(function()
 				end
 			end
 			if restants == 0 then
+				lancerPodiumCourse(co)
 				courses[id] = nil
 			end
 		end

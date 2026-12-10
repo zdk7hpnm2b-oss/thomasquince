@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX41"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX42"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX43"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX44"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -3083,6 +3083,17 @@ local D: { { string } } = {
 	{ "✅ Enregistré !", "✅ Saved!", "✅ ¡Guardado!" },
 	{ "Règle ici la difficulté (Facile, Normal, Pro) et les commandes du kart !", "Set the difficulty (Easy, Normal, Pro) and the kart controls here!", "¡Ajusta aquí la dificultad (Fácil, Normal, Pro) y los controles del kart!" },
 	{ "👍 Compris", "👍 Got it", "👍 Entendido" },
+	{ "🏆 PODIUM", "🏆 PODIUM", "🏆 PODIO" },
+	{ "Course en ligne", "Online race", "Carrera en línea" },
+	{ "📊 RÉSULTATS DE LA COURSE", "📊 RACE RESULTS", "📊 RESULTADOS DE LA CARRERA" },
+	{ "Temps = ton meilleur tour", "Time = your best lap", "Tiempo = tu mejor vuelta" },
+	{ "🏳️ pas fini", "🏳️ did not finish", "🏳️ no terminó" },
+	{ "🏆 VICTOIRE", "🏆 VICTORY", "🏆 VICTORIA" },
+	{ "🏆 VICTOIRE DE LA POLICE", "🏆 POLICE WIN", "🏆 VICTORIA DE LA POLICÍA" },
+	{ "🏆 VICTOIRE DES FUGITIFS", "🏆 FUGITIVES WIN", "🏆 VICTORIA DE LOS FUGITIVOS" },
+	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
+	{ "🏃 LES FUGITIFS GAGNENT !", "🏃 THE FUGITIVES WIN!", "🏃 ¡GANAN LOS FUGITIVOS!" },
+	{ "📊 CLASSEMENT DES DRIFTS", "📊 DRIFT RANKING", "📊 CLASIFICACIÓN DE DERRAPES" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -3336,7 +3347,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX43"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX45"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (Script, dans ServerScriptService)
 
 	Les nouveautés de la carte, ajoutées une fois le mall construit par MallDriftServer :
@@ -9547,6 +9558,52 @@ local function jouerManche(participants: { Participant })
 		classementEnvoye[i] = { nom = ligne.nom, total = ligne.total, meilleur = ligne.meilleur }
 	end
 	envoyerATous({ type = "fin", gagnant = gagnant, xp = P.XPVictoire or 300, classement = classementEnvoye, roi = if roi and roi.total > 0 then roi.nom else nil })
+	-- 🏆 LE PODIUM D'ÉQUIPE (2,5 s après la fin) : les gagnants sur la plaque dorée, les perdants en bas,
+	-- puis les STATS de la partie, puis le menu (script PodiumServer)
+	do
+		local lancer = ServerStorage:FindFirstChild("LancerPodium") :: BindableEvent?
+		if lancer then
+			local roleGagnant = if gagnant == "Police" then "Police" else "Fugitif"
+			local gagnants, perdants, spectateurs = {}, {}, {}
+			for _, p in ipairs(participants) do
+				local e = {
+					joueur = p.joueur, nom = p.nom,
+					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" else nil,
+					couleur = if p.role == "Police" then Color3.fromRGB(26, 58, 138) else Color3.fromRGB(255, 122, 26),
+				}
+				if p.joueur and not p.joueur.Parent then
+					continue
+				end
+				table.insert(if p.role == roleGagnant then gagnants else perdants, e)
+				if p.joueur then
+					table.insert(spectateurs, p.joueur)
+				end
+			end
+			local lignes = {}
+			for i, ligne in ipairs(classement) do
+				table.insert(lignes, {
+					texte = ("%d. %s — %d pts (meilleur drift %d)"):format(i, ligne.nom, math.floor(ligne.total), math.floor(ligne.meilleur)),
+					id = ligne.joueur and ligne.joueur.UserId or nil,
+				})
+			end
+			local police = gagnant == "Police"
+			task.delay(2.5, function()
+				lancer:Fire({
+					type = "equipe",
+					titre = if police then "🏆 VICTOIRE DE LA POLICE" else "🏆 VICTOIRE DES FUGITIFS",
+					sous = if roi and roi.total > 0 then ("Roi du drift : %s (%d pts)"):format(roi.nom, math.floor(roi.total)) else "",
+					banniere = if police then "🚓 LA POLICE GAGNE !" else "🏃 LES FUGITIFS GAGNENT !",
+					ecran = "🚓 VS 🏃",
+					gagnants = gagnants, perdants = perdants, spectateurs = spectateurs,
+					stats = {
+						titre = "📊 CLASSEMENT DES DRIFTS",
+						lignes = lignes,
+						pied = ("+%d XP de participation · +%d XP pour les gagnants"):format(P.XPParticipation or 50, P.XPVictoire or 300),
+					},
+				})
+			end)
+		end
+	end
 	local progresMission = ServerStorage:FindFirstChild("ProgresMission") :: BindableEvent? -- (🎯 missions du jour)
 	for _, p in ipairs(participants) do
 		if p.joueur and p.joueur.Parent then
@@ -11020,7 +11077,7 @@ local GAINS_COURSE = C.GainsCourse or { 300, 180, 110, 70, 50, 50 }
 
 type EnCourse = { debut: number, tours: number, meilleur: number?, course: number?, passees: number, tPassee: number, circuit: any }
 local enCourse: { [Player]: EnCourse } = {}
-type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number, circuit: any }
+type Course = { joueurs: { Player }, arrivees: { Player }, fin: number?, nb: number, circuit: any, resultats: { [Player]: any }?, podiumFait: boolean? }
 local courses: { [number]: Course } = {}
 local prochaineCourse = 0
 local salle = { joueurs = {} :: { Player }, ouverte = 0, depart = nil :: number?, attendus = 0, dernierN = 0, circuit = CIRCUITS[1] }
@@ -11031,6 +11088,14 @@ local function finCourse(joueur: Player, abandon: boolean, place: number?, nb: n
 		return
 	end
 	enCourse[joueur] = nil
+	-- (on garde son résultat pour le podium de fin de course)
+	do
+		local co = c.course and courses[c.course]
+		if co then
+			co.resultats = co.resultats or {}
+			;(co.resultats :: any)[joueur] = { meilleur = c.meilleur, place = place, passees = c.passees, abandon = abandon }
+		end
+	end
 	if joueur.Parent then
 		joueur:SetAttribute("Role", nil)
 		RetirerKart:Invoke(joueur)
@@ -11155,6 +11220,76 @@ local function lancerSolo(joueur: Player, idCircuit: any)
 	end)
 end
 
+-- 🏆 LE PODIUM DE FIN DE COURSE (à partir de 2 pilotes) : 2,5 s après la fin,
+-- les 3 premiers sur le podium avec leur coupe, les 4e-6e qui dansent, puis les STATS, puis le menu
+local function formaterTemps(ms: number?): string
+	if not ms then
+		return "—"
+	end
+	local s = ms / 1000
+	return ("%d:%05.2f"):format(math.floor(s / 60), s % 60)
+end
+
+local function lancerPodiumCourse(co: Course)
+	if co.podiumFait or co.nb < 2 then
+		return
+	end
+	co.podiumFait = true
+	local res = co.resultats or {}
+	-- Ordre : les arrivés dans l'ordre, puis les autres (le plus de portes passées)
+	local ordre = {}
+	for _, j in ipairs(co.arrivees) do
+		table.insert(ordre, j)
+	end
+	local autres = {}
+	for _, j in ipairs(co.joueurs) do
+		if not table.find(co.arrivees, j) then
+			table.insert(autres, j)
+		end
+	end
+	table.sort(autres, function(a, b)
+		local ra, rb = res[a], res[b]
+		return (ra and ra.passees or 0) > (rb and rb.passees or 0)
+	end)
+	for _, j in ipairs(autres) do
+		table.insert(ordre, j)
+	end
+	local gagnants, perdants, spectateurs, lignes = {}, {}, {}, {}
+	for i, j in ipairs(ordre) do
+		local r = res[j]
+		local arrive = table.find(co.arrivees, j) ~= nil
+		local temps = if arrive and r then "⏱ " .. formaterTemps(r.meilleur) else "🏳️ pas fini"
+		if j.Parent then
+			local e = { joueur = j, nom = j.DisplayName, ligne2 = temps }
+			table.insert(if #gagnants < 3 then gagnants else perdants, e)
+			-- (seuls ceux qui ne sont pas déjà repartis dans une autre partie voient la cinématique)
+			if not (r and r.abandon) and not j:GetAttribute("Role") and not j:GetAttribute("EnSalle") and not j:GetAttribute("EnTuto") then
+				table.insert(spectateurs, j)
+			end
+		end
+		table.insert(lignes, {
+			texte = ("%d. %s — %s"):format(i, j.DisplayName, if arrive and r then formaterTemps(r.meilleur) else "pas fini"),
+			id = j.UserId,
+		})
+	end
+	if #gagnants == 0 or #spectateurs == 0 then
+		return
+	end
+	local lancer = ServerStorage:FindFirstChild("LancerPodium") :: BindableEvent?
+	if not lancer then
+		return
+	end
+	task.delay(2.5, function()
+		lancer:Fire({
+			type = "chrono",
+			titre = "🏆 PODIUM",
+			sous = co.circuit and co.circuit.Nom and ("Course · " .. tostring(co.circuit.Nom)) or "Course en ligne",
+			gagnants = gagnants, perdants = perdants, spectateurs = spectateurs,
+			stats = { titre = "📊 RÉSULTATS DE LA COURSE", lignes = lignes, pied = "Temps = ton meilleur tour" },
+		})
+	end)
+end
+
 local function lancerCourse(pilotes: { Player }, circuit: any)
 	prochaineCourse += 1
 	local id = prochaineCourse
@@ -11174,6 +11309,9 @@ local function lancerCourse(pilotes: { Player }, circuit: any)
 			if enCourse[j] and enCourse[j].course == id then
 				finCourse(j, true)
 			end
+		end
+		if courses[id] then
+			lancerPodiumCourse(co)
 		end
 		courses[id] = nil
 	end)
@@ -11257,6 +11395,7 @@ task.spawn(function()
 				end
 			end
 			if restants == 0 then
+				lancerPodiumCourse(co)
 				courses[id] = nil
 			end
 		end
@@ -12123,7 +12262,600 @@ if SERVEUR_PRIVE then
 		end
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">ProduitsRoblox</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX16"><Properties><string name="Name">PodiumServer</string><ProtectedString name="Source"><![CDATA[--[[
+	PodiumServer (Script, dans ServerScriptService)
+
+	🏆 LA CINÉMATIQUE DE FIN des modes EN LIGNE (≈ 11 s, puis directement le menu) :
+	  • CHRONO à plusieurs : un PODIUM 1-2-3 (or / argent / bronze), chacun lève sa coupe ;
+	    le drapeau de son pays flotte derrière lui ; le 4e, le 5e et le 6e dansent autour.
+	  • POLICE contre FUGITIFS : toute l'ÉQUIPE GAGNANTE sur une grande plaque dorée, une coupe
+	    chacun ; les perdants en bas, tête basse, qui regardent.
+	Le studio est construit loin de la carte (invisible depuis le mall), avec les VRAIS avatars
+	des joueurs (copie de leur personnage), puis détruit à la fin.
+	La caméra, les animations, les confettis et le retour au menu : script « Podium » (joueur).
+
+	Les autres scripts lancent la cérémonie avec : ServerStorage.LancerPodium:Fire(infos)
+	  infos = {
+	    type = "chrono" | "equipe",
+	    titre = "🏆 PODIUM · CHRONO", sous = "…",
+	    gagnants = { { joueur = Player?, nom = "…", ligne2 = "⏱ 1:12.48", couleur = Color3? }, … }, -- dans l'ordre
+	    perdants = { …pareil… },
+	    banniere = "🏃 LES FUGITIFS GAGNENT !" (équipe), ecran = "🏁 CHRONO",
+	    spectateurs = { Player }, -- ceux qui voient la cinématique
+	  }
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local LocalizationService = game:GetService("LocalizationService")
+
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 60) or ReplicatedStorage
+local Podium = Instance.new("RemoteEvent")
+Podium.Name = "Podium"
+Podium.Parent = remotes
+
+local LancerPodium = Instance.new("BindableEvent")
+LancerPodium.Name = "LancerPodium"
+LancerPodium.Parent = ServerStorage
+
+local ORIGINE = Vector3.new(4000, 600, 4000) -- (très loin de la carte)
+local DUREE = 11.5
+local OR = Color3.fromRGB(255, 194, 58)
+local ARGENT = Color3.fromRGB(223, 230, 239)
+local BRONZE = Color3.fromRGB(208, 134, 74)
+local VIOLET = Color3.fromRGB(176, 112, 255)
+local SOMBRE = Color3.fromRGB(29, 27, 34)
+
+-- Le drapeau d'un pays en emoji (« FR » → 🇫🇷)
+local function drapeau(code: string?): string
+	if type(code) ~= "string" or #code ~= 2 then
+		return "🏁"
+	end
+	local a, b = string.upper(code):byte(1, 2)
+	if not a or not b or a < 65 or a > 90 or b < 65 or b > 90 then
+		return "🏁"
+	end
+	return utf8.char(0x1F1E6 + a - 65, 0x1F1E6 + b - 65)
+end
+local paysCache: { [number]: string } = {}
+local function paysDe(joueur: Player?): string?
+	if not joueur then
+		return nil
+	end
+	if paysCache[joueur.UserId] then
+		return paysCache[joueur.UserId]
+	end
+	local ok, pays = pcall(function()
+		return LocalizationService:GetCountryRegionForPlayerAsync(joueur)
+	end)
+	if ok and type(pays) == "string" then
+		paysCache[joueur.UserId] = pays
+		return pays
+	end
+	return nil
+end
+Players.PlayerAdded:Connect(function(j)
+	task.delay(5, paysDe, j) -- (demandé à l'avance : la cinématique n'attend pas)
+end)
+
+---------------------------------------------------------------------
+-- Petits outils de construction
+---------------------------------------------------------------------
+local function bloc(parent: Instance, nom: string, taille: Vector3, cf: CFrame, couleur: Color3, matiere: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = taille
+	p.CFrame = cf
+	p.Color = couleur
+	p.Material = matiere or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+local function ecran(p: BasePart, face: Enum.NormalId, texte: string, couleur: Color3, fond: Color3?, luminosite: number?): TextLabel
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.LightInfluence = 0
+	sg.Brightness = luminosite or 1.6
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40
+	sg.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = if fond then 0 else 1
+	t.BackgroundColor3 = fond or Color3.new()
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = couleur
+	t.Text = texte
+	-- (traduit par le script Traduction : bannières « LA POLICE GAGNE ! », etc.)
+	t.Parent = sg
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 3
+	trait.Color = Color3.fromRGB(60, 30, 0)
+	trait.Parent = t
+	return t
+end
+local function lumiere(parent: BasePart, classe: string, props: { [string]: any })
+	local l = Instance.new(classe)
+	for k, v in pairs(props) do
+		(l :: any)[k] = v
+	end
+	l.Parent = parent
+end
+
+---------------------------------------------------------------------
+-- Le décor du studio (mur LED, colonnes néon, projecteurs, écrans)
+---------------------------------------------------------------------
+local function decor(scene: Model, O: Vector3, texteEcran: string)
+	local d = Instance.new("Folder")
+	d.Name = "Decor"
+	d.Parent = scene
+	-- sol (marbre sombre brillant) avec lignes dorées
+	local sol = bloc(d, "Sol", Vector3.new(110, 1, 90), CFrame.new(O + Vector3.new(0, -0.5, 10)), Color3.fromRGB(43, 38, 48), Enum.Material.Marble)
+	sol.Reflectance = 0.12
+	for i = -7, 7 do
+		bloc(d, "Ligne", Vector3.new(0.12, 0.05, 90), CFrame.new(O + Vector3.new(i * 5, 0.01, 10)), Color3.fromRGB(138, 106, 42), Enum.Material.Metal)
+	end
+	-- murs et plafond (le studio est fermé : la lumière du jour n'entre pas)
+	bloc(d, "MurFond", Vector3.new(110, 50, 1), CFrame.new(O + Vector3.new(0, 25, -19)), Color3.fromRGB(28, 24, 36))
+	bloc(d, "MurGauche", Vector3.new(1, 50, 90), CFrame.new(O + Vector3.new(-55, 25, 10)), Color3.fromRGB(24, 20, 30))
+	bloc(d, "MurDroit", Vector3.new(1, 50, 90), CFrame.new(O + Vector3.new(55, 25, 10)), Color3.fromRGB(24, 20, 30))
+	bloc(d, "MurAvant", Vector3.new(110, 50, 1), CFrame.new(O + Vector3.new(0, 25, 55)), Color3.fromRGB(24, 20, 30))
+	bloc(d, "Plafond", Vector3.new(110, 1, 90), CFrame.new(O + Vector3.new(0, 50, 10)), Color3.fromRGB(18, 16, 22))
+
+	-- LE MUR LED : dégradé violet → or, encadré d'or, « GOLDEN MALL DRIFT » en haut
+	local led = bloc(d, "MurLED", Vector3.new(44, 22, 0.4), CFrame.new(O + Vector3.new(0, 11, -18.3)), Color3.new(0, 0, 0))
+	do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Back -- (vers la caméra)
+		sg.LightInfluence = 0
+		sg.Brightness = 1.3
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 20
+		sg.Parent = led
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(1, 1)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BorderSizePixel = 0
+		f.Parent = sg
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(42, 12, 92)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(91, 31, 168)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 122, 16)),
+		})
+		g.Parent = f
+		-- points lumineux de l'écran LED
+		for i = 1, 70 do
+			local p = Instance.new("Frame")
+			p.AnchorPoint = Vector2.new(0.5, 0.5)
+			p.Position = UDim2.fromScale(((i * 37) % 100) / 100, ((i * 53) % 100) / 100)
+			p.Size = UDim2.fromOffset(6, 6)
+			p.BackgroundColor3 = Color3.new(1, 1, 1)
+			p.BackgroundTransparency = 0.55
+			p.BorderSizePixel = 0
+			p.Parent = f
+			Instance.new("UICorner", p).CornerRadius = UDim.new(1, 0)
+		end
+		local titre = Instance.new("TextLabel")
+		titre.BackgroundTransparency = 1
+		titre.Size = UDim2.fromScale(0.9, 0.16)
+		titre.Position = UDim2.fromScale(0.05, 0.03)
+		titre.Font = Enum.Font.FredokaOne
+		titre.TextScaled = true
+		titre.TextColor3 = OR
+		titre.Text = "GOLDEN MALL DRIFT"
+		titre:SetAttribute("SansTraduction", true)
+		titre.Parent = f
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 4
+		trait.Color = Color3.fromRGB(80, 45, 0)
+		trait.Parent = titre
+	end
+	for _, c in ipairs({
+		{ Vector3.new(45, 0.6, 0.6), Vector3.new(0, 22.3, -18) }, { Vector3.new(45, 0.6, 0.6), Vector3.new(0, -0.1, -18) },
+		{ Vector3.new(0.6, 22.6, 0.6), Vector3.new(-22.3, 11, -18) }, { Vector3.new(0.6, 22.6, 0.6), Vector3.new(22.3, 11, -18) },
+	}) do
+		bloc(d, "CadreOr", c[1], CFrame.new(O + c[2]), OR, Enum.Material.Metal)
+	end
+	-- écrans de côté + colonnes avec néon violet
+	for _, x in ipairs({ -32, 32 }) do
+		local e = bloc(d, "EcranCote", Vector3.new(11, 7, 0.4), CFrame.new(O + Vector3.new(x, 10, -18.2)), Color3.fromRGB(20, 10, 40))
+		ecran(e, Enum.NormalId.Back, texteEcran, Color3.new(1, 1, 1), Color3.fromRGB(91, 31, 168), 1.4)
+	end
+	for _, x in ipairs({ -26, -38, 26, 38 }) do
+		bloc(d, "Colonne", Vector3.new(2.4, 50, 2.4), CFrame.new(O + Vector3.new(x, 25, -15)), Color3.fromRGB(47, 40, 56))
+		bloc(d, "NeonColonne", Vector3.new(0.35, 48, 0.35), CFrame.new(O + Vector3.new(x + 1.3, 25, -13.7)), VIOLET, Enum.Material.Neon)
+	end
+	-- projecteurs (plafond) : 3 douches de lumière sur le podium
+	for i, x in ipairs({ -7, 0, 7 }) do
+		local proj = bloc(d, "Projecteur", Vector3.new(1.2, 1.2, 1.2), CFrame.new(O + Vector3.new(x, 30, 12)), Color3.fromRGB(20, 20, 22), Enum.Material.Metal)
+		proj.CFrame = CFrame.lookAt(proj.Position, O + Vector3.new(x * 0.6, 2, -5))
+		lumiere(proj, "SpotLight", { Face = Enum.NormalId.Front, Angle = 38, Range = 60, Brightness = if i == 2 then 9 else 6, Color = if i == 2 then Color3.fromRGB(255, 240, 200) else Color3.new(1, 1, 1), Shadows = true })
+	end
+	-- lumière douce d'ensemble + contre-jour chaud depuis le mur LED
+	local ambiance = bloc(d, "Ambiance", Vector3.new(1, 1, 1), CFrame.new(O + Vector3.new(0, 18, 18)), Color3.new(), Enum.Material.SmoothPlastic)
+	ambiance.Transparency = 1
+	lumiere(ambiance, "PointLight", { Range = 60, Brightness = 1.4, Color = Color3.fromRGB(190, 170, 255) })
+	local contre = bloc(d, "ContreJour", Vector3.new(1, 1, 1), CFrame.new(O + Vector3.new(0, 9, -15)), Color3.new(), Enum.Material.SmoothPlastic)
+	contre.Transparency = 1
+	lumiere(contre, "PointLight", { Range = 22, Brightness = 2.2, Color = Color3.fromRGB(255, 180, 90) })
+	-- petits projecteurs au sol devant le podium (lumière vers le haut)
+	for _, x in ipairs({ -8, -3, 3, 8 }) do
+		local pr = bloc(d, "ProjoSol", Vector3.new(0.6, 1, 1), CFrame.new(O + Vector3.new(x, 0.3, -1)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(15, 15, 15), Enum.Material.Metal)
+		pr.Shape = Enum.PartType.Cylinder
+		lumiere(pr, "PointLight", { Range = 9, Brightness = 2.5, Color = Color3.fromRGB(255, 200, 96) })
+	end
+	-- confettis (lancés par le script du joueur) et feux d'artifice
+	for i, x in ipairs({ -12, 0, 12 }) do
+		local c = bloc(d, "Confettis" .. i, Vector3.new(14, 0.2, 8), CFrame.new(O + Vector3.new(x, 26, -4)), Color3.new(), Enum.Material.SmoothPlastic)
+		c.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Confettis"
+		e.Enabled = false
+		e.Rate = 70
+		e.Lifetime = NumberRange.new(5, 7)
+		e.Speed = NumberRange.new(2, 5)
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.SpreadAngle = Vector2.new(25, 25)
+		e.Acceleration = Vector3.new(0, -3, 0)
+		e.Drag = 0.6
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-260, 260)
+		e.Size = NumberSequence.new(0.28)
+		e.LightEmission = 0.4
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, OR), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 79, 160)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 200, 255)), ColorSequenceKeypoint.new(0.75, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, VIOLET),
+		})
+		e.Parent = c
+	end
+	for i, pos in ipairs({ Vector3.new(-14, 21, -16), Vector3.new(14, 23, -16), Vector3.new(0, 25, -16) }) do
+		local f = bloc(d, "Feu" .. i, Vector3.new(1, 1, 1), CFrame.new(O + pos), Color3.new(), Enum.Material.SmoothPlastic)
+		f.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Feu"
+		e.Enabled = false
+		e.Lifetime = NumberRange.new(0.9, 1.4)
+		e.Speed = NumberRange.new(12, 18)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Drag = 3
+		e.Acceleration = Vector3.new(0, -4, 0)
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(({ OR, Color3.fromRGB(255, 79, 160), Color3.fromRGB(80, 200, 255) })[i])
+		e.Parent = f
+	end
+end
+
+---------------------------------------------------------------------
+-- La coupe (pied, tige, vasque, anses), soudée dans la main droite
+---------------------------------------------------------------------
+local function coupe(parent: Instance, couleur: Color3, echelle: number): Part
+	local m = Instance.new("Model")
+	m.Name = "Coupe"
+	m.Parent = parent
+	local function morceau(nom: string, taille: Vector3, y: number, forme: Enum.PartType?, x: number?, rot: CFrame?): Part
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Shape = forme or Enum.PartType.Block
+		p.Size = taille * echelle
+		p.Color = if nom == "Socle" then Color3.fromRGB(26, 26, 31) else couleur
+		p.Material = if nom == "Socle" then Enum.Material.SmoothPlastic else Enum.Material.Metal
+		p.Reflectance = if nom == "Socle" then 0 else 0.25
+		p.CFrame = CFrame.new((x or 0) * echelle, y * echelle, 0) * (rot or CFrame.new())
+		p.Parent = m
+		return p
+	end
+	local vertical = CFrame.Angles(0, 0, math.rad(90))
+	local socle = morceau("Socle", Vector3.new(0.75, 0.28, 0.75), 0.14)
+	morceau("Pied", Vector3.new(0.12, 0.55, 0.55), 0.33, Enum.PartType.Cylinder, nil, vertical)
+	morceau("Tige", Vector3.new(0.5, 0.2, 0.2), 0.62, Enum.PartType.Cylinder, nil, vertical)
+	morceau("Noeud", Vector3.new(0.3, 0.3, 0.3), 0.85, Enum.PartType.Ball)
+	morceau("Fond", Vector3.new(0.85, 0.85, 0.85), 1.25, Enum.PartType.Ball)
+	morceau("Vasque", Vector3.new(0.6, 0.9, 0.9), 1.45, Enum.PartType.Cylinder, nil, vertical)
+	morceau("Bord", Vector3.new(0.08, 1.0, 1.0), 1.76, Enum.PartType.Cylinder, nil, vertical)
+	morceau("AnseG", Vector3.new(0.12, 0.5, 0.12), 1.45, nil, -0.55, CFrame.Angles(0, 0, math.rad(-20)))
+	morceau("AnseD", Vector3.new(0.12, 0.5, 0.12), 1.45, nil, 0.55, CFrame.Angles(0, 0, math.rad(20)))
+	for _, p in ipairs(m:GetChildren()) do
+		if p ~= socle and p:IsA("BasePart") then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = socle
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+	return socle
+end
+
+---------------------------------------------------------------------
+-- Les pilotes : copie du VRAI personnage (ou avatar du compte / avatar par défaut)
+---------------------------------------------------------------------
+local function avatar(scene: Instance, e: any, pied: Vector3, regard: Vector3, pose: string, debut: number, couleurCoupe: Color3?, nomComplet: string): Model?
+	local m: Model? = nil
+	local joueur: Player? = e.joueur
+	if joueur and joueur.Parent and joueur.Character then
+		local ch = joueur.Character
+		local avant = ch.Archivable
+		ch.Archivable = true
+		local ok, copie = pcall(function()
+			return ch:Clone()
+		end)
+		ch.Archivable = avant
+		if ok and copie then
+			m = copie
+		end
+	end
+	if not m then
+		local ok, copie = pcall(function()
+			local desc = if joueur then Players:GetHumanoidDescriptionFromUserId(joueur.UserId) else Instance.new("HumanoidDescription")
+			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		end)
+		if ok and copie then
+			m = copie
+		end
+	end
+	if not m then
+		return nil
+	end
+	local modele = m :: Model
+	modele.Name = "Pilote"
+	-- (on enlève tout ce qui bouge tout seul : scripts, animations, outils, sons…)
+	for _, x in ipairs(modele:GetDescendants()) do
+		if x:IsA("BaseScript") or x:IsA("Tool") or x:IsA("Sound") or x:IsA("IKControl") or x:IsA("ForceField")
+			or x:IsA("Animator") or x:IsA("BillboardGui") or x:IsA("ParticleEmitter") or x:IsA("Trail") then
+			x:Destroy()
+		elseif x:IsA("BasePart") then
+			x.Anchored = false
+			x.CanCollide = false
+			x.CanQuery = false
+			x.CanTouch = false
+			x.Massless = true
+		end
+	end
+	local h = modele:FindFirstChildOfClass("Humanoid")
+	local racine = modele:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not h or not racine then
+		modele:Destroy()
+		return nil
+	end
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.Sit = false
+	h.PlatformStand = true
+	h.BreakJointsOnDeath = false
+	racine.Anchored = true
+	-- (couleur d'équipe pour les avatars par défaut : bots)
+	if e.couleur and not joueur then
+		for _, nom in ipairs({ "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm" }) do
+			local p = modele:FindFirstChild(nom)
+			if p and p:IsA("BasePart") then
+				p.Color = e.couleur
+			end
+		end
+	end
+	-- debout, posé sur la marche, tourné vers la caméra
+	local hauteur = h.HipHeight + racine.Size.Y / 2
+	local pos = pied + Vector3.new(0, hauteur, 0)
+	modele:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(regard.X, 0, regard.Z)))
+	modele:SetAttribute("Pose", pose)
+	modele:SetAttribute("Debut", debut)
+	-- la COUPE dans la main droite
+	local main = modele:FindFirstChild("RightHand") :: BasePart?
+	if couleurCoupe and main then
+		local socle = coupe(modele, couleurCoupe, if pose == "coupe" and e.premier then 1.15 else 1)
+		local w = Instance.new("Weld")
+		w.Part0 = main
+		w.Part1 = socle
+		w.C0 = CFrame.new(0, -main.Size.Y / 2 - 0.05, 0) * CFrame.Angles(math.pi, 0, 0)
+		w.C1 = CFrame.new(0, -socle.Size.Y / 2, 0)
+		w.Parent = socle
+	end
+	-- le pseudo (et le temps / « VICTOIRE ») au-dessus de la tête
+	local tete = modele:FindFirstChild("Head") :: BasePart?
+	if tete then
+		local b = Instance.new("BillboardGui")
+		b.Name = "NomPodium"
+		b.Size = UDim2.new(6, 0, 1.6, 0)
+		b.StudsOffset = Vector3.new(0, 2.6, 0)
+		b.AlwaysOnTop = true
+		b.LightInfluence = 0
+		b.Parent = tete
+		local fond = Instance.new("Frame")
+		fond.Size = UDim2.fromScale(1, 1)
+		fond.BackgroundColor3 = Color3.fromRGB(10, 10, 16)
+		fond.BackgroundTransparency = 0.3
+		fond.Parent = b
+		Instance.new("UICorner", fond).CornerRadius = UDim.new(0.3, 0)
+		local l1 = Instance.new("TextLabel")
+		l1.BackgroundTransparency = 1
+		l1.Size = UDim2.fromScale(1, if e.ligne2 then 0.58 else 1)
+		l1.Font = Enum.Font.FredokaOne
+		l1.TextScaled = true
+		l1.TextColor3 = if pose == "triste" then Color3.fromRGB(160, 184, 255) elseif pose == "danse" then Color3.fromRGB(221, 221, 221) else Color3.new(1, 1, 1)
+		l1.Text = nomComplet
+		l1:SetAttribute("SansTraduction", true)
+		l1.Parent = fond
+		if e.ligne2 then
+			local l2 = Instance.new("TextLabel")
+			l2.BackgroundTransparency = 1
+			l2.Position = UDim2.fromScale(0, 0.56)
+			l2.Size = UDim2.fromScale(1, 0.4)
+			l2.Font = Enum.Font.GothamBold
+			l2.TextScaled = true
+			l2.TextColor3 = OR
+			l2.Text = e.ligne2
+			l2.Parent = fond
+		end
+	end
+	modele.Parent = scene
+	return modele
+end
+
+-- Un drapeau (emoji du pays) sur un mât doré ; il ondule doucement (script du joueur)
+local function drapeauSur(scene: Instance, O: Vector3, pays: string?, centre: Vector3, largeur: number)
+	local hauteur = largeur * 0.66
+	local tissu = bloc(scene, "Drapeau", Vector3.new(largeur, hauteur, 0.1), CFrame.new(O + centre), Color3.new(1, 1, 1))
+	tissu.Transparency = 1
+	tissu:SetAttribute("Flotte", true)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Back
+	sg.LightInfluence = 0.3
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 30
+	sg.Parent = tissu
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1.25, 1.6) -- (l'emoji est un peu plus petit que sa case : on l'agrandit)
+	t.Position = UDim2.fromScale(-0.125, -0.3)
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBold
+	t.Text = drapeau(pays)
+	t:SetAttribute("SansTraduction", true)
+	t.Parent = sg
+	bloc(scene, "Mat", Vector3.new(0.25, hauteur + 4, 0.25), CFrame.new(O + centre + Vector3.new(-largeur / 2 - 0.2, -2, 0)), OR, Enum.Material.Metal)
+end
+
+---------------------------------------------------------------------
+-- LA CÉRÉMONIE
+---------------------------------------------------------------------
+local emplacement = 0
+local function ceremonie(infos: any)
+	emplacement = (emplacement % 4) + 1 -- (jusqu'à 4 cérémonies en même temps, côte à côte)
+	local O = ORIGINE + Vector3.new(emplacement * 160, 0, 0)
+	local scene = Instance.new("Model")
+	scene.Name = "ScenePodium"
+	pcall(function()
+		scene.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- (toujours envoyé aux joueurs)
+	end)
+	decor(scene, O, infos.ecran or "🏆")
+	local cible = O + Vector3.new(0, 9, -6)
+	local gagnants = infos.gagnants or {}
+	local perdants = infos.perdants or {}
+	local face = Vector3.new(0, 0, 1) -- (tout le monde regarde vers la caméra)
+
+	if infos.type == "chrono" then
+		local marches = {
+			{ x = 0, h = 3.6, c = OR, n = "1" }, { x = -6.5, h = 2.5, c = ARGENT, n = "2" }, { x = 6.5, h = 1.6, c = BRONZE, n = "3" },
+		}
+		for i, mk in ipairs(marches) do
+			if gagnants[i] then
+				local corps = bloc(scene, "Marche" .. i, Vector3.new(6, mk.h, 5), CFrame.new(O + Vector3.new(mk.x, mk.h / 2, -6)), SOMBRE, Enum.Material.SmoothPlastic)
+				corps.Reflectance = 0.08
+				bloc(scene, "Dessus" .. i, Vector3.new(6.1, 0.2, 5.1), CFrame.new(O + Vector3.new(mk.x, mk.h + 0.1, -6)), mk.c, Enum.Material.Metal)
+				bloc(scene, "Liseré" .. i, Vector3.new(6.1, 0.15, 0.1), CFrame.new(O + Vector3.new(mk.x, mk.h - 0.35, -3.48)), mk.c, Enum.Material.Neon)
+				ecran(corps, Enum.NormalId.Back, mk.n, mk.c, nil, 1.3)
+				local e = gagnants[i]
+				e.premier = i == 1
+				local debut = ({ 2.4, 1.7, 1.1 })[i]
+				local m = avatar(scene, e, O + Vector3.new(mk.x, mk.h + 0.2, -6), face, "coupe", debut, mk.c, e.nom)
+				if i == 1 and m and m:FindFirstChild("Head") then
+					cible = (m:FindFirstChild("Head") :: BasePart).Position
+				end
+				-- son drapeau derrière lui
+				local largeur = if i == 1 then 9 else 6.5
+				drapeauSur(scene, O, paysDe(e.joueur) or e.pays, Vector3.new(mk.x * 1.4, if i == 1 then 13.5 else 11, -16.8), largeur)
+			end
+		end
+		-- 4e, 5e, 6e : autour du podium, face à la caméra, ils dansent
+		local places = { Vector3.new(-11, 0, -2), Vector3.new(11, 0, -2), Vector3.new(-14.5, 0, -5) }
+		for i, e in ipairs(perdants) do
+			if i > #places then
+				break
+			end
+			local p = places[i]
+			local regard = Vector3.new(if p.X < 0 then 0.35 else -0.35, 0, 1)
+			avatar(scene, e, O + p, regard, "danse", 0, nil, ("%d. %s"):format(i + 3, e.nom))
+		end
+	else
+		-- ÉQUIPE : une grande plaque dorée en hauteur, toute l'équipe gagnante dessus
+		local n = math.min(#gagnants, 6)
+		local largeur = math.max(16, n * 4.2 + 3)
+		local plaque = bloc(scene, "Plaque", Vector3.new(largeur, 3, 6), CFrame.new(O + Vector3.new(0, 1.5, -6)), SOMBRE)
+		plaque.Reflectance = 0.08
+		bloc(scene, "DessusPlaque", Vector3.new(largeur + 0.2, 0.22, 6.2), CFrame.new(O + Vector3.new(0, 3.1, -6)), OR, Enum.Material.Metal)
+		bloc(scene, "LiseréPlaque", Vector3.new(largeur + 0.2, 0.15, 0.1), CFrame.new(O + Vector3.new(0, 2.7, -2.95)), OR, Enum.Material.Neon)
+		local ban = bloc(scene, "Banniere", Vector3.new(largeur * 0.8, 1.8, 0.1), CFrame.new(O + Vector3.new(0, 1.3, -2.9)), SOMBRE)
+		ban.Transparency = 1
+		ecran(ban, Enum.NormalId.Back, infos.banniere or "🏆 VICTOIRE !", Color3.new(1, 1, 1), nil, 1.5)
+		-- marches de chaque côté
+		for _, sx in ipairs({ -1, 1 }) do
+			for k = 1, 3 do
+				bloc(scene, "Escalier", Vector3.new(1.6, k * 0.9, 6), CFrame.new(O + Vector3.new(sx * (largeur / 2 + (4 - k) * 1.6 - 0.8), k * 0.45, -6)), Color3.fromRGB(36, 33, 43))
+			end
+		end
+		for i = 1, n do
+			local e = gagnants[i]
+			local x = (i - (n + 1) / 2) * 4.2
+			local m = avatar(scene, e, O + Vector3.new(x, 3.25, -6), face, "coupe", 1.2 + (i - 1) * 0.35, OR, e.nom)
+			if m and m:FindFirstChild("Head") and (i == math.ceil(n / 2)) then
+				cible = (m:FindFirstChild("Head") :: BasePart).Position
+			end
+			drapeauSur(scene, O, paysDe(e.joueur) or e.pays, Vector3.new(x * 1.15, 14 + (if i % 2 == 0 then 1 else 0), -16.8), 5.5)
+		end
+		-- les PERDANTS en bas, sur les côtés, tête basse
+		local places = {
+			Vector3.new(-largeur / 2 - 4, 0, 0), Vector3.new(largeur / 2 + 4, 0, 0), Vector3.new(-largeur / 2 - 7, 0, -3),
+			Vector3.new(largeur / 2 + 7, 0, -3), Vector3.new(-largeur / 2 - 2, 0, 3), Vector3.new(largeur / 2 + 2, 0, 3),
+		}
+		for i, e in ipairs(perdants) do
+			if i > #places then
+				break
+			end
+			local p = places[i]
+			-- (ils regardent l'équipe gagnante, un peu tournés vers la caméra)
+			local versPlaque = (Vector3.new(0, 0, -6) - p)
+			local regard = (Vector3.new(versPlaque.X, 0, versPlaque.Z).Unit + Vector3.new(0, 0, 0.9))
+			avatar(scene, e, O + p, regard, "triste", 0, nil, e.nom)
+		end
+	end
+	scene.Parent = workspace
+
+	-- Les joueurs concernés voient la cinématique
+	local paquet = {
+		type = infos.type, scene = scene, centre = O, cible = cible, duree = DUREE,
+		titre = infos.titre, sous = infos.sous, stats = infos.stats,
+	}
+	for _, j in ipairs(infos.spectateurs or {}) do
+		if j.Parent then
+			Podium:FireClient(j, paquet)
+		end
+	end
+	task.delay(DUREE + 4, function()
+		scene:Destroy()
+	end)
+end
+
+LancerPodium.Event:Connect(function(infos)
+	task.spawn(function()
+		local ok, err = pcall(ceremonie, infos)
+		if not ok then
+			warn("[Podium] cinématique impossible :", err)
+			-- (le joueur ne reste jamais bloqué : on lui renvoie une fin vide → menu)
+			for _, j in ipairs(infos.spectateurs or {}) do
+				if j.Parent then
+					Podium:FireClient(j, { type = "annule" })
+				end
+			end
+		end
+	end)
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX17"><Properties><string name="Name">ProduitsRoblox</string><ProtectedString name="Source"><![CDATA[--[[
 	ProduitsRoblox (Script, dans ServerScriptService)
 
 	Au démarrage : lit la liste des « Produits pour développeurs » du jeu
@@ -12203,7 +12935,7 @@ task.spawn(function()
 	end
 	warn("[Golden Mall] Impossible de lire les produits Robux (jeu pas encore publié ?)")
 end)
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX17"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX18"><Properties><string name="Name">SecuriteServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteServer  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : SecuriteServer
 
@@ -13113,7 +13845,7 @@ for i = 1, (R.PoliciersEtage or 0) do
 end
 
 print(("[Golden Mall] Police en place : %d policiers en bas, %d à l'étage."):format(R.Policiers, R.PoliciersEtage or 0))
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX18"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX19"><Properties><string name="Name">Statistiques</string><ProtectedString name="Source"><![CDATA[--[[
 	Statistiques (Script, dans ServerScriptService)
 
 	📊 Envoie au tableau de bord Roblox (Creator Hub > ton expérience > Analytics) :
@@ -13267,7 +13999,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX19"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX20"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
 	Vitrine  (Script)
 	À placer dans : ServerScriptService   — nom conseillé : Vitrine
 
@@ -13314,7 +14046,7 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	dejaAime[joueur] = nil
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX45"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX44"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX20"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX47"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX46"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -13411,7 +14143,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">Cadeaux</string><ProtectedString name="Source"><![CDATA[--[[
 	Cadeaux  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Cadeaux
 
@@ -13980,7 +14712,7 @@ task.spawn(function()
 		end)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (LocalScript, dans StarterPlayerScripts)
 
 	Ce qui rend la carte VIVANTE, calculé chez chaque joueur (fluide, sans charger le serveur) :
@@ -14910,7 +15642,7 @@ task.spawn(function()
 		task.wait(if loin then 0.5 elseif ouverture ~= cible then 1 / 30 else 0.15)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">GarageUI</string><ProtectedString name="Source"><![CDATA[--[[
 	GarageUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : GarageUI
 
@@ -16273,7 +17005,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Graphismes</string><ProtectedString name="Source"><![CDATA[--[[
 	Graphismes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Graphismes
 
@@ -16551,7 +17283,7 @@ task.spawn(function()
 		task.wait(if leger then 0.2 else 0.06)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">KartController</string><ProtectedString name="Source"><![CDATA[--[[
 	KartController  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : KartController
 
@@ -19162,7 +19894,7 @@ task.spawn(function()
 		end
 		if joueur:GetAttribute("IntroFinie") and not joueur:GetAttribute("MenuGarage") and not joueur:GetAttribute("EnSalle") then
 			controles:Enable()
-			if not kart and camera.CameraType == Enum.CameraType.Scriptable and not joueur:GetAttribute("CameraGarage") then
+			if not kart and camera.CameraType == Enum.CameraType.Scriptable and not joueur:GetAttribute("CameraGarage") and not joueur:GetAttribute("EnCeremonie") then
 				camera.CameraType = Enum.CameraType.Custom
 			end
 		end
@@ -19348,7 +20080,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--[[
 	Missions  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Missions
 
@@ -19787,7 +20519,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">ModePhoto</string><ProtectedString name="Source"><![CDATA[--[[
 	ModePhoto  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : ModePhoto
 
@@ -19942,7 +20674,7 @@ end)
 joueur.CharacterAdded:Connect(function()
 	activer(false)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Modes</string><ProtectedString name="Source"><![CDATA[--[[
 	Modes  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Modes
 
@@ -21073,7 +21805,7 @@ menu:GetPropertyChangedSignal("Visible"):Connect(function()
 		page.Visible = false
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Musique</string><ProtectedString name="Source"><![CDATA[--[[
 	Musique (LocalScript, dans StarterPlayerScripts)
 
 	🎵 La musique de fond du jeu :
@@ -21244,7 +21976,7 @@ task.spawn(function()
 	end)
 	b.Parent = barre
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">PartiePrivee</string><ProtectedString name="Source"><![CDATA[--[[
 	PartiePrivee (LocalScript, dans StarterPlayerScripts)
 
 	🔒 La page « PARTIE PRIVÉE » (menu > JOUER > 🔒 PARTIE PRIVÉE)
@@ -21706,7 +22438,7 @@ task.spawn(function()
 	end
 end)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">PartieUI</string><ProtectedString name="Source"><![CDATA[--[[
 	PartieUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : PartieUI
 
@@ -24604,6 +25336,9 @@ end
 majMenu()
 
 ouvrirMenu = function(ouvert: boolean)
+	if ouvert and joueur:GetAttribute("EnCeremonie") then
+		return -- (🏆 le podium de fin passe d'abord : il ouvrira le menu lui-même)
+	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
 	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
@@ -24822,7 +25557,7 @@ task.spawn(function()
 		else
 			aPiedDepuis = nil
 		end
-		if aPied and not occupe and not fondMenu.Visible and os.clock() - derniereFermeture > 5 and aPiedDepuis and os.clock() - aPiedDepuis > 5.5 then
+		if aPied and not occupe and not fondMenu.Visible and not joueur:GetAttribute("EnCeremonie") and os.clock() - derniereFermeture > 5 and aPiedDepuis and os.clock() - aPiedDepuis > 5.5 then
 			ouvrirMenu(true)
 		end
 	end
@@ -25420,7 +26155,381 @@ joueur:GetAttributeChangedSignal("TutoFait"):Connect(function()
 	carteTuto.Visible = joueur:GetAttribute("TutoFait") ~= true
 end)
 
-end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
+end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Podium</string><ProtectedString name="Source"><![CDATA[--[[
+	Podium (LocalScript, dans StarterPlayerScripts)
+
+	🏆 LA CINÉMATIQUE DE FIN des modes en ligne (le studio est construit par PodiumServer) :
+	  fin de la partie → (2-3 s) → PODIUM ≈ 11 s → 📊 STATS de la partie → MENU
+	  • la caméra : plan large → tour du podium → gros plan sur le vainqueur → recul + fondu
+	  • les pilotes lèvent leur coupe, les autres dansent (chrono) ou baissent la tête (équipe)
+	  • confettis, feux d'artifice, drapeaux qui ondulent
+	Pendant la cinématique, le reste de l'écran (HUD, boutons) est caché, et le menu attend.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 60)
+local Podium = remotes and remotes:WaitForChild("Podium", 60) :: RemoteEvent?
+if not Podium then
+	return
+end
+
+local OR = Color3.fromRGB(255, 205, 70)
+
+-- L'écran de la cinématique : titre, sous-titre, fondu au noir, puis les STATS
+local gui = Instance.new("ScreenGui")
+gui.Name = "PodiumHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 80
+gui.Enabled = false
+gui.Parent = joueur:WaitForChild("PlayerGui")
+
+local function etiquette(parent: Instance, taille: UDim2, position: UDim2, couleur: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = taille
+	t.Position = position
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = couleur
+	t.Text = ""
+	t.Parent = parent
+	return t
+end
+local titre = etiquette(gui, UDim2.new(0.8, 0, 0.075, 0), UDim2.new(0.1, 0, 0.035, 0), OR)
+local sous = etiquette(gui, UDim2.new(0.8, 0, 0.042, 0), UDim2.new(0.1, 0, 0.115, 0), Color3.new(1, 1, 1))
+for _, t in ipairs({ titre, sous }) do
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 2.5
+	trait.Color = Color3.fromRGB(60, 30, 0)
+	trait.Parent = t
+end
+local noir = Instance.new("Frame")
+noir.Size = UDim2.fromScale(1, 1)
+noir.BackgroundColor3 = Color3.new(0, 0, 0)
+noir.BackgroundTransparency = 1
+noir.BorderSizePixel = 0
+noir.ZIndex = 5
+noir.Parent = gui
+
+-- 📊 LES STATS DE LA PARTIE (après le podium)
+local stats = Instance.new("Frame")
+stats.AnchorPoint = Vector2.new(0.5, 0.5)
+stats.Position = UDim2.fromScale(0.5, 0.5)
+stats.Size = UDim2.fromOffset(520, 440)
+stats.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+stats.Visible = false
+stats.ZIndex = 10
+stats.Parent = gui
+Instance.new("UICorner", stats).CornerRadius = UDim.new(0, 18)
+do
+	local bord = Instance.new("UIStroke")
+	bord.Color = OR
+	bord.Thickness = 2
+	bord.Parent = stats
+end
+local echelleStats = Instance.new("UIScale")
+echelleStats.Parent = stats
+local titreStats = etiquette(stats, UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 16), OR)
+titreStats.ZIndex = 11
+local listeStats = Instance.new("Frame")
+listeStats.BackgroundTransparency = 1
+listeStats.Position = UDim2.fromOffset(20, 66)
+listeStats.Size = UDim2.new(1, -40, 1, -146)
+listeStats.ZIndex = 11
+listeStats.Parent = stats
+do
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 4)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = listeStats
+end
+local piedStats = etiquette(stats, UDim2.new(1, -40, 0, 20), UDim2.new(0, 20, 1, -78), Color3.fromRGB(180, 180, 195))
+piedStats.ZIndex = 11
+local boutonMenu = Instance.new("TextButton")
+boutonMenu.AnchorPoint = Vector2.new(0.5, 1)
+boutonMenu.Position = UDim2.new(0.5, 0, 1, -14)
+boutonMenu.Size = UDim2.fromOffset(220, 48)
+boutonMenu.BackgroundColor3 = Color3.fromRGB(110, 60, 220)
+boutonMenu.TextColor3 = Color3.new(1, 1, 1)
+boutonMenu.Font = Enum.Font.FredokaOne
+boutonMenu.TextScaled = true
+boutonMenu.Text = "☰ MENU"
+boutonMenu.ZIndex = 11
+boutonMenu.Parent = stats
+Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 12)
+do
+	local m = Instance.new("UIPadding")
+	m.PaddingTop = UDim.new(0, 8)
+	m.PaddingBottom = UDim.new(0, 8)
+	m.Parent = boutonMenu
+end
+
+local ease = function(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+---------------------------------------------------------------------
+-- Les poses des pilotes (on tourne leurs articulations, de notre côté seulement)
+---------------------------------------------------------------------
+type Pilote = { modele: Model, pose: string, debut: number, joints: { [string]: Motor6D }, c0: { [string]: CFrame }, ph: number }
+local function preparerPilote(m: Model): Pilote
+	local joints, c0 = {}, {}
+	for nom, partie in pairs({ RightShoulder = "RightUpperArm", LeftShoulder = "LeftUpperArm", Neck = "Head", Root = "LowerTorso" }) do
+		local p = m:FindFirstChild(partie)
+		local j = p and p:FindFirstChild(nom)
+		if j and j:IsA("Motor6D") then
+			joints[nom] = j
+			c0[nom] = j.C0
+		end
+	end
+	local pivot = m:GetPivot().Position
+	return {
+		modele = m, pose = m:GetAttribute("Pose") or "danse", debut = tonumber(m:GetAttribute("Debut")) or 0,
+		joints = joints, c0 = c0, ph = pivot.X,
+	}
+end
+local function poser(p: Pilote, t: number)
+	local j, c0 = p.joints, p.c0
+	local function regler(nom: string, cf: CFrame)
+		if j[nom] and c0[nom] then
+			j[nom].C0 = c0[nom] * cf
+		end
+	end
+	if p.pose == "coupe" then
+		-- le bras droit lève la coupe au-dessus de la tête, le gauche se lève de joie
+		local u = ease((t - p.debut) / 0.8)
+		local pompe = if u >= 1 then math.sin((t - p.debut) * 5) * 0.12 else 0
+		regler("RightShoulder", CFrame.Angles(0, 0, u * 2.9 + pompe))
+		regler("LeftShoulder", CFrame.Angles(0, 0, -u * 2.35 - pompe * 0.6))
+		regler("Neck", CFrame.Angles(0.15 * u, 0, 0))
+		local saut = if u >= 1 then math.max(0, math.sin((t - p.debut) * 5)) * 0.22 else 0
+		regler("Root", CFrame.new(0, saut, 0))
+	elseif p.pose == "danse" then
+		-- petite danse simple : on sautille, les bras montent l'un après l'autre
+		local k = t * 4.2 + p.ph
+		regler("Root", CFrame.new(0, math.abs(math.sin(k)) * 0.3, 0) * CFrame.Angles(0, 0, math.sin(k) * 0.08))
+		regler("LeftShoulder", CFrame.Angles(0, 0, -(0.4 + math.max(0, math.sin(k)) * 2.3)))
+		regler("RightShoulder", CFrame.Angles(0, 0, 0.4 + math.max(0, -math.sin(k)) * 2.3))
+		regler("Neck", CFrame.Angles(0, 0, math.sin(k) * 0.15))
+	else
+		-- les perdants : tête basse, ils regardent un peu autour d'eux
+		regler("Neck", CFrame.Angles(-0.35 + math.sin(t * 0.8 + p.ph) * 0.05, math.sin(t * 0.5 + p.ph) * 0.18, 0))
+		regler("RightShoulder", CFrame.Angles(0, 0, -0.08))
+		regler("LeftShoulder", CFrame.Angles(0, 0, 0.08))
+	end
+end
+
+---------------------------------------------------------------------
+-- Le reste de l'écran est caché pendant la cinématique (puis remis)
+---------------------------------------------------------------------
+local caches: { ScreenGui } = {}
+local function cacherEcran(cacher: boolean)
+	if cacher then
+		caches = {}
+		for _, g in ipairs(joueur.PlayerGui:GetChildren()) do
+			if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+				g.Enabled = false
+				table.insert(caches, g)
+			end
+		end
+	else
+		for _, g in ipairs(caches) do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+		caches = {}
+	end
+end
+
+local enCours = false
+local function retourMenu()
+	stats.Visible = false
+	gui.Enabled = false
+	cacherEcran(false)
+	joueur:SetAttribute("EnCeremonie", nil)
+	enCours = false
+	joueur:SetAttribute("RetourMenu", "direct") -- (le menu s'ouvre tout de suite)
+	camera.CameraType = Enum.CameraType.Scriptable -- (le menu reprend sa caméra)
+end
+
+local function montrerStats(infos: any)
+	for _, e in ipairs(listeStats:GetChildren()) do
+		if e:IsA("TextLabel") then
+			e:Destroy()
+		end
+	end
+	local s = infos.stats or {}
+	titreStats.Text = s.titre or "📊 RÉSULTATS"
+	for i, ligne in ipairs(s.lignes or {}) do
+		if i > 10 then
+			break
+		end
+		local moi = ligne.id == joueur.UserId
+		local t = etiquette(listeStats, UDim2.new(1, 0, 0, 28), UDim2.new(), if moi then OR else Color3.new(1, 1, 1))
+		t.LayoutOrder = i
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Text = (if moi then "▶ " else "") .. tostring(ligne.texte or "")
+		t:SetAttribute("SansTraduction", true)
+		t.ZIndex = 11
+	end
+	piedStats.Text = s.pied or ""
+	stats.Visible = true
+	local vue = camera.ViewportSize
+	local base = math.clamp(math.min((vue.X - 30) / 520, (vue.Y - 30) / 440), 0.5, 1.2)
+	echelleStats.Scale = base * 0.8
+	TweenService:Create(echelleStats, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
+	-- MENU au clic, ou tout seul après 8 s
+	local fini = false
+	local connexion: RBXScriptConnection? = nil
+	local function finir()
+		if fini then
+			return
+		end
+		fini = true
+		if connexion then
+			connexion:Disconnect()
+		end
+		retourMenu()
+	end
+	connexion = boutonMenu.Activated:Connect(finir)
+	task.delay(8, finir)
+end
+
+---------------------------------------------------------------------
+-- LA CINÉMATIQUE
+---------------------------------------------------------------------
+Podium.OnClientEvent:Connect(function(infos: any)
+	if type(infos) ~= "table" then
+		return
+	end
+	if infos.type == "annule" then
+		if enCours then
+			RunService:UnbindFromRenderStep("PodiumCamera")
+			retourMenu()
+		end
+		return
+	end
+	local scene = infos.scene :: Model?
+	if enCours or not scene or typeof(infos.centre) ~= "Vector3" then
+		return
+	end
+	enCours = true
+	joueur:SetAttribute("EnCeremonie", true) -- (le menu et les autres caméras attendent)
+	joueur:SetAttribute("FermerMenu", true)
+	cacherEcran(true)
+	gui.Enabled = true
+	stats.Visible = false
+	noir.BackgroundTransparency = 0
+	titre.Text = infos.titre or "🏆 PODIUM"
+	sous.Text = infos.sous or ""
+	titre.TextTransparency, sous.TextTransparency = 1, 1
+
+	local O: Vector3 = infos.centre
+	local cible: Vector3 = if typeof(infos.cible) == "Vector3" then infos.cible else O + Vector3.new(0, 9, -6)
+	local duree = tonumber(infos.duree) or 11.5
+	-- (on attend que le studio soit arrivé chez nous)
+	local attente = os.clock()
+	while #scene:GetChildren() < 3 and os.clock() - attente < 3 do
+		task.wait(0.1)
+	end
+	local pilotes: { Pilote } = {}
+	local drapeaux: { { part: BasePart, cf: CFrame } } = {}
+	local confettis: { ParticleEmitter } = {}
+	local feux: { ParticleEmitter } = {}
+	for _, x in ipairs(scene:GetDescendants()) do
+		if x:IsA("Model") and x.Name == "Pilote" then
+			table.insert(pilotes, preparerPilote(x))
+		elseif x:IsA("BasePart") and x:GetAttribute("Flotte") then
+			table.insert(drapeaux, { part = x, cf = x.CFrame })
+		elseif x:IsA("ParticleEmitter") and x.Name == "Confettis" then
+			table.insert(confettis, x)
+		elseif x:IsA("ParticleEmitter") and x.Name == "Feu" then
+			table.insert(feux, x)
+		end
+	end
+	local tirs = { { 2.4, 1 }, { 3.1, 2 }, { 4.2, 3 }, { 5.6, 1 }, { 6.4, 2 }, { 7.6, 3 } }
+	local prochainTir = 1
+	local t0 = os.clock()
+	camera.CameraType = Enum.CameraType.Scriptable
+	RunService:UnbindFromRenderStep("PodiumCamera")
+	RunService:BindToRenderStep("PodiumCamera", Enum.RenderPriority.Last.Value, function()
+		local t = os.clock() - t0
+		camera.CameraType = Enum.CameraType.Scriptable
+		-- CAMÉRA : plan large qui avance → tour du podium → gros plan sur le vainqueur → recul
+		local p: Vector3, v: Vector3
+		if t < 2.5 then
+			local u = ease(t / 2.5)
+			p = O + Vector3.new(0, 3 + u * 4, 36 - u * 10)
+			v = O + Vector3.new(0, 4 + u * 1.5, -6)
+		elseif t < 6 then
+			local u = ease((t - 2.5) / 3.5)
+			local a = -0.55 + u * 1.1
+			p = O + Vector3.new(math.sin(a) * 22, 7 + math.sin(u * math.pi) * 1.5, -6 + math.cos(a) * 22)
+			v = O + Vector3.new(0, 5, -6)
+		elseif t < 8.6 then
+			local u = ease((t - 6) / 2.6)
+			local a = 0.55 - u * 0.55
+			local d = 22 - u * 13
+			local cx = (cible.X - O.X) * u
+			p = O + Vector3.new(math.sin(a) * d + cx, 7 + u * 1.5, -6 + math.cos(a) * d)
+			v = (O + Vector3.new(0, 5, -6)):Lerp(cible + Vector3.new(0, 0.5, 0), u)
+		else
+			local u = ease((t - 8.6) / 1.9)
+			local cx = (cible.X - O.X) * (1 - u)
+			p = O + Vector3.new(cx, 8.5 + u * 2.5, 3 + u * 20)
+			v = O + Vector3.new(cx, (cible.Y - O.Y) - u * 2.5, -6)
+		end
+		camera.CFrame = CFrame.lookAt(p, v)
+		camera.FieldOfView = 50
+		-- les pilotes, les drapeaux, les confettis, les feux d'artifice
+		for _, pl in ipairs(pilotes) do
+			if pl.modele.Parent then
+				poser(pl, t)
+			end
+		end
+		for _, d in ipairs(drapeaux) do
+			if d.part.Parent then
+				d.part.CFrame = d.cf * CFrame.Angles(math.sin(t * 2.1 + d.cf.X) * 0.03, math.sin(t * 1.6 + d.cf.X) * 0.12, 0)
+			end
+		end
+		for _, e in ipairs(confettis) do
+			e.Enabled = t > 2.2 and t < duree - 1
+		end
+		while tirs[prochainTir] and t >= tirs[prochainTir][1] do
+			local f = feux[tirs[prochainTir][2]]
+			if f and f.Parent then
+				f:Emit(70)
+			end
+			prochainTir += 1
+		end
+		-- TEXTES et fondus
+		noir.BackgroundTransparency = math.clamp(ease(t / 0.5) - ease((t - (duree - 1.2)) / 0.6), 0, 1)
+		local a = ease((t - 0.6) / 0.6) * (1 - ease((t - 5.6) / 0.5))
+		titre.TextTransparency = 1 - a
+		sous.TextTransparency = 1 - ease((t - 1.2) / 0.6) * (1 - ease((t - 5.6) / 0.5))
+		if t >= duree then
+			RunService:UnbindFromRenderStep("PodiumCamera")
+			camera.FieldOfView = 70
+			titre.TextTransparency, sous.TextTransparency = 1, 1
+			noir.BackgroundTransparency = 0.15 -- (le studio disparaît derrière les stats)
+			if infos.stats and infos.stats.lignes and #infos.stats.lignes > 0 then
+				montrerStats(infos)
+			else
+				retourMenu()
+			end
+		end
+	end)
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">PopupRoue</string><ProtectedString name="Source"><![CDATA[--[[
 	PopupRoue (LocalScript, dans StarterPlayerScripts)
 
 	Au début du jeu, s'il reste un TOUR DE ROUE GRATUIT aujourd'hui :
@@ -25582,7 +26691,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Prechargement</string><ProtectedString name="Source"><![CDATA[--[[
 	Prechargement (LocalScript, dans StarterPlayerScripts)
 
 	Dès l'arrivée dans le jeu, on demande à Roblox de charger À L'AVANCE les images
@@ -25651,7 +26760,7 @@ task.spawn(function()
 	precharger(aCharger)
 	joueur:SetAttribute("ImagesPretes", true)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX36"><Properties><string name="Name">Recherche</string><ProtectedString name="Source"><![CDATA[--[[
 	Recherche (LocalScript, dans StarterPlayerScripts)
 
 	L'ÉCRAN DE RECHERCHE DE PARTIE EN LIGNE (Police contre Fugitifs), quand on
@@ -26140,7 +27249,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 majOuverture()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX35"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">Reglages</string><ProtectedString name="Source"><![CDATA[--[[
 	Reglages (LocalScript, dans StarterPlayerScripts)
 
 	⚙️ La page RÉGLAGES (bouton « ⚙️ RÉGLAGES » en haut à droite du menu, à côté de 🎵) :
@@ -26899,7 +28008,7 @@ task.spawn(function()
 		end
 	end)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX36"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX38"><Properties><string name="Name">Reinitialiser</string><ProtectedString name="Source"><![CDATA[--!strict
 -- 🔁 Bouton « Réinitialiser le personnage » de Roblox (Échap → R sur PC, menu ☰ sur mobile)
 -- Avant : le personnage mourait et réapparaissait… au garage. Maintenant :
 --   • hors partie        → retour DIRECT au menu
@@ -26961,7 +28070,7 @@ joueur.CharacterAdded:Connect(function()
 		joueur:SetAttribute("RetourMenu", "direct")
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX39"><Properties><string name="Name">SecuriteUI</string><ProtectedString name="Source"><![CDATA[--[[
 	SecuriteUI  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : SecuriteUI
 
@@ -27872,7 +28981,7 @@ remotes:WaitForChild("Alerte", 120).OnClientEvent:Connect(function(info)
 		animationArrestation(nil, true) -- (gyrophares, barreaux, tampon, puis fondu au noir)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX38"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX40"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[
 	Traduction (LocalScript, dans StarterPlayerScripts)
 
 	• Traduit TOUT le texte du jeu (écran, panneaux du mall, invites « E »)
@@ -28108,7 +29217,7 @@ task.spawn(function()
 		majBoutons()
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX39"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX41"><Properties><string name="Name">Tutoriel</string><ProtectedString name="Source"><![CDATA[--[[
 	Tutoriel  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Tutoriel
 
@@ -28798,7 +29907,7 @@ if joueur:GetAttribute("RevoirTuto") then
 	joueur:SetAttribute("RevoirTuto", false)
 	task.spawn(lancer)
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX40"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX42"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
 	Vitrine  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Vitrine
 
