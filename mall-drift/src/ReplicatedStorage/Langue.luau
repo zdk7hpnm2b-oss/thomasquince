@@ -831,6 +831,8 @@ local D: { { string } } = {
 	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
 	{ "🏃 LES FUGITIFS GAGNENT !", "🏃 THE FUGITIVES WIN!", "🏃 ¡GANAN LOS FUGITIVOS!" },
 	{ "📊 CLASSEMENT DES DRIFTS", "📊 DRIFT RANKING", "📊 CLASIFICACIÓN DE DERRAPES" },
+	{ "🚓 Police", "🚓 Police", "🚓 Policía" },
+	{ "🏃 Fugitif", "🏃 Fugitive", "🏃 Fugitivo" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },

@@ -434,7 +434,7 @@ local function avatar(scene: Instance, e: any, pied: Vector3, regard: Vector3, p
 			l2.Size = UDim2.fromScale(1, 0.4)
 			l2.Font = Enum.Font.GothamBold
 			l2.TextScaled = true
-			l2.TextColor3 = OR
+			l2.TextColor3 = if string.find(e.ligne2, "🏆", 1, true) or string.find(e.ligne2, "⏱", 1, true) then OR else Color3.fromRGB(200, 205, 215)
 			l2.Text = e.ligne2
 			l2.Parent = fond
 		end

@@ -1152,7 +1152,7 @@ local function jouerManche(participants: { Participant })
 			for _, p in ipairs(participants) do
 				local e = {
 					joueur = p.joueur, nom = p.nom,
-					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" else nil,
+					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" elseif p.role == "Police" then "🚓 Police" else "🏃 Fugitif",
 					couleur = if p.role == "Police" then Color3.fromRGB(26, 58, 138) else Color3.fromRGB(255, 122, 26),
 				}
 				if p.joueur and not p.joueur.Parent then

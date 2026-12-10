@@ -3094,6 +3094,8 @@ local D: { { string } } = {
 	{ "🚓 LA POLICE GAGNE !", "🚓 THE POLICE WIN!", "🚓 ¡GANA LA POLICÍA!" },
 	{ "🏃 LES FUGITIFS GAGNENT !", "🏃 THE FUGITIVES WIN!", "🏃 ¡GANAN LOS FUGITIVOS!" },
 	{ "📊 CLASSEMENT DES DRIFTS", "📊 DRIFT RANKING", "📊 CLASIFICACIÓN DE DERRAPES" },
+	{ "🚓 Police", "🚓 Police", "🚓 Policía" },
+	{ "🏃 Fugitif", "🏃 Fugitive", "🏃 Fugitivo" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -9568,7 +9570,7 @@ local function jouerManche(participants: { Participant })
 			for _, p in ipairs(participants) do
 				local e = {
 					joueur = p.joueur, nom = p.nom,
-					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" else nil,
+					ligne2 = if p.role == roleGagnant then "🏆 VICTOIRE" elseif p.role == "Police" then "🚓 Police" else "🏃 Fugitif",
 					couleur = if p.role == "Police" then Color3.fromRGB(26, 58, 138) else Color3.fromRGB(255, 122, 26),
 				}
 				if p.joueur and not p.joueur.Parent then
@@ -12698,7 +12700,7 @@ local function avatar(scene: Instance, e: any, pied: Vector3, regard: Vector3, p
 			l2.Size = UDim2.fromScale(1, 0.4)
 			l2.Font = Enum.Font.GothamBold
 			l2.TextScaled = true
-			l2.TextColor3 = OR
+			l2.TextColor3 = if string.find(e.ligne2, "🏆", 1, true) or string.find(e.ligne2, "⏱", 1, true) then OR else Color3.fromRGB(200, 205, 215)
 			l2.Text = e.ligne2
 			l2.Parent = fond
 		end
