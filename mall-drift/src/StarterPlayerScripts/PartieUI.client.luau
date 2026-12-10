@@ -3651,6 +3651,26 @@ Partie.OnClientEvent:Connect(function(info)
 		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then
 		arreterSpectateur()
+		-- Fin de la manche en ligne : après les résultats (~6 s), le serveur retire les karts.
+		-- Dès que le rôle est rendu, le MENU s'ouvre tout de suite (on ne voit plus le garage).
+		do
+			local connexion: RBXScriptConnection? = nil
+			connexion = joueur:GetAttributeChangedSignal("Role"):Connect(function()
+				if joueur:GetAttribute("Role") == nil then
+					if connexion then
+						connexion:Disconnect()
+					end
+					if not fondMenu.Visible then
+						ouvrirMenu(true)
+					end
+				end
+			end)
+			task.delay(20, function() -- (sécurité : on ne laisse pas l'écoute traîner)
+				if connexion then
+					connexion:Disconnect()
+				end
+			end)
+		end
 		local police = info.gagnant == "Police"
 		local monRole = joueur:GetAttribute("Role")
 		local gagne = (police and monRole == "Police") or (not police and monRole == "Fugitif")
