@@ -2687,9 +2687,9 @@ local D: { { string } } = {
 	{ "TIRAGE AU SORT...", "TEAM DRAW...", "SORTEO..." },
 	{ "🚓 POLICE", "🚓 POLICE", "🚓 POLICÍA" },
 	{ "🏃 FUGITIF", "🏃 RUNAWAY", "🏃 FUGITIVO" },
-	{ "TU ES POLICIER ! (%d policiers contre %d fugitifs)", "YOU'RE A COP! (%d cops vs %d runaways)", "¡ERES POLICÍA! (%d policías contra %d fugitivos)" },
+	{ "TU ES POLICIER ! (%d policier%s contre %d fugitif%s)", "YOU'RE A COP! ({1} cop{2} vs {3} runaway{4})", "¡ERES POLICÍA! ({1} policía{2} contra {3} fugitivo{4})" },
 	{ "Attrape TOUS les fugitifs avant la fin du temps ! Fonce sur leur kart pour les arrêter.", "Catch ALL the runaways before time runs out! Ram their kart to arrest them.", "¡Atrapa a TODOS los fugitivos antes de que acabe el tiempo! Choca con su kart para arrestarlos." },
-	{ "TU ES FUGITIF ! (%d fugitifs contre %d policiers)", "YOU'RE A RUNAWAY! (%d runaways vs %d cops)", "¡ERES FUGITIVO! (%d fugitivos contra %d policías)" },
+	{ "TU ES FUGITIF ! (%d fugitif%s contre %d policier%s)", "YOU'RE A RUNAWAY! ({1} runaway{2} vs {3} cop{4})", "¡ERES FUGITIVO! ({1} fugitivo{2} contra {3} policía{4})" },
 	{ "Échappe à la police jusqu'à la fin du temps ! Ne te laisse pas coller par un kart de police.", "Escape the police until time runs out! Don't let a police kart touch you.", "¡Escapa de la policía hasta que acabe el tiempo! Que no te toque un kart de policía." },
 	{ "DÉFI SOLO", "SOLO CHALLENGE", "DESAFÍO EN SOLITARIO" },
 	{ "🔥 DRIFT BATTLE", "🔥 DRIFT BATTLE", "🔥 DRIFT BATTLE" },
@@ -12869,8 +12869,9 @@ local function ceremonie(infos: any)
 		end
 		-- les PERDANTS en bas, sur les côtés, tête basse
 		local places = {
-			Vector3.new(-largeur / 2 - 4, 0, 0), Vector3.new(largeur / 2 + 4, 0, 0), Vector3.new(-largeur / 2 - 7, 0, -3),
-			Vector3.new(largeur / 2 + 7, 0, -3), Vector3.new(-largeur / 2 - 2, 0, 3), Vector3.new(largeur / 2 + 2, 0, 3),
+			-- (près de la plaque et un peu devant : leur étiquette reste dans l'écran)
+			Vector3.new(-largeur / 2 - 1.5, 0, 0.5), Vector3.new(largeur / 2 + 1.5, 0, 0.5), Vector3.new(-largeur / 2 + 2, 0, 3.5),
+			Vector3.new(largeur / 2 - 2, 0, 3.5), Vector3.new(-largeur / 2 - 4, 0, -1.5), Vector3.new(largeur / 2 + 4, 0, -1.5),
 		}
 		for i, e in ipairs(perdants) do
 			if i > #places then
@@ -14757,11 +14758,18 @@ task.spawn(function()
 		return
 	end
 	-- (on attend un moment calme : pas en manche, pas au tuto, pas en recherche)
+	-- (et pas pendant le podium / les stats de fin : il faut 2 vérifications calmes de suite)
 	local limite = os.clock() + 20 * 60
+	local calme = 0
 	while os.clock() < limite do
 		if not joueur:GetAttribute("Role") and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("Pret")
-			and not joueur:GetAttribute("Arrete") then
-			break
+			and not joueur:GetAttribute("Arrete") and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("EnSalle") then
+			calme += 1
+			if calme >= 2 then
+				break
+			end
+		else
+			calme = 0
 		end
 		task.wait(5)
 	end
@@ -26105,10 +26113,12 @@ Partie.OnClientEvent:Connect(function(info)
 				d *= 1.12
 			end
 			if info.equipe == "Police" then
-				montrerCarte(("TU ES POLICIER ! (%d policiers contre %d fugitifs)"):format(info.nbPolice or 0, info.nbFugitifs or 0), "🚓 POLICE",
+				local np, nf = info.nbPolice or 0, info.nbFugitifs or 0
+				montrerCarte(("TU ES POLICIER ! (%d policier%s contre %d fugitif%s)"):format(np, if np > 1 then "s" else "", nf, if nf > 1 then "s" else ""), "🚓 POLICE",
 					"Attrape TOUS les fugitifs avant la fin du temps ! Fonce sur leur kart pour les arrêter.", BLEU, 4)
 			else
-				montrerCarte(("TU ES FUGITIF ! (%d fugitifs contre %d policiers)"):format(info.nbFugitifs or 0, info.nbPolice or 0), "🏃 FUGITIF",
+				local np, nf = info.nbPolice or 0, info.nbFugitifs or 0
+				montrerCarte(("TU ES FUGITIF ! (%d fugitif%s contre %d policier%s)"):format(nf, if nf > 1 then "s" else "", np, if np > 1 then "s" else ""), "🏃 FUGITIF",
 					"Échappe à la police jusqu'à la fin du temps ! Ne te laisse pas coller par un kart de police.", ORANGE, 4)
 			end
 		end)
@@ -26127,9 +26137,13 @@ Partie.OnClientEvent:Connect(function(info)
 		if not DANS_UNE_PLACE_DE_JEU then
 			joueur:SetAttribute("EnCeremonie", true) -- (les autres caméras et le menu attendent)
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+			-- Rien d'autre par-dessus l'image figée : ni le bandeau du haut, ni « CONDUIRE (F) »
+			barre.Visible = false
+			game:GetService("ProximityPromptService").Enabled = false
 		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
+				barre.Visible = true
 				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 			end

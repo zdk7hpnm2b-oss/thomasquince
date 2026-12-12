@@ -3598,10 +3598,12 @@ Partie.OnClientEvent:Connect(function(info)
 				d *= 1.12
 			end
 			if info.equipe == "Police" then
-				montrerCarte(("TU ES POLICIER ! (%d policiers contre %d fugitifs)"):format(info.nbPolice or 0, info.nbFugitifs or 0), "🚓 POLICE",
+				local np, nf = info.nbPolice or 0, info.nbFugitifs or 0
+				montrerCarte(("TU ES POLICIER ! (%d policier%s contre %d fugitif%s)"):format(np, if np > 1 then "s" else "", nf, if nf > 1 then "s" else ""), "🚓 POLICE",
 					"Attrape TOUS les fugitifs avant la fin du temps ! Fonce sur leur kart pour les arrêter.", BLEU, 4)
 			else
-				montrerCarte(("TU ES FUGITIF ! (%d fugitifs contre %d policiers)"):format(info.nbFugitifs or 0, info.nbPolice or 0), "🏃 FUGITIF",
+				local np, nf = info.nbPolice or 0, info.nbFugitifs or 0
+				montrerCarte(("TU ES FUGITIF ! (%d fugitif%s contre %d policier%s)"):format(nf, if nf > 1 then "s" else "", np, if np > 1 then "s" else ""), "🏃 FUGITIF",
 					"Échappe à la police jusqu'à la fin du temps ! Ne te laisse pas coller par un kart de police.", ORANGE, 4)
 			end
 		end)
@@ -3620,9 +3622,13 @@ Partie.OnClientEvent:Connect(function(info)
 		if not DANS_UNE_PLACE_DE_JEU then
 			joueur:SetAttribute("EnCeremonie", true) -- (les autres caméras et le menu attendent)
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+			-- Rien d'autre par-dessus l'image figée : ni le bandeau du haut, ni « CONDUIRE (F) »
+			barre.Visible = false
+			game:GetService("ProximityPromptService").Enabled = false
 		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
+				barre.Visible = true
 				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 			end

@@ -553,11 +553,18 @@ task.spawn(function()
 		return
 	end
 	-- (on attend un moment calme : pas en manche, pas au tuto, pas en recherche)
+	-- (et pas pendant le podium / les stats de fin : il faut 2 vérifications calmes de suite)
 	local limite = os.clock() + 20 * 60
+	local calme = 0
 	while os.clock() < limite do
 		if not joueur:GetAttribute("Role") and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("Pret")
-			and not joueur:GetAttribute("Arrete") then
-			break
+			and not joueur:GetAttribute("Arrete") and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("EnSalle") then
+			calme += 1
+			if calme >= 2 then
+				break
+			end
+		else
+			calme = 0
 		end
 		task.wait(5)
 	end
