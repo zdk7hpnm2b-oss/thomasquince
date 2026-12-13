@@ -151,7 +151,7 @@ local ALLEE_SUD = { 124, 150 }
 ---------------------------------------------------------------------
 -- Grand carrelage clair et brillant (comme dans les vidéos)
 local sol = bloc("SolCarrelage", Vector3.new(LARGEUR, 1, PROFONDEUR), CFrame.new(0, SOL - 0.5, 0), Color3.fromRGB(232, 228, 220), Enum.Material.Marble)
-sol.Reflectance = 0.12 -- marbre poli (avec l'éclairage Future, on voit les reflets des néons)
+sol.Reflectance = 0.06 -- marbre poli (pas plus : Roblox y reflète le ciel, pas le plafond) (avec l'éclairage Future, on voit les reflets des néons)
 local joints = Instance.new("Folder")
 joints.Name = "JointsCarrelage"
 joints.Parent = carte
@@ -203,7 +203,7 @@ plancher.Parent = carte
 local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number)
 	local d = bloc(nom, Vector3.new(x2 - x1, 1, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.5, (z1 + z2) / 2), COULEUR_PLANCHER, Enum.Material.Marble, plancher)
 	d.CastShadow = false
-	d.Reflectance = 0.1
+	d.Reflectance = 0 -- (Roblox reflète le CIEL, pas le mall : le dessous de ces dalles est le plafond du rez-de-chaussée)
 	return d
 end
 dalle("DalleOuest", -DX - 2, -ATRIUM_X, -DZ - 2, DZ + 2)
@@ -538,16 +538,14 @@ AMENAGEMENTS.jouets = function(o)
 		end
 	end
 	o.ecran(-3, 11, 23.3, 16, 3.2, Color3.fromRGB(255, 70, 150), "MÉGA JOUETS")
-	-- Une fusée géante et un petit kart-jouet (pour qu'on voie la boutique depuis l'allée)
-	local fusee = o.cylindre("Fusee", 7, 2.6, -13, 4.5, 19, Color3.fromRGB(245, 245, 250), Enum.Material.SmoothPlastic)
-	fusee.CastShadow = true
-	local nez = deco(o.meuble("NezFusee", Vector3.new(2.6, 2.6, 2.6), -13, 8.6, 19, Color3.fromRGB(230, 40, 50), Enum.Material.SmoothPlastic))
-	nez.Shape = Enum.PartType.Ball
-	for _, a in ipairs({ 0, 120, 240 }) do
-		local r = math.rad(a)
-		deco(o.meuble("Aileron", Vector3.new(0.3, 2.4, 1.6), -13 + math.cos(r) * 1.5, 2, 19 + math.sin(r) * 1.5, Color3.fromRGB(230, 40, 50), Enum.Material.SmoothPlastic))
+	-- Trois gros cubes A B C empilés (des jouets qu'on reconnaît tout de suite)
+	for i, info in ipairs({ { "A", Color3.fromRGB(230, 50, 60), -13, 1.6, 19 }, { "B", Color3.fromRGB(50, 130, 230), -10, 1.6, 19.5 }, { "C", Color3.fromRGB(250, 190, 30), -11.5, 4.8, 19.2 } }) do
+		local cube = o.meuble("CubeLettre", Vector3.new(3.2, 3.2, 3.2), info[3], info[4], info[5], info[2], Enum.Material.SmoothPlastic)
+		cube.CFrame *= CFrame.Angles(0, math.rad(i * 12 - 18), 0)
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+			texte(cube, face, info[1], Color3.new(1, 1, 1))
+		end
 	end
-	deco(o.meuble("Hublot", Vector3.new(0.2, 1, 1), -11.65, 5.5, 19, Color3.fromRGB(90, 200, 255), Enum.Material.Neon)).Shape = Enum.PartType.Cylinder
 	-- Ballons accrochés au plafond (14 = hauteur intérieure des boutiques ; HAUT_B est déclarée plus bas)
 	for i, b in ipairs({ { -14, 6 }, { -10, 4 }, { 4, 5 }, { 13, 3 } }) do
 		local ballon = deco(o.meuble("BallonPlafond", Vector3.new(1.8, 2.1, 1.8), b[1], 14 - 3.2 - (i % 2) * 0.8, b[2], couleurAuHasard(), Enum.Material.SmoothPlastic))
@@ -1166,8 +1164,10 @@ for _, dx in ipairs({ -23.5, 23.5 }) do
 end
 deco(bloc("AlleeMarbre", Vector3.new(8, 0.06, 111), CFrame.new(-136, SOL + 0.04, 68.5), Color3.fromRGB(240, 236, 228), Enum.Material.Marble, foodCourt)).CastShadow = false
 -- Panneaux lumineux au plafond (sous la dalle de l'étage) : un plafond moins nu et plus lumineux
+local plafondFC = deco(bloc("FauxPlafondFoodCourt", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.03, 68.5), Color3.fromRGB(246, 244, 240), Enum.Material.SmoothPlastic, foodCourt))
+plafondFC.CastShadow = false
 for _, z in ipairs({ 32, 56, 82, 106 }) do
-	local panneau = deco(bloc("PanneauLumineux", Vector3.new(14, 0.15, 6), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.1, z), Color3.fromRGB(255, 240, 215), Enum.Material.Neon, foodCourt))
+	local panneau = deco(bloc("PanneauLumineux", Vector3.new(14, 0.15, 6), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.16, z), Color3.fromRGB(255, 240, 215), Enum.Material.Neon, foodCourt))
 	panneau.CastShadow = false
 	if z == 56 or z == 106 then
 		local l = Instance.new("PointLight")
@@ -1535,7 +1535,7 @@ local VIOLET = Color3.fromRGB(170, 80, 255)
 local MUR_GARAGE = Color3.fromRGB(48, 48, 56) -- anthracite, façon showroom
 
 local solGarage = bloc("SolGarage", Vector3.new(G_X2 - G_X1, 0.1, G_Z2 - G_Z1), CFrame.new(G_CX, SOL + 0.05, G_CZ), Color3.fromRGB(58, 58, 66), Enum.Material.SmoothPlastic, garage)
-solGarage.Reflectance = 0.35 -- sol époxy brillant
+solGarage.Reflectance = 0.06 -- (plus fort, le sol reflétait le ciel et les nuages, comme de l'eau)
 bloc("MurFondGarage", Vector3.new(G_X2 - G_X1, G_HAUT, 1), CFrame.new(G_CX, SOL + G_HAUT / 2, G_Z2 - 0.5), MUR_GARAGE, Enum.Material.SmoothPlastic, garage)
 bloc("MurOuestGarage", Vector3.new(1, G_HAUT, G_Z2 - G_Z1), CFrame.new(G_X1 + 0.5, SOL + G_HAUT / 2, G_CZ), MUR_GARAGE, Enum.Material.SmoothPlastic, garage)
 bloc("MurEstGarage", Vector3.new(1, G_HAUT, G_Z2 - G_Z1), CFrame.new(G_X2 - 0.5, SOL + G_HAUT / 2, G_CZ), MUR_GARAGE, Enum.Material.SmoothPlastic, garage)
@@ -1547,7 +1547,7 @@ for _, cote in ipairs({ -1, 1 }) do
 end
 bloc("LinteauGarage", Vector3.new(G_X2 - G_X1, 4, 1), CFrame.new(G_CX, SOL + G_HAUT - 2, G_Z1), Color3.fromRGB(30, 30, 36), Enum.Material.SmoothPlastic, garage)
 bloc("ToitGarage", Vector3.new(G_X2 - G_X1 + 2, 1, G_Z2 - G_Z1 + 2), CFrame.new(G_CX, SOL + G_HAUT + 0.5, G_CZ), Color3.fromRGB(26, 26, 30), Enum.Material.SmoothPlastic, garage).CastShadow = false
-pancarte("EnseigneGarage", Vector3.new(44, 3.5, 0.5), Vector3.new(G_CX, SOL + G_HAUT - 2, G_Z1 - 0.8), Vector3.new(0, 0, -1), "★ GARAGE VIP ★", Color3.fromRGB(30, 30, 36), Color3.fromRGB(210, 160, 255), garage)
+pancarte("EnseigneGarage", Vector3.new(44, 3.5, 0.5), Vector3.new(G_CX, SOL + G_HAUT - 2, G_Z1 - 0.8), Vector3.new(0, 0, -1), "GARAGE VIP", Color3.fromRGB(30, 30, 36), Color3.fromRGB(210, 160, 255), garage)
 -- Bandes néon violettes et éclairage bien lumineux
 for _, x in ipairs({ G_X1 + 1.2, G_X2 - 1.2 }) do
 	deco(bloc("NeonMur", Vector3.new(0.3, 0.4, G_Z2 - G_Z1 - 4), CFrame.new(x, SOL + 10, G_CZ), VIOLET, Enum.Material.Neon, garage))
@@ -1594,7 +1594,7 @@ local function kartExpose(typeKart: string, couleur: string, neon: string, posit
 	local info = Config.Karts[typeKart]
 	local titreKart = if info.Exclusif then ("%s · EXCLUSIF"):format(string.upper(info.Nom)) else ("%s · NIVEAU %d"):format(info.Nom, info.Niveau)
 	-- (panneau plus grand : on le lit depuis l'entrée du garage)
-	pancarte("PanneauKart", Vector3.new(17, 3.6, 0.3), position + Vector3.new(0, 9, 0), Vector3.new(0, 0, -1), titreKart, if info.Exclusif then Color3.fromRGB(120, 40, 200) else Color3.fromRGB(30, 30, 36), if info.Exclusif then Color3.new(1, 1, 1) else OR, garage)
+	pancarte("PanneauKart", Vector3.new(17, 3.6, 0.3), position + Vector3.new(0, 10.5, 0), Vector3.new(0, 0, -1), titreKart, if info.Exclusif then Color3.fromRGB(120, 40, 200) else Color3.fromRGB(30, 30, 36), if info.Exclusif then Color3.new(1, 1, 1) else OR, garage)
 	if info.Exclusif then
 		-- Socle lumineux arc-en-ciel sous le kart exclusif
 		local socle = deco(cylindreDebout("SocleExclusif", 0.3, 11, position + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 120, 230), Enum.Material.Neon, garage))
@@ -1661,7 +1661,7 @@ end
 -- 2) MUR DU FOND : écran géant + lames de bois de chaque côté
 d("CadreEcran", Vector3.new(44, 12, 0.6), Vector3.new(0, SOL + 11, G_Z2 - 1.3), Color3.fromRGB(12, 12, 14), Enum.Material.SmoothPlastic)
 local ecranGeant = d("EcranGeant", Vector3.new(42, 10.4, 0.2), Vector3.new(0, SOL + 11, G_Z2 - 1.7), Color3.fromRGB(30, 22, 70), Enum.Material.Neon)
-texte(ecranGeant, Enum.NormalId.Front, "GOLDEN MALL DRIFT\n★ GARAGE VIP ★", OR)
+texte(ecranGeant, Enum.NormalId.Front, "GOLDEN MALL DRIFT\nGARAGE VIP", OR)
 for x = -86, 86, 2.4 do
 	if math.abs(x) > 24 then
 		d("LameBois", Vector3.new(1.2, 13, 0.4), Vector3.new(x, SOL + 9.5, G_Z2 - 1.2), BOIS, Enum.Material.WoodPlanks)
@@ -1939,7 +1939,8 @@ do
 		{ "ATTENTION : POLICE DU MALL", Color3.fromRGB(110, 160, 255) },
 	}
 	local textesEcrans = {}
-	for _, z in ipairs({ -80, 80 }) do
+	-- (au BOUT de l'atrium, à z = ±118 : au milieu, ils flottaient en plein dans la vue depuis la passerelle)
+	for _, z in ipairs({ -118, 118 }) do
 		-- (tout en haut, sous le plafond : avant, ils bouchaient la vue depuis la passerelle
 		-- et pendaient au-dessus des rampes)
 		local y = SOL + HAUT_PLAFOND_2 - 6.5
@@ -2503,13 +2504,14 @@ do
 	local hasard = Random.new(2024)
 	local VERTS = { Color3.fromRGB(46, 120, 52), Color3.fromRGB(70, 150, 60), Color3.fromRGB(35, 100, 50), Color3.fromRGB(95, 165, 70) }
 	local FLEURS_MUR = { Color3.fromRGB(255, 90, 150), Color3.fromRGB(255, 210, 60), Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 130, 70) }
+	-- (pas d'emoji en tête : avec la taille automatique, Roblox rognait le début du texte)
 	local SLOGANS = {
-		{ "💨 DRIFTE · BOOSTE · GAGNE", Color3.fromRGB(255, 200, 60), "💨 DRIFT" },
-		{ "🏁 BATS TON RECORD", Color3.fromRGB(90, 220, 255), "🏁 CHRONO" },
-		{ "✦ GOLDEN MALL DRIFT ✦", Color3.fromRGB(255, 120, 220), "✦ GOLDEN ✦" },
-		{ "🚓 ÉCHAPPE À LA POLICE", Color3.fromRGB(255, 80, 80), "🚓 FUIS !" },
-		{ "🏆 DEVIENS LE ROI DU DRIFT", Color3.fromRGB(255, 215, 90), "🏆 ROI" },
-		{ "🦄 KART LICORNE AU MAGASIN", Color3.fromRGB(200, 130, 255), "🦄 MAGASIN" },
+		{ "DRIFTE · BOOSTE · GAGNE", Color3.fromRGB(255, 200, 60), "DRIFT" },
+		{ "BATS TON RECORD", Color3.fromRGB(90, 220, 255), "CHRONO" },
+		{ "GOLDEN MALL DRIFT", Color3.fromRGB(255, 120, 220), "GOLDEN" },
+		{ "ÉCHAPPE À LA POLICE", Color3.fromRGB(255, 80, 80), "FUIS !" },
+		{ "DEVIENS LE ROI DU DRIFT", Color3.fromRGB(255, 215, 90), "ROI" },
+		{ "KART LICORNE AU MAGASIN", Color3.fromRGB(200, 130, 255), "MAGASIN" },
 	}
 	local numeroSlogan = 0
 	local function murVegetal(centre: Vector3, normale: Vector3, largeur: number)

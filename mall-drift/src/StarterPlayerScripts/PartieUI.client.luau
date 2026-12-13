@@ -3580,6 +3580,9 @@ Partie.OnClientEvent:Connect(function(info)
 		if info.etat == "attente" then
 			joueur:SetAttribute("FileN", info.joueurs or 0)
 			joueur:SetAttribute("FileMin", info.min or 2)
+			if joueur:GetAttribute("Role") ~= nil then
+				return -- (en pleine partie, ex. Drift Battle : le bandeau montre la partie, pas la file d'attente)
+			end
 			texteBarre.Text = if joueur:GetAttribute("Pret")
 				then ("✅ Prêt ! En attente de joueurs (%d/%d prêts)"):format(info.joueurs or 0, info.min or 2)
 				else ("🏁 ENTRAÎNEMENT · Police vs Fugitifs : %d/%d dans la file · ☰ MENU pour jouer en ligne"):format(info.joueurs or 0, info.min or 2)
