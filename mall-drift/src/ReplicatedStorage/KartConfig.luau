@@ -852,7 +852,9 @@ function Config.AppliquerAmbiance(nuit: boolean)
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.15 -- (ombres plus nettes)
 	Lighting.EnvironmentDiffuseScale = 1
-	Lighting.EnvironmentSpecularScale = 1 -- vrais reflets sur le sol et les karts
+	-- (0,4 et pas 1 : les matériaux lisses reflètent le CIEL de la carte, pas l'intérieur du mall
+	-- → on voyait des « nuages » au plafond du rez-de-chaussée)
+	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.GeographicLatitude = 25 -- Dubaï
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmo.Parent = Lighting
