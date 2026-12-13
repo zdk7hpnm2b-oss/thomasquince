@@ -906,6 +906,7 @@ local function conduireInterdit(): boolean
 	return menuAffiche()
 		or joueur:GetAttribute("Pret") == true or joueur:GetAttribute("PartieTrouvee") ~= nil
 		or joueur:GetAttribute("EnSalle") == true or joueur:GetAttribute("Role") ~= nil
+		or joueur:GetAttribute("EnCeremonie") == true or joueur:GetAttribute("CacherBoutons") == true -- (fin de partie / podium)
 		or (chargement ~= nil and (chargement :: GuiObject).Visible)
 end
 local function demanderKart()

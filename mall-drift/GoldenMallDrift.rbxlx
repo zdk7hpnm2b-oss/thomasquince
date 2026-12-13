@@ -18258,6 +18258,7 @@ local function conduireInterdit(): boolean
 	return menuAffiche()
 		or joueur:GetAttribute("Pret") == true or joueur:GetAttribute("PartieTrouvee") ~= nil
 		or joueur:GetAttribute("EnSalle") == true or joueur:GetAttribute("Role") ~= nil
+		or joueur:GetAttribute("EnCeremonie") == true or joueur:GetAttribute("CacherBoutons") == true -- (fin de partie / podium)
 		or (chargement ~= nil and (chargement :: GuiObject).Visible)
 end
 local function demanderKart()
@@ -25395,6 +25396,7 @@ local function majMenu()
 	local prete = joueur:GetAttribute("Pret") == true
 	local preteBattle = false
 	boutonMenu.Visible = not enManche and joueur:GetAttribute("IntroFinie") == true and not (joueur:GetAttribute("EnSalle") == true) and not joueur:GetAttribute("MenuGarage") and not joueur:GetAttribute("EnTuto") and not fondMenu.Visible
+		and not joueur:GetAttribute("CacherBoutons") and not joueur:GetAttribute("EnCeremonie")
 	if enManche then
 		fondMenu.Visible = false
 	end
@@ -25405,7 +25407,7 @@ local function majMenu()
 	boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
 	boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)
 end
-for _, nom in ipairs({ "Pret", "Role", "IntroFinie", "EnSalle", "MenuGarage", "EnTuto" }) do
+for _, nom in ipairs({ "Pret", "Role", "IntroFinie", "EnSalle", "MenuGarage", "EnTuto", "CacherBoutons", "EnCeremonie" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(majMenu)
 end
 majMenu()
@@ -26140,12 +26142,18 @@ Partie.OnClientEvent:Connect(function(info)
 			-- Rien d'autre par-dessus l'image figée : ni le bandeau du haut, ni « CONDUIRE (F) »
 			barre.Visible = false
 			game:GetService("ProximityPromptService").Enabled = false
+			joueur:SetAttribute("CacherBoutons", true) -- (CONDUIRE, ⚙️ et MENU cachés)
+			boutonMenu.Visible = false
 		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
 				barre.Visible = true
 				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
+				-- (les boutons restent cachés le temps que le menu s'affiche)
+				task.delay(2, function()
+					joueur:SetAttribute("CacherBoutons", nil)
+				end)
 			end
 		end)
 	elseif info.type == "classementMondial" then
@@ -28079,6 +28087,8 @@ task.spawn(function()
 			and joueur:GetAttribute("MenuGarage") ~= true
 			and joueur:GetAttribute("EnSalle") ~= true
 			and joueur:GetAttribute("Spectateur") ~= true
+			and joueur:GetAttribute("EnCeremonie") ~= true
+			and joueur:GetAttribute("CacherBoutons") ~= true -- (fin de partie : rien par-dessus la carte du score)
 		b.Visible = montrer
 		if not montrer then
 			return

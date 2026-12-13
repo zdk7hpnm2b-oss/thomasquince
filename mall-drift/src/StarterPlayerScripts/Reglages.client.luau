@@ -740,6 +740,8 @@ task.spawn(function()
 			and joueur:GetAttribute("MenuGarage") ~= true
 			and joueur:GetAttribute("EnSalle") ~= true
 			and joueur:GetAttribute("Spectateur") ~= true
+			and joueur:GetAttribute("EnCeremonie") ~= true
+			and joueur:GetAttribute("CacherBoutons") ~= true -- (fin de partie : rien par-dessus la carte du score)
 		b.Visible = montrer
 		if not montrer then
 			return
