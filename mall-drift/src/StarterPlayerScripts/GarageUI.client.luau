@@ -1323,7 +1323,9 @@ local function montrerBanniere()
 	t2.Font = Enum.Font.FredokaOne
 	t2.TextScaled = true
 	t2.TextColor3 = Color3.fromRGB(220, 220, 230)
-	t2.Text = "Borne violette : E = personnaliser  ·  F = prendre ton kart"
+	-- (sur téléphone / tablette sans clavier : pas de touches E / F)
+	local UIS = game:GetService("UserInputService")
+	t2.Text = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
 	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()

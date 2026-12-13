@@ -1431,6 +1431,8 @@ local function lancerBattle(joueur: Player)
 	if progresMission then
 		progresMission:Fire(joueur, "battle", 1)
 	end
+	-- (la carte du score part AVANT de retirer le kart : sinon « CONDUIRE (F) » clignotait un instant)
+	Partie:FireClient(joueur, { type = "finBattle", total = sc.total, meilleur = sc.meilleur, record = math.max(ancienRecord, sc.total), nouveauRecord = nouveauRecord })
 	-- Fin du défi : retour au garage, puis le menu s'ouvre (côté joueur)
 	joueur:SetAttribute("Role", nil)
 	joueur.Team = EQUIPE_VISITEURS
@@ -1441,7 +1443,6 @@ local function lancerBattle(joueur: Player)
 			joueur.Character:PivotTo(cf)
 		end
 	end)
-	Partie:FireClient(joueur, { type = "finBattle", total = sc.total, meilleur = sc.meilleur, record = math.max(ancienRecord, sc.total), nouveauRecord = nouveauRecord })
 	-- Le classement mondial (enregistrement + ta place)
 	local record = enregistrerRecord(joueur, sc.total)
 	-- Classement de la semaine (ModesServer)

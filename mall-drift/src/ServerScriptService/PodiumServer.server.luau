@@ -338,16 +338,31 @@ local function avatar(scene: Instance, e: any, pied: Vector3, regard: Vector3, p
 			m = copie
 		end
 	end
-	if not m then
+	-- (copie inutilisable : personnage pas encore réapparu, sans Humanoid ou sans HumanoidRootPart)
+	if m and not (m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart")) then
+		m:Destroy()
+		m = nil
+	end
+	if not m and joueur and joueur.UserId > 0 then
 		local ok, copie = pcall(function()
-			local desc = if joueur then Players:GetHumanoidDescriptionFromUserId(joueur.UserId) else Instance.new("HumanoidDescription")
-			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+			return Players:CreateHumanoidModelFromDescription(Players:GetHumanoidDescriptionFromUserId(joueur.UserId), Enum.HumanoidRigType.R15)
 		end)
 		if ok and copie then
 			m = copie
 		end
 	end
 	if not m then
+		-- dernier recours (bots, joueurs de test de Studio) : un avatar par défaut, en couleur d'équipe
+		local ok, copie = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		if ok and copie then
+			m = copie
+			joueur = nil -- (pour appliquer la couleur d'équipe plus bas)
+		end
+	end
+	if not m then
+		warn("[Podium] Avatar impossible pour", e.nom)
 		return nil
 	end
 	local modele = m :: Model

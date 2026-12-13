@@ -3116,6 +3116,7 @@ local D: { { string } } = {
 	{ "%d pts (meilleur drift %d)", "%d pts (best drift %d)", "%d pts (mejor drift %d)" },
 	{ "pas fini", "did not finish", "no terminó" },
 	{ "Course", "Race", "Carrera" },
+	{ "Touche la borne violette pour personnaliser ton kart", "Tap the purple kiosk to customize your kart", "Toca el puesto morado para personalizar tu kart" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -4533,7 +4534,7 @@ local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
 	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
 	do
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.015, (z1 + z2) / 2), Color3.fromRGB(240, 238, 233), Enum.Material.Plastic, plancher)
+		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(240, 238, 233), Enum.Material.Plastic, plancher)
 		dessous.CanCollide = false
 		dessous.CanQuery = false
 		dessous.CanTouch = false
@@ -10026,6 +10027,8 @@ local function lancerBattle(joueur: Player)
 	if progresMission then
 		progresMission:Fire(joueur, "battle", 1)
 	end
+	-- (la carte du score part AVANT de retirer le kart : sinon « CONDUIRE (F) » clignotait un instant)
+	Partie:FireClient(joueur, { type = "finBattle", total = sc.total, meilleur = sc.meilleur, record = math.max(ancienRecord, sc.total), nouveauRecord = nouveauRecord })
 	-- Fin du défi : retour au garage, puis le menu s'ouvre (côté joueur)
 	joueur:SetAttribute("Role", nil)
 	joueur.Team = EQUIPE_VISITEURS
@@ -10036,7 +10039,6 @@ local function lancerBattle(joueur: Player)
 			joueur.Character:PivotTo(cf)
 		end
 	end)
-	Partie:FireClient(joueur, { type = "finBattle", total = sc.total, meilleur = sc.meilleur, record = math.max(ancienRecord, sc.total), nouveauRecord = nouveauRecord })
 	-- Le classement mondial (enregistrement + ta place)
 	local record = enregistrerRecord(joueur, sc.total)
 	-- Classement de la semaine (ModesServer)
@@ -12781,16 +12783,31 @@ local function avatar(scene: Instance, e: any, pied: Vector3, regard: Vector3, p
 			m = copie
 		end
 	end
-	if not m then
+	-- (copie inutilisable : personnage pas encore réapparu, sans Humanoid ou sans HumanoidRootPart)
+	if m and not (m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart")) then
+		m:Destroy()
+		m = nil
+	end
+	if not m and joueur and joueur.UserId > 0 then
 		local ok, copie = pcall(function()
-			local desc = if joueur then Players:GetHumanoidDescriptionFromUserId(joueur.UserId) else Instance.new("HumanoidDescription")
-			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+			return Players:CreateHumanoidModelFromDescription(Players:GetHumanoidDescriptionFromUserId(joueur.UserId), Enum.HumanoidRigType.R15)
 		end)
 		if ok and copie then
 			m = copie
 		end
 	end
 	if not m then
+		-- dernier recours (bots, joueurs de test de Studio) : un avatar par défaut, en couleur d'équipe
+		local ok, copie = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		if ok and copie then
+			m = copie
+			joueur = nil -- (pour appliquer la couleur d'équipe plus bas)
+		end
+	end
+	if not m then
+		warn("[Podium] Avatar impossible pour", e.nom)
 		return nil
 	end
 	local modele = m :: Model
@@ -17172,7 +17189,9 @@ local function montrerBanniere()
 	t2.Font = Enum.Font.FredokaOne
 	t2.TextScaled = true
 	t2.TextColor3 = Color3.fromRGB(220, 220, 230)
-	t2.Text = "Borne violette : E = personnaliser  ·  F = prendre ton kart"
+	-- (sur téléphone / tablette sans clavier : pas de touches E / F)
+	local UIS = game:GetService("UserInputService")
+	t2.Text = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
 	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
@@ -23639,6 +23658,14 @@ local function fenetre(nom: string, titreFenetre: string, _largeur: number, _hau
 	marges.PaddingTop = UDim.new(0, 40)
 	marges.PaddingBottom = UDim.new(0, 30)
 	marges.Parent = f
+	-- (sur téléphone, les boutons Roblox du haut recouvraient le titre : on descend sous la barre Roblox)
+	local GuiServiceFenetre = game:GetService("GuiService")
+	local function majMargeHaut()
+		local barreRoblox = GuiServiceFenetre.TopbarInset.Max.Y
+		marges.PaddingTop = UDim.new(0, math.max(40, barreRoblox + 4))
+	end
+	majMargeHaut()
+	GuiServiceFenetre:GetPropertyChangedSignal("TopbarInset"):Connect(majMargeHaut)
 	-- Barre de couleur sous le titre
 	local soulignement = Instance.new("Frame")
 	soulignement.Name = "Soulignement"
@@ -25581,7 +25608,7 @@ ouvrirMenu = function(ouvert: boolean)
 	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -25775,7 +25802,9 @@ local aPiedDepuis: number? = nil
 -- (pendant le TUTO non plus : seule la carte du tuto reste à l'écran)
 local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
+		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
 end
+joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majBarreEtat)
 joueur:GetAttributeChangedSignal("Role"):Connect(majBarreEtat)
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majBarreEtat)
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()

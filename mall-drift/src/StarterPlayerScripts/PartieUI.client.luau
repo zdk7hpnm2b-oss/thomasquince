@@ -977,6 +977,14 @@ local function fenetre(nom: string, titreFenetre: string, _largeur: number, _hau
 	marges.PaddingTop = UDim.new(0, 40)
 	marges.PaddingBottom = UDim.new(0, 30)
 	marges.Parent = f
+	-- (sur téléphone, les boutons Roblox du haut recouvraient le titre : on descend sous la barre Roblox)
+	local GuiServiceFenetre = game:GetService("GuiService")
+	local function majMargeHaut()
+		local barreRoblox = GuiServiceFenetre.TopbarInset.Max.Y
+		marges.PaddingTop = UDim.new(0, math.max(40, barreRoblox + 4))
+	end
+	majMargeHaut()
+	GuiServiceFenetre:GetPropertyChangedSignal("TopbarInset"):Connect(majMargeHaut)
 	-- Barre de couleur sous le titre
 	local soulignement = Instance.new("Frame")
 	soulignement.Name = "Soulignement"
@@ -2919,7 +2927,7 @@ ouvrirMenu = function(ouvert: boolean)
 	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -3113,7 +3121,9 @@ local aPiedDepuis: number? = nil
 -- (pendant le TUTO non plus : seule la carte du tuto reste à l'écran)
 local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
+		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
 end
+joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majBarreEtat)
 joueur:GetAttributeChangedSignal("Role"):Connect(majBarreEtat)
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majBarreEtat)
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()

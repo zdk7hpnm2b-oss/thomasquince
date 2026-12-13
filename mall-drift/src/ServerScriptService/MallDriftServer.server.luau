@@ -208,7 +208,7 @@ local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
 	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
 	do
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.015, (z1 + z2) / 2), Color3.fromRGB(240, 238, 233), Enum.Material.Plastic, plancher)
+		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(240, 238, 233), Enum.Material.Plastic, plancher)
 		dessous.CanCollide = false
 		dessous.CanQuery = false
 		dessous.CanTouch = false
