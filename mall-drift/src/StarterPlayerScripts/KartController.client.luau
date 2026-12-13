@@ -592,13 +592,16 @@ local function majInfosHUD()
 	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
 	local menuOuvert = hudPartie and hudPartie:FindFirstChild("Menu")
 	local surMenu = (menuOuvert ~= nil and (menuOuvert :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
-	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu
+	local finPartie = joueur:GetAttribute("CacherBoutons") == true or joueur:GetAttribute("EnCeremonie") == true
+	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
 	aide.Visible = not tuto and not Ecran.Tactile()
 end
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majInfosHUD)
 joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majInfosHUD)
+joueur:GetAttributeChangedSignal("CacherBoutons"):Connect(majInfosHUD) -- (carte du score de fin)
+joueur:GetAttributeChangedSignal("EnCeremonie"):Connect(majInfosHUD)
 task.spawn(function()
 	local menuAccueil = joueur.PlayerGui:WaitForChild("PartieHUD", 30)
 	menuAccueil = menuAccueil and menuAccueil:WaitForChild("Menu", 30)

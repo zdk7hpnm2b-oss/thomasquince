@@ -554,11 +554,29 @@ task.spawn(function()
 	end
 	-- (on attend un moment calme : pas en manche, pas au tuto, pas en recherche)
 	-- (et pas pendant le podium / les stats de fin : il faut 2 vérifications calmes de suite)
+	-- La fenêtre de Roblox bloque les clics un moment AVANT de s'afficher : on la propose donc
+	-- seulement en conduite libre, menu fermé (au clavier, on ne clique pas). Sur téléphone
+	-- (écran tactile sans clavier), jamais automatiquement : elle bloquerait les boutons de conduite.
+	local UIS = game:GetService("UserInputService")
+	if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+		return
+	end
+	local function menuOuvert(): boolean
+		local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
+		local menu = hud and hud:FindFirstChild("Menu")
+		return (menu ~= nil and (menu :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
+	end
+	local function enConduiteLibre(): boolean
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		local siege = h and h.SeatPart
+		return siege ~= nil and siege.Parent ~= nil and siege.Parent:GetAttribute("KartType") ~= nil
+	end
 	local limite = os.clock() + 20 * 60
 	local calme = 0
 	while os.clock() < limite do
 		if not joueur:GetAttribute("Role") and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("Pret")
-			and not joueur:GetAttribute("Arrete") and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("EnSalle") then
+			and not joueur:GetAttribute("Arrete") and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("EnSalle")
+			and not joueur:GetAttribute("CacherBoutons") and not menuOuvert() and enConduiteLibre() then
 			calme += 1
 			if calme >= 2 then
 				break
