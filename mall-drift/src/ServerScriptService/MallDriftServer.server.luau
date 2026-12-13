@@ -527,6 +527,33 @@ AMENAGEMENTS.jouets = function(o)
 	for i = 0, 3 do
 		deco(o.meuble("Boite", Vector3.new(0.6, 2, 3), 14.05, 2 + (i % 2) * 3, 8 + i * 3, couleurAuHasard(), Enum.Material.SmoothPlastic))
 	end
+	-- Mur du fond : grand rayonnage plein de boîtes colorées + enseigne lumineuse
+	deco(o.meuble("FondRayon", Vector3.new(24, 8.4, 0.3), -3, 4.6, 23.3, Color3.fromRGB(255, 240, 200), Enum.Material.SmoothPlastic))
+	for etage = 0, 2 do
+		local y = 1.4 + etage * 2.8
+		deco(o.meuble("Etagere", Vector3.new(24, 0.3, 2), -3, y, 22.4, Color3.fromRGB(255, 205, 40), Enum.Material.SmoothPlastic))
+		for i = 0, 6 do
+			local h = 1.2 + ((i + etage) % 3) * 0.4
+			deco(o.meuble("BoiteJouet", Vector3.new(2.4, h, 1.6), -13 + i * 3.3, y + 0.15 + h / 2, 22.4, couleurAuHasard(), Enum.Material.SmoothPlastic))
+		end
+	end
+	o.ecran(-3, 11, 23.3, 16, 3.2, Color3.fromRGB(255, 70, 150), "MÉGA JOUETS")
+	-- Une fusée géante et un petit kart-jouet (pour qu'on voie la boutique depuis l'allée)
+	local fusee = o.cylindre("Fusee", 7, 2.6, -13, 4.5, 19, Color3.fromRGB(245, 245, 250), Enum.Material.SmoothPlastic)
+	fusee.CastShadow = true
+	local nez = deco(o.meuble("NezFusee", Vector3.new(2.6, 2.6, 2.6), -13, 8.6, 19, Color3.fromRGB(230, 40, 50), Enum.Material.SmoothPlastic))
+	nez.Shape = Enum.PartType.Ball
+	for _, a in ipairs({ 0, 120, 240 }) do
+		local r = math.rad(a)
+		deco(o.meuble("Aileron", Vector3.new(0.3, 2.4, 1.6), -13 + math.cos(r) * 1.5, 2, 19 + math.sin(r) * 1.5, Color3.fromRGB(230, 40, 50), Enum.Material.SmoothPlastic))
+	end
+	deco(o.meuble("Hublot", Vector3.new(0.2, 1, 1), -11.65, 5.5, 19, Color3.fromRGB(90, 200, 255), Enum.Material.Neon)).Shape = Enum.PartType.Cylinder
+	-- Ballons accrochés au plafond (14 = hauteur intérieure des boutiques ; HAUT_B est déclarée plus bas)
+	for i, b in ipairs({ { -14, 6 }, { -10, 4 }, { 4, 5 }, { 13, 3 } }) do
+		local ballon = deco(o.meuble("BallonPlafond", Vector3.new(1.8, 2.1, 1.8), b[1], 14 - 3.2 - (i % 2) * 0.8, b[2], couleurAuHasard(), Enum.Material.SmoothPlastic))
+		ballon.Shape = Enum.PartType.Ball
+		deco(o.meuble("Ficelle", Vector3.new(0.06, 2, 0.06), b[1], 14 - 1.2 - (i % 2) * 0.4, b[2], Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic))
+	end
 end
 
 AMENAGEMENTS.livres = function(o)
@@ -662,6 +689,9 @@ local function boutique(devant: Vector3, dehors: Vector3, typeB: string, nom: st
 		halo.Parent = enseigne
 	end
 
+	-- Faux-plafond blanc : sans lui, on voyait le dessous du bloc de marbre du toit (marron, « carton »)
+	local fauxPlafond = deco(bloc("FauxPlafond", Vector3.new(LARG_B - 2, 0.1, PROF_B - 1), ici(0, HAUT_B - 0.05, PROF_B / 2), Color3.fromRGB(246, 244, 240), Enum.Material.SmoothPlastic, modele))
+	fauxPlafond.CastShadow = false
 	-- Lumière intérieure
 	local plafonnier = deco(bloc("Plafonnier", Vector3.new(12, 0.3, 4), ici(0, HAUT_B - 0.2, PROF_B / 2), Color3.fromRGB(215, 210, 200), Enum.Material.Neon, modele))
 	local lumiere = Instance.new("PointLight")
@@ -942,8 +972,9 @@ attJet.Parent = vasque
 local jet = Instance.new("ParticleEmitter")
 jet.Name = "JetDEau"
 jet.Color = ColorSequence.new(Color3.fromRGB(200, 235, 255))
-jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.25) })
-jet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0.5) })
+jet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+jet.LightEmission = 0.35
 jet.Lifetime = NumberRange.new(1.1, 1.5)
 jet.Speed = NumberRange.new(20, 26)
 jet.SpreadAngle = Vector2.new(16, 16)
@@ -951,12 +982,30 @@ jet.Acceleration = Vector3.new(0, -35, 0)
 jet.EmissionDirection = Enum.NormalId.Right -- = vers le haut pour ce cylindre
 jet.Rate = 120
 jet.Parent = attJet
+-- Rideau d'eau qui retombe tout autour de la vasque dans le bassin
+local rideau = Instance.new("ParticleEmitter")
+rideau.Name = "RideauDEau"
+rideau.Color = ColorSequence.new(Color3.fromRGB(190, 230, 255))
+rideau.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.4) })
+rideau.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.9) })
+rideau.LightEmission = 0.3
+rideau.Lifetime = NumberRange.new(0.9, 1.1)
+rideau.Speed = NumberRange.new(6, 7)
+rideau.SpreadAngle = Vector2.new(8, 8) -- (part du bord de la vasque, vers l'extérieur)
+rideau.Acceleration = Vector3.new(0, -30, 0)
+rideau.EmissionDirection = Enum.NormalId.Right
+rideau.Shape = Enum.ParticleEmitterShape.Disc
+rideau.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+rideau.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+rideau.Rate = 90
+rideau.Parent = vasque
 local lumiereFontaine = Instance.new("PointLight")
 lumiereFontaine.Color = Color3.fromRGB(90, 180, 255)
 lumiereFontaine.Range = 26
 lumiereFontaine.Brightness = 2
 lumiereFontaine.Parent = eauFontaine
-local lustre = cylindreDebout("Lustre", 0.8, 14, Vector3.new(0, SOL + HAUT_PLAFOND - 3, 0), Color3.fromRGB(255, 225, 150), Enum.Material.Neon)
+-- (néon moins vif : le disque éblouissait au-dessus de la fontaine)
+local lustre = cylindreDebout("Lustre", 0.8, 14, Vector3.new(0, SOL + HAUT_PLAFOND - 3, 0), Color3.fromRGB(205, 175, 115), Enum.Material.Neon)
 deco(lustre)
 local lumiereLustre = Instance.new("PointLight")
 lumiereLustre.Range = 55
@@ -1005,7 +1054,8 @@ for _, z in ipairs({ -90, -60 }) do
 	banc(-28, z)
 	banc(28, z)
 end
-kiosque(-75, "COQUES & CO", Color3.fromRGB(90, 160, 255))
+-- (à -55 et pas -75 : sinon le kart Licorne qui flotte derrière semblait posé sur son toit)
+kiosque(-55, "COQUES & CO", Color3.fromRGB(90, 160, 255))
 
 -- Des gens assis sur les bancs et un vendeur à chaque kiosque
 local function posteLibre(position: Vector3, versOu: Vector3, role: string, couleur: Color3, hauteurSiege: number?)
@@ -1029,7 +1079,7 @@ for _, z in ipairs({ -91.5, -58.5 }) do
 	posteLibre(Vector3.new(-28, SOL, z), Vector3.new(1, 0, 0), "assis", Color3.fromRGB(90, 120, 200), 1.6)
 	posteLibre(Vector3.new(28, SOL, z), Vector3.new(-1, 0, 0), "assis", Color3.fromRGB(200, 90, 90), 1.6)
 end
-posteLibre(Vector3.new(7.8, SOL, -75), Vector3.new(-1, 0, 0), "vendeur", Color3.fromRGB(90, 160, 255))
+posteLibre(Vector3.new(7.8, SOL, -55), Vector3.new(-1, 0, 0), "vendeur", Color3.fromRGB(90, 160, 255))
 posteLibre(Vector3.new(7.8, SOL, 75), Vector3.new(-1, 0, 0), "vendeur", Color3.fromRGB(255, 150, 200))
 
 end -- (bloc : garde le nombre de variables du script sous la limite de Roblox)
@@ -1109,7 +1159,24 @@ do
 local foodCourt = Instance.new("Model")
 foodCourt.Name = "FoodCourt"
 foodCourt.Parent = carte
-deco(bloc("SolTerrasse", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + 0.03, 68.5), Color3.fromRGB(200, 125, 85), Enum.Material.Slate, foodCourt))
+-- Sol : parquet clair bordé d'or (avant : un grand tapis orange uni)
+deco(bloc("SolTerrasse", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + 0.03, 68.5), Color3.fromRGB(196, 150, 104), Enum.Material.WoodPlanks, foodCourt))
+for _, dx in ipairs({ -23.5, 23.5 }) do
+	deco(bloc("BordureOr", Vector3.new(0.6, 0.07, 111), CFrame.new(-136 + dx, SOL + 0.05, 68.5), OR, Enum.Material.Foil, foodCourt)).CastShadow = false
+end
+deco(bloc("AlleeMarbre", Vector3.new(8, 0.06, 111), CFrame.new(-136, SOL + 0.04, 68.5), Color3.fromRGB(240, 236, 228), Enum.Material.Marble, foodCourt)).CastShadow = false
+-- Panneaux lumineux au plafond (sous la dalle de l'étage) : un plafond moins nu et plus lumineux
+for _, z in ipairs({ 32, 56, 82, 106 }) do
+	local panneau = deco(bloc("PanneauLumineux", Vector3.new(14, 0.15, 6), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.1, z), Color3.fromRGB(255, 240, 215), Enum.Material.Neon, foodCourt))
+	panneau.CastShadow = false
+	if z == 56 or z == 106 then
+		local l = Instance.new("PointLight")
+		l.Range = 34
+		l.Brightness = 1.1
+		l.Color = Color3.fromRGB(255, 225, 180)
+		l.Parent = panneau
+	end
+end
 pancarte("PanneauFoodCourt", Vector3.new(30, 4, 0.4), Vector3.new(-136, SOL + 14, 14), Vector3.new(0, 0, -1), "🍔 FOOD COURT 🍕", NOIR_LUXE, Color3.fromRGB(255, 200, 80), foodCourt)
 -- Les 3 restaurants le long du mur ouest, côté sud
 for _, resto in ipairs({ { "burger", "CRISPY CHICKEN", 107 }, { "pizza", "PIZZA NAPOLI", 73 }, { "tacos", "SHAWARMA STAR", 39 } }) do
@@ -1124,7 +1191,12 @@ for _, x in ipairs({ -148, -124 }) do
 		t.Parent = foodCourt
 		local collision = cylindreDebout("Collision", 3.4, 6, Vector3.new(x, SOL + 1.7, z), BLANC, nil, t)
 		collision.Transparency = 1
-		deco(cylindreDebout("Plateau", 0.4, 6, Vector3.new(x, SOL + 3.2, z), BLANC, Enum.Material.Marble, t))
+		-- (plateaux de 3 styles et un petit vase fleuri : les tables ne sont plus toutes identiques)
+		local styleTable = ({ { BLANC, Enum.Material.Marble }, { Color3.fromRGB(28, 28, 32), Enum.Material.Marble }, { Color3.fromRGB(150, 105, 65), Enum.Material.Wood } })[(math.floor(z / 24) + (if x < -136 then 0 else 1)) % 3 + 1]
+		deco(cylindreDebout("Plateau", 0.4, 6, Vector3.new(x, SOL + 3.2, z), styleTable[1], styleTable[2], t))
+		deco(cylindreDebout("Vase", 1, 0.7, Vector3.new(x, SOL + 3.9, z), OR, Enum.Material.Foil, t))
+		local fleur = deco(bloc("Fleur", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x, SOL + 4.6, z), COULEURS_CHAISES[(math.floor(z / 24) % 3) + 1], Enum.Material.SmoothPlastic, t))
+		fleur.Shape = Enum.PartType.Ball
 		deco(cylindreDebout("Pied", 3, 0.6, Vector3.new(x, SOL + 1.5, z), OR, Enum.Material.Foil, t))
 		for k, d in ipairs({ Vector3.new(4.5, 0, 0), Vector3.new(-4.5, 0, 0), Vector3.new(0, 0, 4.5), Vector3.new(0, 0, -4.5) }) do
 			libre(bloc("Chaise", Vector3.new(2, 2.6, 2), CFrame.new(Vector3.new(x, SOL + 1.3, z) + d), COULEURS_CHAISES[(k % 3) + 1], Enum.Material.SmoothPlastic, t))
@@ -1495,6 +1567,13 @@ end
 local POSITION_PLATEAU = Vector3.new(0, SOL, G_CZ + 8)
 local plateau = cylindreDebout("PlateauTournant", 1, 26, POSITION_PLATEAU + Vector3.new(0, 0.5, 0), Color3.fromRGB(45, 45, 55), Enum.Material.Metal, garage)
 deco(cylindreDebout("AnneauNeon", 0.9, 27, POSITION_PLATEAU + Vector3.new(0, 0.45, 0), VIOLET, Enum.Material.Neon, garage))
+-- Anneaux dorés au sol autour du plateau (le grand sol noir du centre était vide)
+for _, r in ipairs({ { 34, 0.5 }, { 44, 0.35 } }) do
+	local anneauSol = deco(cylindreDebout("AnneauSol", 0.05, r[1], POSITION_PLATEAU + Vector3.new(0, 0.03, 0), OR, Enum.Material.Foil, garage))
+	anneauSol.CastShadow = false
+	local creux = deco(cylindreDebout("CreuxAnneau", 0.06, r[1] - r[2] * 2, POSITION_PLATEAU + Vector3.new(0, 0.035, 0), Color3.fromRGB(22, 22, 28), Enum.Material.SmoothPlastic, garage))
+	creux.CastShadow = false
+end
 local spot = Instance.new("PointLight")
 spot.Range = 26
 spot.Brightness = 2.5
@@ -1513,8 +1592,9 @@ local function kartExpose(typeKart: string, couleur: string, neon: string, posit
 	expose.Name = "Vitrine_" .. typeKart
 	expose.Parent = garage
 	local info = Config.Karts[typeKart]
-	local titreKart = if info.Exclusif then ("✨ %s · EXCLUSIF"):format(string.upper(info.Nom)) else ("%s · NIVEAU %d"):format(info.Nom, info.Niveau)
-	pancarte("PanneauKart", Vector3.new(14, 2.4, 0.3), position + Vector3.new(0, 8, 0), Vector3.new(0, 0, -1), titreKart, if info.Exclusif then Color3.fromRGB(120, 40, 200) else Color3.fromRGB(30, 30, 36), if info.Exclusif then Color3.new(1, 1, 1) else OR, garage)
+	local titreKart = if info.Exclusif then ("%s · EXCLUSIF"):format(string.upper(info.Nom)) else ("%s · NIVEAU %d"):format(info.Nom, info.Niveau)
+	-- (panneau plus grand : on le lit depuis l'entrée du garage)
+	pancarte("PanneauKart", Vector3.new(17, 3.6, 0.3), position + Vector3.new(0, 9, 0), Vector3.new(0, 0, -1), titreKart, if info.Exclusif then Color3.fromRGB(120, 40, 200) else Color3.fromRGB(30, 30, 36), if info.Exclusif then Color3.new(1, 1, 1) else OR, garage)
 	if info.Exclusif then
 		-- Socle lumineux arc-en-ciel sous le kart exclusif
 		local socle = deco(cylindreDebout("SocleExclusif", 0.3, 11, position + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 120, 230), Enum.Material.Neon, garage))
@@ -1705,7 +1785,8 @@ d("Compresseur", Vector3.new(3, 2.4, 2), Vector3.new(80, SOL + 1.2, 296), ROUGE_
 pancarte("EnseigneAtelier", Vector3.new(16, 3, 0.3), Vector3.new(89.2, SOL + 13, 282), Vector3.new(-1, 0, 0), "🔧 ATELIER", Color3.fromRGB(20, 20, 24), JAUNE_SECURITE, decoGarage)
 
 -- 6) BANNIÈRES suspendues
-for _, b in ipairs({ { -38, "VIP" }, { 38, "DRIFT" }, { -14, "★" }, { 14, "★" } }) do
+-- (les « ★ » sont loin sur les côtés : au centre, elles cachaient le texte du grand écran du fond)
+for _, b in ipairs({ { -38, "VIP" }, { 38, "DRIFT" }, { -62, "★" }, { 62, "★" } }) do
 	local banniere = d("Banniere", Vector3.new(5, 7, 0.15), Vector3.new(b[1], SOL + 12.5, G_Z1 + 14), Color3.fromRGB(70, 30, 120), Enum.Material.Fabric)
 	texte(banniere, Enum.NormalId.Front, b[2], OR)
 	texte(banniere, Enum.NormalId.Back, b[2], OR)
@@ -1851,23 +1932,33 @@ do
 	-- 2) Écrans géants suspendus au-dessus de l'atrium (messages qui défilent)
 	local MESSAGES = {
 		{ "GOLDEN MALL DRIFT", Color3.fromRGB(255, 205, 70) },
-		{ "⏱ NOUVEAU : COURSE CHRONO", Color3.fromRGB(90, 200, 255) },
-		{ "🏆 TOP 10 DE LA SEMAINE", Color3.fromRGB(255, 120, 200) },
-		{ "🔥 DRIFT BATTLE : BATS LE RECORD", Color3.fromRGB(255, 120, 60) },
-		{ "🚓 ATTENTION : POLICE DU MALL", Color3.fromRGB(110, 160, 255) },
+		-- (pas d'emoji en tête : avec la taille automatique, Roblox rognait le début du texte)
+		{ "NOUVEAU : COURSE CHRONO", Color3.fromRGB(90, 200, 255) },
+		{ "TOP 10 DE LA SEMAINE", Color3.fromRGB(255, 120, 200) },
+		{ "BATS LE RECORD DU DRIFT BATTLE", Color3.fromRGB(255, 120, 60) },
+		{ "ATTENTION : POLICE DU MALL", Color3.fromRGB(110, 160, 255) },
 	}
 	local textesEcrans = {}
 	for _, z in ipairs({ -80, 80 }) do
-		local y = SOL + HAUT_PLAFOND_2 - 13
-		local ecran = bloc("EcranGeant", Vector3.new(30, 12, 1.2), CFrame.new(0, y, z), Color3.fromRGB(12, 12, 16), Enum.Material.SmoothPlastic, decor)
+		-- (tout en haut, sous le plafond : avant, ils bouchaient la vue depuis la passerelle
+		-- et pendaient au-dessus des rampes)
+		local y = SOL + HAUT_PLAFOND_2 - 6.5
+		local ecran = bloc("EcranGeant", Vector3.new(26, 7, 1.2), CFrame.new(0, y, z), Color3.fromRGB(12, 12, 16), Enum.Material.SmoothPlastic, decor)
 		deco(ecran)
-		local cadre = bloc("CadreEcran", Vector3.new(31.2, 13.2, 0.8), CFrame.new(0, y, z), OR, Enum.Material.Foil, decor)
+		local cadre = bloc("CadreEcran", Vector3.new(27.2, 8.2, 0.8), CFrame.new(0, y, z), OR, Enum.Material.Foil, decor)
 		deco(cadre)
-		for _, x in ipairs({ -13, 13 }) do
-			deco(bloc("CableEcran", Vector3.new(0.15, HAUT_PLAFOND_2 - (y - SOL) - 6, 0.15), CFrame.new(x, (y + 6 + SOL + HAUT_PLAFOND_2) / 2, z), Color3.fromRGB(40, 40, 45), Enum.Material.Metal, decor))
+		for _, x in ipairs({ -11, 11 }) do
+			deco(bloc("CableEcran", Vector3.new(0.15, HAUT_PLAFOND_2 - (y - SOL) - 3.5, 0.15), CFrame.new(x, (y + 3.5 + SOL + HAUT_PLAFOND_2) / 2, z), OR, Enum.Material.Foil, decor))
 		end
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local l = texte(ecran, face, MESSAGES[1][1], MESSAGES[1][2], Color3.fromRGB(10, 10, 14))
+			-- (marges intérieures : le texte ne touche plus les bords du cadre)
+			local marge = Instance.new("UIPadding")
+			marge.PaddingLeft = UDim.new(0.05, 0)
+			marge.PaddingRight = UDim.new(0.05, 0)
+			marge.PaddingTop = UDim.new(0.12, 0)
+			marge.PaddingBottom = UDim.new(0.12, 0)
+			marge.Parent = l
 			table.insert(textesEcrans, l)
 		end
 	end
@@ -2228,7 +2319,7 @@ do
 	local Y_ETAGE = SOL + ETAGE
 
 	-- A) DEUX KARTS GÉANTS EN VITRINE au-dessus de la place (ils tournent et flottent)
-	local function vitrineGeante(typeKart: string, couleur: string, neon: string, finition: string, position: Vector3, titre: string, couleurTitre: Color3)
+	local function vitrineGeante(typeKart: string, couleur: string, neon: string, finition: string, position: Vector3, titre: string, couleurTitre: Color3, largeurMax: number?)
 		local perso = table.clone(Config.PersoParDefaut)
 		perso.Kart = typeKart
 		perso.Carrosserie = couleur
@@ -2250,7 +2341,8 @@ do
 		-- Taille et hauteur BORNÉES : avant, le kart géant (x2.6, à 12 m du sol) et son titre
 		-- montaient jusqu'au plancher du 1er étage → on les voyait dépasser / se superposer à l'étage.
 		local taille0 = modele:GetExtentsSize()
-		local echelle = math.min(2.6, 7 / math.max(taille0.Y, 0.1), 19 / math.max(taille0.X, taille0.Z, 0.1))
+		local largeur = largeurMax or 19
+		local echelle = math.min(2.6, 7 / math.max(taille0.Y, 0.1), largeur / math.max(taille0.X, taille0.Z, 0.1))
 		pcall(function()
 			modele:ScaleTo(echelle)
 		end)
@@ -2264,9 +2356,9 @@ do
 		modele:SetAttribute("Tourne", true)
 		modele.Parent = luxe
 		-- Socle de lumière au sol + anneaux dorés
-		local socle = deco(cylindreDebout("SocleVitrine", 0.12, 18, Vector3.new(position.X, SOL + 0.07, position.Z), Color3.fromRGB(30, 30, 36), Enum.Material.Marble, luxe))
+		local socle = deco(cylindreDebout("SocleVitrine", 0.12, largeur - 1, Vector3.new(position.X, SOL + 0.07, position.Z), Color3.fromRGB(30, 30, 36), Enum.Material.Marble, luxe))
 		socle.CastShadow = false
-		local anneau = deco(cylindreDebout("AnneauVitrine", 0.14, 19, Vector3.new(position.X, SOL + 0.06, position.Z), couleurTitre, Enum.Material.Neon, luxe))
+		local anneau = deco(cylindreDebout("AnneauVitrine", 0.14, largeur, Vector3.new(position.X, SOL + 0.06, position.Z), couleurTitre, Enum.Material.Neon, luxe))
 		anneau.CastShadow = false
 		anneau:SetAttribute("Pulse", true)
 		-- Cône de lumière qui monte du socle vers le kart
@@ -2279,7 +2371,7 @@ do
 		cone.Name = "ConeVitrine"
 		cone.Attachment0 = a0
 		cone.Attachment1 = a1
-		cone.Width0 = 16
+		cone.Width0 = largeur - 3
 		cone.Width1 = 6
 		cone.FaceCamera = true
 		cone.LightEmission = 1
@@ -2330,11 +2422,12 @@ do
 	end
 	local galaxie = Config.Karts.Galaxie
 	if galaxie then
-		vitrineGeante("Galaxie", "Rose", "Arc-en-ciel", "Métallisé", Vector3.new(0, SOL + 12, -100), "🦄 LICORNE GALAXIE · EXCLUSIF au MAGASIN", Color3.fromRGB(255, 110, 220))
+		vitrineGeante("Galaxie", "Rose", "Arc-en-ciel", "Métallisé", Vector3.new(0, SOL + 12, -100), "LICORNE GALAXIE · EXCLUSIF au MAGASIN", Color3.fromRGB(255, 110, 220))
 	end
 	local pro = Config.Karts.ProDubai
 	if pro then
-		vitrineGeante("ProDubai", "Or", "Or", "Chrome", Vector3.new(0, SOL + 12, 96), ("🏆 KART PRO DUBAÏ · débloqué au NIVEAU %d"):format(pro.Niveau or 10), Color3.fromRGB(255, 200, 60))
+		-- (entre les deux rampes : x de -6,85 à 6,85 → vitrine étroite, sinon elle « tombe » sur les rampes)
+		vitrineGeante("ProDubai", "Or", "Or", "Chrome", Vector3.new(0, SOL + 12, 96), ("KART PRO DUBAÏ · débloqué au NIVEAU %d"):format(pro.Niveau or 10), Color3.fromRGB(255, 200, 60), 11.5)
 	end
 
 	-- B) PROJECTEURS qui balaient l'atrium (comme une soirée de lancement)

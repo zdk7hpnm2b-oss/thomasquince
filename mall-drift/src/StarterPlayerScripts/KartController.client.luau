@@ -597,10 +597,15 @@ local function majInfosHUD()
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
 	aide.Visible = not tuto and not Ecran.Tactile()
+	-- (pendant une partie, le bouton MENU est caché : l'aide n'en parle donc pas)
+	aide.Text = if joueur:GetAttribute("Role") ~= nil
+		then "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo"
+		else "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite"
 end
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majInfosHUD)
 joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majInfosHUD)
 joueur:GetAttributeChangedSignal("CacherBoutons"):Connect(majInfosHUD) -- (carte du score de fin)
+joueur:GetAttributeChangedSignal("Role"):Connect(majInfosHUD)
 joueur:GetAttributeChangedSignal("EnCeremonie"):Connect(majInfosHUD)
 task.spawn(function()
 	local menuAccueil = joueur.PlayerGui:WaitForChild("PartieHUD", 30)

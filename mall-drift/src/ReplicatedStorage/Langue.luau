@@ -218,6 +218,7 @@ local D: { { string } } = {
 	{ "ARGENT", "SILVER", "PLATA" },
 	{ "BRONZE", "BRONZE", "BRONCE" },
 	{ "✨ %s · EXCLUSIF", "✨ %s · EXCLUSIVE", "✨ %s · EXCLUSIVO" },
+	{ "%s · EXCLUSIF", "%s · EXCLUSIVE", "%s · EXCLUSIVO" },
 	{ "%s · NIVEAU %d", "%s · LEVEL %d", "%s · NIVEL %d" },
 
 	-- MAGASIN -------------------------------------------------------------
@@ -319,6 +320,7 @@ local D: { { string } } = {
 
 	-- HUD DE CONDUITE -------------------------------------------------------
 	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: photo  ·  MENU top right", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: foto  ·  MENÚ arriba a la derecha" },
+	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: photo", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: foto" },
 	{ "SCORE  %d", "SCORE  %d", "PUNTOS  %d" },
 	{ "RECORD  %d", "BEST  %d", "RÉCORD  %d" },
 	{ "NIV. %d", "LVL %d", "NIV. %d" },
@@ -543,15 +545,15 @@ local D: { { string } } = {
 	{ "🚧 TRAVAUX 🚧", "🚧 ROADWORKS 🚧", "🚧 OBRAS 🚧" },
 	{ "⚠ NETTOYAGE", "⚠ CLEANING", "⚠ LIMPIEZA" },
 	{ "🔧 ATELIER", "🔧 WORKSHOP", "🔧 TALLER" },
-	{ "⏱ NOUVEAU : COURSE CHRONO", "⏱ NEW: TIME TRIAL", "⏱ NUEVO: CONTRARRELOJ" },
-	{ "🏆 TOP 10 DE LA SEMAINE", "🏆 TOP 10 OF THE WEEK", "🏆 TOP 10 DE LA SEMANA" },
-	{ "🔥 DRIFT BATTLE : BATS LE RECORD", "🔥 DRIFT BATTLE: BEAT THE RECORD", "🔥 DRIFT BATTLE: SUPERA EL RÉCORD" },
-	{ "🚓 ATTENTION : POLICE DU MALL", "🚓 WARNING: MALL POLICE", "🚓 ATENCIÓN: POLICÍA DEL CENTRO" },
+	{ "NOUVEAU : COURSE CHRONO", "NEW: TIME TRIAL", "NUEVO: CONTRARRELOJ" },
+	{ "TOP 10 DE LA SEMAINE", "TOP 10 OF THE WEEK", "TOP 10 DE LA SEMANA" },
+	{ "BATS LE RECORD DU DRIFT BATTLE", "BEAT THE DRIFT BATTLE RECORD", "SUPERA EL RÉCORD DEL DRIFT BATTLE" },
+	{ "ATTENTION : POLICE DU MALL", "WARNING: MALL POLICE", "ATENCIÓN: POLICÍA DEL CENTRO" },
 	{ "NOUVELLE\nCOLLECTION", "NEW\nCOLLECTION", "NUEVA\nCOLECCIÓN" },
 	{ "-30%\nSUR TOUT", "-30%\nON EVERYTHING", "-30%\nEN TODO" },
 	{ "PROMO\nDU JOUR", "DEAL\nOF THE DAY", "OFERTA\nDEL DÍA" },
-	{ "🦄 LICORNE GALAXIE · EXCLUSIF au MAGASIN", "🦄 GALAXY UNICORN · EXCLUSIVE in the SHOP", "🦄 UNICORNIO GALAXIA · EXCLUSIVO en la TIENDA" },
-	{ "🏆 KART PRO DUBAÏ · débloqué au NIVEAU %d", "🏆 DUBAI PRO KART · unlocked at LEVEL %d", "🏆 KART PRO DUBÁI · se desbloquea en el NIVEL %d" },
+	{ "LICORNE GALAXIE · EXCLUSIF au MAGASIN", "GALAXY UNICORN · EXCLUSIVE in the SHOP", "UNICORNIO GALAXIA · EXCLUSIVO en la TIENDA" },
+	{ "KART PRO DUBAÏ · débloqué au NIVEAU %d", "DUBAI PRO KART · unlocked at LEVEL %d", "KART PRO DUBÁI · se desbloquea en el NIVEL %d" },
 	{ "💨 DRIFTE · BOOSTE · GAGNE", "💨 DRIFT · BOOST · WIN", "💨 DERRAPA · ACELERA · GANA" },
 	{ "🏁 BATS TON RECORD", "🏁 BEAT YOUR RECORD", "🏁 SUPERA TU RÉCORD" },
 	{ "🚓 ÉCHAPPE À LA POLICE", "🚓 ESCAPE THE POLICE", "🚓 ESCAPA DE LA POLICÍA" },

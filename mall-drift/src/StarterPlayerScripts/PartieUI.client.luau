@@ -591,12 +591,12 @@ do
 	titre.TextXAlignment = Enum.TextXAlignment.Left
 	titre.TextStrokeTransparency = 0.4
 	titre.ZIndex = 23
-	local sous = texte(carteVedette, UDim2.new(1, -96, 0, 22), UDim2.fromOffset(82, 44), Color3.fromRGB(255, 225, 120), Enum.Font.FredokaOne)
+	local sous = texte(carteVedette, UDim2.new(1, -180, 0, 22), UDim2.fromOffset(82, 44), Color3.fromRGB(255, 225, 120), Enum.Font.FredokaOne)
 	sous.Name = "SousTitre"
 	sous.Text = "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
 	sous.TextXAlignment = Enum.TextXAlignment.Left
 	sous.ZIndex = 23
-	local connectes = texte(carteVedette, UDim2.new(1, -96, 0, 16), UDim2.fromOffset(82, 66), Color3.fromRGB(220, 225, 240), Enum.Font.GothamMedium)
+	local connectes = texte(carteVedette, UDim2.new(1, -180, 0, 16), UDim2.fromOffset(82, 66), Color3.fromRGB(220, 225, 240), Enum.Font.GothamMedium)
 	connectes.Name = "Connectes"
 	connectes.Text = ""
 	connectes.TextXAlignment = Enum.TextXAlignment.Left
@@ -2864,7 +2864,24 @@ RunService.RenderStepped:Connect(function(dt)
 	local depart = centre + Vector3.new(0, 2, 0)
 	local obstacle = workspace:Raycast(depart, pos - depart, rayonMenu)
 	if obstacle then
-		pos = obstacle.Position + (depart - pos).Unit * 1.5
+		-- Un mur cache le kart : on essaie d'autres angles (l'autre côté, de côté, de face)
+		-- avant de coller la caméra contre le mur (sinon le fond du menu n'était qu'un mur flou)
+		local trouve = false
+		for _, angle in ipairs({ -balayage, math.rad(90), math.rad(-90), math.rad(150), math.rad(-150) }) do
+			local dir = CFrame.fromAxisAngle(Vector3.yAxis, angle):VectorToWorldSpace(-directionLisse)
+			local essai = centre + dir * 17 + Vector3.new(0, 6.5, 0)
+			if centre.Y < SOL_MENU + 20 then
+				essai = Vector3.new(essai.X, math.min(essai.Y, SOL_MENU + 21), essai.Z)
+			end
+			if not workspace:Raycast(depart, essai - depart, rayonMenu) then
+				pos = essai
+				trouve = true
+				break
+			end
+		end
+		if not trouve then
+			pos = obstacle.Position + (depart - pos).Unit * 1.5
+		end
 	end
 
 	local voulu = CFrame.lookAt(pos, centre + directionLisse * 6 + Vector3.new(0, 1.5, 0))
