@@ -59,7 +59,7 @@ local MAT: { [Enum.Material]: boolean } = {
 	[Enum.Material.Grass] = true,
 }
 for i, d in ipairs(carte:GetDescendants()) do
-	if d:IsA("BasePart") and d.Transparency < 1 then
+	if d:IsA("BasePart") and d.Transparency < 1 and not d:GetAttribute("SansReflet") then
 		local voulu = REFLET[d.Material]
 		if voulu then
 			-- (on ne baisse jamais un reflet déjà réglé à la main : miroirs, sol époxy…)
