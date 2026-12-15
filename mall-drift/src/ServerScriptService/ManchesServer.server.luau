@@ -1174,7 +1174,7 @@ local function jouerManche(participants: { Participant })
 			task.delay(2.5, function()
 				lancer:Fire({
 					type = "equipe",
-					titre = if police then "🏆 VICTOIRE DE LA POLICE" else "🏆 VICTOIRE DES FUGITIFS",
+					titre = if police then "VICTOIRE DE LA POLICE" else "VICTOIRE DES FUGITIFS", -- (sans emoji devant : TextScaled coupait le début)
 					sous = if roi and roi.total > 0 then ("Roi du drift : %s (%d pts)"):format(roi.nom, math.floor(roi.total)) else "",
 					banniere = if police then "🚓 LA POLICE GAGNE !" else "🏃 LES FUGITIFS GAGNENT !",
 					ecran = "🚓 VS 🏃",

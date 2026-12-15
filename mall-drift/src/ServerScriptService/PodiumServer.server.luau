@@ -561,9 +561,10 @@ local function ceremonie(infos: any)
 		end
 		-- les PERDANTS en bas, sur les côtés, tête basse
 		local places = {
-			-- (près de la plaque et un peu devant : leur étiquette reste dans l'écran)
-			Vector3.new(-largeur / 2 - 1.5, 0, 0.5), Vector3.new(largeur / 2 + 1.5, 0, 0.5), Vector3.new(-largeur / 2 + 2, 0, 3.5),
-			Vector3.new(largeur / 2 - 2, 0, 3.5), Vector3.new(-largeur / 2 - 4, 0, -1.5), Vector3.new(largeur / 2 + 4, 0, -1.5),
+			-- (devant les bouts de la plaque, PAS au bord : sur iPad le perdant était coupé à gauche ;
+			--  la bannière du milieu fait 80 % de la plaque, ils restent juste à côté)
+			Vector3.new(-largeur / 2 + 1, 0, 1.5), Vector3.new(largeur / 2 - 1, 0, 1.5), Vector3.new(-largeur / 2 + 3, 0, 4.5),
+			Vector3.new(largeur / 2 - 3, 0, 4.5), Vector3.new(-largeur / 2 - 1.5, 0, 3), Vector3.new(largeur / 2 + 1.5, 0, 3),
 		}
 		for i, e in ipairs(perdants) do
 			if i > #places then

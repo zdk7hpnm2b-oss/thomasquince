@@ -45,12 +45,25 @@ local function etiquette(parent: Instance, taille: UDim2, position: UDim2, coule
 	t.Parent = parent
 	return t
 end
-local titre = etiquette(gui, UDim2.new(0.8, 0, 0.075, 0), UDim2.new(0.1, 0, 0.035, 0), OR)
+-- (bandeau sombre derrière le titre : sinon il se perdait sur le décor sombre du studio)
+local bandeau = Instance.new("Frame")
+bandeau.Size = UDim2.new(1, 0, 0.16, 0)
+bandeau.Position = UDim2.new(0, 0, 0.02, 0)
+bandeau.BackgroundColor3 = Color3.new(0, 0, 0)
+bandeau.BackgroundTransparency = 1
+bandeau.BorderSizePixel = 0
+bandeau.Parent = gui
+local degradeBandeau = Instance.new("UIGradient")
+degradeBandeau.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1),
+})
+degradeBandeau.Parent = bandeau
+local titre = etiquette(gui, UDim2.new(0.8, 0, 0.075, 0), UDim2.new(0.1, 0, 0.035, 0), Color3.fromRGB(255, 220, 90))
 local sous = etiquette(gui, UDim2.new(0.8, 0, 0.042, 0), UDim2.new(0.1, 0, 0.115, 0), Color3.new(1, 1, 1))
 for _, t in ipairs({ titre, sous }) do
 	local trait = Instance.new("UIStroke")
-	trait.Thickness = 2.5
-	trait.Color = Color3.fromRGB(60, 30, 0)
+	trait.Thickness = 3
+	trait.Color = Color3.new(0, 0, 0)
 	trait.Parent = t
 end
 local noir = Instance.new("Frame")
@@ -175,6 +188,10 @@ end
 ---------------------------------------------------------------------
 local caches: { ScreenGui } = {}
 local function cacherEcran(cacher: boolean)
+	-- (le joystick et les boutons tactiles de Roblox restaient par-dessus le podium)
+	pcall(function()
+		game:GetService("GuiService").TouchControlsEnabled = not cacher
+	end)
 	if cacher then
 		caches = {}
 		for _, g in ipairs(joueur.PlayerGui:GetChildren()) do
@@ -358,11 +375,13 @@ Podium.OnClientEvent:Connect(function(infos: any)
 		noir.BackgroundTransparency = math.clamp(ease(t / 0.5) - ease((t - (duree - 1.2)) / 0.6), 0, 1)
 		local a = ease((t - 0.6) / 0.6) * (1 - ease((t - 5.6) / 0.5))
 		titre.TextTransparency = 1 - a
+		bandeau.BackgroundTransparency = 1 - a * 0.5
 		sous.TextTransparency = 1 - ease((t - 1.2) / 0.6) * (1 - ease((t - 5.6) / 0.5))
 		if t >= duree then
 			RunService:UnbindFromRenderStep("PodiumCamera")
 			camera.FieldOfView = 70
 			titre.TextTransparency, sous.TextTransparency = 1, 1
+			bandeau.BackgroundTransparency = 1
 			noir.BackgroundTransparency = 0.15 -- (le studio disparaît derrière les stats)
 			if infos.stats and infos.stats.lignes and #infos.stats.lignes > 0 then
 				montrerStats(infos)
