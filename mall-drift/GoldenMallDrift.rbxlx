@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX43"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX44"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX44"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX45"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -41,6 +41,18 @@ function Ecran.Tactile(): boolean
 	local UIS = game:GetService("UserInputService")
 	-- (tablette avec clavier, émulateur de Studio : on regarde aussi le dernier appui)
 	return UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch)
+end
+
+-- Interface « téléphone » : décidée UNE fois au démarrage, la même pour tous les scripts
+-- (sinon, dans l'émulateur de Studio ou sur une tablette avec clavier, certains éléments
+--  passaient en version téléphone et d'autres non selon le dernier clic)
+local interfaceTactile: boolean? = nil
+function Ecran.InterfaceTactile(): boolean
+	if interfaceTactile == nil then
+		local UIS = game:GetService("UserInputService")
+		interfaceTactile = UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch or not UIS.MouseEnabled)
+	end
+	return interfaceTactile :: boolean
 end
 
 -- Zone sûre de l'appareil (encoche, coins arrondis) : mesurée avec un cadre invisible
@@ -3371,7 +3383,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX45"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX46"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (Script, dans ServerScriptService)
 
 	Les nouveautés de la carte, ajoutées une fois le mall construit par MallDriftServer :
@@ -4535,8 +4547,9 @@ local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
 	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
 	do
-		-- (Plastic gardait des taches bleu-blanc : on passe en Plâtre mat + une couche « peinte » sans aucun reflet)
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(250, 248, 244), Enum.Material.Plaster, plancher)
+		-- (Plastic / Plâtre gardaient des taches bleu-blanc : les reflets des lampes sur une matière brillante.
+		--  Le TISSU ne renvoie aucun reflet, c'est le seul test où elles avaient disparu. Blanc pur : il reste clair.)
+		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
 		local peinture = Instance.new("SurfaceGui")
 		peinture.Name = "PeinturePlafond"
 		peinture.Face = Enum.NormalId.Bottom
@@ -5038,7 +5051,7 @@ local function boutique(devant: Vector3, dehors: Vector3, typeB: string, nom: st
 	end
 
 	-- Faux-plafond blanc : sans lui, on voyait le dessous du bloc de marbre du toit (marron, « carton »)
-	local fauxPlafond = deco(bloc("FauxPlafond", Vector3.new(LARG_B - 2, 0.1, PROF_B - 1), ici(0, HAUT_B - 0.05, PROF_B / 2), Color3.fromRGB(246, 244, 240), Enum.Material.Plastic, modele))
+	local fauxPlafond = deco(bloc("FauxPlafond", Vector3.new(LARG_B - 2, 0.1, PROF_B - 1), ici(0, HAUT_B - 0.05, PROF_B / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, modele))
 	fauxPlafond.CastShadow = false
 	-- Lumière intérieure
 	local plafonnier = deco(bloc("Plafonnier", Vector3.new(12, 0.3, 4), ici(0, HAUT_B - 0.2, PROF_B / 2), Color3.fromRGB(215, 210, 200), Enum.Material.Neon, modele))
@@ -5514,7 +5527,7 @@ for _, dx in ipairs({ -23.5, 23.5 }) do
 end
 deco(bloc("AlleeMarbre", Vector3.new(8, 0.06, 111), CFrame.new(-136, SOL + 0.04, 68.5), Color3.fromRGB(240, 236, 228), Enum.Material.Marble, foodCourt)).CastShadow = false
 -- Panneaux lumineux au plafond (sous la dalle de l'étage) : un plafond moins nu et plus lumineux
-local plafondFC = deco(bloc("FauxPlafondFoodCourt", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.03, 68.5), Color3.fromRGB(246, 244, 240), Enum.Material.Plastic, foodCourt))
+local plafondFC = deco(bloc("FauxPlafondFoodCourt", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.03, 68.5), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, foodCourt))
 plafondFC.CastShadow = false
 for _, z in ipairs({ 32, 56, 82, 106 }) do
 	local panneau = deco(bloc("PanneauLumineux", Vector3.new(14, 0.15, 6), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.16, z), Color3.fromRGB(255, 240, 215), Enum.Material.Neon, foodCourt))
@@ -14259,7 +14272,7 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	dejaAime[joueur] = nil
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX47"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX46"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX48"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX47"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -17206,8 +17219,7 @@ local function montrerBanniere()
 	t2.TextScaled = true
 	t2.TextColor3 = Color3.fromRGB(220, 220, 230)
 	-- (sur téléphone / tablette sans clavier : pas de touches E / F)
-	local UIS = game:GetService("UserInputService")
-	t2.Text = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
+	t2.Text = if require(ReplicatedStorage:WaitForChild("Ecran")).InterfaceTactile() then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
 	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
@@ -17236,6 +17248,8 @@ task.spawn(function()
 			local maintenantDedans = math.abs(p.X) < GARAGE_X and p.Z > GARAGE_Z1 and p.Z < GARAGE_Z2
 			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
 			local menuDuJeu = hud and hud:FindFirstChild("Menu")
+			-- (la bannière ne reste JAMAIS par-dessus un menu qui s'ouvre après elle)
+			banniere.Enabled = not ((menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("MenuGarage"))
 			local menuOuvertAilleurs = (menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("EnTuto")
 				or joueur:GetAttribute("Role") or joueur:GetAttribute("CarteCentrale") or joueur:GetAttribute("Depart") -- (jamais par-dessus une autre info)
 			if maintenantDedans and not dedans and not menuOuvertAilleurs then
@@ -17669,7 +17683,7 @@ blocNiveau.BackgroundTransparency = 1
 blocNiveau.ZIndex = 5
 blocNiveau.Parent = gui
 -- 📱 Téléphone / tablette : interface « jeu de course mobile » (peu d'éléments, gros, haut de l'écran libre)
-local UI_TACTILE = Ecran.Tactile()
+local UI_TACTILE = Ecran.InterfaceTactile()
 local niveauLabel = label("Niveau", blocNiveau, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 0))
 niveauLabel.TextXAlignment = Enum.TextXAlignment.Left
 niveauLabel.TextColor3 = Color3.fromRGB(255, 215, 80)
@@ -18516,6 +18530,7 @@ activerToucheConduire(true)
 
 -- 📱 État des commandes tactiles (lu par la conduite à chaque image)
 local tactile = { volant = 0, gaz = false, frein = false, geste = false, driftBascule = false, braquageFort = 0 }
+local gazDemande = 0 -- (dernière accélération voulue par le joueur, lue par la pilule « COINCÉ ? »)
 local function modeTactile(): string
 	local m = joueur:GetAttribute("ModeTactile")
 	return if m == "fleches" or m == "volant" or m == "inclinaison" then m else "joystick"
@@ -18909,11 +18924,20 @@ do
 	end
 
 	local tempsCoince = 0
+	-- (podium / fin de partie : les boutons disparaissent TOUT DE SUITE, pas au tour suivant)
+	for _, nomAttr in ipairs({ "EnCeremonie", "CacherBoutons" }) do
+		joueur:GetAttributeChangedSignal(nomAttr):Connect(function()
+			if joueur:GetAttribute(nomAttr) then
+				tactileGui.Enabled = false
+			end
+		end)
+	end
 	task.spawn(function()
 		local t = 0
 		while true do
 			t += task.wait(0.1)
 			local actif = kart ~= nil and Ecran.Tactile() and not menuAffiche()
+				and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("CacherBoutons") -- (podium / fin de partie)
 			tactileGui.Enabled = actif
 			if not actif and doigtDrift then
 				lacherDrift()
@@ -18964,15 +18988,17 @@ do
 				tactile.gaz, tactile.frein, tactile.driftBascule = false, false, false
 				boutonDrift.Text = "DRIFT"
 			end
-			-- ↺ COINCÉ ? : seulement si le kart est retourné, ou presque à l'arrêt depuis 2,5 s
-			if actif and kart and kart.chassis then
+			-- ↺ COINCÉ ? : seulement si le kart est RETOURNÉ, ou si le joueur accélère depuis 2 s
+			-- sans avancer (bloqué contre un mur, coincé sur un objet). Jamais à l'arrêt normal.
+			local enJeu = actif and kart and kart.chassis and not kart.chassis.Anchored
+				and not joueur:GetAttribute("Depart") and not joueur:GetAttribute("Arrete") and joueur:GetAttribute("EnTuto") ~= true
+			if enJeu then
 				local ch = kart.chassis
 				local v = ch.AssemblyLinearVelocity
-				local lent = Vector3.new(v.X, 0, v.Z).Magnitude < 3
-					and not joueur:GetAttribute("Depart") and not joueur:GetAttribute("Arrete") and joueur:GetAttribute("EnTuto") ~= true
 				local retourne = ch.CFrame.UpVector.Y < 0.45
-				tempsCoince = if lent or retourne then tempsCoince + 0.1 else 0
-				boutonRedresser.Visible = retourne and tempsCoince > 0.5 or tempsCoince > 2.5
+				local bloque = gazDemande ~= 0 and Vector3.new(v.X, 0, v.Z).Magnitude < 2
+				tempsCoince = if retourne or bloque then tempsCoince + 0.1 else 0
+				boutonRedresser.Visible = (retourne and tempsCoince > 0.6) or tempsCoince > 2
 			else
 				tempsCoince = 0
 				boutonRedresser.Visible = false
@@ -19531,6 +19557,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local modeT = if Ecran.Tactile() and not menuAffiche() then modeTactile() else nil
 	if modeT and modeT ~= "joystick" then
 		-- 📱 Flèches / volant à l'écran / inclinaison du téléphone + pédales GAZ / FREIN
+		-- (flèches, volant…)
 		if modeT == "inclinaison" then
 			local g = UserInputService:GetDeviceGravity().Position
 			local playerGui = joueur:FindFirstChildOfClass("PlayerGui")
@@ -19560,6 +19587,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			gaz = if mv.Z > 0.55 then -1 else 1
 		end
 	end
+	gazDemande = gaz -- (pour la pilule « COINCÉ ? » : le joueur veut avancer)
 	-- 📱 DRIFT AUTO : on drifte en braquant fort à bonne vitesse (pas de bouton à tenir)
 	if modeT and joueur:GetAttribute("DriftTactile") == "auto" then
 		local vitesseAvant = math.abs(ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector))
@@ -22786,7 +22814,7 @@ local TeleportService = game:GetService("TeleportService")
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 -- 📱 Téléphone / tablette : bouton ☰ rond en haut à droite, bandeau plus petit qui s'efface tout seul
-local UI_TACTILE = require(ReplicatedStorage:WaitForChild("Ecran")).Tactile()
+local UI_TACTILE = require(ReplicatedStorage:WaitForChild("Ecran")).InterfaceTactile()
 local controles = require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Partie = remotes:WaitForChild("Partie", 30)
@@ -22842,10 +22870,14 @@ barre.BackgroundTransparency = 0.25
 barre.Parent = gui
 Instance.new("UICorner", barre).CornerRadius = UDim.new(0, 10)
 local texteBarre = texte(barre, UDim2.new(1, -20, 1, -10), UDim2.new(0, 10, 0, 5), Color3.new(1, 1, 1))
+-- 📱 Le bandeau se montre 4 s quand la situation change (arrivée, retour du menu, file d'attente…),
+-- puis s'efface. (On ne regarde PAS le texte : il est réécrit toutes les secondes par le serveur.)
 local derniereMajBarre = os.clock()
-texteBarre:GetPropertyChangedSignal("Text"):Connect(function()
-	derniereMajBarre = os.clock()
-end)
+for _, nomAttr in ipairs({ "Role", "Pret", "EnTuto", "MenuGarage", "IntroFinie" }) do
+	joueur:GetAttributeChangedSignal(nomAttr):Connect(function()
+		derniereMajBarre = os.clock()
+	end)
+end
 if UI_TACTILE then
 	-- (440 px, c'était la moitié du haut d'un téléphone)
 	local function tailleBarre()
@@ -23136,8 +23168,42 @@ boutonMenu.Parent = gui
 Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 14)
 if UI_TACTILE then
 	-- 📱 un seul bouton ☰ rond de 46 px (la taille d'un doigt), dans la rangée de la barre Roblox
-	boutonMenu.Text = "☰"
+	-- (le caractère ☰ n'existe pas dans la police du jeu : le bouton était vide → 3 traits dessinés)
+	boutonMenu.Text = ""
 	boutonMenu.Size = UDim2.fromOffset(46, 46)
+	local traits = Instance.new("Frame")
+	traits.Name = "Traits"
+	traits.AnchorPoint = Vector2.new(0.5, 0.5)
+	traits.Position = UDim2.fromScale(0.5, 0.5)
+	traits.Size = UDim2.fromOffset(22, 18)
+	traits.BackgroundTransparency = 1
+	traits.ZIndex = 6
+	traits.Parent = boutonMenu
+	for k = 0, 2 do
+		local trait = Instance.new("Frame")
+		trait.Size = UDim2.new(1, 0, 0, 3)
+		trait.Position = UDim2.fromOffset(0, k * 7.5)
+		trait.BackgroundColor3 = Color3.new(1, 1, 1)
+		trait.BorderSizePixel = 0
+		trait.ZIndex = 6
+		trait.Parent = traits
+		Instance.new("UICorner", trait).CornerRadius = UDim.new(0.5, 0)
+	end
+	local coche = Instance.new("TextLabel")
+	coche.Name = "EnFile"
+	coche.AnchorPoint = Vector2.new(1, 0)
+	coche.Position = UDim2.new(1, 6, 0, -6)
+	coche.Size = UDim2.fromOffset(20, 20)
+	coche.BackgroundColor3 = Color3.fromRGB(40, 190, 90)
+	coche.Text = "✓"
+	coche.Font = Enum.Font.GothamBold
+	coche.TextScaled = true
+	coche.TextColor3 = Color3.new(1, 1, 1)
+	coche.Visible = false
+	coche.ZIndex = 7
+	coche.Parent = boutonMenu
+	coche:SetAttribute("SansTraduction", true)
+	Instance.new("UICorner", coche).CornerRadius = UDim.new(0.5, 0)
 	boutonMenu:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 	local GuiServiceMenu = game:GetService("GuiService")
 	local function placerBoutonMenu()
@@ -25714,7 +25780,10 @@ local function majMenu()
 		then "Dans la file… (clique pour quitter)"
 		else "Police contre Fugitifs"
 	if UI_TACTILE then
-		boutonMenu.Text = if prete or preteBattle then "✅" else "☰"
+		local coche = boutonMenu:FindFirstChild("EnFile")
+		if coche then
+			(coche :: GuiObject).Visible = prete or preteBattle -- (pastille verte ✓ : tu es dans la file)
+		end
 	else
 		boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
 		boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)
@@ -28438,7 +28507,7 @@ task.spawn(function()
 			and joueur:GetAttribute("Spectateur") ~= true
 			and joueur:GetAttribute("EnCeremonie") ~= true
 			and joueur:GetAttribute("CacherBoutons") ~= true -- (fin de partie : rien par-dessus la carte du score)
-			and not Ecran.Tactile() -- (📱 sur téléphone : les réglages sont dans le menu ☰, un seul bouton en haut)
+			and not Ecran.InterfaceTactile() -- (📱 sur téléphone : les réglages sont dans le menu ☰, un seul bouton en haut)
 		b.Visible = montrer
 		if not montrer then
 			return
@@ -30355,7 +30424,121 @@ if joueur:GetAttribute("RevoirTuto") then
 	joueur:SetAttribute("RevoirTuto", false)
 	task.spawn(lancer)
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX42"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX42"><Properties><string name="Name">VerifChevauchements</string><ProtectedString name="Source"><![CDATA[--[[
+	VerifChevauchements (LocalScript, dans StarterPlayerScripts) — DANS STUDIO SEULEMENT
+
+	🔎 Toutes les 2 secondes, cherche les TEXTES qui se recouvrent à l'écran
+	(un texte posé sur un autre texte, c'est presque toujours un bug d'interface)
+	et les textes coupés (trop longs pour leur cadre).
+	Chaque problème est écrit UNE fois dans l'Output :
+	  [Chevauchement] PartieHUD.Menu.Titre  ×  ReglagesEnJeu.BoutonReglagesJeu
+	En jeu publié, ce script ne fait rien.
+]]
+
+local RunService = game:GetService("RunService")
+if not RunService:IsStudio() then
+	return
+end
+
+local Players = game:GetService("Players")
+local joueur = Players.LocalPlayer
+local playerGui = joueur:WaitForChild("PlayerGui")
+
+local dejaSignales: { [string]: boolean } = {}
+
+local function nom(g: Instance): string
+	local morceaux = {}
+	local x: Instance? = g
+	while x and x ~= playerGui do
+		table.insert(morceaux, 1, x.Name)
+		x = x.Parent
+	end
+	return table.concat(morceaux, ".")
+end
+
+-- Vraiment visible ? (ScreenGui actif, tous les parents visibles, texte pas transparent)
+local function visible(g: GuiObject): boolean
+	if not g.Visible or g.AbsoluteSize.X < 2 or g.AbsoluteSize.Y < 2 then
+		return false
+	end
+	local t = g :: any
+	if t.TextTransparency >= 0.95 or t.Text == "" then
+		return false
+	end
+	local x: Instance? = g.Parent
+	while x and x ~= playerGui do
+		if x:IsA("GuiObject") and not x.Visible then
+			return false
+		elseif x:IsA("ScreenGui") then
+			return x.Enabled
+		elseif x:IsA("SurfaceGui") or x:IsA("BillboardGui") then
+			return false -- (textes dans le décor : pas concernés)
+		end
+		x = x.Parent
+	end
+	return true
+end
+
+-- Le rectangle VISIBLE (coupé par les parents qui ont ClipsDescendants)
+local function rectangle(g: GuiObject): (Vector2, Vector2)
+	local a, b = g.AbsolutePosition, g.AbsolutePosition + g.AbsoluteSize
+	local x: Instance? = g.Parent
+	while x and x ~= playerGui do
+		if x:IsA("GuiObject") and x.ClipsDescendants then
+			local pa, pb = x.AbsolutePosition, x.AbsolutePosition + x.AbsoluteSize
+			a = Vector2.new(math.max(a.X, pa.X), math.max(a.Y, pa.Y))
+			b = Vector2.new(math.min(b.X, pb.X), math.min(b.Y, pb.Y))
+		end
+		x = x.Parent
+	end
+	return a, b
+end
+
+local function signaler(cle: string, texteMsg: string)
+	if not dejaSignales[cle] then
+		dejaSignales[cle] = true
+		warn(texteMsg)
+	end
+end
+
+task.wait(8) -- (le temps que l'interface se construise)
+while true do
+	local textes = {}
+	for _, d in ipairs(playerGui:GetDescendants()) do
+		if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and visible(d) then
+			local a, b = rectangle(d)
+			if b.X - a.X > 2 and b.Y - a.Y > 2 then
+				table.insert(textes, { g = d, a = a, b = b })
+			end
+			-- texte coupé (seulement les textes de taille fixe : TextScaled rétrécit tout seul)
+			if not d.TextScaled and not d.TextWrapped and not d.TextFits then
+				signaler("coupe:" .. nom(d), ("[Texte coupé] %s : « %s »"):format(nom(d), string.sub(d.Text, 1, 40)))
+			end
+		end
+	end
+	for i = 1, #textes do
+		local A = textes[i]
+		for k = i + 1, #textes do
+			local B = textes[k]
+			-- (un texte DANS un autre bouton/texte : voulu, on ignore)
+			if not A.g:IsAncestorOf(B.g) and not B.g:IsAncestorOf(A.g) then
+				local largeur = math.min(A.b.X, B.b.X) - math.max(A.a.X, B.a.X)
+				local hauteur = math.min(A.b.Y, B.b.Y) - math.max(A.a.Y, B.a.Y)
+				-- (recouvrement d'au moins 6 px dans les deux sens : un simple contact n'est pas un bug)
+				if largeur > 6 and hauteur > 6 then
+					local na, nb = nom(A.g), nom(B.g)
+					if na > nb then
+						na, nb = nb, na
+					end
+					signaler(na .. "|" .. nb, ("[Chevauchement] %s « %s »  ×  %s « %s »"):format(
+						nom(A.g), string.sub(A.g.Text, 1, 30), nom(B.g), string.sub(B.g.Text, 1, 30)))
+				end
+			end
+		end
+	end
+	task.wait(2)
+end
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX43"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[--[[
 	Vitrine  (LocalScript)
 	À placer dans : StarterPlayer > StarterPlayerScripts   — nom conseillé : Vitrine
 

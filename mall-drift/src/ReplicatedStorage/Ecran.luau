@@ -43,6 +43,18 @@ function Ecran.Tactile(): boolean
 	return UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch)
 end
 
+-- Interface « téléphone » : décidée UNE fois au démarrage, la même pour tous les scripts
+-- (sinon, dans l'émulateur de Studio ou sur une tablette avec clavier, certains éléments
+--  passaient en version téléphone et d'autres non selon le dernier clic)
+local interfaceTactile: boolean? = nil
+function Ecran.InterfaceTactile(): boolean
+	if interfaceTactile == nil then
+		local UIS = game:GetService("UserInputService")
+		interfaceTactile = UIS.TouchEnabled and (not UIS.KeyboardEnabled or UIS:GetLastInputType() == Enum.UserInputType.Touch or not UIS.MouseEnabled)
+	end
+	return interfaceTactile :: boolean
+end
+
 -- Zone sûre de l'appareil (encoche, coins arrondis) : mesurée avec un cadre invisible
 local sonde: Frame? = nil
 if RunService:IsClient() then

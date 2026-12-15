@@ -1324,8 +1324,7 @@ local function montrerBanniere()
 	t2.TextScaled = true
 	t2.TextColor3 = Color3.fromRGB(220, 220, 230)
 	-- (sur téléphone / tablette sans clavier : pas de touches E / F)
-	local UIS = game:GetService("UserInputService")
-	t2.Text = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
+	t2.Text = if require(ReplicatedStorage:WaitForChild("Ecran")).InterfaceTactile() then "Touche la borne violette pour personnaliser ton kart" else "Borne violette : E = personnaliser  ·  F = prendre ton kart"
 	t2.Parent = cadre
 	local echelle = Instance.new("UIScale")
 	local f = require(ReplicatedStorage:WaitForChild("Ecran")).Facteur()
@@ -1354,6 +1353,8 @@ task.spawn(function()
 			local maintenantDedans = math.abs(p.X) < GARAGE_X and p.Z > GARAGE_Z1 and p.Z < GARAGE_Z2
 			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
 			local menuDuJeu = hud and hud:FindFirstChild("Menu")
+			-- (la bannière ne reste JAMAIS par-dessus un menu qui s'ouvre après elle)
+			banniere.Enabled = not ((menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("MenuGarage"))
 			local menuOuvertAilleurs = (menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("EnTuto")
 				or joueur:GetAttribute("Role") or joueur:GetAttribute("CarteCentrale") or joueur:GetAttribute("Depart") -- (jamais par-dessus une autre info)
 			if maintenantDedans and not dedans and not menuOuvertAilleurs then

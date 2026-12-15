@@ -144,7 +144,7 @@ blocNiveau.BackgroundTransparency = 1
 blocNiveau.ZIndex = 5
 blocNiveau.Parent = gui
 -- 📱 Téléphone / tablette : interface « jeu de course mobile » (peu d'éléments, gros, haut de l'écran libre)
-local UI_TACTILE = Ecran.Tactile()
+local UI_TACTILE = Ecran.InterfaceTactile()
 local niveauLabel = label("Niveau", blocNiveau, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 0))
 niveauLabel.TextXAlignment = Enum.TextXAlignment.Left
 niveauLabel.TextColor3 = Color3.fromRGB(255, 215, 80)
@@ -991,6 +991,7 @@ activerToucheConduire(true)
 
 -- 📱 État des commandes tactiles (lu par la conduite à chaque image)
 local tactile = { volant = 0, gaz = false, frein = false, geste = false, driftBascule = false, braquageFort = 0 }
+local gazDemande = 0 -- (dernière accélération voulue par le joueur, lue par la pilule « COINCÉ ? »)
 local function modeTactile(): string
 	local m = joueur:GetAttribute("ModeTactile")
 	return if m == "fleches" or m == "volant" or m == "inclinaison" then m else "joystick"
@@ -1384,11 +1385,20 @@ do
 	end
 
 	local tempsCoince = 0
+	-- (podium / fin de partie : les boutons disparaissent TOUT DE SUITE, pas au tour suivant)
+	for _, nomAttr in ipairs({ "EnCeremonie", "CacherBoutons" }) do
+		joueur:GetAttributeChangedSignal(nomAttr):Connect(function()
+			if joueur:GetAttribute(nomAttr) then
+				tactileGui.Enabled = false
+			end
+		end)
+	end
 	task.spawn(function()
 		local t = 0
 		while true do
 			t += task.wait(0.1)
 			local actif = kart ~= nil and Ecran.Tactile() and not menuAffiche()
+				and not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("CacherBoutons") -- (podium / fin de partie)
 			tactileGui.Enabled = actif
 			if not actif and doigtDrift then
 				lacherDrift()
@@ -1439,15 +1449,17 @@ do
 				tactile.gaz, tactile.frein, tactile.driftBascule = false, false, false
 				boutonDrift.Text = "DRIFT"
 			end
-			-- ↺ COINCÉ ? : seulement si le kart est retourné, ou presque à l'arrêt depuis 2,5 s
-			if actif and kart and kart.chassis then
+			-- ↺ COINCÉ ? : seulement si le kart est RETOURNÉ, ou si le joueur accélère depuis 2 s
+			-- sans avancer (bloqué contre un mur, coincé sur un objet). Jamais à l'arrêt normal.
+			local enJeu = actif and kart and kart.chassis and not kart.chassis.Anchored
+				and not joueur:GetAttribute("Depart") and not joueur:GetAttribute("Arrete") and joueur:GetAttribute("EnTuto") ~= true
+			if enJeu then
 				local ch = kart.chassis
 				local v = ch.AssemblyLinearVelocity
-				local lent = Vector3.new(v.X, 0, v.Z).Magnitude < 3
-					and not joueur:GetAttribute("Depart") and not joueur:GetAttribute("Arrete") and joueur:GetAttribute("EnTuto") ~= true
 				local retourne = ch.CFrame.UpVector.Y < 0.45
-				tempsCoince = if lent or retourne then tempsCoince + 0.1 else 0
-				boutonRedresser.Visible = retourne and tempsCoince > 0.5 or tempsCoince > 2.5
+				local bloque = gazDemande ~= 0 and Vector3.new(v.X, 0, v.Z).Magnitude < 2
+				tempsCoince = if retourne or bloque then tempsCoince + 0.1 else 0
+				boutonRedresser.Visible = (retourne and tempsCoince > 0.6) or tempsCoince > 2
 			else
 				tempsCoince = 0
 				boutonRedresser.Visible = false
@@ -2006,6 +2018,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local modeT = if Ecran.Tactile() and not menuAffiche() then modeTactile() else nil
 	if modeT and modeT ~= "joystick" then
 		-- 📱 Flèches / volant à l'écran / inclinaison du téléphone + pédales GAZ / FREIN
+		-- (flèches, volant…)
 		if modeT == "inclinaison" then
 			local g = UserInputService:GetDeviceGravity().Position
 			local playerGui = joueur:FindFirstChildOfClass("PlayerGui")
@@ -2035,6 +2048,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			gaz = if mv.Z > 0.55 then -1 else 1
 		end
 	end
+	gazDemande = gaz -- (pour la pilule « COINCÉ ? » : le joueur veut avancer)
 	-- 📱 DRIFT AUTO : on drifte en braquant fort à bonne vitesse (pas de bouton à tenir)
 	if modeT and joueur:GetAttribute("DriftTactile") == "auto" then
 		local vitesseAvant = math.abs(ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector))

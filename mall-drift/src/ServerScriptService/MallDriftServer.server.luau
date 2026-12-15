@@ -208,8 +208,9 @@ local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
 	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
 	do
-		-- (Plastic gardait des taches bleu-blanc : on passe en Plâtre mat + une couche « peinte » sans aucun reflet)
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(250, 248, 244), Enum.Material.Plaster, plancher)
+		-- (Plastic / Plâtre gardaient des taches bleu-blanc : les reflets des lampes sur une matière brillante.
+		--  Le TISSU ne renvoie aucun reflet, c'est le seul test où elles avaient disparu. Blanc pur : il reste clair.)
+		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
 		local peinture = Instance.new("SurfaceGui")
 		peinture.Name = "PeinturePlafond"
 		peinture.Face = Enum.NormalId.Bottom
@@ -711,7 +712,7 @@ local function boutique(devant: Vector3, dehors: Vector3, typeB: string, nom: st
 	end
 
 	-- Faux-plafond blanc : sans lui, on voyait le dessous du bloc de marbre du toit (marron, « carton »)
-	local fauxPlafond = deco(bloc("FauxPlafond", Vector3.new(LARG_B - 2, 0.1, PROF_B - 1), ici(0, HAUT_B - 0.05, PROF_B / 2), Color3.fromRGB(246, 244, 240), Enum.Material.Plastic, modele))
+	local fauxPlafond = deco(bloc("FauxPlafond", Vector3.new(LARG_B - 2, 0.1, PROF_B - 1), ici(0, HAUT_B - 0.05, PROF_B / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, modele))
 	fauxPlafond.CastShadow = false
 	-- Lumière intérieure
 	local plafonnier = deco(bloc("Plafonnier", Vector3.new(12, 0.3, 4), ici(0, HAUT_B - 0.2, PROF_B / 2), Color3.fromRGB(215, 210, 200), Enum.Material.Neon, modele))
@@ -1187,7 +1188,7 @@ for _, dx in ipairs({ -23.5, 23.5 }) do
 end
 deco(bloc("AlleeMarbre", Vector3.new(8, 0.06, 111), CFrame.new(-136, SOL + 0.04, 68.5), Color3.fromRGB(240, 236, 228), Enum.Material.Marble, foodCourt)).CastShadow = false
 -- Panneaux lumineux au plafond (sous la dalle de l'étage) : un plafond moins nu et plus lumineux
-local plafondFC = deco(bloc("FauxPlafondFoodCourt", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.03, 68.5), Color3.fromRGB(246, 244, 240), Enum.Material.Plastic, foodCourt))
+local plafondFC = deco(bloc("FauxPlafondFoodCourt", Vector3.new(48, 0.05, 111), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.03, 68.5), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, foodCourt))
 plafondFC.CastShadow = false
 for _, z in ipairs({ 32, 56, 82, 106 }) do
 	local panneau = deco(bloc("PanneauLumineux", Vector3.new(14, 0.15, 6), CFrame.new(-136, SOL + HAUT_PLAFOND - 0.16, z), Color3.fromRGB(255, 240, 215), Enum.Material.Neon, foodCourt))

@@ -17,7 +17,7 @@ local TeleportService = game:GetService("TeleportService")
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 -- 📱 Téléphone / tablette : bouton ☰ rond en haut à droite, bandeau plus petit qui s'efface tout seul
-local UI_TACTILE = require(ReplicatedStorage:WaitForChild("Ecran")).Tactile()
+local UI_TACTILE = require(ReplicatedStorage:WaitForChild("Ecran")).InterfaceTactile()
 local controles = require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Partie = remotes:WaitForChild("Partie", 30)
@@ -73,10 +73,14 @@ barre.BackgroundTransparency = 0.25
 barre.Parent = gui
 Instance.new("UICorner", barre).CornerRadius = UDim.new(0, 10)
 local texteBarre = texte(barre, UDim2.new(1, -20, 1, -10), UDim2.new(0, 10, 0, 5), Color3.new(1, 1, 1))
+-- 📱 Le bandeau se montre 4 s quand la situation change (arrivée, retour du menu, file d'attente…),
+-- puis s'efface. (On ne regarde PAS le texte : il est réécrit toutes les secondes par le serveur.)
 local derniereMajBarre = os.clock()
-texteBarre:GetPropertyChangedSignal("Text"):Connect(function()
-	derniereMajBarre = os.clock()
-end)
+for _, nomAttr in ipairs({ "Role", "Pret", "EnTuto", "MenuGarage", "IntroFinie" }) do
+	joueur:GetAttributeChangedSignal(nomAttr):Connect(function()
+		derniereMajBarre = os.clock()
+	end)
+end
 if UI_TACTILE then
 	-- (440 px, c'était la moitié du haut d'un téléphone)
 	local function tailleBarre()
@@ -367,8 +371,42 @@ boutonMenu.Parent = gui
 Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 14)
 if UI_TACTILE then
 	-- 📱 un seul bouton ☰ rond de 46 px (la taille d'un doigt), dans la rangée de la barre Roblox
-	boutonMenu.Text = "☰"
+	-- (le caractère ☰ n'existe pas dans la police du jeu : le bouton était vide → 3 traits dessinés)
+	boutonMenu.Text = ""
 	boutonMenu.Size = UDim2.fromOffset(46, 46)
+	local traits = Instance.new("Frame")
+	traits.Name = "Traits"
+	traits.AnchorPoint = Vector2.new(0.5, 0.5)
+	traits.Position = UDim2.fromScale(0.5, 0.5)
+	traits.Size = UDim2.fromOffset(22, 18)
+	traits.BackgroundTransparency = 1
+	traits.ZIndex = 6
+	traits.Parent = boutonMenu
+	for k = 0, 2 do
+		local trait = Instance.new("Frame")
+		trait.Size = UDim2.new(1, 0, 0, 3)
+		trait.Position = UDim2.fromOffset(0, k * 7.5)
+		trait.BackgroundColor3 = Color3.new(1, 1, 1)
+		trait.BorderSizePixel = 0
+		trait.ZIndex = 6
+		trait.Parent = traits
+		Instance.new("UICorner", trait).CornerRadius = UDim.new(0.5, 0)
+	end
+	local coche = Instance.new("TextLabel")
+	coche.Name = "EnFile"
+	coche.AnchorPoint = Vector2.new(1, 0)
+	coche.Position = UDim2.new(1, 6, 0, -6)
+	coche.Size = UDim2.fromOffset(20, 20)
+	coche.BackgroundColor3 = Color3.fromRGB(40, 190, 90)
+	coche.Text = "✓"
+	coche.Font = Enum.Font.GothamBold
+	coche.TextScaled = true
+	coche.TextColor3 = Color3.new(1, 1, 1)
+	coche.Visible = false
+	coche.ZIndex = 7
+	coche.Parent = boutonMenu
+	coche:SetAttribute("SansTraduction", true)
+	Instance.new("UICorner", coche).CornerRadius = UDim.new(0.5, 0)
 	boutonMenu:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 	local GuiServiceMenu = game:GetService("GuiService")
 	local function placerBoutonMenu()
@@ -2945,7 +2983,10 @@ local function majMenu()
 		then "Dans la file… (clique pour quitter)"
 		else "Police contre Fugitifs"
 	if UI_TACTILE then
-		boutonMenu.Text = if prete or preteBattle then "✅" else "☰"
+		local coche = boutonMenu:FindFirstChild("EnFile")
+		if coche then
+			(coche :: GuiObject).Visible = prete or preteBattle -- (pastille verte ✓ : tu es dans la file)
+		end
 	else
 		boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
 		boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)

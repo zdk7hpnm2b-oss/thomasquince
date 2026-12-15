@@ -742,7 +742,7 @@ task.spawn(function()
 			and joueur:GetAttribute("Spectateur") ~= true
 			and joueur:GetAttribute("EnCeremonie") ~= true
 			and joueur:GetAttribute("CacherBoutons") ~= true -- (fin de partie : rien par-dessus la carte du score)
-			and not Ecran.Tactile() -- (📱 sur téléphone : les réglages sont dans le menu ☰, un seul bouton en haut)
+			and not Ecran.InterfaceTactile() -- (📱 sur téléphone : les réglages sont dans le menu ☰, un seul bouton en haut)
 		b.Visible = montrer
 		if not montrer then
 			return
