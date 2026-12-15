@@ -1355,9 +1355,11 @@ task.spawn(function()
 			local hud = joueur.PlayerGui:FindFirstChild("PartieHUD")
 			local menuDuJeu = hud and hud:FindFirstChild("Menu")
 			-- (la bannière ne reste JAMAIS par-dessus un menu qui s'ouvre après elle)
-			banniere.Enabled = not ((menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("MenuGarage"))
+			banniere.Enabled = not ((menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("MenuGarage")
+				or joueur:GetAttribute("EnCeremonie") or joueur:GetAttribute("CacherBoutons")) -- (jamais sur le podium)
 			local menuOuvertAilleurs = (menuDuJeu and (menuDuJeu :: Frame).Visible) or menuOuvert or joueur:GetAttribute("EnTuto")
 				or joueur:GetAttribute("Role") or joueur:GetAttribute("CarteCentrale") or joueur:GetAttribute("Depart") -- (jamais par-dessus une autre info)
+				or joueur:GetAttribute("EnCeremonie") or joueur:GetAttribute("CacherBoutons")
 			if maintenantDedans and not dedans and not menuOuvertAilleurs then
 				montrerBanniere()
 			end

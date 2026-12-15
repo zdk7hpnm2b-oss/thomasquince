@@ -165,9 +165,10 @@ local function colorer(b: TextButton, choisi: boolean)
 	if not coche then
 		local c = Instance.new("TextLabel")
 		c.Name = "Coche"
-		c.AnchorPoint = Vector2.new(0.5, 0.5)
-		c.Position = UDim2.new(1, -2, 0, 2) -- (petite pastille dans le coin, hors du texte)
-		c.Size = UDim2.fromOffset(18, 18)
+		-- (DANS le coin du bouton, plus jamais à cheval sur le bouton voisin, OK ou la croix ✕)
+		c.AnchorPoint = Vector2.new(1, 0)
+		c.Position = UDim2.new(1, -3, 0, 3)
+		c.Size = UDim2.fromOffset(16, 16)
 		c.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
 		c.TextColor3 = Color3.new(1, 1, 1)
 		c.Font = Enum.Font.FredokaOne

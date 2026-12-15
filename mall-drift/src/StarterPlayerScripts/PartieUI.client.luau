@@ -654,7 +654,8 @@ do
 	icone.TextScaled = true
 	icone.ZIndex = 23
 	icone.Parent = carteVedette
-	local titre = texte(carteVedette, UDim2.new(1, -170, 0, 32), UDim2.fromOffset(82, 10), Color3.new(1, 1, 1))
+	-- (s'arrête avant le badge « ● EN LIGNE » : 92 px + marges)
+	local titre = texte(carteVedette, UDim2.new(1, -196, 0, 32), UDim2.fromOffset(82, 10), Color3.new(1, 1, 1))
 	titre.Text = "POLICE vs FUGITIFS"
 	titre.FontFace = POLICE_COURSE
 	titre.TextXAlignment = Enum.TextXAlignment.Left
@@ -2183,11 +2184,11 @@ do
 		local hauteurUtile = (if panneauRoue.AbsoluteSize.Y > 10 then panneauRoue.AbsoluteSize.Y else vue.Y) - haut
 		local largeurUtile = (if panneauRoue.AbsoluteSize.X > 10 then panneauRoue.AbsoluteSize.X else vue.X) * 0.86
 		local DEMI = (TAILLE_ROUE + 24) / 2 -- (rayon de l'anneau)
-		local s = math.min((hauteurUtile - 76) / (DEMI * 2 + 34), largeurUtile * 0.55 / (DEMI * 2), 1.25)
+		local s = math.min((hauteurUtile - 86) / (DEMI * 2 + 34), largeurUtile * 0.5 / (DEMI * 2), 1.25)
 		s = math.max(s, 0.3)
 		echelleRoue.Scale = s
-		-- (le haut de la flèche ▼ juste sous le titre et son trait)
-		cadreRoue.Position = UDim2.new(0.3, 0, 0, 76 + (DEMI + 34) * s)
+		-- (le haut de la flèche ▼ sous le titre et son trait, avec 16 px d'air)
+		cadreRoue.Position = UDim2.new(0.3, 0, 0, 86 + (DEMI + 34) * s)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(majTailleRoue)
 	panneauRoue:GetPropertyChangedSignal("AbsoluteSize"):Connect(majTailleRoue)
