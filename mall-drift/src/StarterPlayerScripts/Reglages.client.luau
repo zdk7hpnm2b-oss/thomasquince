@@ -164,7 +164,8 @@ local function colorer(b: TextButton, choisi: boolean)
 end
 
 texte(fenetre, "⚙️ RÉGLAGES", UDim2.fromOffset(300, 38), UDim2.fromOffset(22, 14), OR)
-local fermer = bouton(fenetre, "✕", UDim2.fromOffset(50, 50), UDim2.new(1, -64, 0, 10))
+-- (« X » et « OK » en texte simple : l'icône du pack se posait par-dessus sur iPad)
+local fermer = bouton(fenetre, "X", UDim2.fromOffset(50, 50), UDim2.new(1, -64, 0, 10))
 fermer.BackgroundColor3 = Color3.fromRGB(200, 40, 50)
 
 local majs: { () -> () } = {}
@@ -432,7 +433,7 @@ defaut.Activated:Connect(function()
 	sauver()
 	montrerEnregistre()
 end)
-local ok = bouton(fenetre, "✅ OK", UDim2.fromOffset(160, 48), UDim2.new(1, -182, 1, -58))
+local ok = bouton(fenetre, "OK", UDim2.fromOffset(160, 48), UDim2.new(1, -182, 1, -58))
 ok.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
 do
 	-- « ✅ Enregistré ! » s'affiche un instant après chaque changement (c'est gardé pour la prochaine fois)
