@@ -126,6 +126,7 @@ end
 -- Grand écran central (tirage, arrestation, victoire)
 ---------------------------------------------------------------------
 local carte = Instance.new("Frame")
+carte.Name = "CarteCentre" -- (le podium la cache en arrivant)
 carte.AnchorPoint = Vector2.new(0.5, 0.5)
 carte.Size = UDim2.new(0, 520, 0, 260)
 carte.Position = UDim2.fromScale(0.5, 0.45)

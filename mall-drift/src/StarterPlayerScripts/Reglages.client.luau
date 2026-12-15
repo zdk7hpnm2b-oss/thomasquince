@@ -160,27 +160,7 @@ end
 local function colorer(b: TextButton, choisi: boolean)
 	b.BackgroundColor3 = if choisi then OR else CASE
 	b.TextColor3 = if choisi then Color3.fromRGB(20, 20, 25) else Color3.new(1, 1, 1)
-	-- (une coche ✔ en plus de la couleur : on voit tout de suite ce qui est choisi)
-	local coche = b:FindFirstChild("Coche") :: TextLabel?
-	if not coche then
-		local c = Instance.new("TextLabel")
-		c.Name = "Coche"
-		-- (DANS le coin du bouton, plus jamais à cheval sur le bouton voisin, OK ou la croix ✕)
-		c.AnchorPoint = Vector2.new(1, 0)
-		c.Position = UDim2.new(1, -3, 0, 3)
-		c.Size = UDim2.fromOffset(16, 16)
-		c.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
-		c.TextColor3 = Color3.new(1, 1, 1)
-		c.Font = Enum.Font.FredokaOne
-		c.TextScaled = true
-		c.Text = "✔"
-		c.ZIndex = b.ZIndex + 1
-		c:SetAttribute("SansTraduction", true)
-		Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
-		c.Parent = b
-		coche = c
-	end
-	(coche :: TextLabel).Visible = choisi
+	-- (plus de coche ✔ : sur iPad elle se retrouvait sur OK et sur la croix ; le fond doré suffit)
 end
 
 texte(fenetre, "⚙️ RÉGLAGES", UDim2.fromOffset(300, 38), UDim2.fromOffset(22, 14), OR)

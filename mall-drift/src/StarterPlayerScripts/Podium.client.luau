@@ -284,6 +284,12 @@ Podium.OnClientEvent:Connect(function(infos: any)
 		return
 	end
 	enCours = true
+	-- (une carte « PLUS DE VIES ! » encore affichée ne doit pas passer sur le podium)
+	local hudPartie = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	local carteCentre = hudPartie and hudPartie:FindFirstChild("CarteCentre")
+	if carteCentre and carteCentre:IsA("GuiObject") then
+		carteCentre.Visible = false
+	end
 	joueur:SetAttribute("EnCeremonie", true) -- (le menu et les autres caméras attendent)
 	joueur:SetAttribute("FermerMenu", true)
 	cacherEcran(true)
