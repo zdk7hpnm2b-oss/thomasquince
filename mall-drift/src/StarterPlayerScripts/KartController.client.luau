@@ -143,6 +143,8 @@ blocNiveau.Position = UDim2.new(0, 16, 0, 56)
 blocNiveau.BackgroundTransparency = 1
 blocNiveau.ZIndex = 5
 blocNiveau.Parent = gui
+-- 📱 Téléphone / tablette : interface « jeu de course mobile » (peu d'éléments, gros, haut de l'écran libre)
+local UI_TACTILE = Ecran.Tactile()
 local niveauLabel = label("Niveau", blocNiveau, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 0))
 niveauLabel.TextXAlignment = Enum.TextXAlignment.Left
 niveauLabel.TextColor3 = Color3.fromRGB(255, 215, 80)
@@ -176,9 +178,10 @@ meilleurLabel.TextColor3 = Color3.fromRGB(255, 215, 80)
 
 local vitesseLabel = label("Vitesse", hud, UDim2.new(0, 220, 0, 48), UDim2.new(0, 16, 1, -120))
 vitesseLabel.TextXAlignment = Enum.TextXAlignment.Left
-if Ecran.Tactile() then
-	-- (téléphone / tablette : en bas au CENTRE, car en bas à gauche il y a le joystick)
-	vitesseLabel.Position = UDim2.new(0.5, -110, 1, -64)
+if UI_TACTILE then
+	-- (téléphone / tablette : juste AU-DESSUS du bouton DRIFT, placé par les commandes tactiles)
+	vitesseLabel.AnchorPoint = Vector2.new(0.5, 1)
+	vitesseLabel.Size = UDim2.fromOffset(120, 28)
 	vitesseLabel.TextXAlignment = Enum.TextXAlignment.Center
 end
 
@@ -194,6 +197,11 @@ blocDrift.Name = "Drift"
 blocDrift.AnchorPoint = Vector2.new(0.5, 1)
 blocDrift.Size = UDim2.new(0, 360, 0, 130)
 blocDrift.Position = UDim2.new(0.5, 0, 1, -70)
+if UI_TACTILE then
+	-- (téléphone : le compteur monte en haut au centre, il ne cache plus le kart ni la route)
+	blocDrift.AnchorPoint = Vector2.new(0.5, 0)
+	blocDrift.Position = UDim2.new(0.5, 0, 0, 58)
+end
 blocDrift.BackgroundTransparency = 1
 blocDrift.Visible = false
 blocDrift.Parent = hud
@@ -203,8 +211,33 @@ local pointsLabel = label("Points", blocDrift, UDim2.new(1, 0, 0, 56), UDim2.new
 local comboLabel = label("Combo", blocDrift, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 98))
 comboLabel.TextColor3 = Color3.fromRGB(120, 220, 255)
 -- Sur un petit écran, tout est réduit (taille + position) pour que rien ne se chevauche
-for _, element in ipairs({ blocNiveau, scoreLabel, meilleurLabel, vitesseLabel, blocDrift } :: { GuiObject }) do
+for _, element in ipairs((if UI_TACTILE then { scoreLabel, meilleurLabel, blocDrift } else { blocNiveau, scoreLabel, meilleurLabel, vitesseLabel, blocDrift }) :: { GuiObject }) do
 	Ecran.Adapter(element)
+end
+-- 📱 Niveau + pièces : UNE pastille dans le coin haut droit, à gauche du bouton ☰
+if UI_TACTILE then
+	fondBarre.Visible = false
+	xpLabel.Visible = false
+	blocNiveau.Size = UDim2.fromOffset(150, 34)
+	blocNiveau.AnchorPoint = Vector2.new(1, 0)
+	blocNiveau.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	blocNiveau.BackgroundTransparency = 0.35
+	Instance.new("UICorner", blocNiveau).CornerRadius = UDim.new(0.5, 0)
+	niveauLabel.Size = UDim2.new(0.42, -8, 1, -10)
+	niveauLabel.Position = UDim2.new(0, 10, 0, 5)
+	piecesLabel.Size = UDim2.new(0.58, -10, 1, -10)
+	piecesLabel.Position = UDim2.new(0.42, 0, 0, 5)
+	local GuiServiceHUD = game:GetService("GuiService")
+	local function placerNiveau()
+		local _, droite = Ecran.Marges()
+		local barreRoblox = GuiServiceHUD.TopbarInset
+		local y = if barreRoblox.Height > 0 then barreRoblox.Min.Y + (barreRoblox.Height - 34) / 2 else 8
+		-- (☰ fait 46 px, collé au bord droit avec 10 px de marge ; la pastille est juste à sa gauche)
+		blocNiveau.Position = UDim2.new(1, -droite - 10 - 46 - 8, 0, math.max(4, y))
+	end
+	placerNiveau()
+	GuiServiceHUD:GetPropertyChangedSignal("TopbarInset"):Connect(placerNiveau)
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerNiveau)
 end
 
 -- Messages qui apparaissent au milieu (« SUPER DRIFT ★★ », « 360° ! »…)
@@ -594,6 +627,7 @@ local function majInfosHUD()
 	local surMenu = (menuOuvert ~= nil and (menuOuvert :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
 	local finPartie = joueur:GetAttribute("CacherBoutons") == true or joueur:GetAttribute("EnCeremonie") == true
 	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie
+		and not (UI_TACTILE and joueur:GetAttribute("Role") ~= nil) -- (📱 en partie : le haut reste libre)
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
 	aide.Visible = not tuto and not Ecran.Tactile()
@@ -1009,7 +1043,15 @@ do
 	end
 	local boutonDrift = rond("Drift", "DRIFT", Color3.fromRGB(235, 40, 55))
 	local boutonCam = rond("Camera", "🎥", Color3.fromRGB(30, 30, 40))
-	local boutonRedresser = rond("Redresser", "↺", Color3.fromRGB(30, 30, 40))
+	local boutonRedresser = rond("Redresser", "COINCÉ ?", Color3.fromRGB(255, 150, 0))
+	boutonRedresser.Visible = false
+	do
+		local margeR = boutonRedresser:FindFirstChildOfClass("UIPadding")
+		if margeR then
+			margeR.PaddingTop = UDim.new(0.2, 0)
+			margeR.PaddingBottom = UDim.new(0.2, 0)
+		end
+	end
 	-- ⚡ AUTO / 🕹️ MANUEL : accélération automatique (activée par défaut sur téléphone)
 	local boutonAuto = rond("GazAuto", "⚡ AUTO", Color3.fromRGB(30, 150, 80))
 	local coinAuto = boutonAuto:FindFirstChildOfClass("UICorner")
@@ -1101,7 +1143,7 @@ do
 		-- ⚙️ Réglage « Taille des boutons » (0,8 = petits … 1,25 = grands)
 		local tailleReglee = joueur:GetAttribute("TailleBoutons")
 		local facteurTaille = if type(tailleReglee) == "number" then math.clamp(tailleReglee, 0.8, 1.25) else 1
-		local d = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.15), 84, 150) * facteurTaille -- (diamètre du DRIFT)
+		local d = math.clamp(math.min(vue.Y * 0.3, vue.X * 0.165), 92, 165) * facteurTaille -- (diamètre du DRIFT : le gros bouton du pouce)
 		local p = math.floor(d * 0.52) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
 		local bord = math.clamp(vue.Y * 0.05, 14, 36)
 		local cx, cy = -bord - d / 2, -bord - d / 2
@@ -1117,14 +1159,26 @@ do
 		aideInclinaison.Visible = mode == "inclinaison"
 		local hAuto = math.max(math.floor(p * 0.62), 30)
 		boutonAuto.Size = UDim2.fromOffset(math.floor(p * 1.3), hAuto)
+		-- (⚡ AUTO se règle UNE fois dans ⚙️ Réglages : il n'a plus sa place sous le pouce en pleine course)
+		boutonAuto.Visible = false
+		-- ↺ devient une pilule « COINCÉ ? » qui n'apparaît que si le kart est bloqué ou retourné
+		local hR = math.max(math.floor(p * 0.7), 34)
+		boutonRedresser.Size = UDim2.fromOffset(math.floor(p * 1.75), hR)
+		if UI_TACTILE then
+			vitesseLabel.Position = UDim2.fromOffset(-1000, -1000)
+		end -- (replacée au-dessus du DRIFT dès qu'il est affiché)
 		if mode == "joystick" then
+			-- 🎥 à gauche du DRIFT, en bas, bien séparé ; la pilule COINCÉ ? au-dessus de 🎥
+			local camX, camY = cx - d / 2 - 22 - p / 2, cy + d * 0.2
 			boutonCam.Size = UDim2.fromOffset(p, p)
-			boutonCam.Position = UDim2.new(1, cx - d / 2 - 14 - p / 2, 1, cy + d * 0.12)
-			boutonRedresser.Size = UDim2.fromOffset(p, p)
-			boutonRedresser.Position = UDim2.new(1, cx - d * 0.12, 1, cy - d / 2 - 14 - p / 2)
-			-- (pilule au-dessus de 🎥, à gauche de ↺ : ne touche aucun autre bouton)
-			local camX, camY = cx - d / 2 - 14 - p / 2, cy + d * 0.12
-			boutonAuto.Position = UDim2.new(1, camX - p * 0.15, 1, camY - p / 2 - 12 - hAuto / 2)
+			boutonCam.Position = UDim2.new(1, camX, 1, camY)
+			boutonRedresser.Position = UDim2.new(1, camX - p * 0.2, 1, camY - p / 2 - 16 - hR / 2)
+			if joueur:GetAttribute("CommandesInversees") == true then
+				for _, e in ipairs({ boutonDrift, boutonCam, boutonRedresser }) do
+					local pos = e.Position
+					e.Position = UDim2.new(1 - pos.X.Scale, -pos.X.Offset, pos.Y.Scale, pos.Y.Offset)
+				end
+			end
 			return
 		end
 		-- À DROITE : DRIFT dans le coin, GAZ juste à sa gauche (le pouce glisse de l'un à l'autre),
@@ -1140,12 +1194,10 @@ do
 		else
 			boutonFrein.Position = UDim2.new(1, gx, 1, cy + (d - g) / 2 - g / 2 - 12 - f / 2)
 		end
-		-- ↺ et 🎥 au-dessus du DRIFT, la pilule AUTO encore au-dessus
-		boutonRedresser.Size = UDim2.fromOffset(p, p)
-		boutonRedresser.Position = UDim2.new(1, cx - d * 0.3, 1, cy - d / 2 - 14 - p / 2)
+		-- 🎥 au-dessus du DRIFT (côté bord), la pilule COINCÉ ? à sa gauche
 		boutonCam.Size = UDim2.fromOffset(p, p)
-		boutonCam.Position = UDim2.new(1, cx + d * 0.28, 1, cy - d / 2 - 14 - p / 2)
-		boutonAuto.Position = UDim2.new(1, cx, 1, cy - d / 2 - 14 - p - 12 - hAuto / 2)
+		boutonCam.Position = UDim2.new(1, cx + d * 0.22, 1, cy - d / 2 - 18 - p / 2)
+		boutonRedresser.Position = UDim2.new(1, cx + d * 0.22 - p / 2 - 14 - p * 0.875, 1, cy - d / 2 - 18 - p / 2)
 		-- À GAUCHE : les flèches, le volant ou l'aide « penche le téléphone »
 		local b = math.floor(d * 0.95)
 		flecheGauche.Size = UDim2.fromOffset(b, b)
@@ -1331,6 +1383,7 @@ do
 		return if saut and saut:IsA("GuiObject") then saut else nil
 	end
 
+	local tempsCoince = 0
 	task.spawn(function()
 		local t = 0
 		while true do
@@ -1385,6 +1438,25 @@ do
 			if not actif then
 				tactile.gaz, tactile.frein, tactile.driftBascule = false, false, false
 				boutonDrift.Text = "DRIFT"
+			end
+			-- ↺ COINCÉ ? : seulement si le kart est retourné, ou presque à l'arrêt depuis 2,5 s
+			if actif and kart and kart.chassis then
+				local ch = kart.chassis
+				local v = ch.AssemblyLinearVelocity
+				local lent = Vector3.new(v.X, 0, v.Z).Magnitude < 3
+					and not joueur:GetAttribute("Depart") and not joueur:GetAttribute("Arrete") and joueur:GetAttribute("EnTuto") ~= true
+				local retourne = ch.CFrame.UpVector.Y < 0.45
+				tempsCoince = if lent or retourne then tempsCoince + 0.1 else 0
+				boutonRedresser.Visible = retourne and tempsCoince > 0.5 or tempsCoince > 2.5
+			else
+				tempsCoince = 0
+				boutonRedresser.Visible = false
+			end
+			-- La vitesse juste au-dessus du DRIFT (pouce droit : un coup d'œil suffit)
+			if actif and UI_TACTILE and vitesseLabel.Parent then
+				local pos, taille = boutonDrift.AbsolutePosition, boutonDrift.AbsoluteSize
+				local origine = (vitesseLabel.Parent :: GuiObject).AbsolutePosition
+				vitesseLabel.Position = UDim2.fromOffset(pos.X + taille.X / 2 - origine.X, pos.Y - 6 - origine.Y)
 			end
 			local saut = boutonSauter()
 			if saut then

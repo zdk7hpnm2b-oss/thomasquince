@@ -16,6 +16,8 @@ local TeleportService = game:GetService("TeleportService")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+-- 📱 Téléphone / tablette : bouton ☰ rond en haut à droite, bandeau plus petit qui s'efface tout seul
+local UI_TACTILE = require(ReplicatedStorage:WaitForChild("Ecran")).Tactile()
 local controles = require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local Partie = remotes:WaitForChild("Partie", 30)
@@ -71,6 +73,18 @@ barre.BackgroundTransparency = 0.25
 barre.Parent = gui
 Instance.new("UICorner", barre).CornerRadius = UDim.new(0, 10)
 local texteBarre = texte(barre, UDim2.new(1, -20, 1, -10), UDim2.new(0, 10, 0, 5), Color3.new(1, 1, 1))
+local derniereMajBarre = os.clock()
+texteBarre:GetPropertyChangedSignal("Text"):Connect(function()
+	derniereMajBarre = os.clock()
+end)
+if UI_TACTILE then
+	-- (440 px, c'était la moitié du haut d'un téléphone)
+	local function tailleBarre()
+		barre.Size = UDim2.fromOffset(math.floor(math.min(camera.ViewportSize.X * 0.36, 340)), 32)
+	end
+	tailleBarre()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(tailleBarre)
+end
 
 local function formatTemps(s: number): string
 	return ("%d:%02d"):format(math.floor(s / 60), s % 60)
@@ -351,7 +365,24 @@ boutonMenu.Text = "☰ MENU"
 boutonMenu.ZIndex = 5
 boutonMenu.Parent = gui
 Instance.new("UICorner", boutonMenu).CornerRadius = UDim.new(0, 14)
-require(ReplicatedStorage.Ecran).Adapter(boutonMenu)
+if UI_TACTILE then
+	-- 📱 un seul bouton ☰ rond de 46 px (la taille d'un doigt), dans la rangée de la barre Roblox
+	boutonMenu.Text = "☰"
+	boutonMenu.Size = UDim2.fromOffset(46, 46)
+	boutonMenu:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	local GuiServiceMenu = game:GetService("GuiService")
+	local function placerBoutonMenu()
+		local _, droite = require(ReplicatedStorage.Ecran).Marges()
+		local barreRoblox = GuiServiceMenu.TopbarInset
+		local y = if barreRoblox.Height > 0 then barreRoblox.Min.Y + (barreRoblox.Height - 46) / 2 else 6
+		boutonMenu.Position = UDim2.new(1, -droite - 10, 0, math.max(2, y))
+	end
+	placerBoutonMenu()
+	GuiServiceMenu:GetPropertyChangedSignal("TopbarInset"):Connect(placerBoutonMenu)
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerBoutonMenu)
+else
+	require(ReplicatedStorage.Ecran).Adapter(boutonMenu)
+end
 local bordMenu = Instance.new("UIStroke")
 bordMenu.Thickness = 3
 bordMenu.Color = Color3.new(1, 1, 1)
@@ -2913,8 +2944,12 @@ local function majMenu()
 	descEnLigne.Text = if prete
 		then "Dans la file… (clique pour quitter)"
 		else "Police contre Fugitifs"
-	boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
-	boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)
+	if UI_TACTILE then
+		boutonMenu.Text = if prete or preteBattle then "✅" else "☰"
+	else
+		boutonMenu.Text = if prete or preteBattle then "☰ MENU · ✅ EN FILE" else "☰ MENU"
+		boutonMenu.Size = UDim2.new(0, if prete or preteBattle then 260 else 170, 0, 46)
+	end
 end
 for _, nom in ipairs({ "Pret", "Role", "IntroFinie", "EnSalle", "MenuGarage", "EnTuto", "CacherBoutons", "EnCeremonie" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(majMenu)
@@ -3122,6 +3157,18 @@ local aPiedDepuis: number? = nil
 local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
 		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
+		-- 📱 hors partie, le bandeau s'efface 4 s après son dernier changement (le haut de l'écran reste libre)
+		and not (UI_TACTILE and joueur:GetAttribute("Role") == nil and os.clock() - derniereMajBarre > 4)
+end
+if UI_TACTILE then
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			if not joueur:GetAttribute("EnCeremonie") and not joueur:GetAttribute("CacherBoutons") then
+				majBarreEtat()
+			end
+		end
+	end)
 end
 joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majBarreEtat)
 joueur:GetAttributeChangedSignal("Role"):Connect(majBarreEtat)
