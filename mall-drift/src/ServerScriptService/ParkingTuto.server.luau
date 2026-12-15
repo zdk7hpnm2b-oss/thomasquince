@@ -246,9 +246,9 @@ end
 -- Au départ, face au joueur (mur est)
 enseigne(Vector3.new(0.4, 5, 26), Vector3.new(DX - 0.3, 9, MZ), Enum.NormalId.Left, "🏁 ÉCOLE DE DRIFT", OR)
 -- Mur ouest et murs nord / sud
-enseigne(Vector3.new(0.4, 5, 30), Vector3.new(-DX + 0.3, 9, 0), Enum.NormalId.Right, "🅿️ P1 · GOLDEN MALL", OR)
+enseigne(Vector3.new(0.4, 5, 30), Vector3.new(-DX + 0.3, 9, 0), Enum.NormalId.Right, "🅿️ P1 · MOREDRIFT", OR)
 enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, -DZ + 0.3), Enum.NormalId.Back, "PARKING · NIVEAU P1", Color3.fromRGB(235, 235, 240))
-enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, DZ - 0.3), Enum.NormalId.Front, "GOLDEN MALL ✦ DUBAÏ", OR)
+enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, DZ - 0.3), Enum.NormalId.Front, "MOREDRIFT ✦ DUBAÏ", OR)
 
 ---------------------------------------------------------------------
 -- Le point de départ du kart du tuto

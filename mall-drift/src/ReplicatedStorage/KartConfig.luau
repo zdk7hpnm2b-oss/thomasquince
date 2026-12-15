@@ -10,7 +10,7 @@ local Lighting = game:GetService("Lighting")
 
 local Config = {}
 
-Config.NomDuJeu = "Golden Mall Drift"
+Config.NomDuJeu = "MoreDrift"
 Config.Lieu = "Dubaï"
 
 ---------------------------------------------------------------------

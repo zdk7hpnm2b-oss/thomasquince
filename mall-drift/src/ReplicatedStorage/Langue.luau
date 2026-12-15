@@ -854,6 +854,8 @@ local D: { { string } } = {
 	{ "Course", "Race", "Carrera" },
 	{ "Touche la borne violette pour personnaliser ton kart", "Tap the purple kiosk to customize your kart", "Toca el puesto morado para personalizar tu kart" },
 	{ "COINCÉ ?", "STUCK?", "¿ATASCADO?" },
+	{ "🚓 POLICE DE MOREDRIFT", "🚓 MOREDRIFT POLICE", "🚓 POLICÍA DE MOREDRIFT" },
+	{ "MOREDRIFT ✦ DUBAÏ", "MOREDRIFT ✦ DUBAI", "MOREDRIFT ✦ DUBÁI" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },

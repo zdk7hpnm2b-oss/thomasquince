@@ -779,7 +779,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 		l.Parent = fondEcran
 		return l
 	end
-	ligne("Marque", UDim2.new(0.6, 0, 0.13, 0), UDim2.new(0.05, 0, 0.05, 0), Color3.fromRGB(90, 200, 255), "GOLDEN MALL DRIFT")
+	ligne("Marque", UDim2.new(0.6, 0, 0.13, 0), UDim2.new(0.05, 0, 0.05, 0), Color3.fromRGB(90, 200, 255), "MOREDRIFT")
 	ligne("Piste", UDim2.new(0.32, 0, 0.13, 0), UDim2.new(0.63, 0, 0.05, 0), Color3.fromRGB(255, 200, 60), "SEC", Enum.TextXAlignment.Right)
 	ligne("Vitesse", UDim2.new(0.45, 0, 0.46, 0), UDim2.new(0.05, 0, 0.22, 0), Color3.new(1, 1, 1), "000")
 	ligne("Unite", UDim2.new(0.3, 0, 0.12, 0), UDim2.new(0.05, 0, 0.68, 0), Color3.fromRGB(150, 150, 160), "KM/H")
@@ -1275,7 +1275,7 @@ local Lighting = game:GetService("Lighting")
 
 local Config = {}
 
-Config.NomDuJeu = "Golden Mall Drift"
+Config.NomDuJeu = "MoreDrift"
 Config.Lieu = "Dubaï"
 
 ---------------------------------------------------------------------
@@ -3131,6 +3131,8 @@ local D: { { string } } = {
 	{ "Course", "Race", "Carrera" },
 	{ "Touche la borne violette pour personnaliser ton kart", "Tap the purple kiosk to customize your kart", "Toca el puesto morado para personalizar tu kart" },
 	{ "COINCÉ ?", "STUCK?", "¿ATASCADO?" },
+	{ "🚓 POLICE DE MOREDRIFT", "🚓 MOREDRIFT POLICE", "🚓 POLICÍA DE MOREDRIFT" },
+	{ "MOREDRIFT ✦ DUBAÏ", "MOREDRIFT ✦ DUBAI", "MOREDRIFT ✦ DUBÁI" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -4524,9 +4526,9 @@ barriere.Transparency = 1
 barriere.CanCollide = false
 local texteBarriere = texte(barriere, Enum.NormalId.Back, "🚨 MANCHE EN COURS 🚨", Color3.new(1, 1, 1))
 texteBarriere.TextTransparency = 1
-pancarte("EnseigneExterieure", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ + 2.3), Vector3.new(0, 0, 1), "✦ GOLDEN MALL ✦", NOIR_LUXE, OR)
+pancarte("EnseigneExterieure", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ + 2.3), Vector3.new(0, 0, 1), "✦ MOREDRIFT ✦", NOIR_LUXE, OR)
 bloc("DessusPortes", Vector3.new(largeurPortes, HAUTEUR - 16, 2), CFrame.new(0, SOL + 16 + (HAUTEUR - 16) / 2, DZ + 1), MUR_MALL, Enum.Material.Marble)
-pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3), Vector3.new(0, 0, -1), "✦ GOLDEN MALL ✦", NOIR_LUXE, OR)
+pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3), Vector3.new(0, 0, -1), "✦ MOREDRIFT ✦", NOIR_LUXE, OR)
 
 -- 2 ÉTAGES : le plafond du rez-de-chaussée est le plancher du 1er étage.
 -- Au centre, l'ATRIUM (au-dessus de la place centrale) est ouvert sur les 2 étages,
@@ -6010,7 +6012,7 @@ end
 -- 2) MUR DU FOND : écran géant + lames de bois de chaque côté
 d("CadreEcran", Vector3.new(44, 12, 0.6), Vector3.new(0, SOL + 11, G_Z2 - 1.3), Color3.fromRGB(12, 12, 14), Enum.Material.SmoothPlastic)
 local ecranGeant = d("EcranGeant", Vector3.new(42, 10.4, 0.2), Vector3.new(0, SOL + 11, G_Z2 - 1.7), Color3.fromRGB(30, 22, 70), Enum.Material.Neon)
-texte(ecranGeant, Enum.NormalId.Front, "GOLDEN MALL DRIFT\nGARAGE VIP", OR)
+texte(ecranGeant, Enum.NormalId.Front, "MOREDRIFT\nGARAGE VIP", OR)
 for x = -86, 86, 2.4 do
 	if math.abs(x) > 24 then
 		d("LameBois", Vector3.new(1.2, 13, 0.4), Vector3.new(x, SOL + 9.5, G_Z2 - 1.2), BOIS, Enum.Material.WoodPlanks)
@@ -6221,7 +6223,7 @@ do
 		-- Lettres dorées sur chaque battant
 		local plaque = deco(bloc("LettresPorte", Vector3.new(largeurPortes / 2 - 6, 3, 0.1), CFrame.new(cote * largeurPortes / 4, SOL + 11.5, zPorte - 0.32), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, decor))
 		plaque.Transparency = 1
-		texte(plaque, Enum.NormalId.Front, if cote < 0 then "GOLDEN" else "MALL", OR)
+		texte(plaque, Enum.NormalId.Front, if cote < 0 then "MORE" else "DRIFT", OR)
 	end
 	-- Cadre doré autour de l'entrée
 	deco(bloc("CadrePorte", Vector3.new(largeurPortes + 1.2, 0.8, 1), CFrame.new(0, SOL + 15.8, zPorte - 0.4), OR, Enum.Material.Foil, decor))
@@ -6280,7 +6282,7 @@ do
 
 	-- 2) Écrans géants suspendus au-dessus de l'atrium (messages qui défilent)
 	local MESSAGES = {
-		{ "GOLDEN MALL DRIFT", Color3.fromRGB(255, 205, 70) },
+		{ "MOREDRIFT", Color3.fromRGB(255, 205, 70) },
 		-- (pas d'emoji en tête : avec la taille automatique, Roblox rognait le début du texte)
 		{ "NOUVEAU : COURSE CHRONO", Color3.fromRGB(90, 200, 255) },
 		{ "TOP 10 DE LA SEMAINE", Color3.fromRGB(255, 120, 200) },
@@ -6397,7 +6399,7 @@ do
 	local SPONSORS = {
 		{ "TURBO COLA", Color3.fromRGB(215, 30, 35) }, { "DRIFT FUEL", Color3.fromRGB(255, 150, 20) },
 		{ "NEON TIRES", Color3.fromRGB(40, 140, 255) }, { "DUNE ENERGY", Color3.fromRGB(240, 190, 30) },
-		{ "SKY KARTS", Color3.fromRGB(150, 70, 230) }, { "GOLDEN MALL", OR },
+		{ "SKY KARTS", Color3.fromRGB(150, 70, 230) }, { "MOREDRIFT", OR },
 	}
 	local numero = 0
 	local function banderole(position: Vector3, largeur: number, versX: boolean)
@@ -6615,7 +6617,7 @@ do
 	local PUBS = {
 		{ "TURBO COLA", Color3.fromRGB(215, 30, 35) }, { "NEON TIRES", Color3.fromRGB(40, 140, 255) },
 		{ "DRIFT FUEL", Color3.fromRGB(255, 150, 20) }, { "SKY KARTS", Color3.fromRGB(150, 70, 230) },
-		{ "DUNE ENERGY", Color3.fromRGB(240, 190, 30) }, { "GOLDEN MALL", OR },
+		{ "DUNE ENERGY", Color3.fromRGB(240, 190, 30) }, { "MOREDRIFT", OR },
 	}
 	local numeroPub = 0
 	for _, cx in ipairs(ILOTS_X) do
@@ -6651,7 +6653,7 @@ do
 			deco(banniere)
 			banniere.CastShadow = false
 			for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
-				local l = texte(banniere, face, "✦\nGOLDEN\nMALL\n✦", OR)
+				local l = texte(banniere, face, "✦\nMORE\nDRIFT\n✦", OR)
 				l.TextScaled = true
 			end
 		end
@@ -6858,7 +6860,7 @@ do
 	local SLOGANS = {
 		{ "DRIFTE · BOOSTE · GAGNE", Color3.fromRGB(255, 200, 60), "DRIFT" },
 		{ "BATS TON RECORD", Color3.fromRGB(90, 220, 255), "CHRONO" },
-		{ "GOLDEN MALL DRIFT", Color3.fromRGB(255, 120, 220), "GOLDEN" },
+		{ "MOREDRIFT", Color3.fromRGB(255, 120, 220), "MORE" },
 		{ "ÉCHAPPE À LA POLICE", Color3.fromRGB(255, 80, 80), "FUIS !" },
 		{ "DEVIENS LE ROI DU DRIFT", Color3.fromRGB(255, 215, 90), "ROI" },
 		{ "KART LICORNE AU MAGASIN", Color3.fromRGB(200, 130, 255), "MAGASIN" },
@@ -12122,9 +12124,9 @@ end
 -- Au départ, face au joueur (mur est)
 enseigne(Vector3.new(0.4, 5, 26), Vector3.new(DX - 0.3, 9, MZ), Enum.NormalId.Left, "🏁 ÉCOLE DE DRIFT", OR)
 -- Mur ouest et murs nord / sud
-enseigne(Vector3.new(0.4, 5, 30), Vector3.new(-DX + 0.3, 9, 0), Enum.NormalId.Right, "🅿️ P1 · GOLDEN MALL", OR)
+enseigne(Vector3.new(0.4, 5, 30), Vector3.new(-DX + 0.3, 9, 0), Enum.NormalId.Right, "🅿️ P1 · MOREDRIFT", OR)
 enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, -DZ + 0.3), Enum.NormalId.Back, "PARKING · NIVEAU P1", Color3.fromRGB(235, 235, 240))
-enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, DZ - 0.3), Enum.NormalId.Front, "GOLDEN MALL ✦ DUBAÏ", OR)
+enseigne(Vector3.new(30, 4, 0.4), Vector3.new(0, 10, DZ - 0.3), Enum.NormalId.Front, "MOREDRIFT ✦ DUBAÏ", OR)
 
 ---------------------------------------------------------------------
 -- Le point de départ du kart du tuto
@@ -12646,7 +12648,7 @@ local function decor(scene: Model, O: Vector3, texteEcran: string)
 		titre.Font = Enum.Font.FredokaOne
 		titre.TextScaled = true
 		titre.TextColor3 = OR
-		titre.Text = "GOLDEN MALL DRIFT"
+		titre.Text = "MOREDRIFT"
 		titre:SetAttribute("SansTraduction", true)
 		titre.Parent = f
 		local trait = Instance.new("UIStroke")
@@ -23024,7 +23026,7 @@ degradePage.Rotation = 90
 degradePage.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.1) })
 degradePage.Parent = page
 local titrePage = texte(page, UDim2.new(0.8, 0, 0, 70), UDim2.new(0.1, 0, 0.12, 0), Color3.fromRGB(255, 205, 70))
-titrePage.Text = "GOLDEN MALL DRIFT"
+titrePage.Text = "MOREDRIFT"
 local sousTitrePage = texte(page, UDim2.new(0.8, 0, 0, 40), UDim2.new(0.1, 0, 0.12, 78), Color3.new(1, 1, 1))
 sousTitrePage.Text = "🚓 POLICE  vs  FUGITIFS 🏃"
 local comptePage = texte(page, UDim2.new(0.6, 0, 0, 46), UDim2.new(0.2, 0, 0.72, 0), Color3.fromRGB(255, 215, 80))
@@ -23103,7 +23105,7 @@ local function creerEcranChargement(parent: Instance): (Frame, TextLabel)
 	t1.Font = Enum.Font.FredokaOne
 	t1.TextScaled = true
 	t1.TextColor3 = Color3.fromRGB(255, 205, 70)
-	t1.Text = "GOLDEN MALL DRIFT"
+	t1.Text = "MOREDRIFT"
 	t1.ZIndex = 101
 	t1.Parent = f
 	local t2 = Instance.new("TextLabel")
@@ -23255,7 +23257,7 @@ local ROUGE_MENU = Color3.fromRGB(225, 30, 45)
 -- Le titre : GOLDEN MALL en blanc, DRIFT en rouge
 local titreMenu = texte(colonne, UDim2.new(1, 0, 0, 72), UDim2.new(0, 0, 0.05, 0), Color3.new(1, 1, 1))
 titreMenu.RichText = true
-titreMenu.Text = 'GOLDEN MALL <font color="#E11E2D">DRIFT</font>'
+titreMenu.Text = 'MORE<font color="#E11E2D">DRIFT</font>'
 titreMenu.FontFace = POLICE_COURSE
 titreMenu.TextXAlignment = Enum.TextXAlignment.Left
 titreMenu.ZIndex = 22
@@ -29075,7 +29077,7 @@ enTeteFiche.BackgroundColor3 = Color3.fromRGB(25, 45, 110)
 enTeteFiche.TextColor3 = Color3.new(1, 1, 1)
 enTeteFiche.Font = Enum.Font.FredokaOne
 enTeteFiche.TextScaled = true
-enTeteFiche.Text = "🚓 POLICE DU GOLDEN MALL"
+enTeteFiche.Text = "🚓 POLICE DE MOREDRIFT"
 enTeteFiche.ZIndex = 9
 enTeteFiche.Parent = fiche
 Instance.new("UICorner", enTeteFiche).CornerRadius = UDim.new(0, 10)
