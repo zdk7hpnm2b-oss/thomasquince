@@ -1071,7 +1071,7 @@ local function remplir()
 		local rang = texte(f, UDim2.new(0, 50, 1, -10), UDim2.fromOffset(10, 5), COULEURS_RANG[ligne.rang] or Color3.new(1, 1, 1))
 		rang.Text = "#" .. ligne.rang
 		rang.ZIndex = 43
-		local nom = texte(f, UDim2.new(0.6, 0, 1, -12), UDim2.new(0, 70, 0, 6), Color3.new(1, 1, 1))
+		local nom = texte(f, UDim2.new(0.7, -84, 1, -12), UDim2.new(0, 70, 0, 6), Color3.new(1, 1, 1)) -- (s'arrête avant le score)
 		nom.Text = tostring(ligne.nom)
 		nom.TextXAlignment = Enum.TextXAlignment.Left
 		nom.ZIndex = 43

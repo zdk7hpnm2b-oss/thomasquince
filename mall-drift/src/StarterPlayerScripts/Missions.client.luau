@@ -199,7 +199,7 @@ end
 local function bouton(parent: Instance, texteBouton: string, couleur: Color3, actif: boolean): TextButton
 	local b = Instance.new("TextButton")
 	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Size = UDim2.new(0.24, 0, 0, 44)
+	b.Size = UDim2.new(0.22, 0, 0, 44) -- (assez de place pour « 0 / 8000 » à gauche)
 	b.Position = UDim2.new(1, -12, 0.5, 0)
 	b.BackgroundColor3 = couleur
 	b.AutoButtonColor = actif
@@ -266,10 +266,10 @@ remplir = function()
 		plein.ZIndex = 44
 		plein.Parent = fond
 		coins(plein, 7)
-		local compte = texte(f, UDim2.new(0.14, 0, 0, 18), UDim2.new(0.62, 0, 0, 46), Color3.fromRGB(200, 200, 210), Enum.Font.GothamBold)
+		local compte = texte(f, UDim2.new(0.13, -4, 0, 18), UDim2.new(0.62, 0, 0, 46), Color3.fromRGB(200, 200, 210), Enum.Font.GothamBold)
 		compte.Text = ("%d / %d"):format(m.fait, m.but)
 		compte.ZIndex = 43
-		local gain = texte(f, UDim2.new(0.14, 0, 0, 22), UDim2.new(0.62, 0, 0, 14), OR)
+		local gain = texte(f, UDim2.new(0.13, -4, 0, 22), UDim2.new(0.62, 0, 0, 14), OR)
 		gain.Text = ("+%d 💰"):format(m.gain)
 		gain.ZIndex = 43
 		if m.pris then

@@ -2514,7 +2514,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			elseif not auSol then "le kart ne touche pas le sol"
 			elseif controleServeur then "le serveur n'a pas donné le contrôle du kart"
 			else "obstacle devant le kart ?"
-		message("⚠ KART BLOQUÉ : " .. raison .. " · appuie sur R", Color3.fromRGB(255, 120, 80), 5)
+		-- (sur téléphone : pas de touche R, c'est la pilule « COINCÉ ? » qui redresse)
+		message("⚠ KART BLOQUÉ : " .. raison .. (if UI_TACTILE then " · touche COINCÉ ?" else " · appuie sur R"), Color3.fromRGB(255, 120, 80), 5)
 		warn(("[Diagnostic kart] bloqué : %s (ReceiveAge=%.2f, au sol=%s, ancré=%s)"):format(raison, ch.ReceiveAge, tostring(auSol), tostring(ch.Anchored)))
 		task.delay(6, function()
 			diagnosticAffiche = false

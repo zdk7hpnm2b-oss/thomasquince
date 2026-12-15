@@ -2635,6 +2635,7 @@ local D: { { string } } = {
 	{ "SEC", "DRY", "SECO" },
 	{ "BOOST !", "BOOST!", "¡BOOST!" },
 	{ "⚠ KART BLOQUÉ : %s · appuie sur R", "⚠ KART STUCK: %s · press R", "⚠ KART ATASCADO: %s · pulsa R" },
+	{ "⚠ KART BLOQUÉ : %s · touche COINCÉ ?", "⚠ KART STUCK: %s · tap STUCK?", "⚠ KART ATASCADO: %s · toca ¿ATASCADO?" },
 	{ "le kart est bloqué (ancré)", "the kart is locked (anchored)", "el kart está bloqueado (anclado)" },
 	{ "le kart ne touche pas le sol", "the kart isn't touching the ground", "el kart no toca el suelo" },
 	{ "le serveur n'a pas donné le contrôle du kart", "the server didn't give kart control", "el servidor no dio el control del kart" },
@@ -4541,34 +4542,18 @@ local plancher = Instance.new("Folder")
 plancher.Name = "Plancher1erEtage"
 plancher.Parent = carte
 local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number)
-	local d = bloc(nom, Vector3.new(x2 - x1, 1, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.5, (z1 + z2) / 2), COULEUR_PLANCHER, Enum.Material.Marble, plancher)
+	-- La dalle est en DEUX pièces : le corps (0,95) en TISSU blanc mat, dont le dessous est le plafond
+	-- du rez-de-chaussée, et une fine couche de MARBRE (0,05) dessus, qui est le sol du 1er étage.
+	-- (Avant : un plafond collé 2 centièmes sous le marbre → de loin, la carte graphique les mélangeait
+	--  et le marbre ressortait en « nuages » bleu-blanc. Là, il n'y a plus rien de brillant dessous.)
+	local corps = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.95, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.475, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
+	corps.CastShadow = false
+	corps.Reflectance = 0
+	corps:SetAttribute("SansReflet", true)
+	local d = bloc(nom, Vector3.new(x2 - x1, 0.05, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.975, (z1 + z2) / 2), COULEUR_PLANCHER, Enum.Material.Marble, plancher)
 	d.CastShadow = false
-	d.Reflectance = 0 -- (Roblox reflète le CIEL, pas le mall : le dessous de ces dalles est le plafond du rez-de-chaussée)
+	d.Reflectance = 0
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
-	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
-	do
-		-- (Plastic / Plâtre gardaient des taches bleu-blanc : les reflets des lampes sur une matière brillante.
-		--  Le TISSU ne renvoie aucun reflet, c'est le seul test où elles avaient disparu. Blanc pur : il reste clair.)
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
-		local peinture = Instance.new("SurfaceGui")
-		peinture.Name = "PeinturePlafond"
-		peinture.Face = Enum.NormalId.Bottom
-		peinture.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		peinture.PixelsPerStud = 2
-		peinture.LightInfluence = 0.75 -- (suit un peu la lumière du mall, mais jamais de reflet du ciel)
-		peinture.Brightness = 1
-		local fondPeint = Instance.new("Frame")
-		fondPeint.Size = UDim2.fromScale(1, 1)
-		fondPeint.BorderSizePixel = 0
-		fondPeint.BackgroundColor3 = Color3.fromRGB(246, 244, 239)
-		fondPeint.Parent = peinture
-		peinture.Parent = dessous
-		dessous.CanCollide = false
-		dessous.CanQuery = false
-		dessous.CanTouch = false
-		dessous.CastShadow = false
-		dessous:SetAttribute("SansReflet", true)
-	end
 	return d
 end
 dalle("DalleOuest", -DX - 2, -ATRIUM_X, -DZ - 2, DZ + 2)
@@ -16147,8 +16132,9 @@ end)
 etiquette(panneau, "Garage", UDim2.new(0.5, 0, 0, 16), UDim2.new(0, 18, 0, 16), GRIS_TEXTE, Enum.Font.GothamMedium)
 local titre = etiquette(panneau, "PERSONNALISER", UDim2.new(1, -90, 0, 40), UDim2.new(0, 18, 0, 32), Color3.new(1, 1, 1))
 titre.FontFace = Font.fromEnum(Enum.Font.FredokaOne) -- gras italique, style course
-local sousTitre = etiquette(panneau, "", UDim2.new(0.6, 0, 0, 18), UDim2.new(0, 18, 0, 76), Color3.fromRGB(230, 230, 235))
-local soldePieces = etiquette(panneau, "💰 0", UDim2.new(0.35, 0, 0, 18), UDim2.new(0.65, -18, 0, 76), OR)
+-- (le nom du kart et le solde ne se touchent plus : 4 px d'écart minimum)
+local sousTitre = etiquette(panneau, "", UDim2.new(0.62, -40, 0, 18), UDim2.new(0, 18, 0, 76), Color3.fromRGB(230, 230, 235))
+local soldePieces = etiquette(panneau, "💰 0", UDim2.new(0.38, 0, 0, 18), UDim2.new(0.62, -18, 0, 76), OR)
 soldePieces.TextXAlignment = Enum.TextXAlignment.Right
 local sousTitreNiveau = sousTitre -- (compatibilité)
 
@@ -20053,7 +20039,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			elseif not auSol then "le kart ne touche pas le sol"
 			elseif controleServeur then "le serveur n'a pas donné le contrôle du kart"
 			else "obstacle devant le kart ?"
-		message("⚠ KART BLOQUÉ : " .. raison .. " · appuie sur R", Color3.fromRGB(255, 120, 80), 5)
+		-- (sur téléphone : pas de touche R, c'est la pilule « COINCÉ ? » qui redresse)
+		message("⚠ KART BLOQUÉ : " .. raison .. (if UI_TACTILE then " · touche COINCÉ ?" else " · appuie sur R"), Color3.fromRGB(255, 120, 80), 5)
 		warn(("[Diagnostic kart] bloqué : %s (ReceiveAge=%.2f, au sol=%s, ancré=%s)"):format(raison, ch.ReceiveAge, tostring(auSol), tostring(ch.Anchored)))
 		task.delay(6, function()
 			diagnosticAffiche = false
@@ -20638,7 +20625,7 @@ end
 local function bouton(parent: Instance, texteBouton: string, couleur: Color3, actif: boolean): TextButton
 	local b = Instance.new("TextButton")
 	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Size = UDim2.new(0.24, 0, 0, 44)
+	b.Size = UDim2.new(0.22, 0, 0, 44) -- (assez de place pour « 0 / 8000 » à gauche)
 	b.Position = UDim2.new(1, -12, 0.5, 0)
 	b.BackgroundColor3 = couleur
 	b.AutoButtonColor = actif
@@ -20705,10 +20692,10 @@ remplir = function()
 		plein.ZIndex = 44
 		plein.Parent = fond
 		coins(plein, 7)
-		local compte = texte(f, UDim2.new(0.14, 0, 0, 18), UDim2.new(0.62, 0, 0, 46), Color3.fromRGB(200, 200, 210), Enum.Font.GothamBold)
+		local compte = texte(f, UDim2.new(0.13, -4, 0, 18), UDim2.new(0.62, 0, 0, 46), Color3.fromRGB(200, 200, 210), Enum.Font.GothamBold)
 		compte.Text = ("%d / %d"):format(m.fait, m.but)
 		compte.ZIndex = 43
-		local gain = texte(f, UDim2.new(0.14, 0, 0, 22), UDim2.new(0.62, 0, 0, 14), OR)
+		local gain = texte(f, UDim2.new(0.13, -4, 0, 22), UDim2.new(0.62, 0, 0, 14), OR)
 		gain.Text = ("+%d 💰"):format(m.gain)
 		gain.ZIndex = 43
 		if m.pris then
@@ -22104,7 +22091,7 @@ local function remplir()
 		local rang = texte(f, UDim2.new(0, 50, 1, -10), UDim2.fromOffset(10, 5), COULEURS_RANG[ligne.rang] or Color3.new(1, 1, 1))
 		rang.Text = "#" .. ligne.rang
 		rang.ZIndex = 43
-		local nom = texte(f, UDim2.new(0.6, 0, 1, -12), UDim2.new(0, 70, 0, 6), Color3.new(1, 1, 1))
+		local nom = texte(f, UDim2.new(0.7, -84, 1, -12), UDim2.new(0, 70, 0, 6), Color3.new(1, 1, 1)) -- (s'arrête avant le score)
 		nom.Text = tostring(ligne.nom)
 		nom.TextXAlignment = Enum.TextXAlignment.Left
 		nom.ZIndex = 43
@@ -23860,7 +23847,8 @@ local function fenetre(nom: string, titreFenetre: string, _largeur: number, _hau
 	soulignement.BorderSizePixel = 0
 	soulignement.ZIndex = 31
 	soulignement.Parent = f
-	local t = texte(f, UDim2.new(1, -220, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
+	-- (titre sur la moitié gauche seulement : à droite, il y a le solde 💰 et ← RETOUR)
+	local t = texte(f, UDim2.new(0.5, -30, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
 	t.Text = titreFenetre
 	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 	t.TextXAlignment = Enum.TextXAlignment.Left
@@ -23932,7 +23920,7 @@ local function apparaitre(f: Frame)
 end
 
 local panneauMagasin = fenetre("Magasin", "MAGASIN", 560, 520, Color3.fromRGB(225, 30, 45))
-local soldeMagasin = texte(panneauMagasin, UDim2.new(0, 220, 0, 28), UDim2.new(1, -400, 0, 16), Color3.fromRGB(255, 220, 90), Enum.Font.FredokaOne)
+local soldeMagasin = texte(panneauMagasin, UDim2.new(0, 200, 0, 28), UDim2.new(1, -370, 0, 16), Color3.fromRGB(255, 220, 90), Enum.Font.FredokaOne) -- (juste à gauche de ← RETOUR)
 soldeMagasin.TextXAlignment = Enum.TextXAlignment.Right
 soldeMagasin.ZIndex = 31
 
@@ -24971,11 +24959,22 @@ contourFleche.Parent = fleche
 do
 	local echelleRoue = Instance.new("UIScale")
 	echelleRoue.Parent = cadreRoue
+	-- (la roue tient TOUJOURS sous le titre de la page : sur iPhone, elle le recouvrait)
 	local function majTailleRoue()
 		local vue = camera.ViewportSize
-		echelleRoue.Scale = math.clamp(math.min(vue.Y * 0.74, vue.X * 0.5) / (TAILLE_ROUE + 24), 0.45, 1.25)
+		local marges = panneauRoue:FindFirstChildOfClass("UIPadding")
+		local haut = if marges then marges.PaddingTop.Offset + marges.PaddingBottom.Offset else 70
+		local hauteurUtile = (if panneauRoue.AbsoluteSize.Y > 10 then panneauRoue.AbsoluteSize.Y else vue.Y) - haut
+		local largeurUtile = (if panneauRoue.AbsoluteSize.X > 10 then panneauRoue.AbsoluteSize.X else vue.X) * 0.86
+		local DEMI = (TAILLE_ROUE + 24) / 2 -- (rayon de l'anneau)
+		local s = math.min((hauteurUtile - 76) / (DEMI * 2 + 34), largeurUtile * 0.55 / (DEMI * 2), 1.25)
+		s = math.max(s, 0.3)
+		echelleRoue.Scale = s
+		-- (le haut de la flèche ▼ juste sous le titre et son trait)
+		cadreRoue.Position = UDim2.new(0.3, 0, 0, 76 + (DEMI + 34) * s)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(majTailleRoue)
+	panneauRoue:GetPropertyChangedSignal("AbsoluteSize"):Connect(majTailleRoue)
 	majTailleRoue()
 	-- Pendant la rotation : la flèche « claque » à chaque séparation (tic, tic, tic… tic)
 	local derniereCase = 0
@@ -26589,6 +26588,19 @@ Partie.OnClientEvent:Connect(function(info)
 		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then
 		arreterSpectateur()
+		-- (la carte « … GAGNENT » s'affiche seule : plus de DRIFT / joystick par-dessus jusqu'au podium)
+		joueur:SetAttribute("CacherBoutons", true)
+		pcall(function()
+			game:GetService("GuiService").TouchControlsEnabled = false
+		end)
+		task.delay(12, function()
+			if not joueur:GetAttribute("EnCeremonie") then
+				joueur:SetAttribute("CacherBoutons", nil)
+				pcall(function()
+					game:GetService("GuiService").TouchControlsEnabled = true
+				end)
+			end
+		end)
 		-- Fin de la manche en ligne : après les résultats (~6 s), le serveur retire les karts.
 		-- Dès que le rôle est rendu, le MENU s'ouvre tout de suite (on ne voit plus le garage).
 		do
@@ -26868,6 +26880,7 @@ local function retourMenu()
 	gui.Enabled = false
 	cacherEcran(false)
 	joueur:SetAttribute("EnCeremonie", nil)
+	joueur:SetAttribute("CacherBoutons", nil) -- (posé à la fin de la manche, pendant la carte des résultats)
 	enCours = false
 	joueur:SetAttribute("RetourMenu", "direct") -- (le menu s'ouvre tout de suite)
 	camera.CameraType = Enum.CameraType.Scriptable -- (le menu reprend sa caméra)
@@ -27931,8 +27944,8 @@ local function colorer(b: TextButton, choisi: boolean)
 		local c = Instance.new("TextLabel")
 		c.Name = "Coche"
 		c.AnchorPoint = Vector2.new(0.5, 0.5)
-		c.Position = UDim2.new(1, 0, 0, 0)
-		c.Size = UDim2.fromOffset(24, 24)
+		c.Position = UDim2.new(1, -2, 0, 2) -- (petite pastille dans le coin, hors du texte)
+		c.Size = UDim2.fromOffset(18, 18)
 		c.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
 		c.TextColor3 = Color3.new(1, 1, 1)
 		c.Font = Enum.Font.FredokaOne

@@ -166,8 +166,8 @@ local function colorer(b: TextButton, choisi: boolean)
 		local c = Instance.new("TextLabel")
 		c.Name = "Coche"
 		c.AnchorPoint = Vector2.new(0.5, 0.5)
-		c.Position = UDim2.new(1, 0, 0, 0)
-		c.Size = UDim2.fromOffset(24, 24)
+		c.Position = UDim2.new(1, -2, 0, 2) -- (petite pastille dans le coin, hors du texte)
+		c.Size = UDim2.fromOffset(18, 18)
 		c.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
 		c.TextColor3 = Color3.new(1, 1, 1)
 		c.Font = Enum.Font.FredokaOne

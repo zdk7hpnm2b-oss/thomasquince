@@ -202,34 +202,18 @@ local plancher = Instance.new("Folder")
 plancher.Name = "Plancher1erEtage"
 plancher.Parent = carte
 local function dalle(nom: string, x1: number, x2: number, z1: number, z2: number)
-	local d = bloc(nom, Vector3.new(x2 - x1, 1, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.5, (z1 + z2) / 2), COULEUR_PLANCHER, Enum.Material.Marble, plancher)
+	-- La dalle est en DEUX pièces : le corps (0,95) en TISSU blanc mat, dont le dessous est le plafond
+	-- du rez-de-chaussée, et une fine couche de MARBRE (0,05) dessus, qui est le sol du 1er étage.
+	-- (Avant : un plafond collé 2 centièmes sous le marbre → de loin, la carte graphique les mélangeait
+	--  et le marbre ressortait en « nuages » bleu-blanc. Là, il n'y a plus rien de brillant dessous.)
+	local corps = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.95, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.475, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
+	corps.CastShadow = false
+	corps.Reflectance = 0
+	corps:SetAttribute("SansReflet", true)
+	local d = bloc(nom, Vector3.new(x2 - x1, 0.05, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND + 0.975, (z1 + z2) / 2), COULEUR_PLANCHER, Enum.Material.Marble, plancher)
 	d.CastShadow = false
-	d.Reflectance = 0 -- (Roblox reflète le CIEL, pas le mall : le dessous de ces dalles est le plafond du rez-de-chaussée)
+	d.Reflectance = 0
 	d:SetAttribute("SansReflet", true) -- (FinitionsMall ne remet pas de reflet)
-	-- Plafond du rez-de-chaussée : une fine couche MATE sous la dalle (le marbre renvoyait le ciel : des « nuages »)
-	do
-		-- (Plastic / Plâtre gardaient des taches bleu-blanc : les reflets des lampes sur une matière brillante.
-		--  Le TISSU ne renvoie aucun reflet, c'est le seul test où elles avaient disparu. Blanc pur : il reste clair.)
-		local dessous = bloc(nom .. "_Plafond", Vector3.new(x2 - x1, 0.02, z2 - z1), CFrame.new((x1 + x2) / 2, SOL + HAUT_PLAFOND - 0.015, (z1 + z2) / 2), Color3.fromRGB(255, 255, 255), Enum.Material.Fabric, plancher)
-		local peinture = Instance.new("SurfaceGui")
-		peinture.Name = "PeinturePlafond"
-		peinture.Face = Enum.NormalId.Bottom
-		peinture.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		peinture.PixelsPerStud = 2
-		peinture.LightInfluence = 0.75 -- (suit un peu la lumière du mall, mais jamais de reflet du ciel)
-		peinture.Brightness = 1
-		local fondPeint = Instance.new("Frame")
-		fondPeint.Size = UDim2.fromScale(1, 1)
-		fondPeint.BorderSizePixel = 0
-		fondPeint.BackgroundColor3 = Color3.fromRGB(246, 244, 239)
-		fondPeint.Parent = peinture
-		peinture.Parent = dessous
-		dessous.CanCollide = false
-		dessous.CanQuery = false
-		dessous.CanTouch = false
-		dessous.CastShadow = false
-		dessous:SetAttribute("SansReflet", true)
-	end
 	return d
 end
 dalle("DalleOuest", -DX - 2, -ATRIUM_X, -DZ - 2, DZ + 2)

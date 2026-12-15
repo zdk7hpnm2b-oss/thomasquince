@@ -358,6 +358,7 @@ local D: { { string } } = {
 	{ "SEC", "DRY", "SECO" },
 	{ "BOOST !", "BOOST!", "¡BOOST!" },
 	{ "⚠ KART BLOQUÉ : %s · appuie sur R", "⚠ KART STUCK: %s · press R", "⚠ KART ATASCADO: %s · pulsa R" },
+	{ "⚠ KART BLOQUÉ : %s · touche COINCÉ ?", "⚠ KART STUCK: %s · tap STUCK?", "⚠ KART ATASCADO: %s · toca ¿ATASCADO?" },
 	{ "le kart est bloqué (ancré)", "the kart is locked (anchored)", "el kart está bloqueado (anclado)" },
 	{ "le kart ne touche pas le sol", "the kart isn't touching the ground", "el kart no toca el suelo" },
 	{ "le serveur n'a pas donné le contrôle du kart", "the server didn't give kart control", "el servidor no dio el control del kart" },

@@ -1063,7 +1063,8 @@ local function fenetre(nom: string, titreFenetre: string, _largeur: number, _hau
 	soulignement.BorderSizePixel = 0
 	soulignement.ZIndex = 31
 	soulignement.Parent = f
-	local t = texte(f, UDim2.new(1, -220, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
+	-- (titre sur la moitié gauche seulement : à droite, il y a le solde 💰 et ← RETOUR)
+	local t = texte(f, UDim2.new(0.5, -30, 0, 50), UDim2.new(0, 20, 0, 6), Color3.new(1, 1, 1))
 	t.Text = titreFenetre
 	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 	t.TextXAlignment = Enum.TextXAlignment.Left
@@ -1135,7 +1136,7 @@ local function apparaitre(f: Frame)
 end
 
 local panneauMagasin = fenetre("Magasin", "MAGASIN", 560, 520, Color3.fromRGB(225, 30, 45))
-local soldeMagasin = texte(panneauMagasin, UDim2.new(0, 220, 0, 28), UDim2.new(1, -400, 0, 16), Color3.fromRGB(255, 220, 90), Enum.Font.FredokaOne)
+local soldeMagasin = texte(panneauMagasin, UDim2.new(0, 200, 0, 28), UDim2.new(1, -370, 0, 16), Color3.fromRGB(255, 220, 90), Enum.Font.FredokaOne) -- (juste à gauche de ← RETOUR)
 soldeMagasin.TextXAlignment = Enum.TextXAlignment.Right
 soldeMagasin.ZIndex = 31
 
@@ -2174,11 +2175,22 @@ contourFleche.Parent = fleche
 do
 	local echelleRoue = Instance.new("UIScale")
 	echelleRoue.Parent = cadreRoue
+	-- (la roue tient TOUJOURS sous le titre de la page : sur iPhone, elle le recouvrait)
 	local function majTailleRoue()
 		local vue = camera.ViewportSize
-		echelleRoue.Scale = math.clamp(math.min(vue.Y * 0.74, vue.X * 0.5) / (TAILLE_ROUE + 24), 0.45, 1.25)
+		local marges = panneauRoue:FindFirstChildOfClass("UIPadding")
+		local haut = if marges then marges.PaddingTop.Offset + marges.PaddingBottom.Offset else 70
+		local hauteurUtile = (if panneauRoue.AbsoluteSize.Y > 10 then panneauRoue.AbsoluteSize.Y else vue.Y) - haut
+		local largeurUtile = (if panneauRoue.AbsoluteSize.X > 10 then panneauRoue.AbsoluteSize.X else vue.X) * 0.86
+		local DEMI = (TAILLE_ROUE + 24) / 2 -- (rayon de l'anneau)
+		local s = math.min((hauteurUtile - 76) / (DEMI * 2 + 34), largeurUtile * 0.55 / (DEMI * 2), 1.25)
+		s = math.max(s, 0.3)
+		echelleRoue.Scale = s
+		-- (le haut de la flèche ▼ juste sous le titre et son trait)
+		cadreRoue.Position = UDim2.new(0.3, 0, 0, 76 + (DEMI + 34) * s)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(majTailleRoue)
+	panneauRoue:GetPropertyChangedSignal("AbsoluteSize"):Connect(majTailleRoue)
 	majTailleRoue()
 	-- Pendant la rotation : la flèche « claque » à chaque séparation (tic, tic, tic… tic)
 	local derniereCase = 0
@@ -3792,6 +3804,19 @@ Partie.OnClientEvent:Connect(function(info)
 		task.delay(8, demarrerSpectateur)
 	elseif info.type == "fin" then
 		arreterSpectateur()
+		-- (la carte « … GAGNENT » s'affiche seule : plus de DRIFT / joystick par-dessus jusqu'au podium)
+		joueur:SetAttribute("CacherBoutons", true)
+		pcall(function()
+			game:GetService("GuiService").TouchControlsEnabled = false
+		end)
+		task.delay(12, function()
+			if not joueur:GetAttribute("EnCeremonie") then
+				joueur:SetAttribute("CacherBoutons", nil)
+				pcall(function()
+					game:GetService("GuiService").TouchControlsEnabled = true
+				end)
+			end
+		end)
 		-- Fin de la manche en ligne : après les résultats (~6 s), le serveur retire les karts.
 		-- Dès que le rôle est rendu, le MENU s'ouvre tout de suite (on ne voit plus le garage).
 		do

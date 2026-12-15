@@ -216,6 +216,7 @@ local function retourMenu()
 	gui.Enabled = false
 	cacherEcran(false)
 	joueur:SetAttribute("EnCeremonie", nil)
+	joueur:SetAttribute("CacherBoutons", nil) -- (posé à la fin de la manche, pendant la carte des résultats)
 	enCours = false
 	joueur:SetAttribute("RetourMenu", "direct") -- (le menu s'ouvre tout de suite)
 	camera.CameraType = Enum.CameraType.Scriptable -- (le menu reprend sa caméra)
