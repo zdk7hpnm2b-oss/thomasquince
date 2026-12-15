@@ -184,9 +184,9 @@ barriere.Transparency = 1
 barriere.CanCollide = false
 local texteBarriere = texte(barriere, Enum.NormalId.Back, "🚨 MANCHE EN COURS 🚨", Color3.new(1, 1, 1))
 texteBarriere.TextTransparency = 1
-pancarte("EnseigneExterieure", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ + 2.3), Vector3.new(0, 0, 1), "✦ MOREDRIFT ✦", NOIR_LUXE, OR)
+pancarte("EnseigneExterieure", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ + 2.3), Vector3.new(0, 0, 1), "✦ MALL DRIFT ✦", NOIR_LUXE, OR)
 bloc("DessusPortes", Vector3.new(largeurPortes, HAUTEUR - 16, 2), CFrame.new(0, SOL + 16 + (HAUTEUR - 16) / 2, DZ + 1), MUR_MALL, Enum.Material.Marble)
-pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3), Vector3.new(0, 0, -1), "✦ MOREDRIFT ✦", NOIR_LUXE, OR)
+pancarte("Enseigne", Vector3.new(60, 6, 0.5), Vector3.new(0, SOL + 22, DZ - 0.3), Vector3.new(0, 0, -1), "✦ MALL DRIFT ✦", NOIR_LUXE, OR)
 
 -- 2 ÉTAGES : le plafond du rez-de-chaussée est le plancher du 1er étage.
 -- Au centre, l'ATRIUM (au-dessus de la place centrale) est ouvert sur les 2 étages,
@@ -1670,7 +1670,7 @@ end
 -- 2) MUR DU FOND : écran géant + lames de bois de chaque côté
 d("CadreEcran", Vector3.new(44, 12, 0.6), Vector3.new(0, SOL + 11, G_Z2 - 1.3), Color3.fromRGB(12, 12, 14), Enum.Material.SmoothPlastic)
 local ecranGeant = d("EcranGeant", Vector3.new(42, 10.4, 0.2), Vector3.new(0, SOL + 11, G_Z2 - 1.7), Color3.fromRGB(30, 22, 70), Enum.Material.Neon)
-texte(ecranGeant, Enum.NormalId.Front, "MOREDRIFT\nGARAGE VIP", OR)
+texte(ecranGeant, Enum.NormalId.Front, "MALL DRIFT\nGARAGE VIP", OR)
 for x = -86, 86, 2.4 do
 	if math.abs(x) > 24 then
 		d("LameBois", Vector3.new(1.2, 13, 0.4), Vector3.new(x, SOL + 9.5, G_Z2 - 1.2), BOIS, Enum.Material.WoodPlanks)
@@ -1881,7 +1881,7 @@ do
 		-- Lettres dorées sur chaque battant
 		local plaque = deco(bloc("LettresPorte", Vector3.new(largeurPortes / 2 - 6, 3, 0.1), CFrame.new(cote * largeurPortes / 4, SOL + 11.5, zPorte - 0.32), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, decor))
 		plaque.Transparency = 1
-		texte(plaque, Enum.NormalId.Front, if cote < 0 then "MORE" else "DRIFT", OR)
+		texte(plaque, Enum.NormalId.Front, if cote < 0 then "MALL" else "DRIFT", OR)
 	end
 	-- Cadre doré autour de l'entrée
 	deco(bloc("CadrePorte", Vector3.new(largeurPortes + 1.2, 0.8, 1), CFrame.new(0, SOL + 15.8, zPorte - 0.4), OR, Enum.Material.Foil, decor))
@@ -1940,7 +1940,7 @@ do
 
 	-- 2) Écrans géants suspendus au-dessus de l'atrium (messages qui défilent)
 	local MESSAGES = {
-		{ "MOREDRIFT", Color3.fromRGB(255, 205, 70) },
+		{ "MALL DRIFT", Color3.fromRGB(255, 205, 70) },
 		-- (pas d'emoji en tête : avec la taille automatique, Roblox rognait le début du texte)
 		{ "NOUVEAU : COURSE CHRONO", Color3.fromRGB(90, 200, 255) },
 		{ "TOP 10 DE LA SEMAINE", Color3.fromRGB(255, 120, 200) },
@@ -2057,7 +2057,7 @@ do
 	local SPONSORS = {
 		{ "TURBO COLA", Color3.fromRGB(215, 30, 35) }, { "DRIFT FUEL", Color3.fromRGB(255, 150, 20) },
 		{ "NEON TIRES", Color3.fromRGB(40, 140, 255) }, { "DUNE ENERGY", Color3.fromRGB(240, 190, 30) },
-		{ "SKY KARTS", Color3.fromRGB(150, 70, 230) }, { "MOREDRIFT", OR },
+		{ "SKY KARTS", Color3.fromRGB(150, 70, 230) }, { "MALL DRIFT", OR },
 	}
 	local numero = 0
 	local function banderole(position: Vector3, largeur: number, versX: boolean)
@@ -2275,7 +2275,7 @@ do
 	local PUBS = {
 		{ "TURBO COLA", Color3.fromRGB(215, 30, 35) }, { "NEON TIRES", Color3.fromRGB(40, 140, 255) },
 		{ "DRIFT FUEL", Color3.fromRGB(255, 150, 20) }, { "SKY KARTS", Color3.fromRGB(150, 70, 230) },
-		{ "DUNE ENERGY", Color3.fromRGB(240, 190, 30) }, { "MOREDRIFT", OR },
+		{ "DUNE ENERGY", Color3.fromRGB(240, 190, 30) }, { "MALL DRIFT", OR },
 	}
 	local numeroPub = 0
 	for _, cx in ipairs(ILOTS_X) do
@@ -2311,7 +2311,7 @@ do
 			deco(banniere)
 			banniere.CastShadow = false
 			for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
-				local l = texte(banniere, face, "✦\nMORE\nDRIFT\n✦", OR)
+				local l = texte(banniere, face, "✦\nMALL\nDRIFT\n✦", OR)
 				l.TextScaled = true
 			end
 		end
@@ -2518,7 +2518,7 @@ do
 	local SLOGANS = {
 		{ "DRIFTE · BOOSTE · GAGNE", Color3.fromRGB(255, 200, 60), "DRIFT" },
 		{ "BATS TON RECORD", Color3.fromRGB(90, 220, 255), "CHRONO" },
-		{ "MOREDRIFT", Color3.fromRGB(255, 120, 220), "MORE" },
+		{ "MALL DRIFT", Color3.fromRGB(255, 120, 220), "MALL" },
 		{ "ÉCHAPPE À LA POLICE", Color3.fromRGB(255, 80, 80), "FUIS !" },
 		{ "DEVIENS LE ROI DU DRIFT", Color3.fromRGB(255, 215, 90), "ROI" },
 		{ "KART LICORNE AU MAGASIN", Color3.fromRGB(200, 130, 255), "MAGASIN" },

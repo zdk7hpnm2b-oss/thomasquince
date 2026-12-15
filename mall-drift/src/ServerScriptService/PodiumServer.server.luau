@@ -188,7 +188,7 @@ local function decor(scene: Model, O: Vector3, texteEcran: string)
 		titre.Font = Enum.Font.FredokaOne
 		titre.TextScaled = true
 		titre.TextColor3 = OR
-		titre.Text = "MOREDRIFT"
+		titre.Text = "MALL DRIFT"
 		titre:SetAttribute("SansTraduction", true)
 		titre.Parent = f
 		local trait = Instance.new("UIStroke")

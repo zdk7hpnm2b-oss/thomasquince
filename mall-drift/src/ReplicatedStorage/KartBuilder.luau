@@ -422,7 +422,7 @@ function KartBuilder.Construire(perso: { [string]: any }, cf: CFrame, apercu: bo
 		l.Parent = fondEcran
 		return l
 	end
-	ligne("Marque", UDim2.new(0.6, 0, 0.13, 0), UDim2.new(0.05, 0, 0.05, 0), Color3.fromRGB(90, 200, 255), "MOREDRIFT")
+	ligne("Marque", UDim2.new(0.6, 0, 0.13, 0), UDim2.new(0.05, 0, 0.05, 0), Color3.fromRGB(90, 200, 255), "MALL DRIFT")
 	ligne("Piste", UDim2.new(0.32, 0, 0.13, 0), UDim2.new(0.63, 0, 0.05, 0), Color3.fromRGB(255, 200, 60), "SEC", Enum.TextXAlignment.Right)
 	ligne("Vitesse", UDim2.new(0.45, 0, 0.46, 0), UDim2.new(0.05, 0, 0.22, 0), Color3.new(1, 1, 1), "000")
 	ligne("Unite", UDim2.new(0.3, 0, 0.12, 0), UDim2.new(0.05, 0, 0.68, 0), Color3.fromRGB(150, 150, 160), "KM/H")

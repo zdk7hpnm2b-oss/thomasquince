@@ -1,12 +1,12 @@
-# Page du jeu — textes prêts à coller (MoreDrift)
+# Page du jeu — textes prêts à coller (Mall Drift)
 
 ## 9. Titre (Creator Hub → Configurer → Infos de base → Nom)
 
 | Langue | Titre |
 |---|---|
-| Français (langue source) | MoreDrift 🏎️ Kart Drift & Police |
-| English | MoreDrift 🏎️ Kart Drift & Cops |
-| Español | MoreDrift 🏎️ Drift en Kart y Policía |
+| Français (langue source) | Mall Drift (Go Kart) |
+| English | Mall Drift (Go Kart) |
+| Español | Mall Drift (Go Kart) |
 
 Traductions : Creator Hub → ton expérience → **Localisation** → onglet **Infos de l'expérience**
 (ou « Nom et description ») → ajouter **Anglais** et **Espagnol** → coller titre + description.

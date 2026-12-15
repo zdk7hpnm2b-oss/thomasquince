@@ -240,7 +240,7 @@ degradePage.Rotation = 90
 degradePage.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.1) })
 degradePage.Parent = page
 local titrePage = texte(page, UDim2.new(0.8, 0, 0, 70), UDim2.new(0.1, 0, 0.12, 0), Color3.fromRGB(255, 205, 70))
-titrePage.Text = "MOREDRIFT"
+titrePage.Text = "MALL DRIFT"
 local sousTitrePage = texte(page, UDim2.new(0.8, 0, 0, 40), UDim2.new(0.1, 0, 0.12, 78), Color3.new(1, 1, 1))
 sousTitrePage.Text = "🚓 POLICE  vs  FUGITIFS 🏃"
 local comptePage = texte(page, UDim2.new(0.6, 0, 0, 46), UDim2.new(0.2, 0, 0.72, 0), Color3.fromRGB(255, 215, 80))
@@ -319,7 +319,7 @@ local function creerEcranChargement(parent: Instance): (Frame, TextLabel)
 	t1.Font = Enum.Font.FredokaOne
 	t1.TextScaled = true
 	t1.TextColor3 = Color3.fromRGB(255, 205, 70)
-	t1.Text = "MOREDRIFT"
+	t1.Text = "MALL DRIFT"
 	t1.ZIndex = 101
 	t1.Parent = f
 	local t2 = Instance.new("TextLabel")
@@ -471,7 +471,7 @@ local ROUGE_MENU = Color3.fromRGB(225, 30, 45)
 -- Le titre : GOLDEN MALL en blanc, DRIFT en rouge
 local titreMenu = texte(colonne, UDim2.new(1, 0, 0, 72), UDim2.new(0, 0, 0.05, 0), Color3.new(1, 1, 1))
 titreMenu.RichText = true
-titreMenu.Text = 'MORE<font color="#E11E2D">DRIFT</font>'
+titreMenu.Text = 'MALL <font color="#E11E2D">DRIFT</font>'
 titreMenu.FontFace = POLICE_COURSE
 titreMenu.TextXAlignment = Enum.TextXAlignment.Left
 titreMenu.ZIndex = 22
