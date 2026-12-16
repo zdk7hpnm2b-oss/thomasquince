@@ -19766,7 +19766,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if driftAppuye and driftSens == 0 and math.abs(volant) > 0.25 and math.abs(vAvant) > 12 then
 		driftSens = math.sign(volant)
 		driftDebut = os.clock()
-		vitesseRotation += -driftSens * glisse.CoupDeVolant -- l'arrière décroche (en douceur)
+		vitesseRotation += -driftSens * glisse.CoupDeVolant * (if UI_TACTILE then 0.5 else 1) -- l'arrière décroche (en douceur ; plus doux au téléphone)
 	end
 	if not driftAppuye or math.abs(vAvant) < 6 then
 		driftSens = 0
@@ -19778,12 +19778,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if auSol and driftSens ~= 0 then
 		-- DRIFT ARCADE : le kart rejoint un angle de glisse cible (toujours le même ressenti)
 		local intention = math.clamp(volantLisse * driftSens, -1, 1) -- 1 = on braque dans le virage, -1 = contre-braquage
-		local angle = (glisse.AngleDrift or 32) + (glisse.AngleVolant or 16) * intention + (if mouille then (glisse.AngleMouille or 10) else 0)
+		-- 📱 au téléphone : drift plus réaliste (angle plus petit, entrée plus progressive)
+		local doux = if UI_TACTILE then 0.72 else 1
+		local angle = (glisse.AngleDrift or 32) * doux + (glisse.AngleVolant or 16) * doux * intention + (if mouille then (glisse.AngleMouille or 10) else 0)
 		-- Entrée progressive : l'angle monte de 40 % à 100 % pendant les premiers instants du drift
-		local entree = math.clamp(0.4 + 0.6 * (os.clock() - driftDebut) / (glisse.EntreeDrift or 0.5), 0.4, 1)
+		local entree = math.clamp(0.4 + 0.6 * (os.clock() - driftDebut) / ((glisse.EntreeDrift or 0.5) * (if UI_TACTILE then 1.6 else 1)), 0.4, 1)
 		angle *= entree
 		local cibleCote = -driftSens * math.abs(vAvant) * math.tan(math.rad(math.clamp(angle, 8, 65)))
-		vCote += (cibleCote - vCote) * math.clamp(dt * (glisse.RapiditeDrift or 5), 0, 1)
+		vCote += (cibleCote - vCote) * math.clamp(dt * (glisse.RapiditeDrift or 5) * (if UI_TACTILE then 0.7 else 1), 0, 1)
 	elseif auSol then
 		vCote *= math.exp(-adherence * dt)
 	end
@@ -19793,12 +19795,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if driftAppuye then
 		facteur = math.max(facteur, 0.7) -- on peut tourner sur place en drift
 	end
-	local puissance = s.Rotation * (if driftAppuye then s.RotationDrift else 1)
+	-- (📱 au téléphone, le drift fait tourner moins fort : moins de toupie, plus réaliste)
+	local puissance = s.Rotation * (if driftAppuye then (if UI_TACTILE then 1 + (s.RotationDrift - 1) * 0.55 else s.RotationDrift) else 1)
 	-- Stabilité : à pleine vitesse (hors drift), on braque un peu moins
 	if not driftAppuye then
 		puissance *= 1 - (if UI_TACTILE then 0.12 else 0.3) * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
 	end
-	if UI_TACTILE then
+	if UI_TACTILE and not driftAppuye then
 		puissance *= 1.25 -- 📱 au doigt, le kart doit tourner plus vite et plus franchement
 	end
 	local sens = if vAvant < -1 then -1 else 1
