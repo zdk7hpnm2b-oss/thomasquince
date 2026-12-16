@@ -18698,8 +18698,8 @@ do
 		-- ⚙️ Réglage « Taille des boutons » (0,8 = petits … 1,25 = grands)
 		local tailleReglee = joueur:GetAttribute("TailleBoutons")
 		local facteurTaille = if type(tailleReglee) == "number" then math.clamp(tailleReglee, 0.8, 1.25) else 1
-		local d = math.clamp(math.min(vue.Y * 0.3, vue.X * 0.165), 92, 165) * facteurTaille -- (diamètre du DRIFT : le gros bouton du pouce)
-		local p = math.floor(d * 0.52) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
+		local d = math.clamp(math.min(vue.Y * 0.24, vue.X * 0.13), 80, 132) * facteurTaille -- (≈ 20 % plus petit : on voit mieux la piste) -- (diamètre du DRIFT : le gros bouton du pouce)
+		local p = math.max(math.floor(d * 0.52), 44) -- (petits boutons, ≥ 44 px : la taille d'un doigt)
 		local bord = math.clamp(vue.Y * 0.05, 14, 36)
 		local cx, cy = -bord - d / 2, -bord - d / 2
 		local auto = joueur:GetAttribute("GazAuto") ~= false
@@ -18738,7 +18738,7 @@ do
 		end
 		-- À DROITE : DRIFT dans le coin, GAZ juste à sa gauche (le pouce glisse de l'un à l'autre),
 		-- FREIN au-dessus du GAZ (ou à la place du GAZ en accélération auto)
-		local g = math.floor(d * 0.9)
+		local g = math.floor(d * 0.8)
 		local gx = cx - d / 2 - 12 - g / 2
 		boutonGaz.Size = UDim2.fromOffset(g, g)
 		boutonGaz.Position = UDim2.new(1, gx, 1, cy + (d - g) / 2)
@@ -18754,12 +18754,12 @@ do
 		boutonCam.Position = UDim2.new(1, cx + d * 0.22, 1, cy - d / 2 - 18 - p / 2)
 		boutonRedresser.Position = UDim2.new(1, cx + d * 0.22 - p / 2 - 14 - p * 0.875, 1, cy - d / 2 - 18 - p / 2)
 		-- À GAUCHE : les flèches, le volant ou l'aide « penche le téléphone »
-		local b = math.floor(d * 0.95)
+		local b = math.floor(d * 0.8)
 		flecheGauche.Size = UDim2.fromOffset(b, b)
 		flecheGauche.Position = UDim2.new(0, bord + b / 2, 1, cy + (d - b) / 2)
 		flecheDroite.Size = UDim2.fromOffset(b, b)
 		flecheDroite.Position = UDim2.new(0, bord + b * 1.5 + 16, 1, cy + (d - b) / 2)
-		local v = math.floor(math.clamp(vue.Y * 0.42, 130, 240))
+		local v = math.floor(math.clamp(vue.Y * 0.34, 110, 190))
 		volantEcran.Size = UDim2.fromOffset(v, v)
 		volantEcran.Position = UDim2.new(0, bord + v / 2 + 6, 1, -bord - v / 2)
 		aideInclinaison.Size = UDim2.fromOffset(math.floor(vue.X * 0.3), 26)
