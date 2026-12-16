@@ -146,13 +146,35 @@ local function sansMur(pivot: Vector3, voulu: Vector3, ch: BasePart): Vector3
 	return voulu
 end
 
--- On cache toute l'interface ; ce qui s'allume pendant le tournage est recaché aussitôt
+-- On cache toute l'interface. Pendant le tournage, on RETIENT ce que le jeu demande
+-- (menu qui s'ouvre, course qui se ferme…) pour tout remettre comme il faut en sortant.
+local ecouteurs: { RBXScriptConnection } = {}
+local notreEcriture = false
+local function surveiller(g: Instance)
+	if not g:IsA("ScreenGui") or g == aide or etatsInterfaces[g] ~= nil then
+		return
+	end
+	etatsInterfaces[g] = g.Enabled
+	if g.Enabled then
+		notreEcriture = true
+		g.Enabled = false
+		notreEcriture = false
+	end
+	table.insert(ecouteurs, g:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if notreEcriture or not actif then
+			return
+		end
+		etatsInterfaces[g] = g.Enabled -- (ce que le jeu veut vraiment)
+		if g.Enabled then
+			notreEcriture = true
+			g.Enabled = false
+			notreEcriture = false
+		end
+	end))
+end
 local function cacherInterfaces()
 	for _, g in ipairs(joueur.PlayerGui:GetChildren()) do
-		if g:IsA("ScreenGui") and g ~= aide and g.Enabled then
-			etatsInterfaces[g] = true
-			g.Enabled = false
-		end
+		surveiller(g)
 	end
 end
 
@@ -305,6 +327,10 @@ local function activer(oui: boolean)
 		RunService:BindToRenderStep("ModePhoto", Enum.RenderPriority.Camera.Value + 20, cadrer)
 	else
 		RunService:UnbindFromRenderStep("ModePhoto")
+		for _, c in ipairs(ecouteurs) do
+			c:Disconnect()
+		end
+		ecouteurs = {}
 		for g, etait in pairs(etatsInterfaces) do
 			if g.Parent then
 				g.Enabled = etait
@@ -369,4 +395,39 @@ end)
 -- Si le personnage réapparaît, on sort proprement du mode tournage
 joueur.CharacterAdded:Connect(function()
 	activer(false)
+end)
+
+-- Police : petit avertissement (1 s) quand elle te repère ; si elle t'attrape,
+-- on quitte le mode tournage tout seul pour que la scène « STOP » se voie (et se filme !)
+local function arrete()
+	if actif then
+		activer(false)
+	end
+end
+joueur:GetAttributeChangedSignal("AnimArrestation"):Connect(function()
+	local v = joueur:GetAttribute("AnimArrestation")
+	if type(v) == "string" and v ~= "" then
+		arrete()
+	end
+end)
+task.spawn(function()
+	local remotes = game:GetService("ReplicatedStorage"):WaitForChild("MallDriftRemotes", 120)
+	local alerte = remotes and remotes:WaitForChild("Alerte", 120)
+	if not alerte then
+		return
+	end
+	alerte.OnClientEvent:Connect(function(info)
+		if type(info) ~= "table" or not actif then
+			return
+		end
+		if info.etat == "repere" then
+			texteAide.TextColor3 = Color3.fromRGB(255, 90, 90)
+			montrer("🚨 POLICE !", 0.9)
+			task.delay(1.4, function()
+				texteAide.TextColor3 = Color3.new(1, 1, 1)
+			end)
+		elseif info.etat == "attrape" then
+			arrete()
+		end
+	end)
 end)

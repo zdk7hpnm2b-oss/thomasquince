@@ -188,7 +188,7 @@ end
 local aide = label("Aide", hud, UDim2.new(1, -32, 0, 18), UDim2.new(0, 16, 1, -30))
 aide.TextXAlignment = Enum.TextXAlignment.Left
 aide.TextTransparency = 0.25
-aide.Text = "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite"
+aide.Text = "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : tournage  ·  MENU en haut à droite"
 aide.Visible = not Ecran.Tactile() -- (sur téléphone : pas de touches clavier, et la place est prise par les boutons)
 
 -- Le compteur de drift (au centre, en bas)
@@ -633,8 +633,8 @@ local function majInfosHUD()
 	aide.Visible = not tuto and not Ecran.Tactile()
 	-- (pendant une partie, le bouton MENU est caché : l'aide n'en parle donc pas)
 	aide.Text = if joueur:GetAttribute("Role") ~= nil
-		then "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo"
-		else "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite"
+		then "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : tournage"
+		else "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : tournage  ·  MENU en haut à droite"
 end
 joueur:GetAttributeChangedSignal("EnTuto"):Connect(majInfosHUD)
 joueur:GetAttributeChangedSignal("MenuGarage"):Connect(majInfosHUD)

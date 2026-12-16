@@ -320,8 +320,8 @@ local D: { { string } } = {
 	{ "Plus de tour aujourd'hui : reviens demain, ou achète des tours au magasin !", "No more spins today: come back tomorrow, or buy spins in the shop!", "No quedan giros hoy: ¡vuelve mañana o compra giros en la tienda!" },
 
 	-- HUD DE CONDUITE -------------------------------------------------------
-	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo  ·  MENU en haut à droite", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: photo  ·  MENU top right", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: foto  ·  MENÚ arriba a la derecha" },
-	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : photo", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: photo", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: foto" },
+	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : tournage  ·  MENU en haut à droite", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: film mode  ·  MENU top right", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: rodaje  ·  MENÚ arriba a la derecha" },
+	{ "Maj : drift  ·  V : caméra  ·  R : redresser  ·  P : tournage", "Shift: drift  ·  V: camera  ·  R: flip  ·  P: film mode", "Mayús: drift  ·  V: cámara  ·  R: enderezar  ·  P: rodaje" },
 	{ "SCORE  %d", "SCORE  %d", "PUNTOS  %d" },
 	{ "RECORD  %d", "BEST  %d", "RÉCORD  %d" },
 	{ "NIV. %d", "LVL %d", "NIV. %d" },
@@ -364,6 +364,7 @@ local D: { { string } } = {
 	{ "le serveur n'a pas donné le contrôle du kart", "the server didn't give kart control", "el servidor no dio el control del kart" },
 	{ "obstacle devant le kart ?", "obstacle in front of the kart?", "¿obstáculo delante del kart?" },
 	{ "🎬 MODE TOURNAGE · C : plan suivant · B : effets · X : caméra fixe ici · P : quitter", "🎬 FILM MODE · C: next shot · B: effects · X: fixed camera here · P: exit", "🎬 MODO RODAJE · C: siguiente plano · B: efectos · X: cámara fija aquí · P: salir" },
+	{ "🚨 POLICE !", "🚨 POLICE!", "🚨 ¡POLICÍA!" },
 	{ "🎬 POURSUITE", "🎬 CHASE", "🎬 PERSECUCIÓN" },
 	{ "🎬 RAS DU SOL", "🎬 LOW ANGLE", "🎬 A RAS DE SUELO" },
 	{ "🎬 CÔTÉ", "🎬 SIDE", "🎬 LATERAL" },
