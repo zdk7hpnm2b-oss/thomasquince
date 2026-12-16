@@ -2069,11 +2069,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 	--   • à grande vitesse on braque un peu moins (sauf en drift) : on tourne au lieu de partir en glisse
 	if modeT then
 		if modeT ~= "fleches" then
-			volant = math.sign(volant) * math.abs(volant) ^ 1.5
+			volant = math.sign(volant) * math.abs(volant) ^ 1.15 -- (courbe légère : le joystick répond vite)
 		end
 		if not driftAppuye then
 			local vMaxKart = (kart.stats and kart.stats.VitesseMax) or 60
-			volant *= 1 - 0.35 * math.clamp(vitesse / vMaxKart, 0, 1)
+			volant *= 1 - 0.12 * math.clamp(vitesse / vMaxKart, 0, 1)
 		end
 	end
 	-- 🤖 Assistance de conduite (si activée dans les réglages)
@@ -2083,7 +2083,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local sensibilite = joueur:GetAttribute("SensibiliteVolant")
 	sensibilite = if type(sensibilite) == "number" then math.clamp(sensibilite, 0.5, 1.5) else 1
 	volant = math.clamp(volant * (0.6 + 0.4 * sensibilite), -1, 1)
-	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then (if modeT then 6 else 9) else 12) * sensibilite
+	local vitesseVolant = (if math.abs(volant) > math.abs(volantLisse) then (if modeT then 12 else 9) else 14) * sensibilite
 	volantLisse += (volant - volantLisse) * math.clamp(dt * vitesseVolant, 0, 1)
 	if depart then
 		local t = os.clock() - depart.debut
@@ -2235,14 +2235,17 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 
 	-- 3) Tourner (en drift, on tourne beaucoup plus : 360 possibles !)
-	local facteur = math.clamp(math.abs(vAvant) / 12, 0, 1)
+	local facteur = math.clamp(math.abs(vAvant) / (if UI_TACTILE then 7 else 12), 0, 1)
 	if driftAppuye then
 		facteur = math.max(facteur, 0.7) -- on peut tourner sur place en drift
 	end
 	local puissance = s.Rotation * (if driftAppuye then s.RotationDrift else 1)
 	-- Stabilité : à pleine vitesse (hors drift), on braque un peu moins
 	if not driftAppuye then
-		puissance *= 1 - 0.3 * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
+		puissance *= 1 - (if UI_TACTILE then 0.12 else 0.3) * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
+	end
+	if UI_TACTILE then
+		puissance *= 1.25 -- 📱 au doigt, le kart doit tourner plus vite et plus franchement
 	end
 	local sens = if vAvant < -1 then -1 else 1
 	local rotationCible = -volantLisse * puissance * facteur * sens
