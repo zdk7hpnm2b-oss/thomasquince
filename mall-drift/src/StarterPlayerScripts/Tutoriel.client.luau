@@ -446,6 +446,78 @@ local function montrerEtape(n: number)
 	TweenService:Create(titre, TweenInfo.new(0.35, Enum.EasingStyle.Quint), { Position = UDim2.new(0, 30, 0, 32), TextTransparency = 0 }):Play()
 end
 
+-- 🎯 LE BUT DU JEU : expliqué clairement à la fin du tuto (les nouveaux ne savaient pas quoi faire)
+local function montrerBut()
+	local fond = Instance.new("TextButton")
+	fond.AutoButtonColor = false
+	fond.Text = ""
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(0, 0, 0)
+	fond.BackgroundTransparency = 0.35
+	fond.ZIndex = 50
+	fond.Parent = gui
+	local cadre = Instance.new("Frame")
+	cadre.AnchorPoint = Vector2.new(0.5, 0.5)
+	cadre.Position = UDim2.fromScale(0.5, 0.5)
+	cadre.Size = UDim2.fromOffset(560, 330)
+	cadre.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+	cadre.ZIndex = 51
+	cadre.Parent = fond
+	coins(cadre, 18)
+	local bord = Instance.new("UIStroke")
+	bord.Color = OR
+	bord.Thickness = 2
+	bord.Parent = cadre
+	local echelle = Instance.new("UIScale")
+	local vue = workspace.CurrentCamera.ViewportSize
+	echelle.Scale = math.clamp(math.min((vue.X - 30) / 560, (vue.Y - 30) / 330), 0.45, 1.3)
+	echelle.Parent = cadre
+	local function ligne(t: string, y: number, h: number, couleur: Color3, centre: boolean?)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.new(1, -40, 0, h)
+		l.Position = UDim2.fromOffset(20, y)
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextWrapped = true
+		l.TextColor3 = couleur
+		l.TextXAlignment = if centre then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		l.ZIndex = 52
+		l.Text = t
+		l.Parent = cadre
+	end
+	ligne("LE BUT DU JEU", 14, 40, OR, true)
+	ligne("🏁 DRIFTE dans le mall : chaque drift te rapporte des 💰 et de l'XP", 66, 44, Color3.new(1, 1, 1))
+	ligne("🚓 La POLICE te poursuit : reste hors de sa vue 6 s pour la semer", 116, 44, Color3.new(1, 1, 1))
+	ligne("🏎️ Avec tes 💰, achète des karts PLUS RAPIDES au GARAGE", 166, 44, Color3.new(1, 1, 1))
+	ligne("🌐 EN LIGNE : Police contre Fugitifs, attrape-les ou échappe-toi !", 216, 44, Color3.new(1, 1, 1))
+	local ok = Instance.new("TextButton")
+	ok.AnchorPoint = Vector2.new(0.5, 0)
+	ok.Position = UDim2.new(0.5, 0, 0, 270)
+	ok.Size = UDim2.fromOffset(240, 46)
+	ok.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+	ok.TextColor3 = Color3.new(1, 1, 1)
+	ok.Font = Enum.Font.FredokaOne
+	ok.TextScaled = true
+	ok.Text = "J'AI COMPRIS !"
+	ok.ZIndex = 52
+	ok.Parent = cadre
+	coins(ok, 12)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
+	marge.Parent = ok
+	local fini = false
+	ok.Activated:Connect(function()
+		fini = true
+	end)
+	local debut = os.clock()
+	while not fini and os.clock() - debut < 25 do
+		task.wait(0.1)
+	end
+	fond:Destroy()
+end
+
 local function terminer(vu: boolean, echec: boolean?)
 	if not enCours then
 		return
@@ -463,6 +535,7 @@ local function terminer(vu: boolean, echec: boolean?)
 		afficherTouches({})
 		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 1.6)
 		task.wait(2)
+		montrerBut()
 	end
 	TweenService:Create(echelleCarte, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.3)

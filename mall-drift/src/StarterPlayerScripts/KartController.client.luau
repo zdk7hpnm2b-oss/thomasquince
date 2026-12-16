@@ -1902,7 +1902,7 @@ local assistance = (function()
 		elseif reglage == "forte" then
 			force = 1
 		elseif reglage == nil or reglage == "auto" then
-			force = if Ecran.Tactile() then 0.55 else 0
+			force = if Ecran.InterfaceTactile() then 0.8 else 0 -- (téléphone : aide plus forte, les couloirs sont durs au doigt)
 		end
 		if force <= 0 or vitesseAvant < 8 or gaz < 0 then
 			return volant, gaz

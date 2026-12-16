@@ -736,6 +736,15 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		flash.BackgroundTransparency = 0.5
 		TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 	end)
+	-- 💡 L'astuce : un kart plus rapide sème la police (donne envie de progresser / d'acheter)
+	task.delay(1.8, function()
+		sousTampon.Text = "💡 Un kart plus rapide sème la police : GARAGE !"
+		sousTampon.Size = UDim2.new(0.8, 0, 0, 34)
+		sousTampon.Position = UDim2.fromScale(0.5, 0.86)
+		sousTampon.TextColor3 = Color3.fromRGB(255, 220, 90)
+		sousTampon.ZIndex = 13
+		sousTampon.Visible = true
+	end)
 	-- Fin : fondu au noir, puis on rend l'écran (le serveur ramène au garage pendant le noir :
 	-- on part alors DIRECTEMENT au menu, sans passer par le garage)
 	task.delay(DUREE_CINEMATIQUE, function()

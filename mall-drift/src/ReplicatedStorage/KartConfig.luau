@@ -84,7 +84,7 @@ Config.Karts = {
 	Galaxie = {
 		Nom = "Licorne Galaxie", Niveau = 1, Ordre = 5,
 		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 399",
-		Description = "ÉDITION EXCLUSIVE ✨ Arc-en-ciel animé, ailes néon, paillettes d'étoiles !",
+		Description = "LE PLUS RAPIDE ✨ 76 km/h : la police ne te rattrape plus !",
 		VitesseMax = 76, Acceleration = 50, Freinage = 85,
 		Rotation = 2.9, RotationDrift = 2.4, Adherence = 3.2, AdherenceDrift = 0.26, Boost = 28,
 	},
@@ -92,7 +92,7 @@ Config.Karts = {
 	Traineau = {
 		Nom = "Traîneau de Noël", Niveau = 1, Ordre = 6,
 		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 199",
-		Description = "ÉDITION NOËL 🎄 Patins dorés, clochettes et sac de cadeaux !",
+		Description = "ÉDITION NOËL 🎄 72 km/h : tu sèmes la police !",
 		VitesseMax = 72, Acceleration = 46, Freinage = 82,
 		Rotation = 2.8, RotationDrift = 2.4, Adherence = 3, AdherenceDrift = 0.24, Boost = 26,
 	},
@@ -212,12 +212,12 @@ Config.Noel = { Actif = noelEnCours() }
 -- (tant que c'est 0, l'achat est gratuit dans Studio pour tester).
 Config.Boutique = {
 	-- ⭐ OFFRES
-	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
+	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart le PLUS RAPIDE (76 km/h) : la police ne te rattrape plus !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
 	{ Id = "PackLegende", AleatoirePayant = true, Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
 	{ Id = "PackDemarrage", AleatoirePayant = true, Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
 	-- 🎄 NOËL (seulement pendant les fêtes)
-	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
+	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël (72 km/h, sème la police) + traînée Flocons + tenue de Noël", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
 	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
 	{ Id = "TraineeFlocons", Icone = "❄️", Couleur = Color3.fromRGB(90, 170, 255), Categorie = "Noël", Nom = "❄️ Traînée Flocons", Description = "Des flocons de neige derrière ton kart", Trainee = "Flocons", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
 	{ Id = "TenueNoel", Icone = "🎅", Couleur = Color3.fromRGB(30, 150, 70), Categorie = "Noël", Nom = "🎅 Tenue de Noël", Description = "Bonnet et écharpe de Noël pour ton pilote", Tenue = "Noel", ProduitId = 0, PrixAffiche = "R$ 49", Unique = true },
@@ -234,7 +234,7 @@ Config.Boutique = {
 	-- 💰 PIÈCES
 	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 7 500 pièces", Description = "Le Bolide Sport tout de suite !", Pieces = 7500, ProduitId = 0, PrixAffiche = "R$ 149" },
-	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 30 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï tout de suite !", Pieces = 30000, ProduitId = 0, PrixAffiche = "R$ 449" },
+	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 30 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï (74 km/h) tout de suite !", Pieces = 30000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
 -- 👑 PASS VIP en GAME PASS (recommandé) : crée un « Pass » sur le Creator Hub (ton expérience >
 -- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
@@ -287,7 +287,12 @@ Config.IconeDeLEmoji = {
 	["🔄"] = "Reapparaitre", ["R$"] = "Robux", ["🍔"] = "Burger", ["🍕"] = "Pizza", ["🐱"] = "Chat",
 }
 -- Renvoie l'image Roblox d'une icône (ou nil s'il faut garder l'emoji)
+-- (false : les images du pack s'affichaient en carrés gris barrés chez les joueurs → on garde les emojis)
+Config.IconesActives = false
 function Config.ImageIcone(emojiOuNom: string): string?
+	if not Config.IconesActives then
+		return nil
+	end
 	local nom = Config.IconeDeLEmoji[emojiOuNom] or emojiOuNom
 	local id = Config.Icones[nom]
 	if type(id) == "number" and id > 0 then
@@ -574,17 +579,17 @@ Config.Securite = {
 	Policiers = 3, -- nombre de policiers au rez-de-chaussée (ils patrouillent à pied)
 	PoliciersEtage = 2, -- nombre de policiers au 1er étage
 	VitessePatrouille = 10, -- à pied, en patrouille
-	TempsMonteeKart = 0.8, -- quand il te voit, il saute dans son kart de police (secondes)
-	VitessePoursuite = 46, -- en kart de police (le kart Basique monte à 50 : ça se joue à peu !)
-	Rattrapage = 12, -- vitesse en plus quand le policier est loin derrière (il ne lâche rien)
-	Sprint = 8, -- petit coup d'accélération dans les derniers mètres pour te toucher
-	DistanceVue = 110, -- jusqu'où un policier voit
-	AngleVue = 75, -- largeur du regard (degrés de chaque côté)
+	TempsMonteeKart = 1.4, -- quand il te voit, il saute dans son kart de police (secondes)
+	VitessePoursuite = 40, -- en kart de police (le kart Basique monte à 50 : ça se joue à peu !)
+	Rattrapage = 8, -- vitesse en plus quand le policier est loin derrière (il ne lâche rien)
+	Sprint = 5, -- petit coup d'accélération dans les derniers mètres pour te toucher
+	DistanceVue = 90, -- jusqu'où un policier voit
+	AngleVue = 60, -- largeur du regard (degrés de chaque côté)
 	DistanceOuie = 20, -- trop près = il t'entend même de dos
-	Radio = 4, -- secondes pendant lesquelles il sait encore où tu es après t'avoir perdu de vue
+	Radio = 3, -- secondes pendant lesquelles il sait encore où tu es après t'avoir perdu de vue
 	DistanceRenfort = 160, -- les collègues à cette distance viennent en renfort
 	DistanceArrestation = 6.5, -- il doit vraiment toucher ton kart (un kart fait 6 de long), au même niveau, sans rien entre vous
-	TempsPourSemer = 8, -- secondes sans être vu pour le semer
+	TempsPourSemer = 6, -- secondes sans être vu pour le semer
 	DureeGlissade = 2.5, -- un policier sur le sol mouillé glisse et tombe
 	BonusSemer = 150, -- XP gagnée quand tu sèmes la police
 	BonusGlissade = 100, -- XP gagnée quand un policier qui te poursuit glisse
@@ -600,7 +605,7 @@ Config.Partie = {
 	JoueursMin = 2, -- joueurs nécessaires pour lancer une manche
 	Intermission = 12, -- secondes sur la page d'attente avant le tirage au sort
 	DureeManche = 300, -- durée d'une manche (5 minutes)
-	AvanceFugitifs = 8, -- secondes d'avance des fugitifs (la police reste bloquée après le vert)
+	AvanceFugitifs = 12, -- secondes d'avance des fugitifs (la police reste bloquée après le vert)
 	DistanceArrestation = 8, -- distance entre les centres des deux karts (un kart fait 6 de long) : ils se touchent = arrestation
 	XPVictoire = 300, -- XP pour chaque joueur de l'équipe gagnante
 	XPParticipation = 50, -- XP pour tous les participants
@@ -610,7 +615,7 @@ Config.Partie = {
 	--   • RÉAPPARAÎTRE (gratuit)   • ⚡ VENGEANCE (payant) : celui qui t'a eu perd une vie
 	Vies = 3,
 	DelaiChoix = 12, -- secondes pour choisir (sinon on réapparaît tout seul)
-	ProtectionReapparition = 5, -- secondes où l'on ne peut pas être arrêté après être revenu
+	ProtectionReapparition = 8, -- secondes où l'on ne peut pas être arrêté après être revenu
 	ProduitVengeance = 0, -- numéro du Produit pour développeurs « Vengeance » (0 = gratuit dans Studio)
 	PrixVengeance = "R$ 25",
 	-- DRIFT BATTLE (défi solo, se lance tout de suite depuis le menu) : pas de police,

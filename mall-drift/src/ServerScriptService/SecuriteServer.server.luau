@@ -757,6 +757,9 @@ end
 ---------------------------------------------------------------------
 -- Le cerveau d'un garde (tourne en boucle)
 ---------------------------------------------------------------------
+-- Vitesse de pointe récente de chaque fugitif (lissée) : sert à plafonner la police
+local pointeFugitif: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 local function cerveau(g: Garde)
 	g.hum.WalkSpeed = R.VitessePatrouille
 	while g.modele.Parent and g.hum.Health > 0 do
@@ -828,7 +831,14 @@ local function cerveau(g: Garde)
 				if distance < 16 then
 					bonus = R.Sprint or 8
 				end
-				g.hum.WalkSpeed = R.VitessePoursuite + bonus
+				-- ⚖️ ÉQUITABLE : jamais plus rapide que ~88 % de la vitesse de pointe récente du fugitif
+				-- (téléphone, petit kart : il peut toujours s'échapper ; il se fait prendre s'il tape un mur
+				-- ou s'arrête — et un kart plus rapide sème la police encore plus facilement)
+				local vNow = aplat(k.chassis.AssemblyLinearVelocity).Magnitude
+				local p = math.max(vNow, (pointeFugitif[k.joueur] or vNow) * 0.985)
+				pointeFugitif[k.joueur] = p
+				local plafond = math.max(26, p * 0.88) + (if distance < 16 then 2 else 0)
+				g.hum.WalkSpeed = math.min(R.VitessePoursuite + bonus, plafond)
 				-- Arrestation SEULEMENT s'il te touche vraiment : tout près, au même niveau
 				-- (pas sous la rampe ni à l'autre étage) et rien entre lui et ton kart
 				local touche = distance < R.DistanceArrestation and math.abs(ecart.Y) < 4.5

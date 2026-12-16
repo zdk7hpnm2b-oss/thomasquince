@@ -1349,7 +1349,7 @@ Config.Karts = {
 	Galaxie = {
 		Nom = "Licorne Galaxie", Niveau = 1, Ordre = 5,
 		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 399",
-		Description = "ÉDITION EXCLUSIVE ✨ Arc-en-ciel animé, ailes néon, paillettes d'étoiles !",
+		Description = "LE PLUS RAPIDE ✨ 76 km/h : la police ne te rattrape plus !",
 		VitesseMax = 76, Acceleration = 50, Freinage = 85,
 		Rotation = 2.9, RotationDrift = 2.4, Adherence = 3.2, AdherenceDrift = 0.26, Boost = 28,
 	},
@@ -1357,7 +1357,7 @@ Config.Karts = {
 	Traineau = {
 		Nom = "Traîneau de Noël", Niveau = 1, Ordre = 6,
 		Exclusif = true, ProduitId = 0, PrixAffiche = "R$ 199",
-		Description = "ÉDITION NOËL 🎄 Patins dorés, clochettes et sac de cadeaux !",
+		Description = "ÉDITION NOËL 🎄 72 km/h : tu sèmes la police !",
 		VitesseMax = 72, Acceleration = 46, Freinage = 82,
 		Rotation = 2.8, RotationDrift = 2.4, Adherence = 3, AdherenceDrift = 0.24, Boost = 26,
 	},
@@ -1477,12 +1477,12 @@ Config.Noel = { Actif = noelEnCours() }
 -- (tant que c'est 0, l'achat est gratuit dans Studio pour tester).
 Config.Boutique = {
 	-- ⭐ OFFRES
-	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart EXCLUSIF : arc-en-ciel animé, ailes néon, paillettes !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
+	{ Id = "KartGalaxie", Icone = "🦄", Couleur = Color3.fromRGB(230, 70, 200), Badge = "EXCLUSIF", Categorie = "Offres", Nom = "🦄 Kart Licorne Galaxie", Description = "Le kart le PLUS RAPIDE (76 km/h) : la police ne te rattrape plus !", Kart = "Galaxie", ProduitId = 0, PrixAffiche = "R$ 399", Promo = true },
 	{ Id = "PassVIP", Icone = "👑", Couleur = Color3.fromRGB(255, 185, 0), Badge = "MEILLEURE OFFRE", Categorie = "Offres", Nom = "👑 Pass VIP", Description = "Pièces x2 À VIE + 2 tours de roue gratuits par jour + 👑 VIP", ProduitId = 0, PrixAffiche = "R$ 299", Unique = true },
 	{ Id = "PackLegende", AleatoirePayant = true, Icone = "🏆", Couleur = Color3.fromRGB(255, 120, 20), Badge = "LÉGENDAIRE", Categorie = "Offres", Nom = "🏆 Méga pack Légende", Description = "10 000 💰 + Chrome miroir + Lave + traînée de Feu + 5 tours de roue", Pieces = 10000, Premiums = { "Chrome miroir", "Lave" }, Trainee = "Feu", Tours = 5, ProduitId = 0, PrixAffiche = "R$ 799", Unique = true },
 	{ Id = "PackDemarrage", AleatoirePayant = true, Icone = "🎁", Couleur = Color3.fromRGB(150, 70, 255), Badge = "PROMO", Categorie = "Offres", Nom = "🎁 Pack de démarrage", Description = "1 000 💰 + la peinture Or 24 carats + 2 tours de roue", Pieces = 1000, Premium = "Or 24 carats", Tours = 2, ProduitId = 0, PrixAffiche = "R$ 45", Unique = true },
 	-- 🎄 NOËL (seulement pendant les fêtes)
-	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël + la traînée Flocons + la tenue de Noël du pilote", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
+	{ Id = "PackNoel", Icone = "🎁", Couleur = Color3.fromRGB(200, 25, 40), Badge = "-25%", Categorie = "Noël", Nom = "🎁 Pack Noël", Description = "Le Traîneau de Noël (72 km/h, sème la police) + traînée Flocons + tenue de Noël", Kart = "Traineau", Trainee = "Flocons", Tenue = "Noel", Pack = true, ProduitId = 0, PrixAffiche = "R$ 249", Unique = true },
 	{ Id = "KartTraineau", Icone = "🛷", Couleur = Color3.fromRGB(220, 40, 50), Badge = "NOËL", Categorie = "Noël", Nom = "🛷 Traîneau de Noël", Description = "Patins dorés, clochettes et sac de cadeaux : le kart des fêtes !", Kart = "Traineau", ProduitId = 0, PrixAffiche = "R$ 199" },
 	{ Id = "TraineeFlocons", Icone = "❄️", Couleur = Color3.fromRGB(90, 170, 255), Categorie = "Noël", Nom = "❄️ Traînée Flocons", Description = "Des flocons de neige derrière ton kart", Trainee = "Flocons", ProduitId = 0, PrixAffiche = "R$ 79", Unique = true },
 	{ Id = "TenueNoel", Icone = "🎅", Couleur = Color3.fromRGB(30, 150, 70), Categorie = "Noël", Nom = "🎅 Tenue de Noël", Description = "Bonnet et écharpe de Noël pour ton pilote", Tenue = "Noel", ProduitId = 0, PrixAffiche = "R$ 49", Unique = true },
@@ -1499,7 +1499,7 @@ Config.Boutique = {
 	-- 💰 PIÈCES
 	{ Id = "Pieces1000", Icone = "💰", Couleur = Color3.fromRGB(40, 190, 90), Categorie = "Pièces", Nom = "💰 1 500 pièces", Description = "Le Chariot Turbo tout de suite !", Pieces = 1500, ProduitId = 0, PrixAffiche = "R$ 49" },
 	{ Id = "Pieces5000", Icone = "💰", Couleur = Color3.fromRGB(20, 170, 120), Badge = "POPULAIRE", Categorie = "Pièces", Nom = "💰 7 500 pièces", Description = "Le Bolide Sport tout de suite !", Pieces = 7500, ProduitId = 0, PrixAffiche = "R$ 149" },
-	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 30 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï tout de suite !", Pieces = 30000, ProduitId = 0, PrixAffiche = "R$ 449" },
+	{ Id = "Pieces15000", Icone = "💎", Couleur = Color3.fromRGB(0, 170, 210), Badge = "+ DE VALEUR", Categorie = "Pièces", Nom = "💰 30 000 pièces", Description = "Le coffre géant : le Kart Pro Dubaï (74 km/h) tout de suite !", Pieces = 30000, ProduitId = 0, PrixAffiche = "R$ 449" },
 }
 -- 👑 PASS VIP en GAME PASS (recommandé) : crée un « Pass » sur le Creator Hub (ton expérience >
 -- Monétisation > Passes), mets son numéro ici. Un Game Pass apparaît aussi dans l'onglet
@@ -1552,7 +1552,12 @@ Config.IconeDeLEmoji = {
 	["🔄"] = "Reapparaitre", ["R$"] = "Robux", ["🍔"] = "Burger", ["🍕"] = "Pizza", ["🐱"] = "Chat",
 }
 -- Renvoie l'image Roblox d'une icône (ou nil s'il faut garder l'emoji)
+-- (false : les images du pack s'affichaient en carrés gris barrés chez les joueurs → on garde les emojis)
+Config.IconesActives = false
 function Config.ImageIcone(emojiOuNom: string): string?
+	if not Config.IconesActives then
+		return nil
+	end
 	local nom = Config.IconeDeLEmoji[emojiOuNom] or emojiOuNom
 	local id = Config.Icones[nom]
 	if type(id) == "number" and id > 0 then
@@ -1839,17 +1844,17 @@ Config.Securite = {
 	Policiers = 3, -- nombre de policiers au rez-de-chaussée (ils patrouillent à pied)
 	PoliciersEtage = 2, -- nombre de policiers au 1er étage
 	VitessePatrouille = 10, -- à pied, en patrouille
-	TempsMonteeKart = 0.8, -- quand il te voit, il saute dans son kart de police (secondes)
-	VitessePoursuite = 46, -- en kart de police (le kart Basique monte à 50 : ça se joue à peu !)
-	Rattrapage = 12, -- vitesse en plus quand le policier est loin derrière (il ne lâche rien)
-	Sprint = 8, -- petit coup d'accélération dans les derniers mètres pour te toucher
-	DistanceVue = 110, -- jusqu'où un policier voit
-	AngleVue = 75, -- largeur du regard (degrés de chaque côté)
+	TempsMonteeKart = 1.4, -- quand il te voit, il saute dans son kart de police (secondes)
+	VitessePoursuite = 40, -- en kart de police (le kart Basique monte à 50 : ça se joue à peu !)
+	Rattrapage = 8, -- vitesse en plus quand le policier est loin derrière (il ne lâche rien)
+	Sprint = 5, -- petit coup d'accélération dans les derniers mètres pour te toucher
+	DistanceVue = 90, -- jusqu'où un policier voit
+	AngleVue = 60, -- largeur du regard (degrés de chaque côté)
 	DistanceOuie = 20, -- trop près = il t'entend même de dos
-	Radio = 4, -- secondes pendant lesquelles il sait encore où tu es après t'avoir perdu de vue
+	Radio = 3, -- secondes pendant lesquelles il sait encore où tu es après t'avoir perdu de vue
 	DistanceRenfort = 160, -- les collègues à cette distance viennent en renfort
 	DistanceArrestation = 6.5, -- il doit vraiment toucher ton kart (un kart fait 6 de long), au même niveau, sans rien entre vous
-	TempsPourSemer = 8, -- secondes sans être vu pour le semer
+	TempsPourSemer = 6, -- secondes sans être vu pour le semer
 	DureeGlissade = 2.5, -- un policier sur le sol mouillé glisse et tombe
 	BonusSemer = 150, -- XP gagnée quand tu sèmes la police
 	BonusGlissade = 100, -- XP gagnée quand un policier qui te poursuit glisse
@@ -1865,7 +1870,7 @@ Config.Partie = {
 	JoueursMin = 2, -- joueurs nécessaires pour lancer une manche
 	Intermission = 12, -- secondes sur la page d'attente avant le tirage au sort
 	DureeManche = 300, -- durée d'une manche (5 minutes)
-	AvanceFugitifs = 8, -- secondes d'avance des fugitifs (la police reste bloquée après le vert)
+	AvanceFugitifs = 12, -- secondes d'avance des fugitifs (la police reste bloquée après le vert)
 	DistanceArrestation = 8, -- distance entre les centres des deux karts (un kart fait 6 de long) : ils se touchent = arrestation
 	XPVictoire = 300, -- XP pour chaque joueur de l'équipe gagnante
 	XPParticipation = 50, -- XP pour tous les participants
@@ -1875,7 +1880,7 @@ Config.Partie = {
 	--   • RÉAPPARAÎTRE (gratuit)   • ⚡ VENGEANCE (payant) : celui qui t'a eu perd une vie
 	Vies = 3,
 	DelaiChoix = 12, -- secondes pour choisir (sinon on réapparaît tout seul)
-	ProtectionReapparition = 5, -- secondes où l'on ne peut pas être arrêté après être revenu
+	ProtectionReapparition = 8, -- secondes où l'on ne peut pas être arrêté après être revenu
 	ProduitVengeance = 0, -- numéro du Produit pour développeurs « Vengeance » (0 = gratuit dans Studio)
 	PrixVengeance = "R$ 25",
 	-- DRIFT BATTLE (défi solo, se lance tout de suite depuis le menu) : pas de police,
@@ -3131,6 +3136,18 @@ local D: { { string } } = {
 	{ "COINCÉ ?", "STUCK?", "¿ATASCADO?" },
 	{ "🚓 POLICE DU MALL", "🚓 MALL POLICE", "🚓 POLICÍA DEL MALL" },
 	{ "MALL DRIFT ✦ DUBAÏ", "MALL DRIFT ✦ DUBAI", "MALL DRIFT ✦ DUBÁI" },
+	{ "Le kart le PLUS RAPIDE (76 km/h) : la police ne te rattrape plus !", "The FASTEST kart (76 km/h): the police can't catch you anymore!", "El kart MÁS RÁPIDO (76 km/h): ¡la policía ya no te alcanza!" },
+	{ "Le Traîneau de Noël (72 km/h, sème la police) + traînée Flocons + tenue de Noël", "The Christmas Sleigh (72 km/h, loses the police) + Snowflake trail + Christmas outfit", "El Trineo de Navidad (72 km/h, despista a la policía) + estela Copos + traje navideño" },
+	{ "Le coffre géant : le Kart Pro Dubaï (74 km/h) tout de suite !", "The giant chest: the Pro Dubai Kart (74 km/h) right away!", "El cofre gigante: ¡el Kart Pro Dubái (74 km/h) ya mismo!" },
+	{ "LE PLUS RAPIDE ✨ 76 km/h : la police ne te rattrape plus !", "THE FASTEST ✨ 76 km/h: the police can't catch you anymore!", "EL MÁS RÁPIDO ✨ 76 km/h: ¡la policía ya no te alcanza!" },
+	{ "ÉDITION NOËL 🎄 72 km/h : tu sèmes la police !", "CHRISTMAS EDITION 🎄 72 km/h: you lose the police!", "EDICIÓN NAVIDAD 🎄 72 km/h: ¡despistas a la policía!" },
+	{ "💡 Un kart plus rapide sème la police : GARAGE !", "💡 A faster kart loses the police: GARAGE!", "💡 Un kart más rápido despista a la policía: ¡GARAJE!" },
+	{ "LE BUT DU JEU", "HOW TO PLAY", "CÓMO SE JUEGA" },
+	{ "🏁 DRIFTE dans le mall : chaque drift te rapporte des 💰 et de l'XP", "🏁 DRIFT in the mall: every drift earns you 💰 and XP", "🏁 DERRAPA en el mall: cada derrape te da 💰 y XP" },
+	{ "🚓 La POLICE te poursuit : reste hors de sa vue 6 s pour la semer", "🚓 The POLICE chase you: stay out of sight for 6 s to lose them", "🚓 La POLICÍA te persigue: escóndete 6 s para despistarla" },
+	{ "🏎️ Avec tes 💰, achète des karts PLUS RAPIDES au GARAGE", "🏎️ Spend your 💰 on FASTER karts in the GARAGE", "🏎️ Con tus 💰, compra karts MÁS RÁPIDOS en el GARAJE" },
+	{ "🌐 EN LIGNE : Police contre Fugitifs, attrape-les ou échappe-toi !", "🌐 ONLINE: Police vs Runaways, catch them or escape!", "🌐 EN LÍNEA: Policía contra Fugitivos, ¡atrápalos o escapa!" },
+	{ "J'AI COMPRIS !", "GOT IT!", "¡ENTENDIDO!" },
 	{ "MENU 7€", "MEAL 7€", "MENÚ 7€" },
 	{ "%s pour accélérer (%s pour freiner), %s et %s pour tourner", "%s to accelerate (%s to brake), %s and %s to steer", "%s para acelerar (%s para frenar), %s y %s para girar" },
 	{ "Fais un drift puis relâche le bouton DRIFT : BOOST de vitesse !", "Drift, then release the DRIFT button: speed BOOST!", "Derrapa y suelta el botón DRIFT: ¡TURBO de velocidad!" },
@@ -13905,6 +13922,9 @@ end
 ---------------------------------------------------------------------
 -- Le cerveau d'un garde (tourne en boucle)
 ---------------------------------------------------------------------
+-- Vitesse de pointe récente de chaque fugitif (lissée) : sert à plafonner la police
+local pointeFugitif: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 local function cerveau(g: Garde)
 	g.hum.WalkSpeed = R.VitessePatrouille
 	while g.modele.Parent and g.hum.Health > 0 do
@@ -13976,7 +13996,14 @@ local function cerveau(g: Garde)
 				if distance < 16 then
 					bonus = R.Sprint or 8
 				end
-				g.hum.WalkSpeed = R.VitessePoursuite + bonus
+				-- ⚖️ ÉQUITABLE : jamais plus rapide que ~88 % de la vitesse de pointe récente du fugitif
+				-- (téléphone, petit kart : il peut toujours s'échapper ; il se fait prendre s'il tape un mur
+				-- ou s'arrête — et un kart plus rapide sème la police encore plus facilement)
+				local vNow = aplat(k.chassis.AssemblyLinearVelocity).Magnitude
+				local p = math.max(vNow, (pointeFugitif[k.joueur] or vNow) * 0.985)
+				pointeFugitif[k.joueur] = p
+				local plafond = math.max(26, p * 0.88) + (if distance < 16 then 2 else 0)
+				g.hum.WalkSpeed = math.min(R.VitessePoursuite + bonus, plafond)
 				-- Arrestation SEULEMENT s'il te touche vraiment : tout près, au même niveau
 				-- (pas sous la rampe ni à l'autre étage) et rien entre lui et ton kart
 				local touche = distance < R.DistanceArrestation and math.abs(ecart.Y) < 4.5
@@ -19429,7 +19456,7 @@ local assistance = (function()
 		elseif reglage == "forte" then
 			force = 1
 		elseif reglage == nil or reglage == "auto" then
-			force = if Ecran.Tactile() then 0.55 else 0
+			force = if Ecran.InterfaceTactile() then 0.8 else 0 -- (téléphone : aide plus forte, les couloirs sont durs au doigt)
 		end
 		if force <= 0 or vitesseAvant < 8 or gaz < 0 then
 			return volant, gaz
@@ -29330,6 +29357,15 @@ local function animationArrestation(parQui: string?, avecFondu: boolean)
 		flash.BackgroundTransparency = 0.5
 		TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 	end)
+	-- 💡 L'astuce : un kart plus rapide sème la police (donne envie de progresser / d'acheter)
+	task.delay(1.8, function()
+		sousTampon.Text = "💡 Un kart plus rapide sème la police : GARAGE !"
+		sousTampon.Size = UDim2.new(0.8, 0, 0, 34)
+		sousTampon.Position = UDim2.fromScale(0.5, 0.86)
+		sousTampon.TextColor3 = Color3.fromRGB(255, 220, 90)
+		sousTampon.ZIndex = 13
+		sousTampon.Visible = true
+	end)
 	-- Fin : fondu au noir, puis on rend l'écran (le serveur ramène au garage pendant le noir :
 	-- on part alors DIRECTEMENT au menu, sans passer par le garage)
 	task.delay(DUREE_CINEMATIQUE, function()
@@ -30187,6 +30223,78 @@ local function montrerEtape(n: number)
 	TweenService:Create(titre, TweenInfo.new(0.35, Enum.EasingStyle.Quint), { Position = UDim2.new(0, 30, 0, 32), TextTransparency = 0 }):Play()
 end
 
+-- 🎯 LE BUT DU JEU : expliqué clairement à la fin du tuto (les nouveaux ne savaient pas quoi faire)
+local function montrerBut()
+	local fond = Instance.new("TextButton")
+	fond.AutoButtonColor = false
+	fond.Text = ""
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(0, 0, 0)
+	fond.BackgroundTransparency = 0.35
+	fond.ZIndex = 50
+	fond.Parent = gui
+	local cadre = Instance.new("Frame")
+	cadre.AnchorPoint = Vector2.new(0.5, 0.5)
+	cadre.Position = UDim2.fromScale(0.5, 0.5)
+	cadre.Size = UDim2.fromOffset(560, 330)
+	cadre.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+	cadre.ZIndex = 51
+	cadre.Parent = fond
+	coins(cadre, 18)
+	local bord = Instance.new("UIStroke")
+	bord.Color = OR
+	bord.Thickness = 2
+	bord.Parent = cadre
+	local echelle = Instance.new("UIScale")
+	local vue = workspace.CurrentCamera.ViewportSize
+	echelle.Scale = math.clamp(math.min((vue.X - 30) / 560, (vue.Y - 30) / 330), 0.45, 1.3)
+	echelle.Parent = cadre
+	local function ligne(t: string, y: number, h: number, couleur: Color3, centre: boolean?)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.new(1, -40, 0, h)
+		l.Position = UDim2.fromOffset(20, y)
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextWrapped = true
+		l.TextColor3 = couleur
+		l.TextXAlignment = if centre then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		l.ZIndex = 52
+		l.Text = t
+		l.Parent = cadre
+	end
+	ligne("LE BUT DU JEU", 14, 40, OR, true)
+	ligne("🏁 DRIFTE dans le mall : chaque drift te rapporte des 💰 et de l'XP", 66, 44, Color3.new(1, 1, 1))
+	ligne("🚓 La POLICE te poursuit : reste hors de sa vue 6 s pour la semer", 116, 44, Color3.new(1, 1, 1))
+	ligne("🏎️ Avec tes 💰, achète des karts PLUS RAPIDES au GARAGE", 166, 44, Color3.new(1, 1, 1))
+	ligne("🌐 EN LIGNE : Police contre Fugitifs, attrape-les ou échappe-toi !", 216, 44, Color3.new(1, 1, 1))
+	local ok = Instance.new("TextButton")
+	ok.AnchorPoint = Vector2.new(0.5, 0)
+	ok.Position = UDim2.new(0.5, 0, 0, 270)
+	ok.Size = UDim2.fromOffset(240, 46)
+	ok.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+	ok.TextColor3 = Color3.new(1, 1, 1)
+	ok.Font = Enum.Font.FredokaOne
+	ok.TextScaled = true
+	ok.Text = "J'AI COMPRIS !"
+	ok.ZIndex = 52
+	ok.Parent = cadre
+	coins(ok, 12)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 8)
+	marge.PaddingBottom = UDim.new(0, 8)
+	marge.Parent = ok
+	local fini = false
+	ok.Activated:Connect(function()
+		fini = true
+	end)
+	local debut = os.clock()
+	while not fini and os.clock() - debut < 25 do
+		task.wait(0.1)
+	end
+	fond:Destroy()
+end
+
 local function terminer(vu: boolean, echec: boolean?)
 	if not enCours then
 		return
@@ -30204,6 +30312,7 @@ local function terminer(vu: boolean, echec: boolean?)
 		afficherTouches({})
 		montrerGrandMessage("TU ES PRÊT ! 🏁", OR, 1.6)
 		task.wait(2)
+		montrerBut()
 	end
 	TweenService:Create(echelleCarte, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.3)
