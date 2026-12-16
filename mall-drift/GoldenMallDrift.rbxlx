@@ -19456,7 +19456,7 @@ local assistance = (function()
 		elseif reglage == "forte" then
 			force = 1
 		elseif reglage == nil or reglage == "auto" then
-			force = if Ecran.InterfaceTactile() then 0.8 else 0 -- (téléphone : aide plus forte, les couloirs sont durs au doigt)
+			force = if Ecran.InterfaceTactile() then 0.55 else 0
 		end
 		if force <= 0 or vitesseAvant < 8 or gaz < 0 then
 			return volant, gaz
@@ -19495,6 +19495,11 @@ local assistance = (function()
 			correction += (if gaucheDanger <= droiteDanger then -1 else 1) * urgence * 1.2
 		end
 		correction *= force * (if enDrift then 0.4 else 1)
+		-- (l'aide ne s'oppose JAMAIS à un virage voulu : si le joueur braque, elle s'efface ;
+		--  avant, elle annulait les virages vers un mur ou une allée → « le kart ne tourne pas »)
+		if math.abs(volant) > 0.15 and math.sign(correction) ~= math.sign(volant) then
+			correction *= math.clamp(1 - (math.abs(volant) - 0.15) * 2.5, 0, 1)
+		end
 		volant = math.clamp(volant + correction, -1, 1)
 		-- Pédale : on lève le pied avant le mur (et en FORTE, on freine si ça devient serré)
 		if devant < portee then
@@ -19569,7 +19574,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	-- 📱 ACCÉLÉRATION AUTO (téléphone) : le kart accélère tout seul, le joystick sert juste
 	-- à tourner (vers le bas = freiner / reculer). Elle démarre au 1er geste du joueur
 	-- (jamais pendant un écran noir ou le menu). Bouton ⚡ AUTO pour la couper.
-	local modeT = if Ecran.Tactile() and not menuAffiche() then modeTactile() else nil
+	local modeT = if (UI_TACTILE or Ecran.Tactile()) and not menuAffiche() then modeTactile() else nil
 	if modeT and modeT ~= "joystick" then
 		-- 📱 Flèches / volant à l'écran / inclinaison du téléphone + pédales GAZ / FREIN
 		-- (flèches, volant…)
@@ -19763,10 +19768,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 	adherence *= 1 - perte * math.clamp(math.abs(vAvant) / s.VitesseMax, 0, 1)
 	-- Coup de volant : au moment où on déclenche le drift en tournant, l'arrière décroche
 	-- Le drift démarre dès qu'on tient SHIFT en tournant (même si SHIFT était appuyé avant)
-	if driftAppuye and driftSens == 0 and math.abs(volant) > 0.25 and math.abs(vAvant) > 12 then
+	if driftAppuye and driftSens == 0 and math.abs(volant) > (if UI_TACTILE then 0.45 else 0.25) and math.abs(vAvant) > 12 then
 		driftSens = math.sign(volant)
 		driftDebut = os.clock()
-		vitesseRotation += -driftSens * glisse.CoupDeVolant * (if UI_TACTILE then 0.5 else 1) -- l'arrière décroche (en douceur ; plus doux au téléphone)
+		vitesseRotation += -driftSens * glisse.CoupDeVolant * (if UI_TACTILE then 0 else 1) -- l'arrière décroche (en douceur ; plus doux au téléphone)
 	end
 	if not driftAppuye or math.abs(vAvant) < 6 then
 		driftSens = 0
@@ -19782,7 +19787,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local doux = if UI_TACTILE then 0.72 else 1
 		local angle = (glisse.AngleDrift or 32) * doux + (glisse.AngleVolant or 16) * doux * intention + (if mouille then (glisse.AngleMouille or 10) else 0)
 		-- Entrée progressive : l'angle monte de 40 % à 100 % pendant les premiers instants du drift
-		local entree = math.clamp(0.4 + 0.6 * (os.clock() - driftDebut) / ((glisse.EntreeDrift or 0.5) * (if UI_TACTILE then 1.6 else 1)), 0.4, 1)
+		local entree = if UI_TACTILE then math.clamp((os.clock() - driftDebut) / 0.9, 0.1, 1) else math.clamp(0.4 + 0.6 * (os.clock() - driftDebut) / (glisse.EntreeDrift or 0.5), 0.4, 1)
 		angle *= entree
 		local cibleCote = -driftSens * math.abs(vAvant) * math.tan(math.rad(math.clamp(angle, 8, 65)))
 		vCote += (cibleCote - vCote) * math.clamp(dt * (glisse.RapiditeDrift or 5) * (if UI_TACTILE then 0.7 else 1), 0, 1)
@@ -19810,9 +19815,12 @@ RunService.Heartbeat:Connect(function(dt: number)
 		-- En drift : le kart tourne toujours dans le sens du drift (arc régulier),
 		-- plus serré si on braque, plus large si on contre-braque
 		local intention = math.clamp(volantLisse * driftSens, -1, 1)
-		rotationCible = -driftSens * puissance * facteur * sens * (0.75 + 0.45 * intention)
+		local cibleDrift = -driftSens * puissance * facteur * sens * (0.75 + 0.45 * intention)
+		-- 📱 au téléphone : on passe du virage normal au drift en douceur (~0,9 s), pas d'un coup
+		local rampe = if UI_TACTILE then math.clamp((os.clock() - driftDebut) / 0.9, 0, 1) else 1
+		rotationCible = rotationCible * (1 - rampe) + cibleDrift * rampe
 	end
-	vitesseRotation += (rotationCible - vitesseRotation) * math.clamp(dt * 10, 0, 1)
+	vitesseRotation += (rotationCible - vitesseRotation) * math.clamp(dt * (if UI_TACTILE and driftSens ~= 0 then 5 else 10), 0, 1)
 
 	local nouvelleVitesse = avantPente * vAvant + droitePente * vCote + normaleSol * vSol
 	-- Tapis roulant : il t'emporte au moins à sa vitesse, dans son sens
