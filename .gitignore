@@ -1,3 +1,4 @@
 reports/*
 !reports/latest.md
 __pycache__/
+mall-drift/clips/
