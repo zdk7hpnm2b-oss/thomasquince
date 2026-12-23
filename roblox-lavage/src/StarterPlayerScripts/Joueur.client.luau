@@ -446,8 +446,12 @@ detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fro
 end)
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
 for i, pack in packs do -- seulement quand les produits Robux existent
-	bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. " : +" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
+	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. "\n+" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
 		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
+	end)
+	task.spawn(function() -- le vrai prix, tel que Roblox le connaît
+		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(pack.id, Enum.InfoType.Product) end)
+		if ok and info and info.PriceInRobux then b.Text ..= "  •  " .. info.PriceInRobux .. " Robux" end
 	end)
 end
 

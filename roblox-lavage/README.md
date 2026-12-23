@@ -57,10 +57,9 @@ Pour refabriquer le fichier Studio :
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
 
-## 💎 Packs de pièces en Robux (plus tard)
+## 💎 Les produits en Robux
 
-1. Publie le jeu, puis crée 3 **produits pour développeurs** sur create.roblox.com.
-2. Colle leurs numéros dans `C.Packs` (`Config.luau`). Les boutons apparaissent alors dans la boutique.
+Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et `C.Formules` (`Config.luau`) : Small Cash Pack (49), Big Cash Pack (249), Cash Vault (799), 10 Prestige Kits (499), 10 Diamond Kits (1 199). Pour changer un prix, fais-le sur create.roblox.com : le jeu l'affiche tout seul.
 
 ## 🎲 Les missions
 
@@ -85,12 +84,6 @@ Le jeu s'affiche en français si le Roblox du joueur est en français, et en **a
 - Pour l'intérieur : on parle au client (il a les clés), on prend le kit posé derrière le camion, puis on entre dans la voiture. On peut en sortir et y revenir quand on veut, le travail fait est gardé.
 - **Prestige** et **Diamant** : tout est nettoyé, puis la peinture est lustrée. Le client paye 2 ou 3 fois plus. Chaque voiture terminée utilise 1 coffret, acheté en Robux.
 - Le classement ne compte pas ce supplément : il reste juste pour tout le monde.
-
-Pour mettre les coffrets en vente, une fois le jeu publié :
-
-1. Sur create.roblox.com, ouvre ton jeu → **Monétisation → Produits pour développeurs**.
-2. Crée « 10 coffrets Prestige » et « 10 coffrets Diamant » et fixe leur prix en Robux.
-3. Colle leurs deux numéros (`id`) dans `C.Formules` (`Config.luau`). Tant qu'un numéro est à 0, la formule reste cachée dans le jeu publié.
 
 ## 🔊 Les sons
 

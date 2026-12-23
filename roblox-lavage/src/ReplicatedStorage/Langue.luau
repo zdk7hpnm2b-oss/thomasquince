@@ -82,7 +82,7 @@ L.MOTS = {
 	["Petite rue"] = "Small street", ["Lotissement"] = "Suburbs", ["Beau quartier"] = "Nice district", ["Quartier chic"] = "Fancy district", ["Villas"] = "Villas", ["Manoir"] = "Manor",
 	["Majesté"] = "Majesty", ["Hypernova Or"] = "Hypernova Gold", ["Familia Break"] = "Familia Wagon", ["Berlina S"] = "Berlina S",
 	["Prestige"] = "Prestige", ["Diamant"] = "Diamond", ["DIAMANT"] = "DIAMOND", ["NORMALE"] = "NORMAL", ["ce que le client demande"] = "what the client asks for", ["tout + lustrage"] = "everything + polish",
-	["Petite caisse"] = "Small crate", ["Grosse caisse"] = "Big crate", ["Coffre-fort"] = "Safe",
+	["Petite caisse"] = "Small Cash Pack", ["Grosse caisse"] = "Big Cash Pack", ["Coffre-fort"] = "Cash Vault",
 	-- écran
 	["Clients"] = "Clients", ["Améliorer"] = "Upgrade", ["Abandonner"] = "Give up", ["Rentrer chez moi"] = "Go home", ["Étape suivante"] = "Next step", ["LAVER"] = "WASH", ["Choisis ton prochain client"] = "Choose your next client",
 	["J'y vais !"] = "Let's go!", ["bientôt en vente"] = "coming soon", ["Atelier : améliorer"] = "Workshop: upgrade", ["MAINTENANT"] = "NOW", ["APRÈS L'ACHAT"] = "AFTER UPGRADE",

@@ -191,23 +191,23 @@ C.SERIE = { bonus = 0.03, max = 10 } -- chaque 5 étoiles d'affilée ajoute 3 % 
 C.VIP = { chance = 0.12, paye = 2 }  -- clients VIP : rares, payés double
 C.CADEAU = { parJour = 0.6, joursMax = 7 } -- cadeau du jour, plus gros si on revient chaque jour
 
--- PACKS DE PIÈCES EN ROBUX : crée les produits sur create.roblox.com puis colle leur numéro (id).
--- Tant que les id sont à 0, rien n'est affiché dans le jeu.
+-- PACKS DE PIÈCES EN ROBUX : id = numéro du produit sur create.roblox.com (c'est là-bas qu'on change le prix).
+-- Avec un id à 0, le pack est caché.
 C.Packs = {
-	{ id = 0, pieces = 5000, nom = "Petite caisse" },
-	{ id = 0, pieces = 40000, nom = "Grosse caisse" },
-	{ id = 0, pieces = 250000, nom = "Coffre-fort" },
+	{ id = 3750700885, pieces = 5000, nom = "Petite caisse" },
+	{ id = 3750701149, pieces = 40000, nom = "Grosse caisse" },
+	{ id = 3750701467, pieces = 250000, nom = "Coffre-fort" },
 }
 
 -- LES FORMULES DE NETTOYAGE. Le client demande un lavage extérieur, ou extérieur + intérieur (gratuit pour le joueur).
 -- Le joueur peut proposer mieux : tout est nettoyé, puis la peinture est lustrée, et le client paye plus cher.
 -- Chaque voiture faite en haut de gamme utilise 1 coffret de produits. Les coffrets s'achètent en Robux.
--- id = numéro du produit à créer sur create.roblox.com (tu y fixes le prix ; conseil : 499 et 1 199 Robux, pour que ça reste rare).
--- Tant que l'id est à 0, la formule est cachée dans le jeu publié. Dans Studio, elle est visible et la touche G donne 3 coffrets.
+-- id = numéro du produit sur create.roblox.com (c'est là-bas qu'on change le prix).
+-- Avec un id à 0, la formule est cachée dans le jeu publié. Dans Studio, la touche G donne 3 coffrets.
 C.Formules = {
 	{ nom = "Normale", paye = 1 },
-	{ nom = "Prestige", cle = "prestige", paye = 2, eclat = 3, id = 0, lot = 10, couleur = { 206, 170, 92 } },
-	{ nom = "Diamant", cle = "diamant", paye = 3, eclat = 6, id = 0, lot = 10, couleur = { 120, 206, 250 } },
+	{ nom = "Prestige", cle = "prestige", paye = 2, eclat = 3, id = 3750701689, lot = 10, couleur = { 206, 170, 92 } },
+	{ nom = "Diamant", cle = "diamant", paye = 3, eclat = 6, id = 3750701909, lot = 10, couleur = { 120, 206, 250 } },
 }
 
 -- ICÔNES : le jeu les dessine tout seul (Icones.luau). Si elles n'apparaissent pas dans le jeu PUBLIÉ,
