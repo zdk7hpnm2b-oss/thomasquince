@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
+local AnalyticsService = game:GetService("AnalyticsService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
@@ -228,6 +229,16 @@ local function bilan(ch, fini)
 	return liste
 end
 
+-- LES PREMIERS PAS des nouveaux joueurs, comptés par Roblox (create.roblox.com → Statistiques → Entonnoir) :
+-- on y voit à quel moment ils abandonnent.
+local PAS = { "Arrivée", "Premier client choisi", "A parlé au client", "Première étape finie", "Première voiture finie", "Deuxième voiture finie", "Premier achat" }
+local function compter(joueur, pas)
+	local d = donnees[joueur]
+	if not (d and d.nouveau) or pas <= (d.pas or 0) then return end
+	d.pas = pas
+	pcall(function() AnalyticsService:LogOnboardingFunnelStepEvent(joueur, pas, PAS[pas]) end)
+end
+
 local function envoyer(joueur)
 	local d = donnees[joueur]
 	if not d then return end
@@ -235,7 +246,7 @@ local function envoyer(joueur)
 	local ch = d.chantier
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
-		coffrets = d.coffrets, formule = ch and ch.offre.formule or 1,
+		sauvegarde = d.sauvegarde, coffrets = d.coffrets, formule = ch and ch.offre.formule or 1,
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
@@ -418,7 +429,7 @@ end
 
 -- Trois missions différentes à chaque fois : une rapide, une plus longue, une surprise, dans le désordre
 local function tirerMissions(d)
-	if d.lavages == 0 then return { 8, 6, 1 } end -- pour découvrir : extérieur complet, express, jantes
+	if d.lavages == 0 then return { 6, 1, 8 } end -- pour découvrir : express, jantes, extérieur complet
 	local prises = {}
 	local function tirer(filtre)
 		local total = 0
@@ -732,6 +743,7 @@ local function terminer(joueur)
 	d.argent += total
 	d.gagne += prime + math.floor((total - prime) / formule.paye) -- le classement ne compte pas l'avantage acheté en Robux
 	d.lavages += 1
+	compter(joueur, if d.lavages == 1 then 5 else 6)
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
 	ch.bulle.Text = reaction
@@ -757,6 +769,7 @@ local function etapeSuivante(joueur)
 	if ch.rang >= #ch.etapes then
 		terminer(joueur)
 	else
+		compter(joueur, 4)
 		ch.rang += 1
 		preparerEtape(ch, ch.etapes[ch.rang])
 		installer(joueur, ch)
@@ -853,6 +866,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
 			ch.parle = true
 			ch.bulle.Text = "Merci de m'écouter !"
+			compter(joueur, 3)
 			envoyer(joueur)
 		end
 	elseif action == "pari" then
@@ -887,6 +901,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 	elseif action == "accepter" then
 		local offre = disponible and type(valeur) == "number" and d.offres and d.offres[valeur]
 		if offre then
+			compter(joueur, 2)
 			commencer(joueur, offre, formule)
 		end
 	elseif action == "acheter" then
@@ -896,6 +911,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
 			d.niveaux[valeur] = niveau + 1
+			compter(joueur, 7)
 			if valeur == "mousse" then -- on essaie tout de suite la nouvelle mousse
 				d.choix.mousse = niveau + 1
 				if d.chantier then d.chantier.lavable:SetAttribute("mousse", niveau + 1) end
@@ -932,12 +948,27 @@ local function sauver(joueur)
 			rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
 		end)
 	end
-	return (pcall(function()
-		magasin:SetAsync("j_" .. joueur.UserId, {
-			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours,
-		})
-	end))
+	for essai = 1, 3 do -- Roblox a parfois un petit souci : on insiste avant d'abandonner
+		local ok = pcall(function()
+			magasin:SetAsync("j_" .. joueur.UserId, {
+				argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
+				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours,
+			})
+		end)
+		if ok then
+			if d.sauvegarde then
+				d.sauvegarde = nil
+				envoyer(joueur)
+			end
+			return true
+		end
+		if essai < 3 then task.wait(essai) end
+	end
+	if not d.sauvegarde then -- le joueur est prévenu, et on réessaie toutes les 20 secondes
+		d.sauvegarde = "ecriture"
+		envoyer(joueur)
+	end
+	return false
 end
 
 -- Packs de pièces achetés en Robux : jamais donnés deux fois, jamais perdus
@@ -974,10 +1005,15 @@ end
 local function arrivee(joueur)
 	local lu, s = false, nil
 	if okStore then
-		lu, s = pcall(function()
-			return magasin:GetAsync("j_" .. joueur.UserId)
-		end)
+		for essai = 1, 4 do
+			lu, s = pcall(function()
+				return magasin:GetAsync("j_" .. joueur.UserId)
+			end)
+			if lu or essai == 4 or RunService:IsStudio() or not joueur.Parent then break end
+			task.wait(essai)
+		end
 	end
+	local nouveau = lu and not s
 	if not lu or not s then s = {} end
 	if not joueur.Parent then return end
 
@@ -1027,7 +1063,8 @@ local function arrivee(joueur)
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
 		lieu = "base", phase = "libre", dernierGeste = 0,
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
-		peutSauver = lu,
+		peutSauver = lu, nouveau = nouveau,
+		sauvegarde = if lu then nil elseif RunService:IsStudio() then "studio" else "lecture",
 	}
 	d.coffrets = {}
 	for _, f in C.Formules do
@@ -1040,6 +1077,7 @@ local function arrivee(joueur)
 		d.cadeau = math.floor(C.Quartiers[C.QuartierDebloque(d.niveau)].paye * (1 + C.CADEAU.parJour * d.jours))
 	end
 	donnees[joueur] = d
+	compter(joueur, 1)
 	proposer(d)
 	construireBase(joueur)
 	garerCamion(joueur)
@@ -1113,10 +1151,12 @@ task.spawn(function()
 	end
 end)
 task.spawn(function()
+	local tour = 0
 	while true do
-		task.wait(120)
-		for joueur in table.clone(donnees) do
-			sauver(joueur)
+		task.wait(20)
+		tour += 1
+		for joueur, d in table.clone(donnees) do -- toutes les 2 minutes, ou 20 secondes après un échec
+			if tour % 6 == 0 or d.sauvegarde == "ecriture" then task.spawn(sauver, joueur) end
 		end
 	end
 end)

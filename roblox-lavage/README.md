@@ -47,6 +47,7 @@ Pour refabriquer le fichier Studio :
 | `Icones.luau` | Icônes, fabriquées par `outils/icones.py` |
 | `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, cabanon de plage, boulevard |
 | `Horizon.luau` | Prolonge le village, la ville et la mer jusqu'à l'horizon |
+| `Guide.luau` | Conseils des premières minutes et message de sauvegarde |
 | `Langue.luau` | Toutes les phrases en anglais |
 | `Traduction.client.luau` | Traduit les textes sur l'écran de chaque joueur |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
@@ -61,6 +62,12 @@ Pour refabriquer le fichier Studio :
 ## 🎲 Les missions
 
 Chaque client demande autre chose, tiré au hasard : jantes seulement, coup d'aspirateur, taches sur les sièges, séchage après la pluie, rinçage et séchage (rapides) ; lavage express, intérieur seul, extérieur complet (moyens) ; extérieur + intérieur (long). Le joueur a toujours le choix entre trois missions différentes, dont une rapide et une plus longue. Réglages : `C.Missions` (`Config.luau`).
+
+## 👋 Les premières minutes et la sauvegarde
+
+- Un nouveau joueur est guidé par une bulle en bas de l'écran jusqu'à son premier achat. Textes : `Guide.luau`.
+- Une fois le jeu publié, Roblox compte les premiers pas des nouveaux joueurs (premier client, première voiture, premier achat). Tu vois où ils abandonnent dans les statistiques du jeu, sur create.roblox.com.
+- Si la sauvegarde échoue, le jeu réessaie et prévient le joueur. Si une partie n'a pas pu être lue, elle n'est jamais écrasée et les achats en Robux sont bloqués.
 
 ## 🌍 Français et anglais
 

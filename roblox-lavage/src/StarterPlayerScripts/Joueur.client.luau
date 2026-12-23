@@ -374,7 +374,7 @@ if #formules > 0 then
 				son("bulle", 0.5, 1.3)
 				rafraichir()
 			elseif f.id > 0 then
-				MarketplaceService:PromptProductPurchase(joueur, f.id)
+				if etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, f.id) end -- jamais d'achat sans sauvegarde
 			else
 				annoncer("Coffrets " .. f.nom .. " : bientôt en vente", C.RGB(f.couleur), 1.4)
 			end
@@ -445,7 +445,7 @@ end)
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
 for i, pack in packs do -- seulement quand les produits Robux existent
 	bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. " : +" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
-		MarketplaceService:PromptProductPurchase(joueur, pack.id)
+		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
 	end)
 end
 
@@ -789,6 +789,8 @@ end
 ---------------------------------------------------------------
 -- METTRE L'ÉCRAN À JOUR
 ---------------------------------------------------------------
+local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte },
+	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau }, tactile)
 local PANNEAUX = { dialogue = { pDialogue, eDialogue }, clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
 
 -- Photo d'une offre : la vraie voiture, sale, devant la maison du client
@@ -1017,6 +1019,7 @@ function rafraichir()
 
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
+	guide.maj(etat, ouvert, cabine ~= nil)
 end
 
 function montrer(nom)
@@ -1691,6 +1694,7 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 	end
+	guide.image(t)
 	if alerte.Enabled then rondAlerte.Position = UDim2.new(0.5, 0, 0.5, math.sin(t * 5) * 6) end
 
 	-- Sons continus
