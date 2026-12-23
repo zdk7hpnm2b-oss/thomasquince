@@ -54,12 +54,27 @@ Pour refabriquer le fichier Studio :
 | `Langue.luau` | Toutes les phrases en anglais |
 | `Traduction.client.luau` | Traduit les textes sur l'écran de chaque joueur |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
+| `Bonus.luau` | Missions du jour, codes cadeaux, cadeaux de présence, amis, badge, Argent x2, pack de départ |
+| `Bonus.client.luau` | Bouton et panneau « Bonus » |
+| `Ecran.luau` | Taille et place de l'affichage sur téléphone, tablette et ordinateur |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
 
 ## 💎 Les produits en Robux
 
 Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et `C.Formules` (`Config.luau`) : Small Cash Pack (49), Big Cash Pack (249), Cash Vault (799), 10 Prestige Kits (499), 10 Diamond Kits (1 199). Pour changer un prix, fais-le sur create.roblox.com : le jeu l'affiche tout seul.
+
+## 🎁 Les bonus
+- **3 missions par jour** et un coffre du jour quand elles sont faites (`C.MissionsJour`).
+- **Cadeaux de présence** : un compte à rebours, 5 cadeaux par jour, de plus en plus gros (`C.Presence`).
+- **Codes** : FOAM, SHINE, DUBAI, XMAS (jusqu'au 6 janvier 2027). La liste est en haut de `Bonus.luau`.
+- **Amis** : +10 % d'argent par ami présent, 4 au plus (`C.AMIS`), et un bouton pour inviter.
+- **Badge** au-dessus de la tête, vu par les autres joueurs (`C.Titres`).
+- **Argent x2** (pass, `C.PASS`) et **pack de départ** (produit, `C.DEPART`) : invisibles en jeu tant que leur numéro vaut 0.
+- **Nouveau joueur** : sa première voiture démarre toute seule au bout de 5 secondes.
+
+## 📱 Le téléphone
+LAVER est placé à gauche du bouton de saut de Roblox, et se cale sur sa vraie position. En gardant le doigt dessus, on peut le glisser pour viser. Les menus trop hauts glissent au doigt.
 
 ## 🎲 Les missions
 

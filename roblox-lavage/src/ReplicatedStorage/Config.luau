@@ -199,6 +199,30 @@ C.Packs = {
 	{ id = 3750701467, pieces = 250000, nom = "Coffre-fort" },
 }
 
+-- LES DEUX OFFRES. PASS = un « Pass » (create.roblox.com → Monétisation → Passes), acheté une fois, gardé à vie.
+-- DEPART = un produit pour développeurs, proposé une seule fois à chaque joueur. Avec un id à 0, l'offre est cachée.
+C.PASS = { id = 0 }
+C.DEPART = { id = 0, pieces = 10000, prestige = 3 }
+
+-- AMIS : bonus d'argent par ami présent sur le serveur (0.1 = +10 %), compté pour 4 amis au maximum
+C.AMIS = { bonus = 0.1, max = 4 }
+
+-- MISSIONS DU JOUR : 3 tirées au hasard chaque jour. n = objectif, prix = récompense (× la paye du quartier).
+C.MissionsJour = {
+	{ cle = "voitures", n = 3, prix = 1.5 }, { cle = "etoiles", n = 2, prix = 1.5 }, { cle = "parler", n = 3, prix = 1 },
+	{ cle = "demandes", n = 4, prix = 1.5 }, { cle = "lieux", n = 3, prix = 1.5 }, { cle = "argent", n = 5, prix = 1.5 },
+}
+-- LE BADGE au-dessus de la tête, vu par les autres joueurs : titre et couleur à partir de ce niveau
+C.Titres = {
+	{ niveau = 1, nom = "Rookie", couleur = { 200, 210, 225 } }, { niveau = 3, nom = "Washer", couleur = { 64, 205, 255 } }, { niveau = 6, nom = "Pro", couleur = { 52, 199, 110 } },
+	{ niveau = 10, nom = "Expert", couleur = { 180, 124, 255 } }, { niveau = 15, nom = "LEGEND", couleur = { 255, 202, 66 } },
+}
+-- CADEAUX DE PRÉSENCE : plus on reste, plus ils sont gros. minutes = attente, paye = x le prix d'un lavage. Remis à zéro chaque jour.
+C.Presence = {
+	{ minutes = 4, paye = 1 }, { minutes = 6, paye = 1.5 }, { minutes = 8, paye = 2 }, { minutes = 10, paye = 3 }, { minutes = 12, paye = 5 },
+}
+C.COFFRE_DU_JOUR = 4 -- en plus, quand les 3 missions sont faites
+
 -- LES FORMULES DE NETTOYAGE. Le client demande un lavage extérieur, ou extérieur + intérieur (gratuit pour le joueur).
 -- Le joueur peut proposer mieux : tout est nettoyé, puis la peinture est lustrée, et le client paye plus cher.
 -- Chaque voiture faite en haut de gamme utilise 1 coffret de produits. Les coffrets s'achètent en Robux.

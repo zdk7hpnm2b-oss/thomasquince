@@ -16,6 +16,7 @@ def item(cls, children):
     return '<Item class="%s" referent="%s"><Properties><string name="Name">%s</string></Properties>%s</Item>' % (cls, r(), cls, "".join(children))
 mods = [script("ModuleScript", p) for p in sorted(glob.glob(os.path.join(src, "ReplicatedStorage", "*.luau")))]
 srv = [script("Script", p) for p in sorted(glob.glob(os.path.join(src, "ServerScriptService", "*.server.luau")))]
+srv += [script("ModuleScript", p) for p in sorted(glob.glob(os.path.join(src, "ServerScriptService", "*.luau"))) if not p.endswith(".server.luau")]
 cli = [script("LocalScript", p) for p in sorted(glob.glob(os.path.join(src, "StarterPlayerScripts", "*.client.luau")))]
 data = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
         'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">'

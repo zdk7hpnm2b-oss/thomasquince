@@ -18,6 +18,7 @@ local X = require(ReplicatedStorage:WaitForChild("Lieux"))
 local V = require(ReplicatedStorage:WaitForChild("Village"))
 local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
+local B = require(script.Parent:WaitForChild("Bonus"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -274,7 +275,7 @@ local function envoyer(joueur)
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
 		sauvegarde = d.sauvegarde, coffrets = d.coffrets, formule = ch and ch.offre.formule or 1,
-		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
+		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours, bonus = B.etat(d),
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		assis = ch and ch.assis, kit = ch and ch.kit,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
@@ -287,6 +288,7 @@ end
 
 local function afficherCarriere(d)
 	d.argentStat.Value, d.niveauStat.Value, d.gagneStat.Value = d.argent, d.niveau, d.gagne
+	B.badge(d.argentStat.Parent.Parent, d, moyenne(d))
 	if d.carriere then
 		d.carriere.Text = string.format("NIVEAU %d\n%d voitures lavées\nNote moyenne : %.1f / 5", d.niveau, d.lavages, moyenne(d))
 	end
@@ -785,7 +787,8 @@ local function terminer(joueur)
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
 	local total = paye + pourboire + prime + bonus + pari + bonusSerie
-	d.argent += total
+	local bonusAmis, bonusPass = B.voitureFinie(d, total - prime, etoiles, reussies, ch.parle, ch.offre.lieu)
+	d.argent += total + bonusAmis + bonusPass
 	d.gagne += prime + math.floor((total - prime) / formule.paye) -- le classement ne compte pas l'avantage acheté en Robux
 	d.lavages += 1
 	compter(joueur, if d.lavages == 1 then 5 else 6)
@@ -797,7 +800,7 @@ local function terminer(joueur)
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
-		serie = d.serie, bonusSerie = bonusSerie, formule = ch.offre.formule,
+		serie = d.serie, bonusSerie = bonusSerie, bonusAmis = bonusAmis, bonusPass = bonusPass, formule = ch.offre.formule,
 		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete, mission = ch.offre.mission }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
@@ -1003,6 +1006,8 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		end
 	elseif action == "pret" then
 		envoyer(joueur)
+	else
+		B.action(joueur, d, action, valeur)
 	end
 end)
 
@@ -1019,7 +1024,7 @@ local function ecrire(joueur, d)
 		local ok = pcall(function()
 			magasin:SetAsync("j_" .. joueur.UserId, {
 				argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours,
+				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d),
 			})
 		end)
 		if ok then
@@ -1065,11 +1070,14 @@ MarketplaceService.ProcessReceipt = function(recu)
 	local d = joueur and donnees[joueur]
 	local pieces = piecesDuPack[recu.ProductId]
 	local coffret = coffretDuProduit[recu.ProductId]
-	if not d or not (pieces or coffret) or not d.peutSauver then
+	local depart = C.DEPART.id > 0 and recu.ProductId == C.DEPART.id
+	if not d or not (pieces or coffret or depart) or not d.peutSauver then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	if not table.find(d.recus, recu.PurchaseId) then
-		if coffret then
+		if depart then
+			B.packDeDepart(d)
+		elseif coffret then
 			d.coffrets[coffret.cle] += coffret.lot
 		else
 			d.argent += pieces
@@ -1156,6 +1164,7 @@ local function arrivee(joueur)
 		d.jours = if d.jourCadeau == d.aujourdhui - 1 then math.min(C.CADEAU.joursMax, d.jours + 1) else 1
 		d.cadeau = math.floor(C.Quartiers[C.QuartierDebloque(d.niveau)].paye * (1 + C.CADEAU.parJour * d.jours))
 	end
+	B.charger(d, s.bonus)
 	donnees[joueur] = d
 	compter(joueur, 1)
 	proposer(d)
@@ -1166,6 +1175,7 @@ local function arrivee(joueur)
 	joueur.CharacterAdded:Connect(function(perso)
 		task.wait(0.2)
 		if perso.Parent and donnees[joueur] == d then
+			B.badge(joueur, d, moyenne(d))
 			perso:PivotTo(placeDuJoueur(d))
 			if d.chantier and d.chantier.assis then -- réapparu : il n'est plus dans la voiture
 				d.chantier.assis = false
@@ -1175,6 +1185,8 @@ local function arrivee(joueur)
 	end)
 	deplacer(joueur, placeDuJoueur(d))
 	envoyer(joueur)
+	B.badge(joueur, d, moyenne(d))
+	B.arriver(joueur)
 end
 
 local function depart(joueur)
@@ -1182,6 +1194,7 @@ local function depart(joueur)
 	local d = donnees[joueur]
 	donnees[joueur] = nil
 	if not d then return end
+	B.partir(joueur)
 	d.terrain.proprietaire = nil
 	afficherClassement()
 	d.base:Destroy()
@@ -1189,6 +1202,7 @@ local function depart(joueur)
 	viderChantier(d)
 end
 
+B.brancher(donnees, envoyer, afficherCarriere)
 Players.PlayerAdded:Connect(arrivee)
 Players.PlayerRemoving:Connect(depart)
 for _, joueur in Players:GetPlayers() do

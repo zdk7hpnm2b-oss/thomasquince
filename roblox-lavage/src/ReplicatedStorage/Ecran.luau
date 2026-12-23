@@ -1,0 +1,47 @@
+--[[ TAILLE DE L'ÉCRAN : tout est dessiné en « points » puis agrandi ou réduit.
+Sur téléphone, l'écran est peu haut : on agrandit tout, et chaque chose a une place à elle. ]]
+local UserInputService = game:GetService("UserInputService")
+local E = { tel = false, echelle = 1, haut = 0 }
+E.tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local BARRE = 62 -- hauteur (en pixels) de la barre de Roblox, en haut à gauche
+
+function E.mesurer(vue)
+	E.tel = E.tactile and math.min(vue.X, vue.Y) < 520
+	E.echelle = if E.tel then math.clamp(math.min(vue.Y / 650, vue.X / 1190), 0.42, 1)
+		else math.clamp(math.min(vue.Y / 900, vue.X / 1250), 0.42, 1.4)
+	E.sousBarre = BARRE / E.echelle           -- première ligne libre sous la barre de Roblox
+	E.haut = math.max(0, E.sousBarre - 58)     -- de combien descendre l'affichage habituel
+	E.large = vue.X >= 780                     -- assez de place pour tout mettre à droite de la barre ?
+	E.libre = vue.Y / E.echelle - E.sousBarre - 8
+	return E.echelle
+end
+
+-- Panneau plus haut que l'écran du téléphone : on le fait glisser au doigt
+function E.panneau(p, hauteur)
+	local largeur = p.Size.X.Offset
+	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
+	p.Size = UDim2.fromOffset(largeur, h)
+	if E.tactile then
+		p.CanvasSize = UDim2.fromScale(0, hauteur / h)
+		p.ScrollingEnabled = h < hauteur
+		p.ScrollBarThickness = if h < hauteur then 8 else 0
+	end
+	if E.tel then
+		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)
+	end
+end
+function E.nouveauPanneau()
+	local p = Instance.new(if E.tactile then "ScrollingFrame" else "Frame")
+	if E.tactile then p.ScrollingDirection, p.ScrollBarImageColor3 = Enum.ScrollingDirection.Y, Color3.fromRGB(168, 184, 212) end
+	return p
+end
+-- La croix reste en haut du panneau, même quand on le fait glisser
+function E.suivreCroix(p, croix)
+	if not E.tactile then return end
+	croix.ZIndex = 9
+	local x, y = croix.Position.X, croix.Position.Y.Offset
+	p:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		croix.Position = UDim2.new(x.Scale, x.Offset, 0, y + p.CanvasPosition.Y / E.echelle)
+	end)
+end
+return E

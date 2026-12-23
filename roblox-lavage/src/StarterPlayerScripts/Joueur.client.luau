@@ -16,6 +16,7 @@ local N = require(ReplicatedStorage:WaitForChild("Cabine"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
+local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -111,8 +112,7 @@ gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function ajuster()
-	local v = camera.ViewportSize
-	echelle.Scale = math.clamp(math.min(v.Y / 900, v.X / 1250), 0.42, 1.4)
+	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
 end
 ajuster()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
@@ -241,7 +241,7 @@ local tEchelle = bEchelle:FindFirstChildOfClass("TextLabel")
 local bPlace = boutonIcone(448, 48, "ameliorer", if tactile then "Changer de place" else "Changer de place  [C]", 18, BLEU, function() if cabine then changerPlace() end end)
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
-local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 394), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
+local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 460), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
 I.icone(bCadeau, "argent", 10, 8, 48)
 local tCadeau = texte(bCadeau, 68, 0, 194, 64, "", 19, BLANC, GRAS, true)
 
@@ -250,11 +250,12 @@ local tCadeau = texte(bCadeau, 68, 0, 194, 64, "", 19, BLANC, GRAS, true)
 ---------------------------------------------------------------
 local travailUI = cadre(gui, HAUT, UDim2.new(0.5, 0, 0, 54), UDim2.fromOffset(620, 170), FOND, 24, 0.1)
 contour(travailUI, TRAIT, 1.5, 0.4)
-local tEtape = texte(travailUI, 20, 86, 440, 28, "", 24, BLANC, GRAS, true)
-local tConsigne = texte(travailUI, 20, 114, 460, 22, "", 17, DOUX, NORMAL, true)
-local tPourcent = texte(travailUI, 480, 90, 120, 46, "", 38, CYAN)
-local fondBarre = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20, 143), UDim2.fromOffset(580, 14), rgb(44, 54, 78), 7)
-local barre = cadre(fondBarre, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), BLANC, 7)
+local chantierUI = {} -- (regroupés : Luau limite le nombre de variables)
+chantierUI.tEtape = texte(travailUI, 20, 86, 440, 28, "", 24, BLANC, GRAS, true)
+chantierUI.tConsigne = texte(travailUI, 20, 114, 460, 22, "", 17, DOUX, NORMAL, true)
+chantierUI.tPourcent = texte(travailUI, 480, 90, 120, 46, "", 38, CYAN)
+chantierUI.fondBarre = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20, 143), UDim2.fromOffset(580, 14), rgb(44, 54, 78), 7)
+local barre = cadre(chantierUI.fondBarre, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), BLANC, 7)
 degrade(barre, CYAN, VERT, 0)
 local pastilles = {}
 for i, e in C.Etapes do
@@ -292,7 +293,23 @@ local bLaver = bouton(gui, CENTRE, UDim2.new(1, -230, 1, -190), UDim2.fromOffset
 bLaver.BackgroundTransparency = 0.2
 contour(bLaver, BLANC, 3, 0.3)
 bLaver.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.Touch then appuie = true end
+	if i.UserInputType ~= Enum.UserInputType.Touch then return end
+	appuie = true
+	-- Le pouce qui lave sert aussi à viser : il glisse, la vue tourne
+	local avantDoigt = i.Position
+	local suivi
+	suivi = i.Changed:Connect(function()
+		if i.UserInputState == Enum.UserInputState.End or i.UserInputState == Enum.UserInputState.Cancel then
+			appuie = false
+			suivi:Disconnect()
+			return
+		end
+		local d = i.Position - avantDoigt
+		avantDoigt = i.Position
+		if camera.CameraType ~= Enum.CameraType.Custom or d.Magnitude < 0.01 then return end
+		local haut, tour = camera.CFrame:ToOrientation()
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(math.clamp(haut - d.Y * 0.006, -1.35, 1.35), tour - d.X * 0.006, 0)
+	end)
 end)
 bLaver.InputEnded:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.Touch then appuie = false end
@@ -302,7 +319,11 @@ end)
 -- PANNEAUX (« Modal » libère la souris)
 ---------------------------------------------------------------
 local function panneau(largeur, hauteur, titre, icone)
-	local p = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(largeur, hauteur), FOND, 28, 0.03)
+	local p = Ecran.nouveauPanneau()
+	p.AnchorPoint, p.Position, p.Size = CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(largeur, hauteur)
+	p.BackgroundColor3, p.BackgroundTransparency, p.BorderSizePixel = FOND, 0.03, 0
+	p.Parent = gui
+	arrondir(p, 28)
 	contour(p, TRAIT, 2, 0.3)
 	p.Visible = false
 	p.Active = true
@@ -314,6 +335,7 @@ local function panneau(largeur, hauteur, titre, icone)
 		local croix = bouton(p, Vector2.new(1, 0), UDim2.new(1, -18, 0, 14), UDim2.fromOffset(52, 52), "", 24, FOND, function() montrer(nil) end, "rond")
 		croix.BackgroundTransparency, croix.Modal = 1, true
 		I.icone(croix, "fermer", 0, 0, 52)
+		Ecran.suivreCroix(p, croix)
 	end
 	return p, s
 end
@@ -507,27 +529,29 @@ for i = 1, 5 do
 	s.Parent = t
 	etoilesUI[i] = { image = t, echelle = s }
 end
-local rReaction = texte(pResultat, 26, 144, 378, 64, "", 20, BLANC, NORMAL)
-local rLignes = {}
+local bilan = {} -- (regroupés : Luau limite le nombre de variables)
+bilan.rReaction = texte(pResultat, 26, 144, 378, 64, "", 20, BLANC, NORMAL)
+bilan.rLignes = {}
 for i, nom in { "Propreté", "Payé", "Pourboire", "Demandes", "Série", "Expérience" } do
 	local l = cadre(pResultat, HAUT_GAUCHE, UDim2.fromOffset(26, 306 + (i - 1) * 43), UDim2.fromOffset(378, 38), CARTE, 12)
 	texte(l, 14, 0, 170, 38, nom, 18, DOUX, NORMAL, true)
-	rLignes[i] = texte(l, 150, 0, 214, 38, "", 21, if i == 1 then CYAN elseif i == 6 then rgb(150, 235, 180) else OR)
+	bilan.rLignes[i] = texte(l, 150, 0, 214, 38, "", 21, if i == 1 then CYAN elseif i == 6 then rgb(150, 235, 180) else OR)
 end
 -- L'inspection : ce que le client avait demandé
-local rInspection = {}
+bilan.rInspection = {}
 for i = 1, 3 do
 	local l = cadre(pResultat, HAUT_GAUCHE, UDim2.fromOffset(26, 212 + (i - 1) * 30), UDim2.fromOffset(378, 28), FOND, nil, 1)
-	rInspection[i] = { cadre = l, icone = I.icone(l, "coche", 6, 1, 26), nom = texte(l, 42, 0, 330, 28, "", 18, BLANC, NORMAL, true) }
+	bilan.rInspection[i] = { cadre = l, icone = I.icone(l, "coche", 6, 1, 26), nom = texte(l, 42, 0, 330, 28, "", 18, BLANC, NORMAL, true) }
 end
 -- Photo « avant », en bas à gauche : la voiture propre tourne juste à côté
 local fAvant = cadre(gui, Vector2.new(0, 1), UDim2.new(0, 28, 1, -28), UDim2.fromOffset(372, 252), FOND, 18, 0.08)
 contour(fAvant, BLANC, 2.5, 0.1)
 local photoAvant = I.vitrine(fAvant, 10, 10, 352, 196, 12, rgb(208, 222, 240), rgb(176, 190, 206))
 texte(fAvant, 0, 208, 372, 38, "AVANT", 24)
-local rNouveau = texte(pResultat, 26, 566, 378, 54, "", 19, OR)
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 632), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end).Modal = true
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 706), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
+bilan.rNouveau = texte(pResultat, 26, 566, 378, 54, "", 19, OR)
+photoAvant.suivant = bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 632), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end)
+photoAvant.suivant.Modal = true
+photoAvant.rentrer = bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 706), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
 
 -- Grande annonce (niveau supérieur, étape finie)
 local annonce = texte(gui, 0, 0, 900, 90, "", 60)
@@ -797,6 +821,69 @@ end
 ---------------------------------------------------------------
 local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte },
 	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau }, tactile)
+
+-- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
+function Ecran.disposer()
+	local tel, haut, sous = Ecran.tel, Ecran.haut, Ecran.sousBarre
+	hud.Position = UDim2.fromOffset(0, if tel then 0 else haut)
+	Ecran.panneau(pClients, if #formules > 0 then 722 else 640)
+	Ecran.panneau(pBoutique, if #packs > 0 then 776 else 700)
+	Ecran.panneau(pDialogue, 330)
+	pDialogue.AnchorPoint, pDialogue.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, if tel then -8 else -24)
+	if tel then
+		-- En haut à droite de la barre de Roblox : l'argent et le niveau, ou l'étape et la liste du client
+		fiche.Position, bourse.Position = UDim2.new(1, -288, 0, 14), UDim2.new(1, -568, 0, 14)
+		travailUI.AnchorPoint, travailUI.Position, travailUI.Size = Vector2.new(1, 0), UDim2.new(1, if Ecran.large then -344 else -20, 0, 14), UDim2.fromOffset(412, 104)
+		fListe.Position = UDim2.new(1, -20, 0, if Ecran.large then 14 else 128)
+		chantierUI.tEtape.Position, chantierUI.tEtape.Size, chantierUI.tEtape.TextSize = UDim2.fromOffset(16, 6), UDim2.fromOffset(290, 30), 22
+		chantierUI.tConsigne.Position, chantierUI.tConsigne.Size, chantierUI.tConsigne.TextSize = UDim2.fromOffset(16, 36), UDim2.fromOffset(300, 40), 17
+		chantierUI.tPourcent.Position, chantierUI.tPourcent.Size, chantierUI.tPourcent.TextSize = UDim2.fromOffset(312, 14), UDim2.fromOffset(92, 50), 36
+		chantierUI.fondBarre.Position, chantierUI.fondBarre.Size = UDim2.fromOffset(16, 82), UDim2.fromOffset(380, 12)
+		-- À gauche, sous la barre : les boutons, au-dessus du pouce qui fait marcher
+		for i, b in { bClients, bBoutique } do b.Position = UDim2.fromOffset(20, sous + (i - 1) * 68) end
+		bEchelle.Position, bRentrer.Position, bPlace.Position = bClients.Position, UDim2.fromOffset(20, sous + 136), UDim2.fromOffset(20, sous + 194)
+		bCadeau.Position = UDim2.fromOffset(20, sous + 204)
+		bSuivant.Position = UDim2.new(0.5, 10, 0, sous + 96)
+		annonce.Position, annonce.TextSize = UDim2.fromScale(0.5, 0.6), 42
+		-- Fin du lavage : deux colonnes, tout tient sans glisser
+		pResultat.Size = UDim2.fromOffset(824, 470)
+		Ecran.panneau(pResultat, 470)
+		pResultat.AnchorPoint, pResultat.Position = Vector2.new(1, 0), UDim2.new(1, -20, 0, sous)
+		bilan.rNouveau.Position = UDim2.fromOffset(26, 326)
+		for i, l in bilan.rLignes do l.Parent.Position = UDim2.fromOffset(424, 24 + (i - 1) * 46) end
+		photoAvant.suivant.Position, photoAvant.rentrer.Position = UDim2.fromOffset(613, 316), UDim2.fromOffset(613, 392)
+	else
+		travailUI.Position = UDim2.new(0.5, 0, 0, 54 + haut)
+		fListe.Position = UDim2.new(1, -20, 0, 58 + haut)
+		bSuivant.Position = UDim2.new(0.5, 0, 0, 234 + haut)
+	end
+	guide.placer(if tel then sous else nil)
+	-- Atelier sur téléphone : photo plus basse, pour voir le bouton « Acheter » sans glisser
+	if tel and not detail.serre then
+		detail.serre = true
+		for _, o in fDetail:GetChildren() do
+			if o:IsA("GuiObject") and o.Position.Y.Offset > 290 then o.Position -= UDim2.fromOffset(0, 146) end
+		end
+		detail.photo.cadre.Size, detail.photo.ratio = UDim2.fromOffset(544, 132), 544 / 132
+		fDetail.Size = UDim2.fromOffset(568, 436)
+	end
+	-- LAVER : à gauche du bouton de saut de Roblox, où qu'il soit, sans jamais le toucher
+	if tactile then
+		local e, vue = Ecran.echelle, gui.AbsoluteSize
+		local petit = math.min(vue.X, vue.Y) <= 500
+		local cx, cy, r = vue.X - (if petit then 60 else 110), vue.Y - (if petit then 55 else 150), if petit then 35 else 60
+		local saut = joueur.PlayerGui:FindFirstChild("JumpButton", true)
+		if saut and saut.AbsoluteSize.X > 0 then
+			local coin = saut.AbsolutePosition - gui.AbsolutePosition
+			r = saut.AbsoluteSize.X / 2
+			cx, cy = coin.X + r, coin.Y + r
+		end
+		local moi = 75 * e
+		local x, y = cx - r - moi - 22, math.min(cy, vue.Y - moi - 10)
+		bLaver.Size, bLaver.Position = UDim2.fromOffset(150, 150), UDim2.fromOffset(x / e, y / e)
+	end
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Ecran.disposer)
 local PANNEAUX = { dialogue = { pDialogue, eDialogue }, clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
 
 -- Photo d'une offre : la vraie voiture, sale, devant la maison du client
@@ -925,20 +1012,27 @@ function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	hud.Visible = etat.phase ~= "trajet" and not visite
+	local menu = ouvert ~= nil or joueur:GetAttribute("Bonus") == true
+	hud.Visible = etat.phase ~= "trajet" and not visite and not (Ecran.tel and menu)
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
 	bPlace.Visible = travail and cabine ~= nil and cabine.arriere
 	tEchelle.Text = (if cabine then "Sortir de la voiture" elseif travail and C.Dedans(etat.etape) then (if etat.client.parle and not etat.kit then "Prendre le kit" else "Entrer dans la voiture") elseif etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
 	bCadeau.Visible = calme and etat.cadeau ~= nil
+	joueur:SetAttribute("CadeauJour", etat.cadeau ~= nil) -- le cadeau de présence attend son tour
 	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
 	pResultat.Visible = etat.phase == "resultat" and not ouvert
-	fAvant.Visible = pResultat.Visible
+	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu
+		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible)
+	end
+	fAvant.Visible = pResultat.Visible and not Ecran.tel
+	bourse.Visible, fiche.Visible = calme or not Ecran.tel, calme or not Ecran.tel
+	Ecran.disposer()
 	for nom, p in PANNEAUX do
 		p[1].Visible = ouvert == nom
 	end
@@ -954,16 +1048,16 @@ function rafraichir()
 
 	if travail then
 		local e = C.Etapes[etat.etape]
-		tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
-		tConsigne.Text = if C.Dedans(etat.etape) and not etat.assis then (if not etat.client.parle then "Le client a les clés : va lui parler" elseif not etat.kit then "Prends le kit intérieur derrière ton camion" else "Entre dans la voiture") else e.consigne
+		chantierUI.tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
+		chantierUI.tConsigne.Text = if C.Dedans(etat.etape) and not etat.assis then (if not etat.client.parle then "Le client a les clés : va lui parler" elseif not etat.kit then "Prends le kit intérieur derrière ton camion" else "Entre dans la voiture") else e.consigne
 		animer(barre, 0.15, { Size = UDim2.fromScale(etat.progression, 1) })
-		tPourcent.Text = math.floor(etat.progression * 100) .. "%"
+		chantierUI.tPourcent.Text = math.floor(etat.progression * 100) .. "%"
 		local groupe = {} -- les étapes de cette mission, dehors ou dedans
 		for _, k in etat.etapes do
 			if (k > C.EXTERIEUR) == (etat.etape > C.EXTERIEUR) then table.insert(groupe, k) end
 		end
 		for i, p in pastilles do
-			local k = table.find(groupe, i)
+			local k = not Ecran.tel and table.find(groupe, i) or nil -- sur téléphone, pas de photos : le texte suffit
 			p.fond.Visible = k ~= nil
 			if not k then continue end
 			local large = 590 / math.max(3, #groupe)
@@ -1027,7 +1121,11 @@ function rafraichir()
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
+	joueur:SetAttribute("Panneau", if not calme or visite then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
+joueur:GetAttributeChangedSignal("Bonus"):Connect(function()
+	if joueur:GetAttribute("Bonus") and ouvert then montrer(nil) elseif etat then rafraichir() end
+end)
 
 function montrer(nom)
 	if etat and etat.phase == "trajet" then nom = nil end
@@ -1035,6 +1133,7 @@ function montrer(nom)
 	ouvert = if ouvert == nom then nil else nom
 	if ouvert then
 		local s = PANNEAUX[ouvert][2]
+		if tactile then PANNEAUX[ouvert][1].CanvasPosition = Vector2.zero end
 		s.Scale = 0.85
 		animer(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
@@ -1158,17 +1257,17 @@ local function finDeVoiture(r)
 	animer(eResultat, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 	local av = r.avant
 	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], if C.Missions[av.mission].depart == 0 then av.salete else 0)
-	rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
-	rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
-	rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
-	rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
+	bilan.rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
+	bilan.rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
+	bilan.rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
+	bilan.rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
 	local demande = r.bonus + r.pari
-	rLignes[4].Text = if not r.parle then "pas parlé !" else (if demande < 0 then "" else "+") .. nombre(demande) .. " $"
-	rLignes[4].TextColor3 = if demande < 0 then rgb(255, 110, 100) elseif r.parle then OR else DOUX
-	rLignes[5].Text = if r.serie >= 2 then r.serie .. " x 5 étoiles  +" .. nombre(r.bonusSerie) .. " $" elseif r.serie == 1 then "1 x 5 étoiles" else "à refaire !"
-	rLignes[5].TextSize = 17
-	rLignes[6].Text = "+" .. r.xp .. " XP"
-	for i, l in rInspection do
+	bilan.rLignes[4].Text = if not r.parle then "pas parlé !" else (if demande < 0 then "" else "+") .. nombre(demande) .. " $"
+	bilan.rLignes[4].TextColor3 = if demande < 0 then rgb(255, 110, 100) elseif r.parle then OR else DOUX
+	bilan.rLignes[5].Text = if r.serie >= 2 then r.serie .. " x 5 étoiles  +" .. nombre(r.bonusSerie) .. " $" elseif r.serie == 1 then "1 x 5 étoiles" else "à refaire !"
+	bilan.rLignes[5].TextSize = 17
+	bilan.rLignes[6].Text = "+" .. r.xp .. " XP"
+	for i, l in bilan.rInspection do
 		local dem = r.inspection[i]
 		l.cadre.Visible = dem ~= nil
 		if dem then
@@ -1176,8 +1275,13 @@ local function finDeVoiture(r)
 			l.nom.Text, l.nom.TextColor3 = dem.court, if dem.ok then rgb(150, 235, 180) else rgb(255, 140, 130)
 		end
 	end
-	rNouveau.Text = if r.quartier then "Nouveau quartier : " .. r.quartier .. " !\nPrime de niveau : +" .. nombre(r.prime) .. " $"
+	bilan.rNouveau.Text = if r.quartier then "Nouveau quartier : " .. r.quartier .. " !\nPrime de niveau : +" .. nombre(r.prime) .. " $"
 		elseif r.niveau then "Prime de niveau : +" .. nombre(r.prime) .. " $" else ""
+	local plus = {}
+	if r.bonusAmis > 0 then table.insert(plus, "Amis : +" .. nombre(r.bonusAmis) .. " $") end
+	if r.bonusPass > 0 then table.insert(plus, "Argent x2 : +" .. nombre(r.bonusPass) .. " $") end
+	if #plus > 0 then bilan.rNouveau.Text ..= (if bilan.rNouveau.Text == "" then "" else "\n") .. table.concat(plus, "  •  ") end
+	bilan.rNouveau.TextSize = if #plus > 0 and r.quartier then 16 else 19
 	for _, e in etoilesUI do
 		e.image.ImageColor3 = rgb(58, 64, 82)
 	end
@@ -1432,6 +1536,15 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 			end
 		end)
 	end
+	if not avant and etat.lavages == 0 and etat.phase == "libre" then
+		-- Tout nouveau joueur : on l'emmène laver sa première voiture, sans passer par un menu (sauf s'il en a déjà ouvert un)
+		task.delay(3, function()
+			if etat.phase ~= "libre" or ouvert or joueur:GetAttribute("Bonus") then return end
+			annoncer("Ta première voiture t'attend !", OR, 2)
+			task.wait(2)
+			if etat.phase == "libre" and etat.lavages == 0 and not ouvert and not joueur:GetAttribute("Bonus") then evAction:FireServer("accepter", 1) end
+		end)
+	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
 		briller()
 		finDeVoiture(etat.resultat)
@@ -1493,9 +1606,8 @@ end)
 ---------------------------------------------------------------
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
-local dernierReste = 0
-local dernierEnvoi, dernierFrottement, debutTour, recul = 0, 0, nil, 0
-local contact, melange, poids, tourTete, prochainFlocon = nil, 0, CFrame.identity, 0, 0
+-- (rangé dans une table : Luau accepte au plus 200 variables par script)
+local geste = { dernierReste = 0, dernierEnvoi = 0, dernierFrottement = 0, debutTour = nil, recul = 0, contact = nil, melange = 0, poids = CFrame.identity, tourTete = 0, prochainFlocon = 0 }
 local GRAVITE = Vector3.new(0, -34, 0)
 
 -- Le tuyau part de la lance, traîne par terre et rejoint le camion
@@ -1552,8 +1664,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if etat and etat.phase == "resultat" then
 		local _, vehicule = voitureActuelle()
 		if vehicule then
-			debutTour = debutTour or t
-			local a = 0.7 + (t - debutTour) * 0.35
+			geste.debutTour = geste.debutTour or t
+			local a = 0.7 + (t - geste.debutTour) * 0.35
 			local centre = vehicule:GetPivot().Position + Vector3.new(0, 2, 0)
 			camera.CameraType = Enum.CameraType.Scriptable
 			local oeil = centre + Vector3.new(math.sin(a) * 17, 5 + math.sin(a * 0.7) * 1.5, math.cos(a) * 17)
@@ -1562,7 +1674,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	elseif visite then
 		-- La caméra fait le tour de la nouvelle maison
-		debutTour = debutTour or t
+		geste.debutTour = geste.debutTour or t
 		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
 		local vue = base and base:FindFirstChild("Vue")
 		local a = (t - visite) / 7
@@ -1574,8 +1686,8 @@ RunService.RenderStepped:Connect(function(dt)
 			visite = nil
 			rafraichir()
 		end
-	elseif debutTour then
-		debutTour = nil
+	elseif geste.debutTour then
+		geste.debutTour = nil
 		camera.CameraType = Enum.CameraType.Custom
 	end
 
@@ -1615,15 +1727,15 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- LA MAIN. Au repos elle suit la caméra ; en frottant elle se pose vraiment sur la carrosserie.
-	recul += ((if actif then 1 else 0) - recul) * math.min(1, dt * 12)
+	geste.recul += ((if actif then 1 else 0) - geste.recul) * math.min(1, dt * 12)
 	local bouge = CFrame.new(math.sin(t * 1.6) * 0.015, math.sin(t * 2.3) * 0.02, 0)
 	if buse then -- la lance pousse vers l'arrière et vibre
-		bouge *= CFrame.new(math.random() * 0.014 * recul, math.random() * 0.014 * recul, 0.16 * recul) * CFrame.Angles(0.03 * recul, 0, 0)
+		bouge *= CFrame.new(math.random() * 0.014 * geste.recul, math.random() * 0.014 * geste.recul, 0.16 * geste.recul) * CFrame.Angles(0.03 * geste.recul, 0, 0)
 	end
 	-- L'outil a du poids : il arrive un peu en retard quand on tourne la tête
 	local orientation = camera.CFrame.Rotation
-	poids = poids:Lerp(orientation, 1 - math.exp(-16 * dt))
-	local base = CFrame.new(camera.CFrame.Position) * orientation:Lerp(poids, 0.6) * CFrame.new(0.95, -0.8, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
+	geste.poids = geste.poids:Lerp(orientation, 1 - math.exp(-16 * dt))
+	local base = CFrame.new(camera.CFrame.Position) * orientation:Lerp(geste.poids, 0.6) * CFrame.new(0.95, -0.8, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
 	local pose = lave and buse == nil
 	if pose then
 		local n = touche.Normal
@@ -1644,11 +1756,11 @@ RunService.RenderStepped:Connect(function(dt)
 			local decale = if etape.cle == "gant" or etape.cle == "shampoing" or etape.cle == "lustrage" then droite * math.cos(t * 11) * 0.5 + avantMain * math.sin(t * 11) * 0.42 else droite * math.sin(t * 5.5) * 1.1
 			cible = CFrame.fromMatrix(touche.Position + n * 0.3 + decale, droite, n)
 		end
-		contact = if contact and melange > 0.05 then contact:Lerp(cible, 1 - math.exp(-22 * dt)) else cible
+		geste.contact = if geste.contact and geste.melange > 0.05 then geste.contact:Lerp(cible, 1 - math.exp(-22 * dt)) else cible
 	end
-	melange += ((if pose then 1 else 0) - melange) * (1 - math.exp(-14 * dt))
-	if contact and melange > 0.01 then base = base:Lerp(contact, melange) end
-	tourTete += if lave then dt * 16 else 0
+	geste.melange += ((if pose then 1 else 0) - geste.melange) * (1 - math.exp(-14 * dt))
+	if geste.contact and geste.melange > 0.01 then base = base:Lerp(geste.contact, geste.melange) end
+	geste.tourTete += if lave then dt * 16 else 0
 	local avecPerche = travail and not dedans and not attente and buse == nil
 	local poignet = base
 	if avecPerche then -- la main reste devant soi et serre la perche, l'outil part au bout
@@ -1660,7 +1772,7 @@ RunService.RenderStepped:Connect(function(dt)
 		tendrePerche(nil, nil, false)
 	end
 	for _, p in pieces do
-		p.part.CFrame = (if p.main then poignet else base) * (if p.tourne then CFrame.Angles(0, 0, tourTete) * p.decalage else p.decalage)
+		p.part.CFrame = (if p.main then poignet else base) * (if p.tourne then CFrame.Angles(0, 0, geste.tourTete) * p.decalage else p.decalage)
 		p.part.Transparency = if not travail then 1 elseif p.part.Material == Enum.Material.Glass then 0.4 else 0
 	end
 	if travail then
@@ -1697,8 +1809,8 @@ RunService.RenderStepped:Connect(function(dt)
 			f.Transparency = 1
 		end
 	end
-	if actif and etape.cle == "mousse" and sortieBuse and t > prochainFlocon then
-		prochainFlocon = t + 0.009
+	if actif and etape.cle == "mousse" and sortieBuse and t > geste.prochainFlocon then
+		geste.prochainFlocon = t + 0.009
 		local r = reglage.rayon * 0.75
 		local hasard = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * r
 		lancerFlocon(sortieBuse, arriveeJet + hasard, C.RGB(C.CouleurMousse[etat.choix.mousse]))
@@ -1744,10 +1856,10 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- Assis dedans : où reste-t-il de la saleté ?
-	if dedans and cabine.arriere and t - dernierReste > 0.3 then
-		dernierReste = t
+	if dedans and cabine.arriere and t - geste.dernierReste > 0.3 then
+		geste.dernierReste = t
 		local devant, derriere = cabine:restes(etat.etape)
-		tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [C] changer de place")
+		chantierUI.tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [C] changer de place")
 	end
 
 	-- Le client pressé regarde sa montre
@@ -1787,17 +1899,17 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("mouettes", if chezClient then 0 else 1, dt)
 	if lave and (cle == "brosse" or cle == "shampoing") then -- un vrai coup de brosse à chaque aller et à chaque retour
 		local coup = t * (if cle == "brosse" then C.COUPS else 11 / math.pi) // 1
-		if coup ~= dernierFrottement then
-			dernierFrottement = coup
+		if coup ~= geste.dernierFrottement then
+			geste.dernierFrottement = coup
 			frotter(cle, coup)
 		end
-	elseif lave and cle == "aspirateur" and t - dernierFrottement > 1.4 then
-		dernierFrottement = t
+	elseif lave and cle == "aspirateur" and t - geste.dernierFrottement > 1.4 then
+		geste.dernierFrottement = t
 		son(cle, 0.22, 0.92 + math.random() * 0.16)
 	end
 
-	if lave and t - dernierEnvoi >= 0.075 then
-		dernierEnvoi = t
+	if lave and t - geste.dernierEnvoi >= 0.075 then
+		geste.dernierEnvoi = t
 		if rendu then -- réponse immédiate, le serveur confirmera juste après
 			if dedans then
 				cabine:frapper(etat.etape, touche.Position, reglage, t)

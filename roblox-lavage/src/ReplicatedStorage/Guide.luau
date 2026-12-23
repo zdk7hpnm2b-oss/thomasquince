@@ -91,10 +91,12 @@ function G.creer(gui, outils, boutons, tactile)
 	outils.contour(pointe, Color3.new(1, 1, 1), 3, 0)
 
 	local cible, depuis = nil, 0
+	local telephone = nil
 	local guide = {}
 	function guide.maj(etat, ouvert, dedans)
 		local contenu
 		contenu, cible = G.conseil(etat, ouvert, tactile, dedans)
+		if telephone and (ouvert or joueur:GetAttribute("Bonus")) then contenu = nil end -- le menu a besoin de toute la place
 		if contenu and contenu ~= guide.contenu then
 			texte.Text = contenu
 			depuis = os.clock()
@@ -108,6 +110,14 @@ function G.creer(gui, outils, boutons, tactile)
 		bandeau.Visible = alerte ~= nil
 	end
 	guide.debut = os.clock()
+	function guide.placer(sous) -- sur téléphone, le conseil est en haut : en bas, il y a les pouces
+		telephone = sous
+		if not sous then return end
+		bulle.AnchorPoint, bulle.Size = Vector2.new(0.5, 0), UDim2.fromOffset(500, 60)
+		texte.Position, texte.Size, texte.TextSize = UDim2.fromOffset(14, 0), UDim2.fromOffset(472, 60), 20
+		bandeau.Position, bandeau.Size = UDim2.new(0.5, 0, 0, sous + 96), UDim2.fromOffset(500, 56)
+		message.Size, message.TextSize = UDim2.fromOffset(472, 56), 16
+	end
 	function guide.montrer(oui, kit, t)
 		local objet
 		if oui then
@@ -126,7 +136,8 @@ function G.creer(gui, outils, boutons, tactile)
 	function guide.image(t) -- la bulle rebondit quand le conseil change, le bouton à toucher clignote
 		if bulle.Visible then
 			local e = t - depuis
-			bulle.Position = UDim2.new(0.5, 0, 1, -18 - math.abs(math.sin(e * 6)) * 26 * math.exp(-e * 2.4))
+			local saut = math.abs(math.sin(e * 6)) * 26 * math.exp(-e * 2.4)
+			bulle.Position = if telephone then UDim2.new(0.5, 10, 0, telephone + 20 + saut * 0.4) else UDim2.new(0.5, 0, 1, -18 - saut)
 		end
 		for nom, h in halos do
 			h.Transparency = if nom == cible and bulle.Visible then 0.45 + 0.45 * math.sin(t * 6) else 1
