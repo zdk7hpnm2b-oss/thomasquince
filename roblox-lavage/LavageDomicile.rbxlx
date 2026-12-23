@@ -7231,6 +7231,7 @@ end)
 -- Ce que veut le client : liste à cocher, à droite de l'écran
 local fListe = cadre(gui, Vector2.new(1, 0), UDim2.new(1, -20, 0, 58), UDim2.fromOffset(312, 100), FOND, 18, 0.1)
 contour(fListe, TRAIT, 1.5, 0.4)
+fListe.Visible = false
 I.icone(fListe, "clients", 10, 8, 42)
 local lNom = texte(fListe, 60, 6, 240, 26, "", 20, BLANC, GRAS, true)
 local lCaractere = texte(fListe, 60, 31, 240, 20, "", 16, OR, NORMAL, true)
@@ -7442,7 +7443,7 @@ local function souhaits(champ, debut)
 	for _, dem in etat.client.demandes do table.insert(lignes, "•  " .. dem[champ]) end
 	return table.concat(lignes, "\n")
 end
-bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 252), UDim2.fromOffset(258, 56), "C'est noté !", 22, VERT, function() montrer(nil) end).Modal = true
+bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 252), UDim2.fromOffset(258, 56), if tactile then "C'est noté !" else "C'est noté !  [T]", 22, VERT, function() montrer(nil) end).Modal = true
 bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(301, 252), UDim2.fromOffset(258, 56), "Un conseil ?", 22, BLEU, function()
 	if etat.client and etat.client.demandes then dire(souhaits("conseil", "Alors, écoutez-moi bien :")) end
 end)
@@ -8183,8 +8184,10 @@ local function teteDuClient()
 	return bulle and bulle.Parent
 end
 local recuA = 0 -- heure du dernier message du serveur, pour faire avancer le chrono
+local dialogueA = 0 -- la touche T ouvre et ferme : un seul des deux par appui
 local function parlerAuClient()
-	if not etat or etat.phase ~= "travail" or ouvert then return end
+	if not etat or etat.phase ~= "travail" or ouvert or os.clock() - dialogueA < 0.3 then return end
+	dialogueA = os.clock()
 	evAction:FireServer("parler")
 	ouvert = "dialogue"
 	eDialogue.Scale = 0.85
@@ -8365,6 +8368,8 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if etat.lieu == "base" and etat.phase == "libre" and (not avant or phaseAvant == "trajet") then
 		-- On arrive chez soi en voyant le garage, le camion et la maison
+		joueur.CameraMinZoomDistance = 12 -- on ressort de la vue « dans les yeux », puis le zoom redevient libre
+		task.delay(1, function() joueur.CameraMinZoomDistance = 0.5 end)
 		task.delay(if avant then 0 else 0.6, function()
 			local perso = joueur.Character
 			if perso and etat.phase == "libre" and camera.CameraType == Enum.CameraType.Custom then
@@ -8402,7 +8407,12 @@ UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 	elseif k == Enum.KeyCode.B or k == Enum.KeyCode.ButtonY then
 		montrer("boutique")
 	elseif k == Enum.KeyCode.T or k == Enum.KeyCode.DPadUp then
-		montrer("clients")
+		if ouvert ~= "dialogue" then
+			montrer("clients")
+		elseif os.clock() - dialogueA > 0.3 then
+			dialogueA = os.clock()
+			montrer(nil)
+		end
 	elseif (k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX) and etat and etat.phase == "travail" then
 		echelleIci()
 	elseif (k == Enum.KeyCode.C or k == Enum.KeyCode.ButtonB) and cabine then
@@ -8469,6 +8479,10 @@ local function lancerFlocon(depart, arrivee, couleur)
 end
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
+	-- Un panneau est ouvert : la souris est toujours libre
+	if (ouvert or pResultat.Visible) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
 	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
 	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
 	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t)
@@ -8678,7 +8692,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- Le client pressé regarde sa montre
-	if fListe.Visible and etat.client.demandes then
+	if fListe.Visible and etat and etat.client and etat.client.demandes then
 		for i, dem in etat.client.demandes do
 			if dem.reste and not dem.rate then
 				local reste = math.max(0, dem.reste - (t - recuA))
