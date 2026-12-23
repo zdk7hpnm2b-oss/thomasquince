@@ -1230,6 +1230,16 @@ local function parlerAuClient()
 	dialogueA = os.clock()
 	evAction:FireServer("parler")
 	ouvert = "dialogue"
+	local tete = teteDuClient()
+	local invite = tete and tete:FindFirstChild("Parler")
+	if invite then -- plus d'invite « Parler » tant que le dialogue est ouvert : T sert alors à le fermer
+		invite.Enabled = false
+		task.spawn(function()
+			while ouvert == "dialogue" do task.wait(0.1) end
+			task.wait(0.3)
+			if invite.Parent and etat.phase == "travail" then invite.Enabled = true end
+		end)
+	end
 	eDialogue.Scale = 0.85
 	animer(eDialogue, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	son("ding", 0.35, 1.2)
@@ -1440,19 +1450,22 @@ end)
 -- TOUCHES
 ---------------------------------------------------------------
 UserInputService.InputBegan:Connect(function(i, dejaUtilise)
-	if dejaUtilise then return end
 	local k = i.KeyCode
+	-- Avant le test : l'invite « Parler » se sert aussi de T, Roblox croit donc la touche déjà prise
+	if ouvert == "dialogue" and (k == Enum.KeyCode.T or k == Enum.KeyCode.DPadUp) and not UserInputService:GetFocusedTextBox() then
+		if os.clock() - dialogueA > 0.3 then
+			dialogueA = os.clock()
+			montrer(nil)
+		end
+		return
+	end
+	if dejaUtilise then return end
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		appuie = true
 	elseif k == Enum.KeyCode.B or k == Enum.KeyCode.ButtonY then
 		montrer("boutique")
 	elseif k == Enum.KeyCode.T or k == Enum.KeyCode.DPadUp then
-		if ouvert ~= "dialogue" then
-			montrer("clients")
-		elseif os.clock() - dialogueA > 0.3 then
-			dialogueA = os.clock()
-			montrer(nil)
-		end
+		montrer("clients")
 	elseif (k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX) and etat and etat.phase == "travail" then
 		echelleIci()
 	elseif (k == Enum.KeyCode.C or k == Enum.KeyCode.ButtonB) and cabine then
@@ -1517,12 +1530,14 @@ local function lancerFlocon(depart, arrivee, couleur)
 		end
 	end
 end
-RunService.RenderStepped:Connect(function(dt)
-	local t = os.clock()
-	-- Un panneau est ouvert : la souris est toujours libre
+-- Un panneau est ouvert : la souris est libre (réglé tout à la fin de l'image, après la caméra de Roblox)
+RunService:BindToRenderStep("SourisLibre", Enum.RenderPriority.Last.Value + 1, function()
 	if (ouvert or pResultat.Visible) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
+end)
+RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock()
 	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
 	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
 	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t)
