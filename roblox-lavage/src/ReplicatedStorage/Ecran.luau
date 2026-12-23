@@ -6,6 +6,7 @@ E.tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 local BARRE = 62 -- hauteur (en pixels) de la barre de Roblox, en haut à gauche
 
 function E.mesurer(vue)
+	if vue.Y < 100 then vue = Vector2.new(1280, 720) end -- au démarrage, Roblox annonce un écran de 1 pixel
 	E.tel = E.tactile and math.min(vue.X, vue.Y) < 520
 	E.echelle = if E.tel then math.clamp(math.min(vue.Y / 650, vue.X / 1190), 0.42, 1)
 		else math.clamp(math.min(vue.Y / 900, vue.X / 1250), 0.42, 1.4)

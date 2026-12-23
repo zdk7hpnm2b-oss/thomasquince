@@ -116,6 +116,7 @@ local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function ajuster()
 	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	if Ecran.disposer then Ecran.disposer() end -- la vraie taille peut arriver après le premier placement
 end
 ajuster()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
@@ -829,6 +830,7 @@ local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadr
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
 function Ecran.disposer()
+	Ecran.mesurer(camera.ViewportSize)
 	local tel, haut, sous = Ecran.tel, Ecran.haut, Ecran.sousBarre
 	hud.Position = UDim2.fromOffset(0, if tel then 0 else haut)
 	Ecran.panneau(pClients, if #formules > 0 then 722 else 640)

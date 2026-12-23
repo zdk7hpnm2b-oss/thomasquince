@@ -201,8 +201,8 @@ C.Packs = {
 
 -- LES DEUX OFFRES. PASS = un « Pass » (create.roblox.com → Monétisation → Passes), acheté une fois, gardé à vie.
 -- DEPART = un produit pour développeurs, proposé une seule fois à chaque joueur. Avec un id à 0, l'offre est cachée.
-C.PASS = { id = 0 }
-C.DEPART = { id = 0, pieces = 10000, prestige = 3 }
+C.PASS = { id = 2132017965 }
+C.DEPART = { id = 3750723645, pieces = 10000, prestige = 3 }
 
 -- AMIS : bonus d'argent par ami présent sur le serveur (0.1 = +10 %), compté pour 4 amis au maximum
 C.AMIS = { bonus = 0.1, max = 4 }
