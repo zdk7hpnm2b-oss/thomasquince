@@ -249,6 +249,7 @@ local function envoyer(joueur)
 		sauvegarde = d.sauvegarde, coffrets = d.coffrets, formule = ch and ch.offre.formule or 1,
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
 		echelle = ch ~= nil and ch.echelle ~= nil,
+		assis = ch and ch.assis, kit = ch and ch.kit,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
 			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
@@ -264,14 +265,17 @@ local function afficherCarriere(d)
 	end
 end
 
+local PLACE_CAMION = CFrame.new(-13, 0.2, 23) * CFrame.Angles(0, math.rad(-30), 0) -- devant chez le client
 local choisir
 -- Reconstruit le camion, là où il est garé, avec le matériel du joueur. Immédiat : il n'attend jamais la sculpture.
 local function garerCamion(joueur)
 	local d = donnees[joueur]
 	if not d then return end
-	local place = if d.lieu == "base" then d.placeCamion else d.terrain.sol * CFrame.new(-13, 0.2, 23) * CFrame.Angles(0, math.rad(-30), 0)
+	local place = if d.lieu == "base" then d.placeCamion else d.terrain.sol * PLACE_CAMION
 	local ancien = d.camion
-	d.camion = D.camion(nil, place, d.niveaux, joueur.DisplayName, d.choix)
+	local choix = table.clone(d.choix)
+	choix.kit = d.chantier ~= nil and d.chantier.interieur ~= nil and not d.chantier.kit -- le kit attend derrière le camion
+	d.camion = D.camion(nil, place, d.niveaux, joueur.DisplayName, choix)
 	d.camion.Name = "Camion" .. joueur.UserId
 	dossierDe(joueur, d.camion)
 	d.camion.Parent = bases
@@ -567,9 +571,8 @@ local function poserEchelle(d, ici)
 	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
--- Le joueur s'assoit dans la voiture pour l'intérieur, et en ressort après
-local function installer(joueur, ch)
-	local dedans = C.Dedans(ch.etape)
+-- Le joueur monte dans la voiture ou en descend
+local function installer(joueur, ch, dedans)
 	if dedans == (ch.assis == true) then return end
 	ch.assis = dedans
 	if dedans then
@@ -662,13 +665,12 @@ local function commencer(joueur, offre, formule)
 			if not ch.demande[p.etape] then p.e = 4 end
 		end
 	end
-	ch.limite = C.TEMPS_PRESSE.fixe * (0.4 + 0.12 * math.min(5, #etapes)) + C.TEMPS_PRESSE.parPoint * (#ch.plaques * dehors / C.EXTERIEUR + (if ch.interieur then #ch.interieur * (#etapes - dehors) / 3 else 0))
+	ch.limite = C.TEMPS_PRESSE.fixe * (0.4 + 0.12 * math.min(5, #etapes)) + C.TEMPS_PRESSE.parPoint * (#ch.plaques * dehors / C.EXTERIEUR + (if ch.interieur then #ch.interieur * (#etapes - dehors) / 3 + 25 else 0)) -- 25 s pour aller chercher le kit
 	L.marquer(ch.plaques, table.concat(zones, ","))
 	preparerEtape(ch, etapes[1])
 	publier(ch)
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
-	installer(joueur, ch)
 	task.wait(math.max(0, arrivee - os.clock()))
 	if donnees[joueur] ~= d then return end
 	d.phase = "travail"
@@ -772,7 +774,7 @@ local function etapeSuivante(joueur)
 		compter(joueur, 4)
 		ch.rang += 1
 		preparerEtape(ch, ch.etapes[ch.rang])
-		installer(joueur, ch)
+		if ch.assis and not C.Dedans(ch.etape) then installer(joueur, ch, false) end
 		local remarques = C.Caracteres[ch.offre.caractere].remarques
 		ch.bulle.Text = remarques[math.random(1, #remarques)]
 		envoyer(joueur)
@@ -792,6 +794,7 @@ local function utiliser(joueur, position, axe)
 	d.dernierGeste = maintenant
 	local perso = joueur.Character
 	local dedans = C.Dedans(ch.etape)
+	if dedans and not ch.assis then return end
 	local depuis = if dedans then ch.sol.Position else perso and perso:GetPivot().Position
 	if not depuis or (depuis - position).Magnitude > infos.portee + 6 then return end
 
@@ -833,6 +836,14 @@ evOutil.OnServerEvent:Connect(utiliser)
 function choisir(joueur, cle, valeur)
 	local d = donnees[joueur]
 	if not d or d.phase == "trajet" or type(valeur) ~= "number" then return end
+	if cle == "kit" then
+		if d.phase == "travail" and d.chantier.interieur and not d.chantier.kit then
+			d.chantier.kit = true
+			garerCamion(joueur)
+			envoyer(joueur)
+		end
+		return
+	end
 	local permis = if cle == "mousse" then valeur <= d.niveaux.mousse
 		elseif cle == "buse" then C.Buses[valeur] ~= nil and C.Buses[valeur].jet <= d.niveaux.jet
 		elseif cle == "peinture" then valeur <= C.PeinturesOuvertes(d.niveaux.camion) else false
@@ -865,7 +876,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		local ch, perso = d.chantier, joueur.Character
 		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
 			ch.parle = true
-			ch.bulle.Text = "Merci de m'écouter !"
+			ch.bulle.Text = if ch.interieur then "Tenez, voici les clés !" else "Merci de m'écouter !"
 			compter(joueur, 3)
 			envoyer(joueur)
 		end
@@ -883,6 +894,21 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 			d.jourCadeau = d.aujourdhui
 			afficherCarriere(d)
 			envoyer(joueur)
+		end
+	elseif action == "entrer" then -- monter dans la voiture ou en descendre
+		local ch, perso, maintenant = d.chantier, joueur.Character, os.clock()
+		if d.phase == "travail" and C.Dedans(ch.etape) and perso and maintenant - (d.dernierePorte or 0) > 0.6 then
+			local pres = (perso:GetPivot().Position - ch.sol.Position).Magnitude < 22
+			if ch.assis or (ch.parle and ch.kit and pres) then
+				d.dernierePorte = maintenant
+				installer(joueur, ch, not ch.assis)
+				envoyer(joueur)
+			end
+		end
+	elseif action == "kit" then -- ramassé avec la touche, à côté du camion
+		local perso = joueur.Character
+		if d.phase == "travail" and perso and (perso:GetPivot().Position - (d.terrain.sol * PLACE_CAMION * D.PLACE_KIT).Position).Magnitude < 16 then
+			choisir(joueur, "kit", 1)
 		end
 	elseif action == "echelle" then
 		local perso, maintenant = joueur.Character, os.clock()
@@ -1087,6 +1113,10 @@ local function arrivee(joueur)
 		task.wait(0.2)
 		if perso.Parent and donnees[joueur] == d then
 			perso:PivotTo(placeDuJoueur(d))
+			if d.chantier and d.chantier.assis then -- réapparu : il n'est plus dans la voiture
+				d.chantier.assis = false
+				envoyer(joueur)
+			end
 		end
 	end)
 	deplacer(joueur, placeDuJoueur(d))

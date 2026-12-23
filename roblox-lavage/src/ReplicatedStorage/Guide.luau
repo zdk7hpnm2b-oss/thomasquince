@@ -9,6 +9,11 @@ function G.conseil(etat, ouvert, tactile, dedans)
 	if etat.phase == "trajet" or ouvert == "dialogue" or ouvert == "boutique" then return nil end
 	local premiere = etat.lavages == 0
 	if etat.phase == "travail" then
+		if etat.client and C.Dedans(etat.etape) and not etat.assis then -- avant de monter dans la voiture : toujours expliqué
+			if not etat.client.parle then return "Va parler à ton client : il a les clés de la voiture" end
+			if not etat.kit then return "Prends le kit intérieur, posé derrière ton camion", "echelle" end
+			return "Tu as le kit : va à la voiture et entre dedans", "echelle"
+		end
 		if not premiere or not etat.client then return nil end
 		if not etat.client.parle and etat.rang == 1 and etat.progression < 0.35 then
 			return if tactile then "Va voir ton client et touche « Parler »" else "Va voir ton client et appuie sur T pour lui parler"
@@ -75,6 +80,16 @@ function G.creer(gui, outils, boutons, tactile)
 	bandeau.Visible, bandeau.Interactable, bandeau.ZIndex = false, false, 60
 	local message = outils.texte(bandeau, 14, 0, 672, 46, "", 17, Color3.new(1, 1, 1))
 
+	-- La flèche qui montre où aller : le kit derrière le camion, puis la voiture
+	local joueur = game:GetService("Players").LocalPlayer
+	local fleche = Instance.new("BillboardGui")
+	fleche.Name, fleche.Size, fleche.AlwaysOnTop, fleche.Enabled = "Fleche", UDim2.fromOffset(70, 80), true, false
+	fleche.ResetOnSpawn = false
+	fleche.Parent = joueur:WaitForChild("PlayerGui")
+	local pointe = outils.cadre(fleche, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(34, 34), OR, 6)
+	pointe.Rotation = 45
+	outils.contour(pointe, Color3.new(1, 1, 1), 3, 0)
+
 	local cible, depuis = nil, 0
 	local guide = {}
 	function guide.maj(etat, ouvert, dedans)
@@ -93,6 +108,21 @@ function G.creer(gui, outils, boutons, tactile)
 		bandeau.Visible = alerte ~= nil
 	end
 	guide.debut = os.clock()
+	function guide.montrer(oui, kit, t)
+		local objet
+		if oui then
+			local id = tostring(joueur.UserId)
+			local camion = not kit and workspace.Bases:FindFirstChild("Camion" .. id)
+			local chantier = kit and workspace.Chantiers:FindFirstChild(id)
+			local lavable = chantier and chantier:FindFirstChild("Lavable")
+			objet = if kit then lavable and lavable:FindFirstChild("Vehicule") else camion and camion:FindFirstChild("Kit")
+		end
+		fleche.Enabled = objet ~= nil and objet ~= false
+		if fleche.Enabled then
+			fleche.Adornee = objet
+			fleche.StudsOffsetWorldSpace = Vector3.new(0, (if kit then 6 else 4.5) + math.sin(t * 5) * 0.4, 0)
+		end
+	end
 	function guide.image(t) -- la bulle rebondit quand le conseil change, le bouton à toucher clignote
 		if bulle.Visible then
 			local e = t - depuis

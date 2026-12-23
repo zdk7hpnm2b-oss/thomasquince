@@ -230,14 +230,15 @@ local function boutonIcone(y, h, icone, contenu, police, couleur, action)
 end
 local bClients = boutonIcone(262, 58, "clients", if tactile then "Clients" else "Clients  [T]", 22, VERT, function() montrer("clients") end)
 local bBoutique = boutonIcone(328, 58, "ameliorer", if tactile then "Améliorer" else "Améliorer  [B]", 22, BLEU, function() montrer("boutique") end)
-local changerPlace
+local changerPlace, entrerOuSortir
 local function echelleIci()
-	if cabine then return changerPlace() end
+	if etat and C.Dedans(etat.etape or 0) then return entrerOuSortir() end
 	son("echelle", 0.45, 1.15)
 	evAction:FireServer("echelle") -- elle apparaît contre la voiture, là où je me trouve, ou disparaît
 end
 local bEchelle = boutonIcone(262, 58, "ameliorer", "", 18, rgb(224, 138, 24), echelleIci)
 local tEchelle = bEchelle:FindFirstChildOfClass("TextLabel")
+local bPlace = boutonIcone(448, 48, "ameliorer", if tactile then "Changer de place" else "Changer de place  [C]", 18, BLEU, function() if cabine then changerPlace() end end)
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 394), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
@@ -922,8 +923,9 @@ function rafraichir()
 	hud.Visible = etat.phase ~= "trajet" and not visite
 	bClients.Visible = calme
 	bRentrer.Visible = travail
-	bEchelle.Visible = travail and (not cabine or cabine.arriere)
-	tEchelle.Text = (if cabine then (if cabine.derriere then "Passer à l'avant" else "Passer à l'arrière") elseif etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
+	bEchelle.Visible = travail
+	bPlace.Visible = travail and cabine ~= nil and cabine.arriere
+	tEchelle.Text = (if cabine then "Sortir de la voiture" elseif travail and C.Dedans(etat.etape) then (if etat.client.parle and not etat.kit then "Prendre le kit" else "Entrer dans la voiture") elseif etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
 	bCadeau.Visible = calme and etat.cadeau ~= nil
 	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
@@ -948,7 +950,7 @@ function rafraichir()
 	if travail then
 		local e = C.Etapes[etat.etape]
 		tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
-		tConsigne.Text = e.consigne
+		tConsigne.Text = if C.Dedans(etat.etape) and not etat.assis then (if not etat.client.parle then "Le client a les clés : va lui parler" elseif not etat.kit then "Prends le kit intérieur derrière ton camion" else "Entre dans la voiture") else e.consigne
 		animer(barre, 0.15, { Size = UDim2.fromScale(etat.progression, 1) })
 		tPourcent.Text = math.floor(etat.progression * 100) .. "%"
 		local groupe = {} -- les étapes de cette mission, dehors ou dedans
@@ -1121,7 +1123,7 @@ local function ecouterObjet(clic)
 			if cle == "boutique" or not objet:GetAttribute("ouvert") then
 				choisi = if cle == "buse" then "jet" elseif cle == "peinture" then "camion" else "mousse"
 				if ouvert ~= "boutique" then montrer("boutique") end
-			elseif not objet:GetAttribute("choisi") then
+			elseif cle ~= "kit" and not objet:GetAttribute("choisi") then
 				son("etape", 0.45, 1.3)
 				annoncer(objet:GetAttribute("nom") .. " !", CYAN, 0.9)
 			end
@@ -1233,6 +1235,8 @@ local function parlerAuClient()
 end
 
 -- MONTER DANS LA VOITURE : la carrosserie s'efface (sur cet écran seulement), l'habitacle apparaît à sa place
+local entrer, sortir
+do
 local cache = {}
 local function regarder(point)
 	task.defer(function() camera.CFrame = CFrame.lookAt(cabine and cabine.siege.Position or camera.CFrame.Position, point) end)
@@ -1241,7 +1245,7 @@ local function fondu(duree)
 	noir.BackgroundTransparency = 0
 	animer(noir, duree, { BackgroundTransparency = 1 })
 end
-local function entrer()
+function entrer()
 	local lavable = voitureActuelle()
 	if not lavable then return end
 	for _, p in lavable:GetDescendants() do
@@ -1267,7 +1271,7 @@ local function entrer()
 	camera.CameraSubject = cabine.siege
 	regarder(cabine:place(false))
 end
-local function sortir()
+function sortir()
 	for _, lien in cabine.liens do lien:Disconnect() end
 	cabine:detruire()
 	cabine = nil
@@ -1287,13 +1291,36 @@ function changerPlace()
 	regarder(cabine:place(not cabine.derriere))
 	rafraichir()
 end
+end
+
+-- La touche E devant la voiture : les clés, puis le kit, puis la portière
+function entrerOuSortir()
+	local perso = joueur.Character
+	if cabine then return evAction:FireServer("entrer") end
+	if not (perso and etat.phase == "travail" and not ouvert) then return end
+	local ici = perso:GetPivot().Position
+	local function pres(objet, distance)
+		return objet and (objet:GetPivot().Position - ici).Magnitude < distance
+	end
+	local lavable, vehicule = voitureActuelle()
+	if not etat.client.parle then
+		annoncer("Parle d'abord au client : il a les clés !", OR, 1.4)
+	elseif not etat.kit then
+		local camion = workspace.Bases:FindFirstChild("Camion" .. joueur.UserId)
+		if pres(camion and camion:FindFirstChild("Kit"), 13) then evAction:FireServer("kit") else annoncer("Le kit est derrière ton camion", OR, 1.4) end
+	elseif pres(vehicule, 18) then
+		evAction:FireServer("entrer")
+	else
+		annoncer("Approche-toi de la voiture", OR, 1.4)
+	end
+end
 
 local dernierTic = 0
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
 	recuA = os.clock()
 	local phaseAvant = avant and avant.phase
-	if etat.phase == "travail" and C.Dedans(etat.etape) then
+	if etat.phase == "travail" and etat.assis and C.Dedans(etat.etape) then
 		if not cabine then entrer() end
 	elseif cabine then
 		sortir()
@@ -1324,6 +1351,10 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 			end
 		end
 		if cl.pari and not clAvant.pari then son("argent", 0.5, 1.2) end
+	end
+	if avant and etat.kit and not avant.kit and phaseAvant == "travail" then
+		annoncer("Kit intérieur !", CYAN, 0.9)
+		son("seau", 0.5)
 	end
 	if avant and avant.cadeau and not etat.cadeau then
 		annoncer("+" .. nombre(avant.cadeau) .. " $ !", OR, 1.6)
@@ -1414,6 +1445,8 @@ UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 		montrer("clients")
 	elseif (k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX) and etat and etat.phase == "travail" then
 		echelleIci()
+	elseif (k == Enum.KeyCode.C or k == Enum.KeyCode.ButtonB) and cabine then
+		changerPlace()
 	elseif k == Enum.KeyCode.R and etat and etat.phase == "travail" then
 		evAction:FireServer("rentrer")
 	elseif k == Enum.KeyCode.G and RunService:IsStudio() then
@@ -1476,9 +1509,11 @@ local function lancerFlocon(depart, arrivee, couleur)
 end
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
-	local travail = etat ~= nil and etat.phase == "travail" and not ouvert
+	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
+	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
+	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t)
 	if survol and not survol:IsDescendantOf(workspace) then viser(nil) end -- le camion vient d'être refait
-	local actif = travail and appuie and not survol
+	local actif = travail and appuie and not survol and not attente
 
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
 	if etat and etat.phase == "resultat" then
@@ -1526,7 +1561,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if travail then lavable = voitureActuelle() end
 	local dedans = etape ~= nil and cabine ~= nil and C.Dedans(etat.etape)
 	if cabine and camera.CameraSubject ~= cabine.siege then camera.CameraSubject = cabine.siege end -- après une réapparition
-	if lavable then
+	if lavable and not attente then
 		local filtre = RaycastParams.new()
 		filtre.FilterType = Enum.RaycastFilterType.Include
 		filtre.FilterDescendantsInstances = { if dedans then cabine.modele else lavable }
@@ -1534,7 +1569,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local teinte = if touche then CYAN else BLANC
 		traitViseur.Color, point.BackgroundColor3 = teinte, teinte
 	end
-	viseur.Visible = travail and not survol
+	viseur.Visible = (travail or attente) and not ouvert and not survol
 	local lave = actif and touche ~= nil
 	local rendu = lavable and rendus[lavable]
 	local regard, haut = camera.CFrame.LookVector, camera.CFrame.UpVector
@@ -1581,7 +1616,7 @@ RunService.RenderStepped:Connect(function(dt)
 	melange += ((if pose then 1 else 0) - melange) * (1 - math.exp(-14 * dt))
 	if contact and melange > 0.01 then base = base:Lerp(contact, melange) end
 	tourTete += if lave then dt * 16 else 0
-	local avecPerche = travail and not dedans and buse == nil
+	local avecPerche = travail and not dedans and not attente and buse == nil
 	local poignet = base
 	if avecPerche then -- la main reste devant soi et serre la perche, l'outil part au bout
 		local tenue = camera.CFrame * CFrame.new(0.95, -1.05, -1.7) * bouge
@@ -1679,7 +1714,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if dedans and cabine.arriere and t - dernierReste > 0.3 then
 		dernierReste = t
 		local devant, derriere = cabine:restes(etat.etape)
-		tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [E] changer de place")
+		tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [C] changer de place")
 	end
 
 	-- Le client pressé regarde sa montre

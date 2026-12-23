@@ -118,6 +118,7 @@ local function aPrendre(parent, cle, valeur, nom, detail, ouvert, choisi)
 	return m
 end
 
+D.PLACE_KIT = CFrame.new(1.2, 0, -14.4) -- par terre, derrière le camion
 function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
 	local dossier = Instance.new("Model")
@@ -190,6 +191,17 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 		colonne(m, 0.22, 0.34, place * CFrame.new(0, 0.2, 0), rgb(206, 164, 82), M.Metal)
 		colonne(m, 0.44, 0.34, place * CFrame.new(0, 0.5, 0), if ouvert then teinte else teinte:Lerp(rgb(70, 72, 78), 0.85))
 		bloc(m, Vector3.new(0.3, 0.14, 0.12), place * CFrame.new(0, 0.72, 0), NOIR)
+	end
+
+	-- Le kit intérieur, posé par terre quand un client le demande
+	if choix.kit then
+		local m = aPrendre(dossier, "kit", 1, "Kit intérieur", "aspirateur, brosse et chiffon", true, false)
+		m.Name = "Kit"
+		local place = cf * D.PLACE_KIT
+		m.WorldPivot = place
+		bloc(m, Vector3.new(5.6, 0.1, 3.6), place * CFrame.new(0, 0.06, 0), rgb(36, 40, 50), M.Rubber)
+		for _, z in { -1.8, 1.8 } do bloc(m, Vector3.new(5.6, 0.12, 0.1), place * CFrame.new(0, 0.07, z), rgb(64, 205, 255), M.Neon) end
+		O.creer(m, "interieur", niveaux.interieur, place * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, math.pi, 0))
 	end
 
 	-- Intérieur : sol antidérapant, parois, éclairage

@@ -19,7 +19,8 @@ Au lancement, les véhicules ont une forme simple. Les belles carrosseries les r
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
 | Parler au client | T | toucher « Parler » | croix haut |
 | Sortir ou ranger l'échelle | E | bouton orange | X |
-| Dans la voiture : passer à l'avant ou à l'arrière | E | bouton orange | X |
+| Intérieur : prendre le kit, entrer dans la voiture, en sortir | E | bouton orange | X |
+| Dans la voiture : passer à l'avant ou à l'arrière | C | bouton bleu | B |
 | Prendre un objet du camion | viser et cliquer | toucher | viser et R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
 | +100 000 $ et 3 coffrets de chaque formule (test, Studio seulement) | G | | |
@@ -75,7 +76,7 @@ Le jeu s'affiche en français si le Roblox du joueur est en français, et en **a
 
 ## 💺 L'intérieur et les formules
 
-- Pour l'intérieur, on s'assoit dans la voiture : aspirateur, sièges, poussière.
+- Pour l'intérieur : on parle au client (il a les clés), on prend le kit posé derrière le camion, puis on entre dans la voiture. On peut en sortir et y revenir quand on veut, le travail fait est gardé.
 - **Prestige** et **Diamant** : tout est nettoyé, puis la peinture est lustrée. Le client paye 2 ou 3 fois plus. Chaque voiture terminée utilise 1 coffret, acheté en Robux.
 - Le classement ne compte pas ce supplément : il reste juste pour tout le monde.
 

@@ -104,6 +104,12 @@ L.MOTS = {
 	["Continue jusqu'à 100 % : c'est comme ça qu'on gagne 5 étoiles !"] = "Keep going to 100%: that's how you get 5 stars!", ["Un cadeau t'attend : ouvre-le !"] = "A gift is waiting: open it!", ["Tu as assez d'argent pour ton premier achat !"] = "You can afford your first upgrade!",
 	["Ta partie n'a pas pu être chargée. Quitte et rejoins le jeu : rien n'est perdu, mais cette partie ne sera pas sauvegardée."] = "Your save couldn't be loaded. Please leave and rejoin: nothing is lost, but this session won't be saved.",
 	["La sauvegarde a un souci. Reste dans le jeu, on réessaie tout seul..."] = "Saving isn't working right now. Stay in the game, we're retrying...", ["Test dans Studio : pas de sauvegarde (c'est normal)"] = "Studio test: no saving (this is normal)",
+	-- entrer et sortir de la voiture
+	["Sortir de la voiture"] = "Exit the car", ["Entrer dans la voiture"] = "Enter the car", ["Prendre le kit"] = "Take the kit", ["Changer de place"] = "Switch seats",
+	["Va parler à ton client : il a les clés de la voiture"] = "Go talk to your client: they have the car keys", ["Prends le kit intérieur, posé derrière ton camion"] = "Grab the interior kit behind your truck", ["Tu as le kit : va à la voiture et entre dedans"] = "You have the kit: go to the car and get in",
+	["Le client a les clés : va lui parler"] = "The client has the keys: go talk to them", ["Prends le kit intérieur derrière ton camion"] = "Grab the interior kit behind your truck", ["Entre dans la voiture"] = "Get in the car",
+	["Parle d'abord au client : il a les clés !"] = "Talk to the client first: they have the keys!", ["Le kit est derrière ton camion"] = "The kit is behind your truck", ["Approche-toi de la voiture"] = "Get closer to the car",
+	["Kit intérieur !"] = "Interior kit!", ["aspirateur, brosse et chiffon"] = "vacuum, brush and cloth", ["Tenez, voici les clés !"] = "Here, take the keys!",
 	-- le village
 	["BOULANGERIE"] = "BAKERY", ["CAFÉ DE LA PLACE"] = "SQUARE CAFÉ", ["ÉPICERIE"] = "GROCERY", ["FLEURISTE"] = "FLORIST", ["PIZZERIA"] = "PIZZERIA", ["LIBRAIRIE"] = "BOOKSTORE", ["COIFFEUR"] = "HAIR SALON", ["FROMAGERIE"] = "CHEESE SHOP", ["GLACIER"] = "ICE CREAM", ["OUVERT"] = "OPEN",
 	["Un café, s'il vous plaît !"] = "A coffee, please!", ["Il fait bon aujourd'hui."] = "Lovely weather today.", ["Tu as vu cette voiture ?"] = "Did you see that car?", ["Ha ha ha !"] = "Ha ha ha!", ["Et toi, le travail ?"] = "So, how's work?", ["On prend un dessert ?"] = "Shall we get dessert?",
