@@ -8,17 +8,21 @@ Tu laves les voitures des particuliers, chez eux. Plus la voiture est propre, me
 2. **Double-clique** dessus : Roblox Studio l'ouvre.
 3. Clique sur **Play** ▶️.
 
+Au premier lancement, laisse quelques secondes : le jeu sculpte les carrosseries.
+
 ## 🎮 Commandes
 
 | Action | Ordinateur | Téléphone | Manette |
 |---|---|---|---|
+| Choisir un client | T (ou l'ordinateur de l'atelier) | bouton vert | flèche haut |
+| Camion et matériel | B (ou l'établi / la borne) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
-| Étape suivante (dès 60 %) | F | bouton vert | X |
-| Boutique | B | bouton bleu | Y |
+| Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
+| Abandonner et rentrer | R | bouton gris | |
 
 ## 🔧 Modifier le jeu
 
-Tous les réglages (quartiers, voitures, prix, notes, textes) sont dans `src/ReplicatedStorage/Config.luau`.
+Tous les réglages (quartiers, voitures, prix, XP, sons, textes) sont dans `src/ReplicatedStorage/Config.luau`.
 Pour refabriquer le fichier Studio :
 
     python3 outils/make_place.py src LavageDomicile.rbxlx
@@ -26,9 +30,16 @@ Pour refabriquer le fichier Studio :
 | Fichier | Rôle |
 |---|---|
 | `Config.luau` | Réglages |
-| `Fabrique.luau` | Construit voitures, saleté, maisons, camionnette |
-| `Serveur.server.luau` | Clients, lavage, notes, argent, sauvegarde |
-| `Joueur.client.luau` | Vue, outil en main, écran |
+| `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
+| `Atelier.luau` | Sculpte les véhicules, roues, saleté, mousse |
+| `Decor.luau` | Camion équipé, base du laveur, maisons, clients |
+| `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
+| `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
+
+## 💎 Packs de pièces en Robux (plus tard)
+
+1. Publie le jeu, puis crée 3 **produits pour développeurs** sur create.roblox.com.
+2. Colle leurs numéros dans `C.Packs` (`Config.luau`). Les boutons apparaissent alors dans la boutique.
 
 ## 🚀 Publier
 

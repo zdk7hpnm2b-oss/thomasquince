@@ -5,35 +5,50 @@ C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par ser
 
 -- LES 5 ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
 C.Etapes = {
-	{ cle = "mousse", titre = "MOUSSE", consigne = "Recouvre toute la voiture de mousse", portee = 22 },
-	{ cle = "gant", titre = "GANT", consigne = "Frotte la mousse pour décoller la saleté", portee = 12 },
-	{ cle = "brosse", titre = "JANTES", consigne = "Brosse les 4 jantes", portee = 11 },
-	{ cle = "jet", titre = "RINÇAGE", consigne = "Rince tout au jet haute pression", portee = 24 },
-	{ cle = "serviette", titre = "SÉCHAGE", consigne = "Essuie l'eau avec la microfibre", portee = 12 },
+	{ cle = "mousse", icone = "🫧", titre = "MOUSSE", consigne = "Recouvre toute la voiture de mousse", portee = 24 },
+	{ cle = "gant", icone = "🧤", titre = "GANT", consigne = "Frotte pour décoller la saleté", portee = 13 },
+	{ cle = "brosse", icone = "🛞", titre = "JANTES", consigne = "Brosse les 4 jantes", portee = 12 },
+	{ cle = "jet", icone = "💦", titre = "RINÇAGE", consigne = "Rince tout au jet haute pression", portee = 26 },
+	{ cle = "serviette", icone = "✨", titre = "SÉCHAGE", consigne = "Essuie les gouttes pour faire briller", portee = 13 },
 }
 C.PASSER_DES = 0.6     -- on peut passer à l'étape suivante à partir de 60 %
 C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
--- BOUTIQUE : ordre d'affichage, noms des niveaux
+-- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
-	{ cle = "mousse", icone = "🫧", titre = "Canon à mousse", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
-	{ cle = "gant", icone = "🧤", titre = "Gant de lavage", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
-	{ cle = "brosse", icone = "🪥", titre = "Brosse à jantes", niveaux = { "Petite brosse", "Brosse dure", "Brosse pro", "Brosse électrique", "Brosse turbo" } },
-	{ cle = "jet", icone = "💦", titre = "Jet d'eau", niveaux = { "Tuyau d'arrosage", "Petit nettoyeur", "Haute pression", "Très haute pression", "Jet pro" } },
-	{ cle = "serviette", icone = "🧻", titre = "Séchage", niveaux = { "Vieux chiffon", "Microfibre", "Grande microfibre", "Microfibre pro", "Microfibre XXL" } },
-	{ cle = "cire", icone = "✨", titre = "Cire (pourboires)", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
+	{ cle = "mousse", icone = "🫧", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
+	{ cle = "gant", icone = "🧤", titre = "Gant de lavage", effet = "Frotte une plus grande zone", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
+	{ cle = "brosse", icone = "🛞", titre = "Brosse à jantes", effet = "Jantes propres plus vite", niveaux = { "Petite brosse", "Brosse dure", "Brosse pro", "Brosse électrique", "Brosse turbo" } },
+	{ cle = "jet", icone = "💦", titre = "Nettoyeur haute pression", effet = "Jet plus large", niveaux = { "Petit nettoyeur", "90 bars", "130 bars", "180 bars", "250 bars pro" } },
+	{ cle = "serviette", icone = "🧻", titre = "Séchage", effet = "Essuie une plus grande zone", niveaux = { "Vieux chiffon", "Microfibre", "Grande microfibre", "Microfibre pro", "Microfibre XXL" } },
+	{ cle = "cire", icone = "🧴", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
+	{ cle = "camion", icone = "🚐", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 }
 C.NIVEAU_MAX = 5
-C.PrixNiveau = { 60, 260, 1100, 4500 }          -- pour passer au niveau 2, 3, 4, 5
-C.Rayon = { 1.35, 1.8, 2.4, 3.1, 4 }            -- taille de la zone nettoyée
+C.Prix = { 120, 650, 3000, 13000 }              -- outils : pour passer au niveau 2, 3, 4, 5
+C.PrixCamion = { 400, 2500, 12000, 50000 }
+C.BONUS_CAMION = 0.2
+C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
 C.Pourboire = { 0, 0.15, 0.3, 0.5, 0.8 }        -- avec une note de 5 étoiles
-C.CouleurMousse = { { 245, 248, 255 }, { 255, 120, 200 }, { 90, 190, 255 }, { 120, 235, 130 }, { 255, 205, 70 } }
+C.CouleurMousse = { { 245, 248, 255 }, { 255, 130, 200 }, { 110, 195, 255 }, { 140, 235, 150 }, { 255, 210, 90 } }
+C.CouleurCamion = { { 236, 238, 240 }, { 244, 247, 250 }, { 40, 105, 200 }, { 28, 30, 36 }, { 24, 22, 24 } }
+C.CouleurBande = { { 120, 130, 140 }, { 30, 150, 235 }, { 255, 255, 255 }, { 0, 200, 255 }, { 240, 185, 60 } }
+
+function C.PrixDe(cle, niveau)
+	return (if cle == "camion" then C.PrixCamion else C.Prix)[niveau]
+end
+
+-- NIVEAU DU JOUEUR : plus la note est bonne, plus on gagne d'expérience (XP)
+function C.XpPour(niveau) -- XP nécessaire pour finir ce niveau
+	return 60 * niveau
+end
+C.PRIME_NIVEAU = 40 -- pièces offertes à chaque niveau (× le niveau)
 
 -- NOTE DU CLIENT
 C.SeuilsEtoiles = { 0, 0.55, 0.75, 0.88, 0.97 } -- propreté nécessaire pour 1, 2, 3, 4, 5 étoiles
 C.PartPayee = { 0.2, 0.4, 0.7, 0.9, 1 }         -- part du prix payée selon les étoiles
-C.Reputation = { -1, 0, 1, 2, 3 }               -- réputation gagnée selon les étoiles
+C.PartXp = { 0.1, 0.3, 0.6, 0.8, 1 }            -- part de l'XP gagnée selon les étoiles
 C.Reactions = {
 	"Euh... elle est encore sale !",
 	"Bof, il reste beaucoup de traces.",
@@ -41,56 +56,64 @@ C.Reactions = {
 	"Très beau travail, merci !",
 	"Magnifique ! On dirait une voiture neuve !",
 }
-
 C.Salete = { { nom = "Un peu sale", bonus = 1 }, { nom = "Sale", bonus = 1.2 }, { nom = "Très sale", bonus = 1.5 } }
 C.Prenoms = { "M. Martin", "Mme Petit", "Karim", "Léa", "M. Dubois", "Mme Garcia", "Hugo", "Inès", "M. Moreau", "Mme Rossi", "Tom", "Sofia" }
 
--- LES QUARTIERS : du moins riche au plus riche
--- voiture : L longueur, l largeur, h hauteur caisse, cl/ch cabine, cz position cabine, roue diamètre
+-- PACKS DE PIÈCES EN ROBUX : crée les produits sur create.roblox.com puis colle leur numéro (id).
+-- Tant que les id sont à 0, rien n'est affiché dans le jeu.
+C.Packs = {
+	{ id = 0, pieces = 1500, nom = "Petite caisse" },
+	{ id = 0, pieces = 10000, nom = "Grosse caisse" },
+	{ id = 0, pieces = 60000, nom = "Coffre-fort" },
+}
+
+-- SONS (bibliothèque gratuite de Roblox, auteur ProSoundEffects)
+C.Sons = {
+	jet = 9112794265, mousse = 9119520432, gant = 9125408271, brosse = 9113597082, serviette = 9118768952,
+	bulle = 9112872244, ding = 9126076030, etape = 9119447936, argent = 9113728049, bravo = 9114682955,
+	eclaboussure = 9125703168, oiseaux = 9117064941, passage = 9126229255,
+}
+
+-- LES QUARTIERS : du moins riche au plus riche (niveau = niveau du joueur nécessaire)
+-- style = carrosserie dessinée dans outils/carrosseries.py
 C.Quartiers = {
-	{ nom = "Petite rue", reputation = 0, paye = 45,
-		maison = { l = 30, h = 11, mur = { 205, 190, 165 }, toit = { 165, 90, 65 }, plat = false, garages = 1 },
-		sol = { 125, 105, 80 }, matiereSol = "Ground", arbre = "arbre",
+	{ nom = "Petite rue", niveau = 1, paye = 45, xp = 40, sol = { 128, 124, 118 }, matiereSol = "Concrete", arbre = "arbre",
+		maison = { l = 34, h = 11, mur = { 214, 196, 168 }, matMur = "Brick", toit = { 158, 88, 64 }, matToit = "ClayRoofTiles", garages = 1, volets = { 92, 116, 92 } },
 		voitures = {
-			{ nom = "Pico 1.0", couleur = { 190, 60, 50 }, L = 10, l = 6, h = 2.2, cl = 4.6, ch = 1.9, cz = -0.8, roue = 2.1 },
-			{ nom = "Zesta", couleur = { 175, 200, 40 }, L = 10.5, l = 6, h = 2.2, cl = 4.8, ch = 2, cz = -0.8, roue = 2.1 },
-			{ nom = "Mini-Fourgon", couleur = { 225, 225, 220 }, L = 11.5, l = 6.4, h = 2.6, cl = 7, ch = 2.8, cz = -1.5, roue = 2.2 },
+			{ nom = "Pico 1.0", style = "citadine", couleur = { 178, 44, 36 } },
+			{ nom = "Zesta", style = "citadine", couleur = { 150, 176, 60 } },
+			{ nom = "Utilo", style = "fourgonnette", couleur = { 226, 226, 220 } },
 		} },
-	{ nom = "Lotissement", reputation = 6, paye = 120,
-		maison = { l = 36, h = 13, mur = { 240, 235, 220 }, toit = { 190, 85, 60 }, plat = false, garages = 1 },
-		sol = { 95, 95, 100 }, matiereSol = "Asphalt", arbre = "arbre",
+	{ nom = "Lotissement", niveau = 3, paye = 120, xp = 70, sol = { 92, 92, 96 }, matiereSol = "Asphalt", arbre = "arbre",
+		maison = { l = 40, h = 12, mur = { 240, 232, 214 }, matMur = "Plaster", toit = { 176, 92, 66 }, matToit = "ClayRoofTiles", garages = 1, volets = { 60, 96, 140 } },
 		voitures = {
-			{ nom = "Familia Break", couleur = { 60, 95, 160 }, L = 13, l = 6.4, h = 2.3, cl = 7, ch = 1.9, cz = -1.6, roue = 2.4 },
-			{ nom = "Compacta", couleur = { 150, 155, 165 }, L = 11.5, l = 6.4, h = 2.3, cl = 5.4, ch = 1.9, cz = -0.8, roue = 2.3 },
+			{ nom = "Compacta", style = "compacte", couleur = { 128, 140, 156 } },
+			{ nom = "Familia Break", style = "break", couleur = { 36, 76, 142 } },
 		} },
-	{ nom = "Beau quartier", reputation = 18, paye = 300,
-		maison = { l = 42, h = 16, mur = { 250, 248, 240 }, toit = { 70, 75, 85 }, plat = false, garages = 2 },
-		sol = { 165, 155, 140 }, matiereSol = "Cobblestone", arbre = "haie",
+	{ nom = "Beau quartier", niveau = 6, paye = 320, xp = 120, sol = { 168, 158, 144 }, matiereSol = "Cobblestone", arbre = "haie",
+		maison = { l = 46, h = 19, mur = { 246, 242, 232 }, matMur = "Plaster", toit = { 74, 78, 88 }, matToit = "RoofShingles", garages = 2, volets = { 52, 56, 64 } },
 		voitures = {
-			{ nom = "Berlina S", couleur = { 25, 30, 45 }, L = 14, l = 6.6, h = 2.2, cl = 5.6, ch = 1.7, cz = -0.8, roue = 2.6 },
-			{ nom = "Titan 4x4", couleur = { 45, 70, 55 }, L = 13.5, l = 7, h = 3, cl = 7.4, ch = 2.1, cz = -1.4, roue = 3 },
+			{ nom = "Berlina S", style = "berline", couleur = { 24, 32, 56 } },
+			{ nom = "Titan 4x4", style = "suv", couleur = { 38, 62, 48 } },
 		} },
-	{ nom = "Quartier chic", reputation = 36, paye = 800,
-		maison = { l = 46, h = 18, mur = { 245, 245, 245 }, toit = { 50, 52, 58 }, plat = true, garages = 2 },
-		sol = { 140, 142, 150 }, matiereSol = "Slate", arbre = "haie",
+	{ nom = "Quartier chic", niveau = 10, paye = 850, xp = 200, sol = { 150, 152, 158 }, matiereSol = "Slate", arbre = "haie",
+		maison = { l = 50, h = 20, mur = { 244, 244, 242 }, matMur = "Plaster", toit = { 48, 50, 56 }, matToit = "Concrete", plat = true, garages = 2, accent = "WoodPlanks" },
 		voitures = {
-			{ nom = "Vento GT", couleur = { 210, 30, 35 }, L = 13.5, l = 6.8, h = 1.8, cl = 4.4, ch = 1.4, cz = -1.2, roue = 2.7, aileron = true },
-			{ nom = "Imperator SUV", couleur = { 30, 30, 34 }, L = 14.5, l = 7.2, h = 3.1, cl = 8, ch = 2, cz = -1.4, roue = 3.2 },
+			{ nom = "Vento GT", style = "sport", couleur = { 196, 20, 28 } },
+			{ nom = "Imperator SUV", style = "suv", couleur = { 22, 22, 26 } },
 		} },
-	{ nom = "Villas", reputation = 60, paye = 2100,
-		maison = { l = 50, h = 20, mur = { 255, 255, 255 }, toit = { 35, 38, 45 }, plat = true, garages = 2, balcon = true },
-		sol = { 185, 185, 190 }, matiereSol = "Pavement", arbre = "palmier",
+	{ nom = "Villas", niveau = 14, paye = 2200, xp = 320, sol = { 190, 188, 184 }, matiereSol = "Pavement", arbre = "palmier",
+		maison = { l = 54, h = 21, mur = { 252, 252, 250 }, matMur = "Plaster", toit = { 36, 38, 44 }, matToit = "Concrete", plat = true, garages = 2, balcon = true, piscine = true, accent = "Slate" },
 		voitures = {
-			{ nom = "Furia V10", couleur = { 255, 140, 20 }, L = 14, l = 7.2, h = 1.6, cl = 4.2, ch = 1.3, cz = -0.6, roue = 2.8, aileron = true },
-			{ nom = "Tempesta", couleur = { 60, 220, 200 }, L = 14, l = 7.2, h = 1.6, cl = 4.4, ch = 1.3, cz = -0.4, roue = 2.8, aileron = true },
+			{ nom = "Furia V10", style = "supercar", couleur = { 255, 122, 16 } },
+			{ nom = "Tempesta", style = "supercar", couleur = { 24, 170, 160 } },
 		} },
-	{ nom = "Manoir", reputation = 90, paye = 6000,
-		maison = { l = 58, h = 24, mur = { 250, 240, 220 }, toit = { 45, 60, 80 }, plat = true, garages = 3, balcon = true, fontaine = true },
-		sol = { 225, 215, 195 }, matiereSol = "Marble", arbre = "palmier",
+	{ nom = "Manoir", niveau = 19, paye = 6200, xp = 500, sol = { 226, 218, 200 }, matiereSol = "Limestone", arbre = "palmier",
+		maison = { l = 62, h = 24, mur = { 248, 238, 218 }, matMur = "Limestone", toit = { 44, 56, 76 }, matToit = "RoofShingles", garages = 3, colonnes = true, fontaine = true, volets = { 44, 56, 76 } },
 		voitures = {
-			{ nom = "Hypernova One", couleur = { 120, 60, 240 }, L = 14.5, l = 7.4, h = 1.6, cl = 4.4, ch = 1.2, cz = -0.4, roue = 3, aileron = true },
-			{ nom = "Majesté Limousine", couleur = { 245, 240, 225 }, L = 20, l = 7.2, h = 2.4, cl = 13, ch = 1.8, cz = -1.6, roue = 2.8 },
-			{ nom = "Hypernova Or", couleur = { 255, 200, 60 }, L = 14.5, l = 7.4, h = 1.6, cl = 4.4, ch = 1.2, cz = -0.4, roue = 3, aileron = true },
+			{ nom = "Hypernova One", style = "supercar", couleur = { 86, 40, 190 } },
+			{ nom = "Majesté", style = "limousine", couleur = { 236, 228, 206 } },
+			{ nom = "Hypernova Or", style = "supercar", couleur = { 226, 170, 48 } },
 		} },
 }
 
@@ -98,11 +121,11 @@ function C.RGB(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- Le quartier le plus riche débloqué avec cette réputation
-function C.QuartierDebloque(reputation)
+-- Le quartier le plus riche débloqué à ce niveau
+function C.QuartierDebloque(niveau)
 	local meilleur = 1
 	for i, q in C.Quartiers do
-		if reputation >= q.reputation then
+		if niveau >= q.niveau then
 			meilleur = i
 		end
 	end
