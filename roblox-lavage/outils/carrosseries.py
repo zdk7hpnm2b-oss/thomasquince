@@ -160,6 +160,74 @@ STYLES = {
    coffre=[bloc(0, 4.95, -4.2, 6.5, 6.3, 12.2)]),
 }
 
+def details(v, a):
+    """Petites pièces posées exactement sur la carrosserie : optiques, lames de calandre, essuie-glaces, joncs."""
+    t = nettoie(v["S"]); T = t.triangles; L, w = v["L"], v["l"] / 2; out = []
+    def touche(o, d):
+        o, d = np.array(o, float), np.array(d, float); e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+        h = np.cross(d, e2); det = np.einsum("ij,ij->i", e1, h); ok = np.abs(det) > 1e-9; inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+        s = o - T[:, 0]; u = inv * np.einsum("ij,ij->i", s, h); q = np.cross(s, e1); k = inv * (q @ d); l = inv * np.einsum("ij,ij->i", e2, q)
+        bon = ok & (u >= -1e-6) & (k >= -1e-6) & (u + k <= 1 + 1e-6) & (l > 0)
+        if not bon.any(): return None
+        i = np.where(bon)[0][np.argmin(l[bon])]
+        return o + d * l[i], t.face_normals[i]
+    avant = lambda x, y: touche((x, y, L), (0, 0, -1)); arriere = lambda x, y: touche((x, y, -L), (0, 0, 1))
+    def pose(role, forme, taille, p, n, haut=(0, 1, 0), sort=0.0):
+        n = np.array(n, float); h = np.array(haut, float); h = h - n * h.dot(n); h /= np.linalg.norm(h)
+        out.append((role, (forme, taille, tuple(np.array(p) + n * sort), tuple(h), tuple(n))))
+    def jonc(role, pts, ep, sort=0.02):
+        for (p, n), (q, n2) in zip(pts[:-1], pts[1:]):
+            d = q - p; lg = np.linalg.norm(d)
+            if lg < 0.05 or lg > 2.5: continue
+            z = d / lg; n = n + n2; n = n - z * n.dot(z); n /= np.linalg.norm(n)
+            out.append((role, ("B", (ep, ep, lg + ep * 0.6), tuple((p + q) / 2 + n * sort), tuple(n), tuple(z))))
+    def ligne(f, xs): return [r for r in (f(x) for x in xs) if r is not None]
+    # Phares : deux optiques cerclées, et un fin trait de lumière
+    _, x0, y0, y1 = a["phares"]; h = y1 - y0
+    for c in (-1, 1):
+        for x in (x0 * w + h * .62, x0 * w + h * 1.62):
+            r_ = avant(c * min(x, w * .93), (y0 + y1) / 2)
+            if r_ is None: continue
+            p, _n = r_; face = np.array((c * .12, 0, 1.)); face /= np.linalg.norm(face)
+            pose("chrome", "D", (.1, h * .74, h * .74), p, face, sort=-.01)
+            pose("noir", "D", (.1, h * .62, h * .62), p, face, sort=.012)
+            pose("optique", "D", (.12, h * .46, h * .46), p, face, sort=.03)
+        # Feux arrière : bloc sombre et deux barres lumineuses
+        _, f0, g0, g1 = a["feux"]
+        for k in (.3, .7):
+            y = g0 + (g1 - g0) * k
+            jonc("led", ligne(lambda x: arriere(c * x, y), np.linspace(max(f0 * w, .3) + .08, w * .9, 4)), .07, .03)
+    # Calandre : lames horizontales et cadre
+    luxe = v["nom"] in ("berline", "limousine", "suv", "break")
+    for i, (x, g0, g1) in enumerate(a["calandre"]):
+        nb = max(2, int((g1 - g0) / .17)); role = "chrome" if luxe and i == 0 else "lame"
+        xs = np.linspace(-x * w * .97, x * w * .97, 7)
+        for k in range(nb): jonc(role, ligne(lambda q: avant(q, g0 + (g1 - g0) * (k + .5) / nb), xs), .06, .03)
+        if i == 0 or not luxe:
+            for y in (g0 + .02, g1 - .02): jonc("chrome" if luxe else "noir", ligne(lambda q: avant(q, y), xs), .08, .035)
+    # Logo devant et derrière
+    y = a["calandre"][0][2] + .22 if v["nom"] != "camion" else 4.25
+    r_ = avant(0, min(y, a["phares"][3]))
+    if r_: pose("chrome", "D", (.06, .34, .34), r_[0], r_[1], sort=.03)
+    r_ = arriere(0, a["feux"][2] + .2)
+    if r_ and v["nom"] != "camion": pose("chrome", "D", (.06, .32, .32), r_[0], r_[1], sort=.03)
+    # Essuie-glaces, joncs sous les vitres, aileron d'antenne
+    z0, z1, y0 = a["parebrise"]
+    dessus = lambda x, z: touche((x, v["H"] + 3, z), (0, -1, 0))
+    for c in (-1, 1):
+        jonc("noir", ligne(lambda k: dessus(c * (.25 + 1.5 * k) * (1 if c > 0 else .92), z1 - .35 - .9 * k), np.linspace(0, 1, 3)), .07, .05)
+    cotes = a["vitres"]["cotes"]; zz = np.linspace(cotes[0][0] - .05, cotes[-1][1], 7)
+    for c in (-1, 1): jonc("chrome" if luxe else "noir", ligne(lambda z: touche((c * (w + 3), a["vitres"]["bas"] - .05, z), (-c, 0, 0)), zz), .07, .015)
+    if v["nom"] not in ("camion", "sport", "supercar"):
+        zt = cotes[0][0] + .2; r_ = dessus(0, zt)
+        if r_: pose("noir", "B", (.14, .34, .5), r_[0], (0, 0, 1), sort=0)
+    # Antibrouillards
+    if v["nom"] not in ("supercar",):
+        for c in (-1, 1):
+            r_ = avant(c * w * .74, a["bas"] + .42)
+            if r_: pose("noir", "D", (.08, .36, .36), r_[0], (c * .3, 0, .954), sort=0); pose("optique", "D", (.1, .22, .22), r_[0], (c * .3, 0, .954), sort=.02)
+    return out
+
 def nettoie(s):
     m = s.to_mesh(); t = trimesh.Trimesh(np.array(m.vert_properties)[:, :3], np.array(m.tri_verts), process=True)
     return t
@@ -186,6 +254,8 @@ def main():
         lua.append(" trous=%s," % P(trous))
         lua.append(" creux=%s," % P(v["creux"]))
         lua.append(" zones={" + ",".join("%s=%s" % (k, P(z)) for k, z in v["zones"].items()) + "},")
+        D = details(v, a)
+        lua.append(" details={" + ",".join('{"%s",%s' % (k, P([q])[2:-1]) for k, q in D) + "},")
         # Points de saleté répartis sur la surface visible
         t = nettoie(v["S"]); pts = []
         if nom != "camion":

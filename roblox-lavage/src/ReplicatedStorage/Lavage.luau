@@ -255,7 +255,7 @@ function V:frapper(etape, position, axe, reglage, maintenant)
 	if #touches > 0 and etape == 4 then -- la mousse chassée file vers le bas
 		for _ = 1, 2 do
 			local p = touches[math.random(1, #touches)]
-			self:couler(p, if math.random() < 0.5 then self.couleur:Lerp(BLANC, 0.5) else EAU, 0.14 + math.random() * 0.16, 5 + math.random() * 4)
+			self:couler(p, if math.random() < 0.5 then self.couleur:Lerp(BLANC, 0.7) else EAU, 0.14 + math.random() * 0.16, 5 + math.random() * 4)
 		end
 	elseif #touches > 0 and etape == 2 and math.random() < 0.3 then
 		self:couler(touches[math.random(1, #touches)], self.couleur:Lerp(BOUE, 0.35), 0.24, 1.6)
@@ -376,7 +376,7 @@ function V:avancer(dt, maintenant)
 		self.sang = 0
 		local p = points[math.random(1, #points)]
 		if p.e == 1 and p.raide then
-			self:couler(p, self.couleur:Lerp(BLANC, 0.25), 0.3 + math.random() * 0.25, 0.7 + math.random() * 0.8)
+			self:couler(p, self.couleur:Lerp(BLANC, 0.65), 0.3 + math.random() * 0.25, 0.7 + math.random() * 0.8)
 		elseif p.e == 3 and p.raide then
 			self:couler(p, EAU, 0.14 + math.random() * 0.08, 2.5)
 		end
@@ -392,6 +392,37 @@ end
 
 function V:peindre(p, vu)
 	local a, b = p.a, p.b
+	-- Petit relief à côté de chaque point : éclat de boue, paquet de mousse ou deuxième goutte
+	local c = p.c
+	local role = if vu.m > 0.3 then "mousse" elseif vu.k > 0.15 and (p.tenace or p.haut < 0.45) then "boue" elseif vu.g > 0.1 then "eau" else nil
+	if role and not c then
+		c = galet(self.parent, BLANC)
+		p.c = c
+	end
+	if c then
+		if role ~= p.modeC then
+			p.modeC = role
+			if role == "mousse" then c.Material, c.Reflectance, c.Color = M.Snow, 0, self.couleur:Lerp(BLANC, 0.7 + p.h1 * 0.12)
+			elseif role == "boue" then c.Material, c.Reflectance, c.Color = M.Mud, 0, teinteBoue(p):Lerp(rgb(150, 124, 92), 0.25)
+			elseif role == "eau" then c.Material, c.Reflectance, c.Color = M.Glass, 0.2, EAU end
+		end
+		local dy, dz = math.min(1, p.libre * 0.6) * (p.h2 - 0.5) * 1.1, (p.h1 - 0.5) * 1.1
+		if role == "mousse" then
+			local d = (0.45 + p.h2 * 0.6) * math.min(1.1, vu.m)
+			c.Size, c.Transparency = Vector3.new(d * 0.55, d * 0.95, d * 1.15), 0
+			c.CFrame = p.base * CFrame.new(0.13 * vu.m, dy - vu.s * 0.2, dz)
+		elseif role == "boue" then
+			local d = 0.12 + p.h1 * 0.22
+			c.Size, c.Transparency = Vector3.new(0.07, d * (1 + p.h2), d), 1 - vu.k * 0.8
+			c.CFrame = p.base * CFrame.new(0, dy, dz) * CFrame.Angles(p.h1 * 6, 0, 0)
+		elseif role == "eau" then
+			local d = (0.05 + p.h2 * 0.1) * vu.g
+			c.Size, c.Transparency = Vector3.new(d * 0.6, d * (if p.raide then 1.6 else 1), d), 0.35
+			c.CFrame = p.base * CFrame.new(0.02, dy, dz)
+		else
+			c.Transparency = 1
+		end
+	end
 	-- Dessous : la boue, ou les gouttes d'eau
 	if vu.k > 0.03 then
 		if p.modeA then
@@ -402,7 +433,7 @@ function V:peindre(p, vu)
 		if p.modeA ~= "eau" then
 			p.modeA, a.Color, a.Material, a.Reflectance = "eau", EAU, M.Glass, 0.18
 		end
-		local d = (0.1 + p.h1 * p.h1 * 0.2) * vu.g
+		local d = (0.08 + p.h1 * p.h1 * 0.15) * vu.g
 		a.Size = Vector3.new(d * 0.55, d * (if p.raide then 1.1 + p.h2 else 1), d)
 		a.CFrame = p.base * CFrame.new(0.02, (p.h2 - 0.5) * 0.4, (p.h1 - 0.5) * 0.4)
 		a.Transparency = 0.35
@@ -421,10 +452,10 @@ function V:peindre(p, vu)
 	if vu.m > 0.03 then
 		if p.modeB ~= "mousse" then p.modeB, b.Material = "mousse", M.Snow end -- grain fin et irrégulier, comme de la vraie mousse
 		local frotte = if p.e == 1 then p.q else 0
-		b.Color = self.couleur:Lerp(BLANC, 0.26 + p.h2 * 0.16):Lerp(BOUE, frotte * 0.3) -- en frottant, la mousse se salit
+		b.Color = self.couleur:Lerp(BLANC, 0.66 + p.h2 * 0.12):Lerp(BOUE, frotte * 0.3) -- en frottant, la mousse se salit
 		b.Transparency = 0
-		local large = 0.55 + math.min(1, vu.m) * 0.95
-		b.Size = Vector3.new(0.7 * vu.m * (0.8 + p.h1 * 0.4), math.min(large * (0.9 + p.h2 * 0.35) * (1 + vu.s * 0.35), math.max(0.8, p.libre * 2 + 0.5)), large * (0.9 + p.h1 * 0.35))
+		local large = 0.6 + math.min(1, vu.m) * 1.2 -- une nappe onctueuse : fine et large, les bords se fondent
+		b.Size = Vector3.new(0.46 * vu.m * (0.75 + p.h1 * 0.5), math.min(large * (0.9 + p.h2 * 0.35) * (1 + vu.s * 0.35), math.max(0.8, p.libre * 2 + 0.5)), large * (0.9 + p.h1 * 0.35))
 		b.CFrame = p.base * CFrame.new(0.03, -vu.s * math.min(0.3, p.libre * 0.3), 0)
 	else
 		if p.modeB ~= "film" then

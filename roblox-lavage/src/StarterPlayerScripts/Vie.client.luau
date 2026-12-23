@@ -367,7 +367,7 @@ local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
 local voitures = {}
 local function fabriquerVoiture(k)
 	local choix = TRAFIC[(k - 1) % #TRAFIC + 1]
-	local m = A.vehicule(nil, choix[1], choix[2], CFrame.identity, false)
+	local m = A.vehicule(nil, choix[1], choix[2], CFrame.identity, false, true)
 	local r = Formes[choix[1]].roue
 	local v = { m = m, parts = {}, cadres = {}, liste = {}, x = (k - 3) * 95, sens = if k % 2 == 0 then 1 else -1, vitesse = 0, allure = 20 + k * 2, tour = 0, rayon = r.d / 2, demi = Formes[choix[1]].L / 2 }
 	for _, p in m:GetDescendants() do
@@ -387,7 +387,7 @@ local function fabriquerVoiture(k)
 	return v
 end
 local function avancerVoiture(v, dt, rue, ici)
-	v.bruit.PlaybackSpeed = 0.7 + v.vitesse * 0.02 -- le moteur monte avec la vitesse
+	v.bruit.PlaybackSpeed = 0.85 + v.vitesse * 0.008 -- le moteur monte avec la vitesse
 	local portee = 330
 	if v.x - ici.X > portee then v.x -= portee * 2 elseif ici.X - v.x > portee then v.x += portee * 2 end
 	local z = rue.z + rue.voies[if v.sens == 1 then 2 else 1]

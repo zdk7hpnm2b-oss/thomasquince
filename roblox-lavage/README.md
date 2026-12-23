@@ -71,6 +71,7 @@ Pour mettre les coffrets en vente, une fois le jeu publié :
 ## 🔊 Les sons
 
 Tous viennent de la bibliothèque gratuite de Roblox. Bruits courts : `C.Sons`. Bruits continus (jet, mousse, aspirateur, rue, mer) : `C.Boucles`, avec leur volume.
+Les bruits de main (gant, tissu) suivent le geste, et `aigu` retire du souffle.
 
 ## 🚀 Publier
 

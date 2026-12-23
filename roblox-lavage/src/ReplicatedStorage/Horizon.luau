@@ -89,9 +89,12 @@ end
 local function arbre(parent, x, z, k)
 	local h = 7 + k % 4 * 1.5
 	loin(parent, Vector3.new(h, 1.4, 1.4), CFrame.new(x, h / 2, z) * COUCHE, rgb(96, 70, 50), M.Wood, "Cylinder")
-	local d = 9 + k % 3 * 2
-	loin(parent, Vector3.new(d, d, d), CFrame.new(x, h + 3, z), if k % 2 == 0 then rgb(70, 112, 48) else rgb(86, 128, 56), M.LeafyGrass, "Ball")
-	loin(parent, Vector3.new(d * 0.7, d * 0.7, d * 0.7), CFrame.new(x + 3, h + 5.5, z + 1.5), rgb(78, 122, 52), M.LeafyGrass, "Ball")
+	local r = 3.6 + k % 3 * 0.7
+	for b = 0, 5 do -- vus de loin : six bouquets suffisent
+		local a, y = b * 2.4 + k, if b == 5 then 1 else b % 2 * 0.5
+		local d, large = r * (1.35 + b % 3 * 0.16), if b == 5 then 0 else r * 0.72
+		loin(parent, Vector3.new(d, d, d), CFrame.new(x + math.cos(a) * large, h + 1.5 + y * r * 1.1, z + math.sin(a) * large), rgb(56, 88, 42):Lerp(rgb(118, 146, 72), y * 0.6 + k % 3 * 0.12), M.LeafyGrass, "Ball")
+	end
 end
 local function rue(parent, z, couleur)
 	etendue(parent, -PORTEE, PORTEE, z - 12, z + 12, 0.12, couleur, M.Asphalt, true)

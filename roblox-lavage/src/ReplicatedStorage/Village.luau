@@ -38,6 +38,9 @@ local TUILES = { rgb(178, 96, 68), rgb(160, 84, 62), rgb(112, 90, 84), rgb(188, 
 
 local function fenetre(p, x, y, volet, fleurie)
 	p(3.7, 4.7, 0.3, x, y, 0, BLANC)
+	p(4.6, 0.7, 0.35, x, y + 2.65, 0.03, PIERRE, M.Limestone) -- linteau et appui en pierre
+	p(4.4, 0.3, 0.8, x, y - 2.45, 0.2, PIERRE, M.Limestone)
+	p(3.1, 0.14, 0.34, x, y + 0.6, 0.1, BLANC)
 	p(3.1, 4.1, 0.3, x, y, 0.08, VITRE, M.Glass).Reflectance = 0.25
 	p(0.18, 4.1, 0.34, x, y, 0.1, BLANC)
 	for _, s in { -1, 1 } do
@@ -59,7 +62,12 @@ local function toiture(parent, cf, l, h, prof, tuile, mur)
 		bloc(parent, Vector3.new(l + 0.6, 0.55, math.sqrt(ht * ht + demi * demi) + 1.6), cf * CFrame.new(0, h + ht / 2, -demi + s * demi / 2) * CFrame.Angles(s * pente, 0, 0) * CFrame.new(0, 0.3, s * 0.6), tuile, M.ClayRoofTiles)
 	end
 	local p = poseur(parent, cf)
-	p(l + 0.4, 0.45, 0.5, 0, h - 0.5, 0.9, BLANC) -- gouttière
+	local zinc = rgb(170, 174, 178)
+	bloc(parent, Vector3.new(l + 0.4, 0.55, 0.55), cf * CFrame.new(0, h - 0.45, 0.95), zinc, M.Metal, "Cylinder") -- gouttière et descente
+	colonne(parent, 0.36, h - 0.8, cf * CFrame.new(l / 2 - 1.5, h / 2 - 0.4, 0.45), zinc, M.Metal)
+	bloc(parent, Vector3.new(l + 0.6, 0.9, 0.9), cf * CFrame.new(0, h + ht + 0.3, -demi), tuile:Lerp(NOIR, 0.12), M.ClayRoofTiles, "Cylinder") -- faîtage
+	p(2.7, 0.35, 2.7, l * 0.3, h + 9.1, -demi - 2.5, PIERRE, M.Limestone)
+	for _, s in { -0.55, 0.55 } do colonne(parent, 0.7, 1.1, cf * CFrame.new(l * 0.3 + s, h + 9.7, -demi - 2.5), rgb(172, 98, 70), M.Brick) end
 	p(2.2, 6, 2.2, l * 0.3, h + 6, -demi - 2.5, rgb(160, 104, 82), M.Brick)
 end
 
@@ -168,16 +176,14 @@ local function lampadaire(parent, cf)
 	bloc(parent, Vector3.new(1.3, 1.7, 1.3), cf * CFrame.new(0, 11.8, 0), rgb(255, 232, 184), M.Neon).Transparency = 0.2
 	bloc(parent, Vector3.new(1.8, 0.4, 1.8), cf * CFrame.new(0, 12.8, 0), NOIR, M.Metal)
 	for _, s in { -1, 1 } do -- paniers fleuris
-		bloc(parent, Vector3.new(1.7, 1.5, 1.7), cf * CFrame.new(s * 1.2, 8.6, 0), if s == 1 then rgb(236, 96, 130) else rgb(250, 190, 70), M.Grass, "Ball").CanCollide = false
+		local fleur = if s == 1 then rgb(226, 88, 120) else rgb(240, 180, 66)
+		for k = 0, 4 do
+			bloc(parent, Vector3.one * (0.75 + k % 2 * 0.2), cf * CFrame.new(s * 1.2 + math.cos(k * 1.26) * 0.42, 8.5 + k % 2 * 0.35, math.sin(k * 1.26) * 0.42), if k % 3 == 0 then FEUILLE else fleur:Lerp(BLANC, k * 0.06), M.LeafyGrass, "Ball").CanCollide = false
+		end
 	end
 end
 local function arbre(parent, cf, n)
-	local h = 8 + n % 3
-	colonne(parent, 1.2, h, cf * CFrame.new(0, h / 2, 0), rgb(104, 80, 58), M.Wood)
-	for k = 0, 4 do
-		local a = k * 2.5 + n
-		bloc(parent, Vector3.new(6, 6, 6), cf * CFrame.new(math.cos(a) * 1.9, h + 1 + k * 0.9, math.sin(a) * 1.9), FEUILLE:Lerp(rgb(128, 164, 74), (k + n) % 4 * 0.16), M.LeafyGrass, "Ball").CanCollide = false
-	end
+	A.arbre(parent, cf, 8 + n % 3, n * 7 + 3, FEUILLE:Lerp(rgb(110, 146, 70), n % 4 * 0.12), 13)
 end
 local function fanions(parent, x, z1, z2)
 	local TEINTES = { rgb(232, 80, 72), rgb(250, 200, 70), rgb(70, 160, 210), rgb(110, 184, 104) }
@@ -327,6 +333,19 @@ function V.construire(parent, n, largeur)
 		PLACES[i % 4](parent, p * CFrame.new(0, 0.3, 0))
 		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3) -- la place est fermée au fond
 	end
+	-- La chaussée : caniveaux, réparations, plaques d'égout
+	local usure = Random.new(12)
+	for _, z in { 45.4, 70.6 } do bloc(parent, Vector3.new(largeur, 0.05, 0.9), CFrame.new(0, 0.165, z), rgb(112, 110, 106), M.Concrete) end
+	for i = 1, n do
+		local x = V.centre(i, n)
+		for k = 1, 5 do
+			bloc(parent, Vector3.new(usure:NextNumber(4, 16), 0.04, usure:NextNumber(1.5, 4)), CFrame.new(x + usure:NextNumber(-70, 70), 0.165 + k * 0.001, usure:NextNumber(48, 61)), rgb(46, 46, 50), M.Asphalt).CanCollide = false
+		end
+		for _, dx in { -44, 14 } do
+			colonne(parent, 2.4, 0.05, CFrame.new(x + dx, 0.18, 54), rgb(78, 78, 80), M.DiamondPlate).CanCollide = false
+			colonne(parent, 2.8, 0.04, CFrame.new(x + dx, 0.172, 54), rgb(40, 40, 43), M.Concrete).CanCollide = false
+		end
+	end
 	-- Mobilier de la rue
 	for i = 1, n do
 		local x = V.centre(i, n)
@@ -357,7 +376,7 @@ function V.garer(parent, n)
 	local choix = { { "citadine", rgb(70, 130, 170) }, { "break", rgb(200, 200, 196) }, { "compacte", rgb(170, 50, 44) }, { "fourgonnette", rgb(236, 232, 220) }, { "suv", rgb(60, 72, 62) } }
 	for i = 1, n do
 		local v = choix[i % #choix + 1]
-		local m = A.vehicule(parent, v[1], v[2], CFrame.new(V.centre(i, n) + 8 + i % 3 * 6, 0.18, 67.4) * CFrame.Angles(0, math.pi / 2, 0), false)
+		local m = A.vehicule(parent, v[1], v[2], CFrame.new(V.centre(i, n) + 8 + i % 3 * 6, 0.18, 67.4) * CFrame.Angles(0, math.pi / 2, 0), false, true)
 		m.Name = "Garee"
 	end
 end

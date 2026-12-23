@@ -303,15 +303,15 @@ local function plante(parent, cf, genre, h)
 	if genre == "palmier" then return Q.palmier(parent, cf, 17) end
 	local a = Random.new(math.floor(math.abs(cf.Position.X * 7 + cf.Position.Z * 3)))
 	h = h or 9
-	colonne(parent, 1.5, h, cf * CFrame.new(0, h / 2, 0), rgb(96, 70, 50), M.Wood)
-	for k = 1, 9 do
-		local t = k * 2.4
-		boule(parent, a:NextNumber(4.5, 7), cf * CFrame.new(math.cos(t) * a:NextNumber(1, 3), h + a:NextNumber(-0.5, 5), math.sin(t) * a:NextNumber(1, 3)), VERTS[k % 3 + 1], M.LeafyGrass).CanCollide = false
-	end
+	local graine = a:NextInteger(1, 900)
+	A.arbre(parent, cf, h, graine, VERTS[graine % 3 + 1])
 end
 local function buisson(parent, cf, fleur)
+	for k = 0, 5 do -- petits bouquets de feuilles, plus clairs en haut
+		local t = k * 2.1 + cf.Position.X
+		boule(parent, 1.1 + k % 3 * 0.25, cf * CFrame.new(math.cos(t) * 1.05, 0.45 + k % 2 * 0.6, math.sin(t) * 0.6) * CFrame.Angles(t, t, 0), VERTS[k % 3 + 1]:Lerp(rgb(140, 164, 80), k % 2 * 0.3), M.LeafyGrass)
+	end
 	for k = -1, 1 do
-		boule(parent, 2 - math.abs(k) * 0.4, cf * CFrame.new(k * 0.95, 0.55, 0), VERTS[k + 2], M.LeafyGrass)
 		if fleur then
 			boule(parent, 0.35, cf * CFrame.new(k * 0.8, 1.45, 0.4), fleur)
 			boule(parent, 0.3, cf * CFrame.new(k * 0.8 + 0.4, 1.1, 0.85), fleur)
@@ -378,6 +378,18 @@ function D.maison(parent, h, cf)
 		end
 		p(2.4, 7, 2.4, h.l * 0.3, h.h + 7, -demi - 3, rgb(150, 92, 74), M.Brick)
 		p(2.9, 0.4, 2.9, h.l * 0.3, h.h + 10.6, -demi - 3, rgb(120, 116, 110), M.Concrete)
+	end
+
+	-- Descentes d'eau, faîtage, joints de façade
+	for _, s in { -1, 1 } do
+		colonne(parent, 0.42, h.h - 1, cf * CFrame.new(s * (h.l / 2 - 0.35), h.h / 2 - 0.3, 0.32), rgb(196, 194, 190), M.Metal)
+		for k = 0, 2 do p(0.6, 0.12, 0.6, s * (h.l / 2 - 0.35), 2.5 + k * h.h * 0.3, 0.32, rgb(150, 148, 146), M.Metal) end
+	end
+	if h.plat then
+		p(h.l * 0.6, 0.06, 0.06, -h.l * 0.14, 9.4, 0.02, rgb(120, 118, 114))
+	else
+		bloc(parent, Vector3.new(h.l + 3, 0.9, 0.9), cf * CFrame.new(0, h.h + 8.35, -13), toit:Lerp(NOIR, 0.12), matToit, "Cylinder")
+		colonne(parent, 0.9, 1.3, cf * CFrame.new(h.l * 0.3, h.h + 11.3, -16), rgb(166, 92, 66), M.Brick)
 	end
 
 	-- Garages à gauche, porte d'entrée à droite
@@ -458,6 +470,22 @@ function D.chezClient(parent, q, sol)
 	for _, x in { -17.3, 17.3 } do
 		p(0.7, 0.4, 58, x, 0.2, 9, rgb(196, 192, 184), M.Concrete)
 	end
+	-- Une vraie allée : joints entre les dalles, caniveau, traces du temps, herbe sur les bords
+	local ombre = C.RGB(q.sol):Lerp(NOIR, 0.45)
+	for k = 0, 6 do p(33.2, 0.02, 0.1, 0, 0.205, -20 + (k + 0.5) * 8.3, ombre, M.Concrete).CanCollide = false end
+	for _, x in { -8.4, 0, 8.4 } do p(0.1, 0.02, 58, x, 0.205, 9, ombre, M.Concrete).CanCollide = false end
+	p(33.2, 0.03, 1, 0, 0.21, 36.6, rgb(58, 60, 64), M.Metal)
+	for k = 0, 26 do p(0.16, 0.04, 0.8, -16.2 + k * 1.25, 0.22, 36.6, NOIR, M.Metal).CanCollide = false end
+	local hasard = Random.new(math.floor(sol.Position.X))
+	for k = 1, 9 do
+		local d = hasard:NextNumber(1.2, 4)
+		local tache = colonne(parent, d, 0.02, sol * CFrame.new(hasard:NextNumber(-14, 14), 0.212 + k * 0.001, hasard:NextNumber(-15, 33)), ombre, M.Concrete)
+		tache.Transparency, tache.CanCollide = hasard:NextNumber(0.88, 0.95), false
+	end
+	for k = 1, 26 do
+		A.touffe(parent, sol * CFrame.new((if k % 2 == 0 then 1 else -1) * hasard:NextNumber(17.8, 18.6), 0, hasard:NextNumber(-18, 36)), k)
+	end
+	for k = 1, 16 do A.touffe(parent, sol * CFrame.new(hasard:NextNumber(20, 57), 0, hasard:NextNumber(-12, 31)), 40 + k) end
 	D.maison(parent, h, sol * CFrame.new(h.l / 2 - 15, 0, -20))
 	p(h.l - 32, 0.16, 5, h.l / 2 + 2, 0.08, -15, rgb(196, 192, 184), M.Concrete)
 

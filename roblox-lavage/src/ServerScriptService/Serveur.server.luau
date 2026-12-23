@@ -39,19 +39,19 @@ local function effet(classe, parent, reglages)
 end
 Lighting.ClockTime = 15.6
 Lighting.GeographicLatitude = 38
-Lighting.Brightness = 2.6
-Lighting.Ambient = Color3.fromRGB(62, 66, 76)
-Lighting.OutdoorAmbient = Color3.fromRGB(118, 126, 142)
+Lighting.Brightness = 3
+Lighting.Ambient = Color3.fromRGB(44, 47, 54)
+Lighting.OutdoorAmbient = Color3.fromRGB(98, 106, 122)
 Lighting.EnvironmentDiffuseScale = 1
 Lighting.EnvironmentSpecularScale = 1
 Lighting.ShadowSoftness = 0.15
-Lighting.ExposureCompensation = 0.1
+Lighting.ExposureCompensation = 0.05
 -- Offset = 0 : le décor lointain se fond dans le ciel, on ne voit jamais le bout du monde
 effet("Sky", Lighting, { SunAngularSize = 14, StarCount = 0 })
-effet("Atmosphere", Lighting, { Density = 0.32, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0.2, Haze = 2 })
-effet("BloomEffect", Lighting, { Intensity = 0.35, Size = 22, Threshold = 1.6 })
+effet("Atmosphere", Lighting, { Density = 0.32, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0.35, Haze = 1.5 })
+effet("BloomEffect", Lighting, { Intensity = 0.25, Size = 18, Threshold = 1.8 })
 effet("SunRaysEffect", Lighting, { Intensity = 0.06, Spread = 0.6 })
-effet("ColorCorrectionEffect", Lighting, { Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(255, 250, 243) })
+effet("ColorCorrectionEffect", Lighting, { Contrast = 0.12, Saturation = -0.03, TintColor = Color3.fromRGB(255, 249, 240) })
 pcall(function()
 	effet("Clouds", workspace.Terrain, { Cover = 0.45, Density = 0.35, Color = Color3.fromRGB(255, 255, 255) })
 end)

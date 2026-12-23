@@ -58,10 +58,10 @@ end
 
 local ASPECT = {
 	peinture = { BLANC, Enum.Material.SmoothPlastic, 0.12 },
-	verre = { Color3.fromRGB(16, 20, 26), Enum.Material.Glass, 0.22 },
-	phare = { Color3.fromRGB(226, 234, 242), Enum.Material.Glass, 0.25 },
+	verre = { Color3.fromRGB(14, 18, 22), Enum.Material.Glass, 0.3 },
+	phare = { Color3.fromRGB(92, 102, 114), Enum.Material.Glass, 0.35 },
 	jour = { Color3.fromRGB(255, 252, 240), Enum.Material.Neon, 0 },
-	feu = { Color3.fromRGB(190, 14, 22), Enum.Material.Neon, 0 },
+	feu = { Color3.fromRGB(112, 10, 16), Enum.Material.Glass, 0.2 },
 	noir = { NOIR, Enum.Material.Plastic, 0 },
 }
 
@@ -224,9 +224,32 @@ function A.preparer()
 end
 
 ---------------------------------------------------------------
--- VÉHICULE COMPLET. chrome = jantes brillantes
+-- LES FINITIONS, posées sur la courbe exacte de la carrosserie (calculées par outils/carrosseries.py)
 ---------------------------------------------------------------
-function A.vehicule(parent, style, couleur, cf, chrome)
+local FINITIONS = {
+	chrome = { Color3.fromRGB(206, 212, 220), Enum.Material.Metal, 0.35 },
+	noir = { Color3.fromRGB(18, 19, 22), Enum.Material.SmoothPlastic, 0.05 },
+	lame = { Color3.fromRGB(46, 48, 54), Enum.Material.SmoothPlastic, 0.12 },
+	optique = { Color3.fromRGB(236, 244, 255), Enum.Material.Neon, 0 },
+	led = { Color3.fromRGB(236, 26, 30), Enum.Material.Neon, 0 },
+}
+local COUCHE = CFrame.Angles(0, math.pi / 2, 0)
+local SOMBRE = Color3.fromRGB(24, 25, 28)
+
+-- Une boule allongée (rétroviseurs)
+local function galbe(parent, taille, cf, couleur)
+	local p = bloc(parent, taille, cf, couleur, Enum.Material.SmoothPlastic)
+	p.CanCollide, p.Reflectance = false, 0.14
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	return p
+end
+
+---------------------------------------------------------------
+-- VÉHICULE COMPLET. chrome = jantes brillantes ; leger = voiture du décor, sans les plus petites pièces
+---------------------------------------------------------------
+function A.vehicule(parent, style, couleur, cf, chrome, leger)
 	local f = Formes[style]
 	local m = obtenir(style):Clone()
 	m.Name = "Vehicule"
@@ -241,6 +264,15 @@ function A.vehicule(parent, style, couleur, cf, chrome)
 		return p
 	end
 
+	for _, d in f.details do
+		if leger and (d[1] == "lame" or d[1] == "noir" or d[2] == "B" and d[1] == "chrome") then continue end
+		local a = FINITIONS[d[1]]
+		local dessus, face = Vector3.new(d[9], d[10], d[11]), Vector3.new(d[12], d[13], d[14])
+		local place = CFrame.fromMatrix(Vector3.new(d[6], d[7], d[8]), dessus:Cross(face), dessus, face)
+		if d[2] == "D" then place *= COUCHE end
+		piece(Vector3.new(d[3], d[4], d[5]), place, a[1], a[2], if d[2] == "D" then "Cylinder" else nil).Reflectance = a[3]
+	end
+
 	-- Plaques, poignées, rétroviseurs, échappement
 	local bout = f.L / 2
 	for _, sens in { 1, -1 } do
@@ -253,34 +285,87 @@ function A.vehicule(parent, style, couleur, cf, chrome)
 			piece(Vector3.new(0.14, 0.15, 0.75), CFrame.new(cote * (f.l / 2 + 0.01), p[2], p[1]), Color3.fromRGB(190, 195, 200), Enum.Material.Metal)
 		end
 		local x = cote * (f.l / 2 + 0.28)
-		piece(Vector3.new(0.75, 0.55, 0.42), CFrame.new(x, f.retro[2], f.retro[1]), couleur)
-		piece(Vector3.new(0.6, 0.42, 0.06), CFrame.new(x, f.retro[2], f.retro[1] - 0.22), Color3.fromRGB(170, 190, 205), Enum.Material.Glass)
+		galbe(m, Vector3.new(0.86, 0.64, 0.54), cf * CFrame.new(x, f.retro[2], f.retro[1]), couleur)
+		piece(Vector3.new(0.5, 0.1, 0.16), CFrame.new(x - cote * 0.35, f.retro[2] - 0.2, f.retro[1]) * CFrame.Angles(0, 0, cote * 0.3), SOMBRE)
+		piece(Vector3.new(0.64, 0.4, 0.06), CFrame.new(x, f.retro[2], f.retro[1] - 0.27), Color3.fromRGB(150, 172, 190), Enum.Material.Glass).Reflectance = 0.45
+		piece(Vector3.new(0.34, 0.05, 0.05), CFrame.new(x + cote * 0.16, f.retro[2] + 0.02, f.retro[1] + 0.31), Color3.fromRGB(255, 150, 40), Enum.Material.Neon) -- clignotant
 		if style ~= "camion" then
 			piece(Vector3.new(0.6, 0.34, 0.34), CFrame.new(cote * f.l * 0.28, f.bas + 0.05, -bout + 0.1) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(150, 152, 158), Enum.Material.Metal, "Cylinder")
 		end
 	end
 
-	-- Roues : pneu, disque de frein, jante à branches, écrou central
+	-- Roues : pneu à épaules rondes, disque et étrier de frein, jante à doubles branches, écrous
 	local r = f.roue
-	local metal = if chrome then Color3.fromRGB(236, 240, 246) else Color3.fromRGB(172, 178, 188)
+	local acier = Enum.Material.Metal
+	local metal = if chrome then Color3.fromRGB(226, 231, 238) else Color3.fromRGB(158, 164, 174)
+	local etrier = if chrome then Color3.fromRGB(204, 30, 30) else Color3.fromRGB(96, 98, 104)
 	for _, cote in { -1, 1 } do
 		for _, z in { r.av, r.ar } do
-			local x = cote * (r.x - 0.42)
-			local centre = CFrame.new(x, r.d / 2, z)
-			piece(Vector3.new(0.95, r.d, r.d), centre, Color3.fromRGB(26, 26, 28), Enum.Material.Rubber, "Cylinder")
-			local face = CFrame.new(cote * 0.45, 0, 0)
-			piece(Vector3.new(0.08, r.d * 0.74, r.d * 0.74), centre * face, metal, Enum.Material.Metal, "Cylinder")
-			piece(Vector3.new(0.08, r.d * 0.66, r.d * 0.66), centre * face * CFrame.new(cote * 0.02, 0, 0), Color3.fromRGB(38, 39, 43), Enum.Material.Metal, "Cylinder")
-			piece(Vector3.new(0.05, r.d * 0.4, r.d * 0.4), centre * face * CFrame.new(cote * 0.05, 0, 0), Color3.fromRGB(110, 112, 116), Enum.Material.Metal, "Cylinder")
+			local centre = CFrame.new(cote * (r.x - 0.42), r.d / 2, z)
+			local function rond(epais, d, decale, teinte, matiere)
+				return piece(Vector3.new(epais, d, d), centre * CFrame.new(cote * decale, 0, 0), teinte, matiere or acier, "Cylinder")
+			end
+			rond(0.72, r.d, 0, Color3.fromRGB(27, 27, 29), Enum.Material.Rubber) -- bande de roulement
+			if not leger then rond(0.88, r.d * 0.965, 0, Color3.fromRGB(24, 24, 26), Enum.Material.Rubber) end
+			rond(0.95, r.d * 0.9, 0, Color3.fromRGB(30, 30, 33), Enum.Material.Rubber) -- flanc
+			rond(0.03, r.d * 0.735, 0.475, metal) -- bord de la jante
+			rond(0.03, r.d * 0.69, 0.48, Color3.fromRGB(16, 17, 19), Enum.Material.SmoothPlastic) -- le creux
+			rond(0.03, r.d * 0.5, 0.485, Color3.fromRGB(128, 126, 124)) -- disque
+			rond(0.03, r.d * 0.3, 0.49, Color3.fromRGB(62, 63, 67))
+			piece(Vector3.new(0.05, r.d * 0.26, r.d * 0.13), centre * CFrame.new(cote * 0.49, 0, 0) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 0, r.d * 0.2), etrier, Enum.Material.SmoothPlastic)
+			local face = centre * CFrame.new(cote * 0.52, 0, 0)
 			for k = 0, 4 do
 				local tour = CFrame.Angles(k * math.pi * 2 / 5, 0, 0)
-				piece(Vector3.new(0.12, r.d * 0.33, r.d * 0.1), centre * face * CFrame.new(cote * 0.07, 0, 0) * tour * CFrame.new(0, r.d * 0.17, 0), metal, Enum.Material.Metal)
+				for s = -1, if leger then -1 else 1, 2 do -- branches en Y, creusées vers le moyeu
+					piece(Vector3.new(0.09, r.d * 0.3, r.d * 0.05), face * tour * CFrame.new(-cote * 0.015, r.d * 0.2, s * r.d * 0.05) * CFrame.Angles(s * 0.17, 0, cote * -0.07), metal, acier).Reflectance = 0.12
+				end
+				if not leger then piece(Vector3.new(0.06, r.d * 0.035, r.d * 0.035), face * tour * CFrame.new(cote * 0.03, r.d * 0.07, 0), Color3.fromRGB(70, 72, 78), acier, "Cylinder") end
 			end
-			piece(Vector3.new(0.16, r.d * 0.15, r.d * 0.15), centre * face * CFrame.new(cote * 0.08, 0, 0), metal, Enum.Material.Metal, "Cylinder")
+			rond(0.08, r.d * 0.2, 0.5, metal)
+			rond(0.05, r.d * 0.085, 0.56, SOMBRE, Enum.Material.SmoothPlastic)
 		end
 	end
 	m.Parent = parent
 	return m, peinture
+end
+
+---------------------------------------------------------------
+-- ARBRE : tronc courbé, branches, feuillage en bouquets, sombre dessous et clair au soleil
+---------------------------------------------------------------
+function A.arbre(parent, cf, h, graine, teinte, bouquets)
+	local a = Random.new(graine)
+	local ecorce = Color3.fromRGB(94, 74, 56):Lerp(Color3.fromRGB(126, 112, 94), a:NextNumber())
+	local function tige(d, de, vers)
+		bloc(parent, Vector3.new((vers - de).Magnitude + d * 0.4, d, d), cf * CFrame.lookAt((de + vers) / 2, vers, Vector3.xAxis) * COUCHE, ecorce, Enum.Material.Wood, "Cylinder")
+	end
+	local coude = Vector3.new(a:NextNumber(-0.4, 0.4), h * 0.5, a:NextNumber(-0.4, 0.4))
+	local cime = Vector3.new(a:NextNumber(-0.7, 0.7), h, a:NextNumber(-0.7, 0.7))
+	tige(1.25, Vector3.new(0, -0.2, 0), coude)
+	tige(0.95, coude, cime)
+	for k = 0, 3 do
+		local t = k * 1.7 + graine
+		tige(0.42, coude:Lerp(cime, 0.35 + k * 0.18), cime + Vector3.new(math.cos(t) * 2.8, 0.8 + k * 0.5, math.sin(t) * 2.8))
+	end
+	local rayon, nb = 2.4 + h * 0.2, bouquets or 15
+	for k = 0, nb - 1 do -- bouquets répartis sur toute la couronne
+		local y = 1 - 2 * (k + 0.5) / nb
+		local t, large = k * 2.399963 + graine, math.sqrt(1 - y * y)
+		local place = cime + Vector3.new(math.cos(t) * large * rayon, rayon * 0.6 + y * rayon * 0.72, math.sin(t) * large * rayon) * a:NextNumber(0.82, 1.08)
+		local d = a:NextNumber(2.7, 4.2) * (18 / nb) ^ 0.4
+		local ton = teinte:Lerp(Color3.fromRGB(34, 58, 26), math.clamp(0.3 - y * 0.45, 0, 0.6)):Lerp(Color3.fromRGB(150, 172, 84), math.clamp(y * 0.28 + a:NextNumber(-0.05, 0.08), 0, 0.4))
+		local b = bloc(parent, Vector3.new(d, d, d), cf * CFrame.new(place) * CFrame.Angles(t, t * 2, 0), ton, Enum.Material.LeafyGrass, "Ball")
+		b.CanCollide = false
+	end
+	bloc(parent, Vector3.new(rayon * 1.7, rayon * 1.5, rayon * 1.7), cf * CFrame.new(cime + Vector3.new(0, rayon * 0.6, 0)), teinte:Lerp(Color3.fromRGB(30, 52, 24), 0.6), Enum.Material.LeafyGrass, "Ball").CanCollide = false
+end
+
+-- Touffe d'herbe haute, au bord des allées et des murs
+function A.touffe(parent, cf, graine)
+	local a = Random.new(graine)
+	for k = 0, 3 do
+		local b = bloc(parent, Vector3.new(0.09, a:NextNumber(0.5, 1), 0.16), cf * CFrame.Angles(0, k * 1.6 + graine, 0) * CFrame.new(0.1, 0.3, 0) * CFrame.Angles(a:NextNumber(0.1, 0.45), 0, 0), Color3.fromRGB(88, 122, 52):Lerp(Color3.fromRGB(150, 156, 84), a:NextNumber() * 0.6), Enum.Material.Grass, "WedgePart")
+		b.CanCollide = false
+	end
 end
 
 ---------------------------------------------------------------

@@ -406,7 +406,7 @@ function Q.voitures(parent, z, xs, ecart)
 	local choix = { { "supercar", rgb(250, 190, 30) }, { "suv", rgb(20, 20, 24) }, { "sport", rgb(200, 24, 30) }, { "supercar", rgb(240, 242, 245) }, { "berline", rgb(30, 40, 70) } }
 	for i, x in xs do
 		local v = choix[i % #choix + 1]
-		A.vehicule(parent, v[1], v[2], CFrame.new(x + ecart / 2 - 58, 0.3, z + 14), true)
+		A.vehicule(parent, v[1], v[2], CFrame.new(x + ecart / 2 - 58, 0.3, z + 14), true, true)
 	end
 end
 

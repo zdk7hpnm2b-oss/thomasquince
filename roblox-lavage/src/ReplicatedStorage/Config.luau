@@ -196,20 +196,26 @@ C.ImagesIcones = {}
 -- SONS : vrais bruitages de la bibliothèque gratuite de Roblox (auteur ProSoundEffects).
 -- Plusieurs numéros entre accolades = le jeu en prend un au hasard, pour ne jamais répéter le même bruit.
 C.Sons = {
-	gant = { 9125408271, 9125408260 }, serviette = { 9113837381, 9113837692 }, -- brosse mouillée, tissu qui frotte
-	lustrage = { 9113837381, 9113837692 }, shampoing = { 9125408260, 9125408271 }, chiffon = { 9113837692, 9113837381 },
+	shampoing = { 9125408271, 9125408260 },                       -- brosse sur un siège en cuir
+	aspirateur = { 9113945492, 9113945582, 9113946444 },          -- le suceur qui frotte
+	seau = 9126208482, gouttes = 9120548576,                      -- le gant plongé dans le seau ; l'eau qui dégouline
 	bulle = 9112872244, ding = 9126076030, etape = 9119447936, argent = 9113728049, bravo = 9114682955,
 	passage = 9126229255, portiere = 9113204855, echelle = 9125673182, demarrage = 9125346573,
 }
--- Sons continus : volume, vitesse, et partie du son qui tourne en boucle (en secondes)
+-- Sons continus : volume, vitesse, partie du son qui tourne en boucle (en secondes).
+-- aigu = on retire du souffle (en décibels), pour un bruit plus rond et moins fatigant.
 C.Boucles = {
-	jet = { id = 9114437912, volume = 0.42, vitesse = 1.4 },                                 -- eau sous pression
-	carrosserie = { id = 9120591722, volume = 0.4, vitesse = 1.1, debut = 0.5, fin = 6 },    -- l'eau qui frappe la tôle
-	mousse = { id = 9120667697, volume = 0.45, vitesse = 1, debut = 1, fin = 8.5 },          -- mousse épaisse sous pression
-	brosse = { id = 9113597818, volume = 0.5, vitesse = 1.2, debut = 0.5, fin = 8 },         -- brosse qui tourne
-	aspirateur = { id = 9120361375, volume = 0.32, vitesse = 1, debut = 6, fin = 16 },       -- il démarre, puis tourne
-	aspire = { id = 9126149814, volume = 0.5, vitesse = 1, debut = 0.5, fin = 5 },           -- les miettes dans le tuyau
-	oiseaux = { id = 9117064941, volume = 0.2 }, rue = { id = 9112758786, volume = 0.16 }, mer = { id = 9119677305, volume = 0.22 },
+	jet = { id = 9113726050, volume = 0.42, vitesse = 1, debut = 8, fin = 18, aigu = -4 },             -- lance haute pression d'une station de lavage
+	carrosserie = { id = 9120591781, volume = 0.3, vitesse = 1, debut = 1, fin = 9.5, aigu = -3 },    -- l'eau qui frappe la tôle
+	mousse = { id = 9119063369, volume = 0.6, vitesse = 1, debut = 2, fin = 29 },                     -- mousse qui sort et gonfle
+	petille = { id = 9125410096, volume = 0.3, vitesse = 1, debut = 1, fin = 12 },                    -- bulles de savon
+	gant = { id = 9119054810, volume = 0.65, vitesse = 1, debut = 3, fin = 30 },                      -- shampoing qu'on malaxe
+	brosse = { id = 9113598131, volume = 0.45, vitesse = 1.1, debut = 1, fin = 14, aigu = -3 },       -- brosse rotative qui frotte
+	tissu = { id = 9113837269, volume = 0.6, vitesse = 1, debut = 1, fin = 16 },                      -- tissu qui glisse
+	aspirateur = { id = 9120361375, volume = 0.3, vitesse = 1, debut = 8, fin = 60, aigu = -4 },
+	aspire = { id = 9126149838, volume = 0.5, vitesse = 1, debut = 1, fin = 18 },                     -- les miettes dans le tuyau
+	oiseaux = { id = 9112835068, volume = 0.16 }, rue = { id = 9112833822, volume = 0.2 },            -- quartier calme
+	mer = { id = 9119677305, volume = 0.22 }, mouettes = { id = 9112870623, volume = 0.05 },
 }
 C.SonFontaine, C.SonPigeons, C.SonVoiture = 9120557577, 9113444620, 9112886237
 

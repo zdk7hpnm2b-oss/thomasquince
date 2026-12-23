@@ -26,6 +26,7 @@ local etat, avant = nil, nil
 local ouvert = nil     -- panneau ouvert : "clients", "boutique" ou nil
 local appuie = false
 local rafraichir, annoncer -- définis plus bas
+local lavage = false -- le jet touchait la voiture à l'image d'avant
 local cabine = nil     -- l'habitacle, quand on nettoie l'intérieur
 local visite = nil     -- heure de début de la visite de la nouvelle maison
 local rgb = Color3.fromRGB
@@ -53,7 +54,12 @@ for nom, b in C.Boucles do
 		s.PlaybackRegionsEnabled = true
 		s.LoopRegion = NumberRange.new(b.debut, b.fin)
 	end
-	boucles[nom] = { s = s, volume = b.volume, v = 0 }
+	if b.aigu then
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.HighGain, eq.MidGain, eq.LowGain = b.aigu, 0, 1.5
+		eq.Parent = s
+	end
+	boucles[nom] = { s = s, volume = b.volume, v = 0, debut = b.debut, fin = b.fin }
 end
 -- Un moteur ne s'allume et ne s'éteint jamais d'un coup : le volume monte et descend en douceur
 local function tourner(nom, force, dt)
@@ -61,7 +67,10 @@ local function tourner(nom, force, dt)
 	b.v += (force - b.v) * (1 - math.exp(-(if force > b.v then 14 else 7) * dt))
 	if b.v > 0.02 then
 		b.s.Volume = b.volume * b.v
-		if not b.s.IsPlaying then b.s:Play() end
+		if not b.s.IsPlaying then
+			b.s:Play()
+			if b.fin then b.s.TimePosition = b.debut + math.random() * (b.fin - b.debut) * 0.8 end -- jamais deux fois le même départ
+		end
 	elseif b.s.IsPlaying and force == 0 then
 		b.s:Stop()
 	end
@@ -578,6 +587,16 @@ local eclats = emetteur(impact, {
 	Texture = FUMEE, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(5, 11), SpreadAngle = Vector2.new(70, 70), Rate = 70,
 	Acceleration = Vector3.new(0, -18, 0), Size = NumberSequence.new(0.35, 1.1), Transparency = NumberSequence.new(0.45, 1), EmissionDirection = Enum.NormalId.Front,
 })
+-- Gouttelettes qui rebondissent et retombent, étirées par la vitesse ; et fine brume qui flotte
+local rebond = emetteur(impact, {
+	Texture = FUMEE, Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(8, 18), SpreadAngle = Vector2.new(65, 65), Rate = 170, Orientation = Enum.ParticleOrientation.VelocityParallel,
+	Acceleration = Vector3.new(0, -52, 0), Size = NumberSequence.new(0.13, 0.05), Squash = NumberSequence.new(1.2), Transparency = NumberSequence.new(0.1, 0.6), EmissionDirection = Enum.NormalId.Front,
+})
+local brume = emetteur(impact, {
+	Texture = FUMEE, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(80, 80), Rate = 26, Drag = 2,
+	Acceleration = Vector3.new(0.6, -1.5, 0), Size = NumberSequence.new(0.8, 3.4), Transparency = NumberSequence.new(0.86, 1), EmissionDirection = Enum.NormalId.Front,
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30),
+})
 local brille = emetteur(impact, {
 	Texture = ETINCELLE, Lifetime = NumberRange.new(0.3, 0.7), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(80, 80), Rate = 26, LightEmission = 1,
 	Size = NumberSequence.new(0.5, 0), Rotation = NumberRange.new(0, 360), EmissionDirection = Enum.NormalId.Front,
@@ -603,18 +622,53 @@ local function tendre(p, a, b, epaisseur, transparence) -- un cylindre tendu ent
 	p.Transparency = transparence
 end
 local filets, flocons, tuyau = {}, {}, {}
-for i = 1, 9 do filets[i] = piece(rgb(222, 240, 255), Enum.Material.Glass, Enum.PartType.Cylinder) end
-for i = 1, 34 do flocons[i] = { part = piece(BLANC, Enum.Material.Snow, Enum.PartType.Ball), vie = 0 } end
+for i = 1, 14 do filets[i] = piece(rgb(232, 244, 255), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder) end
+for i = 1, 60 do flocons[i] = { part = piece(BLANC, Enum.Material.Snow, Enum.PartType.Ball), vie = 0 } end
 for i = 1, 14 do tuyau[i] = piece(rgb(24, 25, 28), Enum.Material.Rubber, Enum.PartType.Cylinder) end
-local manche = piece(rgb(38, 62, 104), Enum.Material.Fabric, Enum.PartType.Cylinder)
+-- Le bras plie au coude : manche de travail, revers, faux plis
+local MANCHE = rgb(44, 58, 84)
+local manche = {
+	avant = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder), haut = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder),
+	coude = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Ball), revers = piece(rgb(30, 40, 60), Enum.Material.Fabric, Enum.PartType.Cylinder),
+}
+for k = 1, 2 do manche[k] = piece(MANCHE:Lerp(rgb(0, 0, 0), 0.12), Enum.Material.Fabric, Enum.PartType.Cylinder) end
+-- Dehors, le gant, la brosse et la serviette sont au bout d'une perche télescopique : on atteint tout sans bras géant
+local perche = {
+	piece(rgb(196, 201, 208), Enum.Material.Metal, Enum.PartType.Cylinder), piece(rgb(150, 156, 164), Enum.Material.Metal, Enum.PartType.Cylinder),
+	piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder), piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder),
+}
+local function tendrePerche(outil, main, visible)
+	if not visible then
+		for _, p in perche do p.Transparency = 1 end
+		return
+	end
+	local milieu, sens = outil:Lerp(main, 0.5), (main - outil).Unit
+	tendre(perche[1], outil, milieu, 0.09, 0)
+	tendre(perche[2], milieu, main, 0.13, 0)
+	tendre(perche[3], milieu - sens * 0.16, milieu + sens * 0.1, 0.18, 0) -- bague de réglage
+	tendre(perche[4], main - sens * 0.5, main + sens * 0.5, 0.17, 0) -- poignée
+end
+local function plierBras(main, epaule, epais)
+	local vers = epaule - main
+	local long = vers.Magnitude
+	local coude = main:Lerp(epaule, 0.46) + camera.CFrame.UpVector * -math.min(0.9, long * 0.2) + camera.CFrame.RightVector * math.min(0.5, long * 0.1)
+	tendre(manche.avant, main, coude, epais * 0.92, 0)
+	tendre(manche.haut, coude, epaule, epais * 1.15, 0)
+	manche.coude.Size, manche.coude.CFrame, manche.coude.Transparency = Vector3.one * epais * 1.14, CFrame.new(coude), 0
+	local sens = (coude - main).Unit
+	tendre(manche.revers, main, main + sens * 0.2, epais * 1.08, 0)
+	for k = 1, 2 do -- plis serrés vers le coude
+		local p = main:Lerp(coude, 0.55 + k * 0.16)
+		tendre(manche[k], p, p + sens * (0.05 + k % 2 * 0.03), epais * (0.98 + k * 0.03), 0)
+	end
+end
 -- Flaque sous la voiture
-local flaque = Instance.new("Part")
-invisible(flaque)
-flaque.Shape = Enum.PartType.Cylinder
-flaque.Material = Enum.Material.Glass
-flaque.Transparency = 1
-flaque.Reflectance = 0.15
-flaque.Parent = camera
+local flaques = {} -- plusieurs nappes qui se rejoignent : le contour est irrégulier, comme de l'eau
+for k = 1, 9 do
+	local p = piece(rgb(84, 94, 106), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	p.Reflectance = 0.28
+	flaques[k] = { part = p, x = if k == 1 then 0 else math.cos(k * 2.4) * 0.2, z = if k == 1 then 0 else math.sin(k * 2.4) * 0.34, d = if k == 1 then 0.62 else 0.28 + k * 0.618 % 1 * 0.26 }
+end
 
 local outilActuel = nil
 local GANT = rgb(24, 25, 29)
@@ -630,10 +684,17 @@ local function montrerOutil(cle, niveau)
 	grandeur = if cle == "gant" then 1.3 elseif cle == "serviette" then 1.45 elseif cle == "brosse" then 1.2 elseif cle == "chiffon" then 0.95 else 1
 	-- Poignet et main gantée avec ses doigts (la manche suit toute seule)
 	morceau(Vector3.new(0.5, 0.36, 0.36), CFrame.new(0.08, -0.12, 0.55) * AXE_Z, GANT, "Cylinder", Enum.Material.Rubber)
-	morceau(Vector3.new(0.4, 0.26, 0.42), CFrame.new(0.04, -0.06, 0.18), GANT, nil, Enum.Material.Rubber)
+	for k = 0, 3 do -- dos de la main arrondi, articulations, et une bande de couleur au poignet
+		local haut = -0.05 - math.abs(k - 1.5) * 0.025
+		morceau(Vector3.new(0.44, 0.2, 0.2), CFrame.new(-0.11 + k * 0.1, haut, 0.2) * AXE_Z, GANT, "Cylinder", Enum.Material.Rubber)
+		morceau(Vector3.new(0.15, 0.15, 0.15), CFrame.new(-0.11 + k * 0.1, haut + 0.04, -0.01), GANT:Lerp(BLANC, 0.07), "Ball", Enum.Material.Rubber)
+	end
+	morceau(Vector3.new(0.34, 0.13, 0.13), CFrame.new(-0.2, -0.12, 0.08) * CFrame.Angles(0, 0.45, 0) * AXE_Z, GANT, "Cylinder", Enum.Material.Rubber)
+	morceau(Vector3.new(0.07, 0.385, 0.385), CFrame.new(0.08, -0.12, 0.66) * AXE_Z, rgb(40, 140, 240), "Cylinder", Enum.Material.Rubber)
 	for k = 0, 3 do
 		morceau(Vector3.new(0.3, 0.115, 0.115), CFrame.new(-0.11 + k * 0.1, -0.02, -0.14) * AXE_Z * CFrame.Angles(0, 0, 0.35), GANT, "Cylinder", Enum.Material.Rubber)
 	end
+	for _, p in pieces do p.main = true end
 	local teinte = ({ rgb(120, 126, 136), rgb(245, 196, 40), rgb(40, 140, 240), rgb(226, 60, 50), rgb(238, 184, 66) })[niveau]
 	local metal = Enum.Material.Metal
 	if cle == "mousse" or cle == "jet" then
@@ -700,14 +761,14 @@ local function montrerOutil(cle, niveau)
 		local mousse = cle == "mousse"
 		-- Brume autour du jet, en éventail comme une vraie buse
 		particules = emetteur(sortie, {
-			Texture = FUMEE, Color = ColorSequence.new(if mousse then couleurMousse:Lerp(BLANC, 0.35) else rgb(232, 244, 255)),
+			Texture = FUMEE, Color = ColorSequence.new(if mousse then couleurMousse:Lerp(BLANC, 0.7) else rgb(232, 244, 255)),
 			Size = NumberSequence.new(0.12, if mousse then 1.5 else 0.8 * buseJet.large), Transparency = NumberSequence.new(if mousse then 0.2 else 0.55, 1),
 			Lifetime = NumberRange.new(0.2, 0.32), Speed = NumberRange.new(38, 48), Rate = if mousse then 120 else 80, Drag = 1.5,
 			Acceleration = Vector3.new(0, -16, 0), SpreadAngle = if mousse then Vector2.new(5, 11) else Vector2.new(1, 6 * buseJet.large),
 			EmissionDirection = Enum.NormalId.Right, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120),
 		})
 	end
-	eclats.Color = ColorSequence.new(if cle == "mousse" or cle == "gant" then couleurMousse elseif cle == "brosse" then rgb(190, 110, 210) else rgb(225, 242, 255))
+	eclats.Color = ColorSequence.new(if cle == "mousse" or cle == "gant" then couleurMousse:Lerp(BLANC, 0.7) elseif cle == "brosse" then rgb(190, 110, 210) else rgb(225, 242, 255))
 end
 
 ---------------------------------------------------------------
@@ -1233,6 +1294,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		if etat.etape ~= avant.etape then
 			annoncer(C.Etapes[avant.etape].titre .. " : TERMINÉ", VERT, 0.9)
 			son("etape", 0.5)
+			if C.Etapes[etat.etape] and C.Etapes[etat.etape].cle == "gant" then son("seau", 0.5) end
 			if not cabine then briller() end
 		elseif etat.progression > avant.progression and os.clock() - dernierTic > 0.09 then
 			dernierTic = os.clock() -- petit « pop » qui monte avec la progression
@@ -1356,8 +1418,8 @@ local function lancerFlocon(depart, arrivee, couleur)
 			local duree = math.max(0.12, (arrivee - depart).Magnitude / 38)
 			f.vie, f.duree, f.pos = duree, duree, depart
 			f.vitesse = (arrivee - depart) / duree - GRAVITE * duree / 2
-			f.taille = 0.22 + math.random() * 0.3
-			f.part.Color = couleur:Lerp(BLANC, math.random() * 0.5)
+			f.taille = 0.12 + math.random() * 0.24
+			f.part.Color = couleur:Lerp(BLANC, 0.6 + math.random() * 0.3)
 			return
 		end
 	end
@@ -1469,18 +1531,28 @@ RunService.RenderStepped:Connect(function(dt)
 	melange += ((if pose then 1 else 0) - melange) * (1 - math.exp(-14 * dt))
 	if contact and melange > 0.01 then base = base:Lerp(contact, melange) end
 	tourTete += if lave then dt * 16 else 0
+	local avecPerche = travail and not dedans and buse == nil
+	local poignet = base
+	if avecPerche then -- la main reste devant soi et serre la perche, l'outil part au bout
+		local tenue = camera.CFrame * CFrame.new(0.95, -1.05, -1.7) * bouge
+		local vers = base.Position + base.UpVector * 0.25
+		poignet = CFrame.lookAt(tenue.Position:Lerp(base.Position, 0.06), vers, haut)
+		tendrePerche(vers, poignet.Position + poignet.UpVector * -0.12 * grandeur, true)
+	else
+		tendrePerche(nil, nil, false)
+	end
 	for _, p in pieces do
-		p.part.CFrame = base * (if p.tourne then CFrame.Angles(0, 0, tourTete) * p.decalage else p.decalage)
+		p.part.CFrame = (if p.main then poignet else base) * (if p.tourne then CFrame.Angles(0, 0, tourTete) * p.decalage else p.decalage)
 		p.part.Transparency = if not travail then 1 elseif p.part.Material == Enum.Material.Glass then 0.4 else 0
 	end
 	if travail then
-		tendre(manche, (base * CFrame.new(0.1 * grandeur, -0.15 * grandeur, 0.72 * grandeur)).Position, (camera.CFrame * (if dedans then CFrame.new(1.9, -1.9, -0.3) else CFrame.new(1.3, -1.6, 0.3))).Position, if dedans then 0.24 else 0.36, 0)
+		plierBras((poignet * CFrame.new(0.1 * grandeur, -0.15 * grandeur, 0.72 * grandeur)).Position, (camera.CFrame * (if dedans then CFrame.new(1.7, -1.9, -0.1) else CFrame.new(1.2, -1.7, 0.4))).Position, if dedans then 0.25 else 0.34)
 		if liquide then -- le flacon se vide pendant qu'on mousse
 			liquide.Size = Vector3.new(0.5 * (1 - 0.85 * etat.progression), 0.42, 0.42)
 			liquide.CFrame *= CFrame.new(-0.2125 * etat.progression, 0, 0)
 		end
 	else
-		manche.Transparency = 1
+		for _, p in manche do p.Transparency = 1 end
 	end
 	poserTuyau(travail and buse ~= nil, (base * CFrame.new(0.02, -0.5, 0.35)).Position)
 
@@ -1492,6 +1564,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- LE JET
 	local jet = travail and etape.cle == "jet"
 	eclats.Enabled = lave and etape.cle ~= "serviette" and etape.cle ~= "chiffon" and etape.cle ~= "lustrage" and etape.cle ~= "aspirateur"
+	rebond.Enabled, brume.Enabled = lave and jet, lave and jet
 	brille.Enabled = lave and (etape.cle == "serviette" or etape.cle == "chiffon" or etape.cle == "lustrage")
 	if particules then particules.Enabled = actif end
 	local sortieBuse = buse and (buse.CFrame * CFrame.new(buse.Size.X / 2, 0, 0)).Position
@@ -1501,13 +1574,13 @@ RunService.RenderStepped:Connect(function(dt)
 		if actif and jet and sortieBuse then -- éventail de filets d'eau qui tremblent
 			local ouverture = (i - (#filets + 1) / 2) / (#filets / 2)
 			local bout = arriveeJet + axe * ouverture * reglage.rayon * reglage.long * 0.95 + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.18
-			tendre(f, sortieBuse, bout, 0.05 + math.random() * 0.05, 0.45 + math.random() * 0.25)
+			tendre(f, sortieBuse, bout, 0.02 + math.random() * 0.035, 0.62 + math.random() * 0.25)
 		else
 			f.Transparency = 1
 		end
 	end
 	if actif and etape.cle == "mousse" and sortieBuse and t > prochainFlocon then
-		prochainFlocon = t + 0.018
+		prochainFlocon = t + 0.009
 		local r = reglage.rayon * 0.75
 		local hasard = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * r
 		lancerFlocon(sortieBuse, arriveeJet + hasard, C.RGB(C.CouleurMousse[etat.choix.mousse]))
@@ -1534,15 +1607,16 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if travail and lavable then -- la flaque grandit pendant le lavage
 		local taille = math.clamp((etat.etape - 1 + etat.progression) * 4.5, 0.5, 20)
-		flaque.Size = Vector3.new(0.06, taille, taille)
 		local v = lavable:FindFirstChild("Vehicule")
-		if v then
-			flaque.CFrame = CFrame.new(v:GetPivot().Position + Vector3.new(0, 0.03, 0)) * DEBOUT
+		local teinte = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(70, 76, 84), 0.82) else rgb(58, 64, 72)
+		for k, f in flaques do
+			local d = taille * f.d
+			f.part.Size = Vector3.new(0.05, d, d)
+			if v then f.part.CFrame = v:GetPivot() * CFrame.new(f.x * taille, 0.03 + k * 0.002, f.z * taille) * DEBOUT end
+			f.part.Color, f.part.Transparency = teinte, if k == 1 then 0.74 else 0.87
 		end
-		flaque.Color = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(96, 104, 114), 0.7) else rgb(84, 94, 106)
-		flaque.Transparency = 0.68 -- sol mouillé
 	elseif not (etat and etat.phase == "travail") then
-		flaque.Transparency = 1
+		for _, f in flaques do f.part.Transparency = 1 end
 	end
 
 	-- Assis dedans : où reste-t-il de la saleté ?
@@ -1568,10 +1642,17 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- Sons continus
 	local cle = etape and etape.cle
-	tourner("jet", if actif and jet then 1 else 0, dt)
+	-- Les bruits de main suivent le geste : le tissu se tait un instant à chaque aller-retour
+	local rond, trait = 0.7 + 0.3 * math.sin(t * 11), 0.12 + 0.88 * math.abs(math.cos(t * 5.5))
+	tourner("jet", if actif and jet then 1 elseif actif and cle == "mousse" then 0.3 else 0, dt)
 	tourner("carrosserie", if lave and jet then 1 else 0, dt)
 	tourner("mousse", if actif and cle == "mousse" then 1 else 0, dt)
+	tourner("petille", if travail and (cle == "gant" or cle == "mousse") then 0.35 + (if lave then 0.65 else 0) elseif lave and cle == "shampoing" then 0.8 else 0, dt)
+	tourner("gant", if lave and cle == "gant" then rond elseif lave and cle == "shampoing" then rond * 0.5 elseif lave and cle == "brosse" then 0.35 else 0, dt)
 	tourner("brosse", if lave and cle == "brosse" then 1 else 0, dt)
+	tourner("tissu", if not lave then 0 elseif cle == "serviette" or cle == "chiffon" then trait elseif cle == "lustrage" then rond * 0.7 else 0, dt)
+	if jet and lavage and not lave then son("gouttes", 0.35, 0.95 + math.random() * 0.1) end -- on lâche la gâchette
+	lavage = lave and jet
 	-- L'aspirateur reste allumé pendant toute l'étape, et force quand on aspire
 	tourner("aspirateur", if dedans and cle == "aspirateur" then (if actif then 1 else 0.4) else 0, dt)
 	tourner("aspire", if cabine and #cabine.vols > 0 then 1 else 0, dt)
@@ -1579,9 +1660,10 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("oiseaux", sourdine, dt)
 	tourner("rue", if chezClient then sourdine else 0, dt)
 	tourner("mer", if chezClient then 0 else 1, dt)
-	if lave and sons[cle] and t - dernierFrottement > 0.42 then
+	tourner("mouettes", if chezClient then 0 else 1, dt)
+	if lave and sons[cle] and t - dernierFrottement > (if cle == "aspirateur" then 1.4 else 0.3) then
 		dernierFrottement = t
-		son(cle, 0.5, 0.9 + math.random() * 0.25)
+		son(cle, if cle == "aspirateur" then 0.22 else 0.4, 0.92 + math.random() * 0.16)
 	end
 
 	if lave and t - dernierEnvoi >= 0.075 then

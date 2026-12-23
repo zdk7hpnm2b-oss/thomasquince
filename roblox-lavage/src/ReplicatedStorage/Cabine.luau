@@ -175,6 +175,13 @@ local function decor(m, base, arriere, quartier, couleur)
 			q(1.5, 0.025, 0.02, 0, k * 0.5, 0.255, s.siege:Lerp(BLANC, 0.3), M.Fabric)
 		end
 		for _, c in { -0.25, 0.25 } do q(0.5, 0.09, 0.09, c, 1.4, -0.05, ACIER, M.Metal, "Cylinder", Y) end
+		for _, c in { -0.66, 0.66 } do -- double surpiqûre, comme sur un vrai siège
+			for k = 0, 8 do q(0.02, 0.13, 0.02, c, -0.9 + k * 0.225, 0.256, s.siege:Lerp(BLANC, 0.45), M.Fabric) end
+			for k = 0, 7 do b(0.02, 0.02, 0.13, x + c, 1.255, 0.45 + k * 0.225, s.siege:Lerp(BLANC, 0.45), M.Fabric) end
+		end
+		for k = 0, 3 do b(1.24, 0.03, 0.035, x, 1.252, 0.6 + k * 0.42, s.milieu:Lerp(NOIR, 0.35), s.matiere) end -- creux du rembourrage
+		b(0.12, 0.5, 0.14, x + (if x > 0 then -1.05 else 1.05), 1.2, 0.25, NOIR) -- attache de ceinture
+		b(0.05, 0.1, 0.12, x + (if x > 0 then -1.05 else 1.05), 1.47, 0.25, rgb(200, 34, 34))
 		q(1.05, 0.6, 0.34, 0, 1.78, -0.03, s.siege, s.matiere)
 		q(0.8, 0.42, 0.04, 0, 1.78, 0.15, s.milieu, s.matiere)
 		q(1.3, 0.8, 0.08, 0, -0.35, -0.37, s.bord, M.Fabric) -- poche derrière le siège
@@ -186,6 +193,10 @@ local function decor(m, base, arriere, quartier, couleur)
 		b(6.3, 0.9, 2.1, 0, 0.42, -4.1, s.bord, M.Fabric)
 		for k = -1, 1 do
 			b(2, 0.4, 1.9, k * 2.06, 1.1, -4, if k == 0 then s.siege else s.milieu, s.matiere)
+			for n = 0, 6 do
+				for _, c in { -0.72, 0.72 } do b(0.02, 0.02, 0.13, k * 2.06 + c, 1.305, -4.75 + n * 0.23, s.siege:Lerp(BLANC, 0.45), M.Fabric) end
+			end
+			for n = 0, 2 do b(1.36, 0.03, 0.035, k * 2.06, 1.302, -4.6 + n * 0.5, s.milieu:Lerp(NOIR, 0.35), s.matiere) end
 			b(2, 0.4, 0.4, k * 2.06, 1.1, -3.05, s.siege, s.matiere, "Cylinder")
 			local d = CFrame.new(k * 2.06, 2.45, -5.1) * DOSSIER_AR
 			b(2, 2.1, 0.5, d.Position.X, d.Position.Y, d.Position.Z, if k == 0 then s.siege else s.milieu, s.matiere, nil, DOSSIER_AR)
@@ -214,6 +225,10 @@ local function decor(m, base, arriere, quartier, couleur)
 		b(0.46, 0.4, 0.05, x, 2.12, 3.38, NOIR)
 		for k = -1, 1 do b(0.4, 0.03, 0.04, x, 2.12 + k * 0.1, 3.34, ACIER, M.Metal) end
 	end
+	-- Boutons, chiffres de l'autoradio, clé de contact, porte-gobelets, moquette des seuils
+	for k = -2, 2 do b(0.2, 0.09, 0.04, k * 0.26, 1.6, 3.36, rgb(52, 55, 62)) b(0.05, 0.02, 0.02, k * 0.26, 1.61, 3.335, rgb(255, 180, 90), M.Neon) end
+	for k = 0, 1 do b(0.06, 0.4, 0.4, 0, 0.95, 0.95 + k * 0.5, rgb(20, 20, 23), nil, "Cylinder", Y) b(0.03, 0.46, 0.46, 0, 0.94, 0.95 + k * 0.5, ACIER, M.Metal, "Cylinder", Y) end
+	b(6.7, 0.02, 0.03, 0, 2.665, 3.5, clair:Lerp(BLANC, 0.35), M.Fabric) -- surpiqûre de la planche de bord
 	-- Compteurs sous leur visière
 	b(1.7, 0.14, 0.7, 1.85, 3.02, 3.7, clair, M.Leather)
 	for _, c in { -0.8, 0.8 } do b(0.12, 0.4, 0.6, 1.85 + c, 2.8, 3.72, clair, M.Leather) end
