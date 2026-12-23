@@ -1,8 +1,8 @@
 --[[ RÉGLAGES DU JEU : tu peux changer les nombres et les textes ici ]]
 local C = {}
 
--- LANGUE : nil = automatique (français si le Roblox du joueur est en français, anglais pour tous les autres).
--- Pour tester l'anglais, écris C.LANGUE = "en" ; pour forcer le français, C.LANGUE = "fr".
+-- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
+-- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX30"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX31"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX32"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX31"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX32"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX33"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1024,8 +1024,8 @@ return {
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[ RÉGLAGES DU JEU : tu peux changer les nombres et les textes ici ]]
 local C = {}
 
--- LANGUE : nil = automatique (français si le Roblox du joueur est en français, anglais pour tous les autres).
--- Pour tester l'anglais, écris C.LANGUE = "en" ; pour forcer le français, C.LANGUE = "fr".
+-- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
+-- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
@@ -3429,10 +3429,24 @@ function I.cadrer(v, angle, hauteur, marge)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit sur l'écran de chaque joueur dans la langue de son compte Roblox.
+Français, anglais (ici), espagnol, portugais, allemand, italien (dans Langues.luau). Pour les autres langues, le jeu
+s'affiche en anglais et Roblox le traduit lui-même (à activer sur create.roblox.com, page « Localization »).
 Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
 local C = require(script.Parent:WaitForChild("Config"))
+local Langues = require(script.Parent:WaitForChild("Langues"))
 local L = {}
+
+-- La langue du compte Roblox du joueur
+local function choisir(locale)
+	local code = string.lower(string.sub(tostring(locale), 1, 2))
+	return if code == "fr" or code == "en" or Langues.codes[code] then code else nil
+end
+local compte, menus
+pcall(function() compte = game:GetService("Players").LocalPlayer.LocaleId end)
+pcall(function() menus = game:GetService("LocalizationService").RobloxLocaleId end)
+L.code = C.LANGUE or choisir(if type(compte) == "string" and #compte >= 2 then compte else menus) or "en"
+local rang = Langues.codes[L.code] -- la colonne dans Langues.luau (rien = français ou anglais)
 
 L.MOTS = {
 	["Quitter"] = "Leave", ["Place"] = "Seat", ["Sortir"] = "Get out", ["Entrer"] = "Get in", ["Échelle"] = "Ladder", ["Le kit"] = "Kit", ["Cadeau du jour"] = "Daily gift", -- tuiles du téléphone
@@ -3608,16 +3622,21 @@ L.MODELES = {
 local modeles = {}
 for i, m in L.MODELES do
 	local motif = string.gsub(m[1], "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", m[2] }
+	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", if rang then Langues.modeles[i][rang] else m[2] }
 end
 
--- « 12 500 $ » devient « $12,500 »
+-- « 12 500 $ » devient « $12,500 » en anglais, « $12.500 » en espagnol et portugais, « 12.500 $ » en allemand et italien
+local MILLE = if rang then "." else ","
+local APRES = L.code == "de" or L.code == "it"
 local function argent(s)
 	local signe, chiffres = string.match(s, "^([%+%-]?)(%d[%d ]*) %$$")
-	if signe then return signe .. "$" .. string.gsub(chiffres, " ", ",") end
-	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", ",")) end
+	if signe then
+		local n = string.gsub(chiffres, " ", MILLE)
+		return if APRES then signe .. n .. " $" else signe .. "$" .. n
+	end
+	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", MILLE)) end
 	local part = string.match(s, "^([%+%-]?%d+) %%$")
-	return if part then part .. "%" else nil
+	return if part then part .. (if L.code == "de" then " %" else "%") else nil
 end
 
 local traduire
@@ -3630,7 +3649,10 @@ end
 local cache, nb = {}, 0
 L.manquants = {} -- les textes sans traduction (pour vérifier que rien n'est oublié)
 local function chercher(s)
-	if L.MOTS[s] then return L.MOTS[s] end
+	if L.MOTS[s] then
+		local autre = rang and Langues.mots[s]
+		return if autre then autre[rang] else L.MOTS[s]
+	end
 	if string.find(s, "\n", 1, true) then return couper(s, "\n") end
 	if string.find(s, "<", 1, true) then -- on garde les balises de couleur et de taille
 		return (string.gsub(string.gsub(">" .. s .. "<", ">([^<>]+)<", function(m) return ">" .. traduire(m) .. "<" end), "^>(.*)<$", "%1"))
@@ -3658,15 +3680,609 @@ function traduire(s)
 	return t
 end
 
--- Français pour les joueurs dont Roblox est en français, anglais pour tous les autres
-local ok, code = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
-L.anglais = C.LANGUE == "en" or C.LANGUE ~= "fr" and not (ok and string.sub(string.lower(code), 1, 2) == "fr")
 function L.t(s)
-	return if L.anglais then traduire(s) else s
+	return if L.code == "fr" then s else traduire(s)
 end
 L.traduire = traduire
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Langues</string><ProtectedString name="Source"><![CDATA[--[[ LES AUTRES LANGUES : espagnol, portugais du Brésil, allemand, italien (dans cet ordre). L'anglais est dans Langue.luau.
+{1}, {2}... = ce qui change (un nom, un nombre). Pour corriger une phrase, modifie-la entre les guillemets. ]]
+return {
+	codes = { es = 1, pt = 2, de = 3, it = 4 },
+	mots = {
+		["Quitter"] = { "Salir", "Sair", "Verlassen", "Esci" },
+		["Place"] = { "Asiento", "Banco", "Sitz", "Posto" },
+		["Sortir"] = { "Bajar", "Sair", "Raus", "Scendi" },
+		["Entrer"] = { "Subir", "Entrar", "Einsteigen", "Sali" },
+		["Échelle"] = { "Escalera", "Escada", "Leiter", "Scala" },
+		["Le kit"] = { "El kit", "O kit", "Kit", "Il kit" },
+		["Cadeau du jour"] = { "Regalo diario", "Presente do dia", "Tagesgeschenk", "Regalo del giorno" },
+		["MEILLEURS DE LA SEMAINE"] = { "MEJORES DE LA SEMANA", "MELHORES DA SEMANA", "BESTE DER WOCHE", "MIGLIORI DELLA SETTIMANA" },
+		["MA SEMAINE"] = { "MI SEMANA", "MINHA SEMANA", "MEINE WOCHE", "LA MIA SETTIMANA" },
+		["Les 3 premiers portent un titre en or au-dessus de la tête, visible par tout le monde !"] = { "¡Los 3 primeros llevan un título dorado sobre la cabeza que todos pueden ver!", "Os 3 primeiros ganham um título dourado acima da cabeça que todo mundo vê!", "Die Top 3 tragen einen goldenen Titel über dem Kopf, den alle sehen!", "I primi 3 hanno un titolo d'oro sopra la testa, visibile a tutti!" },
+		["Album et style"] = { "Álbum y estilo", "Álbum e estilo", "Album & Stil", "Album e stile" },
+		["Album"] = { "Álbum", "Álbum", "Album", "Album" },
+		["Classement"] = { "Ranking", "Ranking", "Rangliste", "Classifica" },
+		["Style"] = { "Estilo", "Estilo", "Stil", "Stile" },
+		["Coup de main"] = { "Echar una mano", "Dar uma ajuda", "Mithelfen", "Dai una mano" },
+		["Options"] = { "Opciones", "Opções", "Optionen", "Opzioni" },
+		["Chrome"] = { "Cromo", "Cromado", "Chrom", "Cromo" },
+		["Arc-en-ciel"] = { "Arcoíris", "Arco-íris", "Regenbogen", "Arcobaleno" },
+		["Nouvel An"] = { "Año Nuevo", "Ano Novo", "Neujahr", "Capodanno" },
+		["OR"] = { "ORO", "OURO", "GOLD", "ORO" },
+		["CHROME"] = { "CROMO", "CROMADO", "CHROM", "CROMO" },
+		["ARC-EN-CIEL"] = { "ARCOÍRIS", "ARCO-ÍRIS", "REGENBOGEN", "ARCOBALENO" },
+		["NOUVEL AN"] = { "AÑO NUEVO", "ANO NOVO", "NEUJAHR", "CAPODANNO" },
+		["AUTOCOLLANTS"] = { "PEGATINAS", "ADESIVOS", "AUFKLEBER", "ADESIVI" },
+		["MOUSSES SPÉCIALES"] = { "ESPUMAS ESPECIALES", "ESPUMAS ESPECIAIS", "SPEZIALSCHÄUME", "SCHIUME SPECIALI" },
+		["NÉONS DU CAMION"] = { "NEONES DEL CAMIÓN", "NEONS DO CAMINHÃO", "TRUCK-NEONS", "NEON DEL FURGONE" },
+		["Gouttes"] = { "Gotas", "Gotas", "Tropfen", "Gocce" },
+		["Étoiles"] = { "Estrellas", "Estrelas", "Sterne", "Stelle" },
+		["Flammes"] = { "Llamas", "Chamas", "Flammen", "Fiamme" },
+		["Éclairs"] = { "Rayos", "Raios", "Blitze", "Fulmini" },
+		["Couronnes"] = { "Coronas", "Coroas", "Kronen", "Corone" },
+		["Mousse violette"] = { "Espuma morada", "Espuma roxa", "Lila Schaum", "Schiuma viola" },
+		["Mousse cerise"] = { "Espuma cereza", "Espuma cereja", "Kirschschaum", "Schiuma ciliegia" },
+		["Mousse orange"] = { "Espuma naranja", "Espuma laranja", "Oranger Schaum", "Schiuma arancione" },
+		["Mousse arc-en-ciel"] = { "Espuma arcoíris", "Espuma arco-íris", "Regenbogenschaum", "Schiuma arcobaleno" },
+		["Néons bleus"] = { "Neones azules", "Neons azuis", "Blaue Neons", "Neon blu" },
+		["Néons roses"] = { "Neones rosas", "Neons rosa", "Rosa Neons", "Neon rosa" },
+		["Néons verts"] = { "Neones verdes", "Neons verdes", "Grüne Neons", "Neon verdi" },
+		["Néons arc-en-ciel"] = { "Neones arcoíris", "Neons arco-íris", "Regenbogen-Neons", "Neon arcobaleno" },
+		["Pack Style VIP"] = { "Pack Estilo VIP", "Pacote Estilo VIP", "VIP-Stil-Paket", "Pacchetto Stile VIP" },
+		["En place : clique pour enlever"] = { "Puesto: toca para quitar", "Em uso: toque para tirar", "Aktiv: antippen zum Entfernen", "In uso: tocca per togliere" },
+		["Clique pour le mettre"] = { "Toca para ponerlo", "Toque para usar", "Antippen zum Anlegen", "Tocca per usarlo" },
+		["AIDE UN AUTRE LAVEUR"] = { "AYUDA A OTRO LAVADOR", "AJUDE OUTRO LAVADOR", "HILF EINEM ANDEREN WÄSCHER", "AIUTA UN ALTRO LAVATORE" },
+		["Va le voir, approche-toi de sa voiture : chaque coup de main te rapporte de l'argent."] = { "Ve a verlo y acércate a su coche: cada ayuda te da dinero.", "Vá até lá e chegue perto do carro: cada ajuda te dá dinheiro.", "Geh hin und stell dich ans Auto: Jede Hilfe bringt dir Geld.", "Raggiungilo e avvicinati alla sua auto: ogni aiuto ti fa guadagnare soldi." },
+		["Personne ne lave de voiture en ce moment. Invite tes amis !"] = { "Nadie está lavando un coche ahora. ¡Invita a tus amigos!", "Ninguém está lavando um carro agora. Convide seus amigos!", "Gerade wäscht niemand ein Auto. Lade deine Freunde ein!", "Nessuno sta lavando un'auto adesso. Invita i tuoi amici!" },
+		["Y aller"] = { "Ir", "Ir", "Los", "Vai" },
+		["Donner un coup de main"] = { "Echar una mano", "Dar uma ajuda", "Mithelfen", "Dai una mano" },
+		["Bruitages"] = { "Efectos de sonido", "Efeitos sonoros", "Soundeffekte", "Effetti sonori" },
+		["Machines et ambiance"] = { "Máquinas y ambiente", "Máquinas e ambiente", "Maschinen & Umgebung", "Macchine e ambiente" },
+		["Vitesse de la caméra"] = { "Velocidad de cámara", "Velocidade da câmera", "Kamera-Tempo", "Velocità telecamera" },
+		["Graphismes légers"] = { "Gráficos ligeros", "Gráficos leves", "Leichte Grafik", "Grafica leggera" },
+		["Moins d'ombres et d'effets : à activer si le jeu rame sur ton téléphone"] = { "Menos sombras y efectos: actívalo si el juego va lento en tu móvil", "Menos sombras e efeitos: ative se o jogo travar no celular", "Weniger Schatten und Effekte: einschalten, wenn das Spiel auf dem Handy ruckelt", "Meno ombre ed effetti: attivala se il gioco va a scatti sul telefono" },
+		["Désactivé"] = { "Desactivado", "Desativado", "Aus", "Disattivato" },
+		["Graphismes légers activés"] = { "Gráficos ligeros activados", "Gráficos leves ativados", "Leichte Grafik ist an", "Grafica leggera attivata" },
+		["à changer dans les Options"] = { "se cambia en Opciones", "mude em Opções", "in den Optionen änderbar", "si cambia nelle Opzioni" },
+		["ALBUM COMPLET !"] = { "¡ÁLBUM COMPLETO!", "ÁLBUM COMPLETO!", "ALBUM KOMPLETT!", "ALBUM COMPLETO!" },
+		["APRÈS"] = { "DESPUÉS", "DEPOIS", "NACHHER", "DOPO" },
+		["TERMINÉ !"] = { "¡TERMINADO!", "PRONTO!", "FERTIG!", "FINITO!" },
+		["Touche l'écran pour passer"] = { "Toca para saltar", "Toque para pular", "Tippen zum Überspringen", "Tocca per saltare" },
+		["Clique pour passer"] = { "Haz clic para saltar", "Clique para pular", "Klicken zum Überspringen", "Clicca per saltare" },
+		["???"] = { "???", "???", "???", "???" },
+		["MOUSSE"] = { "ESPUMA", "ESPUMA", "SCHAUM", "SCHIUMA" },
+		["GANT"] = { "GUANTE", "LUVA", "HANDSCHUH", "GUANTO" },
+		["JANTES"] = { "LLANTAS", "RODAS", "FELGEN", "CERCHI" },
+		["RINÇAGE"] = { "ENJUAGUE", "ENXÁGUE", "ABSPÜLEN", "RISCIACQUO" },
+		["SÉCHAGE"] = { "SECADO", "SECAGEM", "TROCKNEN", "ASCIUGATURA" },
+		["ASPIRATEUR"] = { "ASPIRADO", "ASPIRAÇÃO", "SAUGEN", "ASPIRAZIONE" },
+		["SIÈGES"] = { "ASIENTOS", "BANCOS", "SITZE", "SEDILI" },
+		["POUSSIÈRE"] = { "POLVO", "POEIRA", "STAUB", "POLVERE" },
+		["LUSTRAGE"] = { "PULIDO", "POLIMENTO", "POLITUR", "LUCIDATURA" },
+		["Recouvre tout de mousse"] = { "Cúbrelo todo de espuma", "Cubra tudo de espuma", "Sprüh alles mit Schaum ein", "Copri tutto di schiuma" },
+		["change de mousse au camion"] = { "cambia de espuma en el camión", "troque a espuma no caminhão", "Schaum am Truck wechseln", "cambia schiuma al furgone" },
+		["Frotte pour décoller la saleté"] = { "Frota para quitar la suciedad", "Esfregue para soltar a sujeira", "Schrubb den Dreck ab", "Strofina via lo sporco" },
+		["Brosse les 4 jantes"] = { "Cepilla las 4 llantas", "Escove as 4 rodas", "Bürste alle 4 Felgen", "Spazzola i 4 cerchi" },
+		["Chasse la mousse au jet"] = { "Quita la espuma con el chorro", "Tire a espuma com o jato", "Spül den Schaum weg", "Togli la schiuma col getto" },
+		["change de buse au camion"] = { "cambia de boquilla en el camión", "troque o bico no caminhão", "Düse am Truck wechseln", "cambia ugello al furgone" },
+		["Essuie les gouttes pour faire briller"] = { "Seca las gotas para que brille", "Seque as gotas para brilhar", "Wisch die Tropfen ab, bis es glänzt", "Asciuga le gocce per farla brillare" },
+		["Aspire toutes les miettes"] = { "Aspira todas las migas", "Aspire todas as migalhas", "Saug alle Krümel auf", "Aspira tutte le briciole" },
+		["Frotte les taches des sièges"] = { "Frota las manchas de los asientos", "Esfregue as manchas dos bancos", "Schrubb die Flecken von den Sitzen", "Strofina le macchie dei sedili" },
+		["Essuie le tableau de bord, les portes et les vitres"] = { "Limpia el salpicadero, las puertas y los cristales", "Limpe o painel, as portas e os vidros", "Wisch Armaturenbrett, Türen und Scheiben", "Pulisci cruscotto, portiere e vetri" },
+		["Applique le produit : la peinture devient un miroir"] = { "Aplica el producto: la pintura queda como un espejo", "Aplique o produto: a pintura vira um espelho", "Trag die Politur auf: Der Lack wird zum Spiegel", "Applica il prodotto: la vernice diventa uno specchio" },
+		["Jantes seulement"] = { "Solo llantas", "Só as rodas", "Nur Felgen", "Solo cerchi" },
+		["Séchage après la pluie"] = { "Secado tras la lluvia", "Secagem após a chuva", "Trocknen nach dem Regen", "Asciugatura dopo la pioggia" },
+		["Rinçage et séchage"] = { "Enjuague y secado", "Enxágue e secagem", "Abspülen & Trocknen", "Risciacquo e asciugatura" },
+		["Coup d'aspirateur"] = { "Aspirado rápido", "Aspirada rápida", "Kurz saugen", "Aspirata veloce" },
+		["Taches sur les sièges"] = { "Manchas en los asientos", "Manchas nos bancos", "Flecken auf den Sitzen", "Macchie sui sedili" },
+		["Lavage express"] = { "Lavado exprés", "Lavagem expressa", "Express-Wäsche", "Lavaggio express" },
+		["Intérieur seulement"] = { "Solo interior", "Só o interior", "Nur innen", "Solo interni" },
+		["Extérieur complet"] = { "Exterior completo", "Exterior completo", "Komplett außen", "Esterno completo" },
+		["Extérieur + intérieur"] = { "Exterior + interior", "Exterior + interior", "Außen + innen", "Esterno + interni" },
+		["RAPIDE"] = { "RÁPIDO", "RÁPIDO", "SCHNELL", "VELOCE" },
+		["MOYEN"] = { "MEDIO", "MÉDIO", "MITTEL", "MEDIO" },
+		["LONG"] = { "LARGO", "LONGO", "LANG", "LUNGO" },
+		["Juste les jantes, le reste est propre."] = { "Solo las llantas, el resto está limpio.", "Só as rodas, o resto está limpo.", "Nur die Felgen, der Rest ist sauber.", "Solo i cerchi, il resto è pulito." },
+		["Il vient de pleuvoir : séchez-la avant que ça marque !"] = { "Acaba de llover: ¡sécalo antes de que deje marcas!", "Acabou de chover: seque antes que manche!", "Es hat gerade geregnet: Trockne es, bevor es Flecken gibt!", "Ha appena piovuto: asciugala prima che restino i segni!" },
+		["J'ai commencé à la savonner... vous pouvez finir ?"] = { "Empecé a enjabonarlo... ¿puedes terminar?", "Comecei a ensaboar... você pode terminar?", "Ich habe schon eingeseift... machst du den Rest?", "Ho iniziato a insaponarla... puoi finire tu?" },
+		["Un coup d'aspirateur, et c'est tout."] = { "Un aspirado rápido y ya está.", "Só uma aspirada rápida.", "Nur kurz durchsaugen, das war's.", "Un'aspirata veloce e basta." },
+		["Mes sièges sont tachés, au secours !"] = { "¡Mis asientos están manchados, socorro!", "Meus bancos estão manchados, socorro!", "Meine Sitze haben Flecken, Hilfe!", "I miei sedili sono macchiati, aiuto!" },
+		["Un lavage express : mousse, gant, rinçage."] = { "Un lavado exprés: espuma, guante, enjuague.", "Uma lavagem expressa: espuma, luva, enxágue.", "Eine Express-Wäsche: Schaum, Handschuh, Abspülen.", "Un lavaggio express: schiuma, guanto, risciacquo." },
+		["Occupez-vous seulement de l'intérieur."] = { "Ocúpate solo del interior.", "Cuide só do interior.", "Kümmere dich nur um innen.", "Occupati solo degli interni." },
+		["Je veux tout l'extérieur, comme neuf."] = { "Quiero todo el exterior como nuevo.", "Quero todo o exterior como novo.", "Ich will außen alles wie neu.", "Voglio tutto l'esterno come nuovo." },
+		["Je veux tout : dehors et dedans."] = { "Lo quiero todo: por fuera y por dentro.", "Quero tudo: por fora e por dentro.", "Ich will alles: außen und innen.", "Voglio tutto: fuori e dentro." },
+		["Ma maison"] = { "Mi casa", "Minha casa", "Mein Haus", "La mia casa" },
+		["Camion"] = { "Camión", "Caminhão", "Truck", "Furgone" },
+		["Canon à mousse"] = { "Cañón de espuma", "Canhão de espuma", "Schaumkanone", "Cannone a schiuma" },
+		["Gant de lavage"] = { "Guante de lavado", "Luva de lavagem", "Waschhandschuh", "Guanto da lavaggio" },
+		["Brosse à jantes"] = { "Cepillo de llantas", "Escova de rodas", "Felgenbürste", "Spazzola per cerchi" },
+		["Haute pression"] = { "Alta presión", "Alta pressão", "Hochdruck", "Alta pressione" },
+		["Séchage"] = { "Secado", "Secagem", "Trocknen", "Asciugatura" },
+		["Kit intérieur"] = { "Kit interior", "Kit interior", "Innen-Kit", "Kit interni" },
+		["Cire"] = { "Cera", "Cera", "Wachs", "Cera" },
+		["+10 % d'XP par niveau"] = { "+10% de XP por nivel", "+10% de XP por nível", "+10 % XP pro Stufe", "+10% XP per livello" },
+		["+20 % d'argent par niveau"] = { "+20% de dinero por nivel", "+20% de dinheiro por nível", "+20 % Geld pro Stufe", "+20% soldi per livello" },
+		["Jet de mousse plus large"] = { "Chorro de espuma más ancho", "Jato de espuma mais largo", "Breiterer Schaumstrahl", "Getto di schiuma più largo" },
+		["Frotte une plus grande zone"] = { "Frota una zona más grande", "Esfrega uma área maior", "Schrubbt eine größere Fläche", "Strofina un'area più grande" },
+		["Jantes propres plus vite"] = { "Limpia las llantas más rápido", "Limpa as rodas mais rápido", "Reinigt Felgen schneller", "Pulisce i cerchi più in fretta" },
+		["Jet plus large"] = { "Chorro más ancho", "Jato mais largo", "Breiterer Strahl", "Getto più largo" },
+		["Essuie une plus grande zone"] = { "Seca una zona más grande", "Seca uma área maior", "Wischt eine größere Fläche", "Asciuga un'area più grande" },
+		["Aspire et frotte plus large"] = { "Aspira y frota más ancho", "Aspira e esfrega mais largo", "Saugt und schrubbt breiter", "Aspira e strofina più largo" },
+		["Pourboires et brillance"] = { "Propinas y brillo", "Gorjetas e brilho", "Trinkgeld und Glanz", "Mance e brillantezza" },
+		["Cabanon de plage"] = { "Cabaña de playa", "Cabana de praia", "Strandhütte", "Capanno da spiaggia" },
+		["Petite maison"] = { "Casa pequeña", "Casa pequena", "Kleines Haus", "Casa piccola" },
+		["Jolie maison"] = { "Casa bonita", "Casa bonita", "Schönes Haus", "Casa carina" },
+		["Maison moderne"] = { "Casa moderna", "Casa moderna", "Modernes Haus", "Casa moderna" },
+		["Villa avec piscine"] = { "Villa con piscina", "Mansão com piscina", "Villa mit Pool", "Villa con piscina" },
+		["Palace de rêve"] = { "Palacio de ensueño", "Palácio dos sonhos", "Traumpalast", "Palazzo da sogno" },
+		["Camion d'occasion"] = { "Camión usado", "Caminhão usado", "Gebrauchter Truck", "Furgone usato" },
+		["Bandes de couleur + LED"] = { "Franjas de color + LED", "Faixas coloridas + LED", "Farbstreifen + LEDs", "Strisce colorate + LED" },
+		["Store et galerie"] = { "Toldo y baca", "Toldo e bagageiro", "Markise und Dachträger", "Tenda e portapacchi" },
+		["Jantes chromées + girophare"] = { "Llantas cromadas + rotativo", "Rodas cromadas + giroflex", "Chromfelgen + Rundumleuchte", "Cerchi cromati + lampeggiante" },
+		["Édition Or"] = { "Edición Oro", "Edição Ouro", "Gold-Edition", "Edizione Oro" },
+		["Mousse blanche"] = { "Espuma blanca", "Espuma branca", "Weißer Schaum", "Schiuma bianca" },
+		["Mousse rose"] = { "Espuma rosa", "Espuma rosa", "Rosa Schaum", "Schiuma rosa" },
+		["Mousse bleue"] = { "Espuma azul", "Espuma azul", "Blauer Schaum", "Schiuma blu" },
+		["Mousse verte"] = { "Espuma verde", "Espuma verde", "Grüner Schaum", "Schiuma verde" },
+		["Mousse dorée"] = { "Espuma dorada", "Espuma dourada", "Goldener Schaum", "Schiuma dorata" },
+		["Vieille éponge"] = { "Esponja vieja", "Esponja velha", "Alter Schwamm", "Vecchia spugna" },
+		["Gant simple"] = { "Guante básico", "Luva simples", "Einfacher Handschuh", "Guanto base" },
+		["Gant microfibre"] = { "Guante de microfibra", "Luva de microfibra", "Mikrofaser-Handschuh", "Guanto in microfibra" },
+		["Gant pro"] = { "Guante pro", "Luva pro", "Profi-Handschuh", "Guanto pro" },
+		["Double gant pro"] = { "Doble guante pro", "Luva pro dupla", "Doppelter Profi-Handschuh", "Doppio guanto pro" },
+		["Petite brosse"] = { "Cepillo pequeño", "Escova pequena", "Kleine Bürste", "Spazzola piccola" },
+		["Brosse dure"] = { "Cepillo duro", "Escova dura", "Harte Bürste", "Spazzola dura" },
+		["Brosse pro"] = { "Cepillo pro", "Escova pro", "Profi-Bürste", "Spazzola pro" },
+		["Brosse électrique"] = { "Cepillo eléctrico", "Escova elétrica", "Elektrische Bürste", "Spazzola elettrica" },
+		["Brosse turbo"] = { "Cepillo turbo", "Escova turbo", "Turbo-Bürste", "Spazzola turbo" },
+		["Petit nettoyeur"] = { "Hidrolimpiadora pequeña", "Lavadora pequena", "Kleiner Reiniger", "Idropulitrice piccola" },
+		["90 bars"] = { "90 bares", "90 bar", "90 bar", "90 bar" },
+		["130 bars"] = { "130 bares", "130 bar", "130 bar", "130 bar" },
+		["180 bars"] = { "180 bares", "180 bar", "180 bar", "180 bar" },
+		["250 bars pro"] = { "250 bares pro", "250 bar pro", "250 bar Profi", "250 bar pro" },
+		["Vieux chiffon"] = { "Trapo viejo", "Pano velho", "Alter Lappen", "Vecchio straccio" },
+		["Microfibre"] = { "Microfibra", "Microfibra", "Mikrofasertuch", "Microfibra" },
+		["Grande microfibre"] = { "Microfibra grande", "Microfibra grande", "Großes Mikrofasertuch", "Microfibra grande" },
+		["Microfibre pro"] = { "Microfibra pro", "Microfibra pro", "Profi-Mikrofasertuch", "Microfibra pro" },
+		["Microfibre XXL"] = { "Microfibra XXL", "Microfibra XXL", "XXL-Mikrofasertuch", "Microfibra XXL" },
+		["Vieil aspirateur"] = { "Aspiradora vieja", "Aspirador velho", "Alter Staubsauger", "Vecchio aspirapolvere" },
+		["Aspirateur compact"] = { "Aspiradora compacta", "Aspirador compacto", "Kompakter Staubsauger", "Aspirapolvere compatto" },
+		["Aspirateur puissant"] = { "Aspiradora potente", "Aspirador potente", "Starker Staubsauger", "Aspirapolvere potente" },
+		["Aspirateur pro"] = { "Aspiradora pro", "Aspirador pro", "Profi-Staubsauger", "Aspirapolvere pro" },
+		["Station pro complète"] = { "Estación pro completa", "Estação pro completa", "Komplette Profi-Station", "Stazione pro completa" },
+		["Aucune cire"] = { "Sin cera", "Sem cera", "Kein Wachs", "Nessuna cera" },
+		["Cire simple"] = { "Cera básica", "Cera simples", "Einfaches Wachs", "Cera base" },
+		["Cire brillante"] = { "Cera brillante", "Cera brilhante", "Glanzwachs", "Cera brillante" },
+		["Cire céramique"] = { "Cera cerámica", "Cera cerâmica", "Keramikwachs", "Cera ceramica" },
+		["Cire diamant"] = { "Cera diamante", "Cera diamante", "Diamantwachs", "Cera diamante" },
+		["Buse rouge 15°"] = { "Boquilla roja 15°", "Bico vermelho 15°", "Rote Düse 15°", "Ugello rosso 15°" },
+		["Buse jaune 25°"] = { "Boquilla amarilla 25°", "Bico amarelo 25°", "Gelbe Düse 25°", "Ugello giallo 25°" },
+		["Buse verte 40°"] = { "Boquilla verde 40°", "Bico verde 40°", "Grüne Düse 40°", "Ugello verde 40°" },
+		["Buse blanche 65°"] = { "Boquilla blanca 65°", "Bico branco 65°", "Weiße Düse 65°", "Ugello bianco 65°" },
+		["Buse turbo"] = { "Boquilla turbo", "Bico turbo", "Turbodüse", "Ugello turbo" },
+		["buse rouge 15°"] = { "boquilla roja", "bico vermelho", "rote Düse", "ugello rosso" },
+		["buse jaune 25°"] = { "boquilla amarilla", "bico amarelo", "gelbe Düse", "ugello giallo" },
+		["buse verte 40°"] = { "boquilla verde", "bico verde", "grüne Düse", "ugello verde" },
+		["buse blanche 65°"] = { "boquilla blanca", "bico branco", "weiße Düse", "ugello bianco" },
+		["buse turbo"] = { "boquilla turbo", "bico turbo", "Turbodüse", "ugello turbo" },
+		["jet fin et très puissant"] = { "chorro fino y muy potente", "jato fino e muito forte", "dünner, sehr starker Strahl", "getto sottile e fortissimo" },
+		["jet puissant"] = { "chorro potente", "jato forte", "starker Strahl", "getto forte" },
+		["jet équilibré"] = { "chorro equilibrado", "jato equilibrado", "ausgewogener Strahl", "getto equilibrato" },
+		["jet très large, plus doux"] = { "chorro muy ancho y suave", "jato bem largo e suave", "sehr breiter, sanfter Strahl", "getto molto largo e delicato" },
+		["large ET puissante"] = { "ancha Y potente", "largo E forte", "breit UND stark", "largo E potente" },
+		["Peinture d'origine"] = { "Pintura original", "Pintura original", "Originallack", "Vernice originale" },
+		["Rouge vif"] = { "Rojo vivo", "Vermelho vivo", "Knallrot", "Rosso acceso" },
+		["Bleu nuit"] = { "Azul noche", "Azul-noite", "Nachtblau", "Blu notte" },
+		["Vert sapin"] = { "Verde bosque", "Verde-floresta", "Tannengrün", "Verde bosco" },
+		["Rose bonbon"] = { "Rosa chicle", "Rosa-chiclete", "Bonbonrosa", "Rosa confetto" },
+		["Orange"] = { "Naranja", "Laranja", "Orange", "Arancione" },
+		["Turquoise"] = { "Turquesa", "Turquesa", "Türkis", "Turchese" },
+		["Violet"] = { "Morado", "Roxo", "Lila", "Viola" },
+		["Gris mat"] = { "Gris mate", "Cinza fosco", "Mattgrau", "Grigio opaco" },
+		["Or"] = { "Oro", "Ouro", "Gold", "Oro" },
+		["couleur du camion"] = { "color del camión", "cor do caminhão", "Truck-Farbe", "colore del furgone" },
+		["Tablette"] = { "Tableta", "Tablet", "Tablet", "Tablet" },
+		["acheter du matériel"] = { "comprar equipo", "comprar equipamento", "Ausrüstung kaufen", "compra attrezzatura" },
+		["couleur de ta mousse"] = { "color de tu espuma", "cor da sua espuma", "deine Schaumfarbe", "colore della schiuma" },
+		["déjà en place"] = { "ya puesto", "já em uso", "schon ausgerüstet", "già in uso" },
+		["pas encore débloqué : clique pour voir le prix"] = { "aún bloqueado: haz clic para ver el precio", "ainda bloqueado: clique para ver o preço", "noch gesperrt: klicken, um den Preis zu sehen", "ancora bloccato: clicca per vedere il prezzo" },
+		["clique pour prendre"] = { "haz clic para cogerlo", "clique para pegar", "klicken zum Nehmen", "clicca per prendere" },
+		["clique pour ouvrir"] = { "haz clic para abrir", "clique para abrir", "klicken zum Öffnen", "clicca per aprire" },
+		["touche pour prendre"] = { "toca para cogerlo", "toque para pegar", "antippen zum Nehmen", "tocca per prendere" },
+		["Euh... elle est encore sale !"] = { "Eh... ¡todavía está sucio!", "É... ainda está sujo!", "Äh... es ist noch dreckig!", "Ehm... è ancora sporca!" },
+		["Bof, il reste beaucoup de traces."] = { "Bah, quedan muchas marcas.", "Hum, ainda tem muitas marcas.", "Na ja, da sind noch viele Flecken.", "Mah, restano tanti segni." },
+		["C'est correct, merci."] = { "Está bien, gracias.", "Está bom, obrigado.", "Ganz okay, danke.", "Va bene, grazie." },
+		["Très beau travail, merci !"] = { "¡Muy buen trabajo, gracias!", "Ótimo trabalho, obrigado!", "Sehr gute Arbeit, danke!", "Ottimo lavoro, grazie!" },
+		["Magnifique ! On dirait une voiture neuve !"] = { "¡Magnífico! ¡Parece un coche nuevo!", "Lindo! Parece um carro novo!", "Wunderschön! Wie ein neues Auto!", "Magnifica! Sembra un'auto nuova!" },
+		["Un peu sale"] = { "Un poco sucio", "Um pouco sujo", "Etwas dreckig", "Un po' sporca" },
+		["Sale"] = { "Sucio", "Sujo", "Dreckig", "Sporca" },
+		["Très sale"] = { "Muy sucio", "Muito sujo", "Sehr dreckig", "Molto sporca" },
+		["M. Martin"] = { "Sr. Martin", "Sr. Martin", "Hr. Martin", "Sig. Martin" },
+		["Mme Petit"] = { "Sra. Petit", "Sra. Petit", "Fr. Petit", "Sig.ra Petit" },
+		["M. Dubois"] = { "Sr. Dubois", "Sr. Dubois", "Hr. Dubois", "Sig. Dubois" },
+		["Mme Garcia"] = { "Sra. Garcia", "Sra. Garcia", "Fr. Garcia", "Sig.ra Garcia" },
+		["M. Moreau"] = { "Sr. Moreau", "Sr. Moreau", "Hr. Moreau", "Sig. Moreau" },
+		["Mme Rossi"] = { "Sra. Rossi", "Sra. Rossi", "Fr. Rossi", "Sig.ra Rossi" },
+		["Cool"] = { "Tranquilo", "Tranquilo", "Entspannt", "Tranquillo" },
+		["Maniaque"] = { "Maniático", "Perfeccionista", "Pingelig", "Pignolo" },
+		["Pressé"] = { "Con prisa", "Com pressa", "In Eile", "Di fretta" },
+		["Influenceur"] = { "Influencer", "Influencer", "Influencer", "Influencer" },
+		["Collectionneur"] = { "Coleccionista", "Colecionador", "Sammler", "Collezionista" },
+		["Bavard"] = { "Charlatán", "Falante", "Gesprächig", "Chiacchierone" },
+		["Salut ! Prends ton temps, je ne suis pas difficile."] = { "¡Hola! Tómate tu tiempo, no soy exigente.", "Oi! Sem pressa, não sou exigente.", "Hey! Lass dir Zeit, ich bin nicht pingelig.", "Ciao! Fai con calma, non sono difficile." },
+		["Nickel, merci ! T'es au top."] = { "¡Impecable, gracias! Eres un crack.", "Perfeito, valeu! Você é demais.", "Blitzsauber, danke! Du bist spitze.", "Perfetta, grazie! Sei il top." },
+		["Bon... c'est pas grave, ça roule quand même."] = { "Bueno... no pasa nada, sigue andando.", "Bom... tudo bem, ele ainda anda.", "Na ja... halb so schlimm, es fährt ja noch.", "Beh... pazienza, cammina lo stesso." },
+		["Tranquille, y a pas le feu."] = { "Tranquilo, no hay prisa.", "Calma, sem pressa.", "Ganz ruhig, keine Eile.", "Tranquillo, non c'è fretta." },
+		["Ça sent bon ta mousse !"] = { "¡Qué bien huele tu espuma!", "Sua espuma é cheirosa!", "Dein Schaum riecht gut!", "Che buon profumo la tua schiuma!" },
+		["Pas mal du tout !"] = { "¡Nada mal!", "Nada mal!", "Gar nicht schlecht!", "Niente male!" },
+		["Bonjour. Je vous préviens : je vérifie TOUT, dans les moindres recoins."] = { "Hola. Te aviso: lo reviso TODO, hasta el último rincón.", "Olá. Já aviso: eu confiro TUDO, cada cantinho.", "Hallo. Nur zur Info: Ich prüfe ALLES, jede kleinste Ecke.", "Salve. Ti avverto: controllo TUTTO, ogni angolino." },
+		["J'ai cherché une trace partout... et je n'ai rien trouvé. Bravo."] = { "Busqué una marca por todas partes... y no encontré nada. Bravo.", "Procurei uma mancha em todo lugar... e não achei nada. Parabéns.", "Ich habe überall nach Flecken gesucht... und nichts gefunden. Bravo.", "Ho cercato un segno ovunque... e non ho trovato nulla. Bravo." },
+		["Je le savais. Ce n'est pas ce que j'avais demandé."] = { "Lo sabía. No es lo que pedí.", "Eu sabia. Não foi o que pedi.", "Ich wusste es. Das hatte ich nicht bestellt.", "Lo sapevo. Non è quello che avevo chiesto." },
+		["Vous avez oublié un coin, là."] = { "Te dejaste un rincón ahí.", "Você esqueceu um canto ali.", "Da hast du eine Stelle vergessen.", "Hai saltato un angolo, lì." },
+		["Je vous regarde..."] = { "Te estoy mirando...", "Estou de olho...", "Ich beobachte dich...", "Ti sto guardando..." },
+		["Attention aux finitions !"] = { "¡Cuidado con los detalles!", "Atenção aos detalhes!", "Achte auf die Details!", "Attento ai dettagli!" },
+		["Ah, enfin ! J'ai un rendez-vous, il faut faire vite !"] = { "¡Ah, por fin! ¡Tengo una cita, date prisa!", "Ah, até que enfim! Tenho um compromisso, seja rápido!", "Ah, endlich! Ich habe einen Termin, bitte schnell!", "Ah, finalmente! Ho un appuntamento, fai in fretta!" },
+		["Déjà fini ? Incroyable, je serai à l'heure !"] = { "¿Ya está? ¡Increíble, llegaré a tiempo!", "Já acabou? Incrível, vou chegar na hora!", "Schon fertig? Wahnsinn, ich bin pünktlich!", "Già finito? Incredibile, arriverò in orario!" },
+		["Bon, je suis en retard maintenant..."] = { "Genial, ahora llego tarde...", "Pronto, agora estou atrasado...", "Toll, jetzt bin ich zu spät...", "Ecco, adesso sono in ritardo..." },
+		["C'est bientôt fini ?"] = { "¿Falta mucho?", "Já está acabando?", "Bald fertig?", "Hai quasi finito?" },
+		["Tic, tac, tic, tac..."] = { "Tic, tac, tic, tac...", "Tique, taque, tique, taque...", "Tick, tack, tick, tack...", "Tic, tac, tic, tac..." },
+		["Je dois partir, moi !"] = { "¡Tengo que irme!", "Preciso ir embora!", "Ich muss los!", "Devo andare!" },
+		["Coucou ! Je filme tout pour mes abonnés, alors il faut que ce soit BEAU."] = { "¡Hola! Lo grabo todo para mis seguidores, ¡así que tiene que quedar BONITO!", "Oi! Estou filmando para os meus seguidores, então capricha!", "Hi! Ich filme für meine Follower, also muss es GUT aussehen!", "Ciao! Filmo tutto per i miei follower, quindi deve venire BENE!" },
+		["Oh là là, cette vidéo va exploser !"] = { "¡Guau, este vídeo va a petarlo!", "Uau, esse vídeo vai bombar!", "Wow, dieses Video geht durch die Decke!", "Wow, questo video farà il botto!" },
+		["Je vais devoir couper cette partie au montage..."] = { "Tendré que cortar esta parte...", "Vou ter que cortar essa parte...", "Den Teil muss ich rausschneiden...", "Dovrò tagliare questa parte..." },
+		["Continue, c'est trop satisfaisant !"] = { "¡Sigue, es muy satisfactorio!", "Continua, é muito satisfatório!", "Weiter so, das ist so befriedigend!", "Continua, è troppo soddisfacente!" },
+		["Attends, je zoome !"] = { "¡Espera, hago zoom!", "Espera, vou dar zoom!", "Warte, ich zoome ran!", "Aspetta, faccio lo zoom!" },
+		["Mes abonnés adorent !"] = { "¡A mis seguidores les encanta!", "Meus seguidores estão amando!", "Meine Follower lieben es!", "I miei follower lo adorano!" },
+		["Bonjour. Cette voiture, c'est toute ma vie. Traitez-la avec respect."] = { "Hola. Este coche es toda mi vida. Trátalo con respeto.", "Olá. Este carro é a minha vida. Trate com respeito.", "Hallo. Dieses Auto ist mein Leben. Behandle es mit Respekt.", "Salve. Quest'auto è tutta la mia vita. Trattala con rispetto." },
+		["Elle est comme au premier jour. J'en ai la larme à l'œil."] = { "Está como el primer día. Se me saltan las lágrimas.", "Está como no primeiro dia. Vou até chorar.", "Wie am ersten Tag. Mir kommen die Tränen.", "È come il primo giorno. Mi commuovo." },
+		["Ma pauvre voiture... je suis déçu."] = { "Mi pobre coche... qué decepción.", "Meu pobre carro... que decepção.", "Mein armes Auto... ich bin enttäuscht.", "La mia povera auto... che delusione." },
+		["Doucement, elle est précieuse."] = { "Con cuidado, es muy valioso.", "Com cuidado, ele é precioso.", "Vorsichtig, es ist wertvoll.", "Piano, è preziosa." },
+		["Vous savez ce que vous faites ?"] = { "¿Sabes lo que haces?", "Você sabe o que está fazendo?", "Weißt du, was du tust?", "Sai quello che fai?" },
+		["Quelle beauté..."] = { "Qué belleza...", "Que beleza...", "Was für eine Schönheit...", "Che bellezza..." },
+		["Ah, vous voilà ! Figurez-vous qu'un pigeon a visé ma voiture ce matin..."] = { "¡Ah, ya estás aquí! No te lo vas a creer: una paloma apuntó a mi coche esta mañana...", "Ah, você chegou! Você não vai acreditar: uma pomba acertou meu carro hoje cedo...", "Ah, da bist du ja! Stell dir vor, eine Taube hat heute früh mein Auto getroffen...", "Ah, eccoti! Non ci crederai: stamattina un piccione ha centrato la mia auto..." },
+		["Superbe ! Je vais en parler à tous mes voisins !"] = { "¡Estupendo! ¡Se lo contaré a todos mis vecinos!", "Ótimo! Vou contar para todos os vizinhos!", "Super! Das erzähle ich allen Nachbarn!", "Splendido! Lo dirò a tutti i vicini!" },
+		["Mon cousin aurait fait mieux, et pourtant, mon cousin..."] = { "Mi primo lo habría hecho mejor, y eso que mi primo...", "Meu primo faria melhor, e olha que o meu primo...", "Mein Cousin hätte das besser gemacht, und mein Cousin, na ja...", "Mio cugino avrebbe fatto meglio, e mio cugino, beh..." },
+		["Et là, je lui ai dit..."] = { "Y entonces le dije...", "E aí eu falei pra ele...", "Und dann habe ich ihm gesagt...", "E allora gli ho detto..." },
+		["Vous ai-je parlé de mon chat ?"] = { "¿Te he hablado de mi gato?", "Já falei do meu gato?", "Habe ich dir von meiner Katze erzählt?", "Ti ho parlato del mio gatto?" },
+		["Mon voisin va être jaloux !"] = { "¡Mi vecino se va a morir de envidia!", "Meu vizinho vai ficar com inveja!", "Mein Nachbar wird so neidisch sein!", "Il mio vicino sarà gelosissimo!" },
+		["Je veux des jantes impeccables."] = { "Quiero unas llantas impecables.", "Quero rodas impecáveis.", "Ich will makellose Felgen.", "Voglio cerchi impeccabili." },
+		["Jantes parfaites"] = { "Llantas perfectas", "Rodas perfeitas", "Perfekte Felgen", "Cerchi perfetti" },
+		["Brosse les 4 jantes jusqu'au bout, sans passer l'étape."] = { "Cepilla las 4 llantas hasta el final, sin saltarte el paso.", "Escove as 4 rodas até o fim, sem pular a etapa.", "Bürste alle 4 Felgen fertig, ohne den Schritt zu überspringen.", "Spazzola i 4 cerchi fino in fondo, senza saltare la fase." },
+		["Le toit est couvert de crottes d'oiseaux."] = { "El techo está lleno de cacas de pájaro.", "O teto está cheio de cocô de passarinho.", "Das Dach ist voller Vogelkacke.", "Il tetto è pieno di cacche di uccello." },
+		["Toit impeccable"] = { "Techo impecable", "Teto impecável", "Makelloses Dach", "Tetto impeccabile" },
+		["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = { "Saca la escalera y frota más las manchas oscuras del techo.", "Pegue a escada e esfregue mais as manchas escuras do teto.", "Hol die Leiter und schrubb die dunklen Flecken auf dem Dach länger.", "Prendi la scala e strofina di più le macchie scure sul tetto." },
+		["Il y a plein de moucherons collés sur le capot."] = { "Hay muchos bichos pegados en el capó.", "Tem um monte de inseto grudado no capô.", "Auf der Haube kleben lauter Insekten.", "Ci sono tanti moscerini attaccati al cofano." },
+		["Capot impeccable"] = { "Capó impecable", "Capô impecável", "Makellose Haube", "Cofano impeccabile" },
+		["Frotte plus longtemps les taches sombres du capot."] = { "Frota más las manchas oscuras del capó.", "Esfregue mais as manchas escuras do capô.", "Schrubb die dunklen Flecken auf der Haube länger.", "Strofina di più le macchie scure del cofano." },
+		["L'arrière est vraiment dégoûtant."] = { "La parte de atrás da asco.", "A traseira está nojenta.", "Das Heck ist wirklich eklig.", "Il retro fa proprio schifo." },
+		["Arrière impeccable"] = { "Trasera impecable", "Traseira impecável", "Makelloses Heck", "Retro impeccabile" },
+		["Fais le tour : les taches sombres du coffre sont tenaces."] = { "Dale la vuelta: las manchas oscuras del maletero son difíciles.", "Dê a volta: as manchas escuras do porta-malas são difíceis.", "Geh ums Auto: Die dunklen Flecken am Kofferraum sind hartnäckig.", "Fai il giro: le macchie scure del bagagliaio sono ostinate." },
+		["Soignez les bas de caisse, ils sont pleins de boue."] = { "Cuida los bajos, están llenos de barro.", "Cuide da parte de baixo, está cheia de lama.", "Achte auf die Schweller, sie sind voller Schlamm.", "Cura le fiancate basse, sono piene di fango." },
+		["Bas de caisse propres"] = { "Bajos limpios", "Parte de baixo limpa", "Saubere Schweller", "Fiancate basse pulite" },
+		["Baisse-toi du regard : la boue sèche est tout en bas."] = { "Mira hacia abajo: el barro seco está abajo del todo.", "Olhe para baixo: a lama seca está lá embaixo.", "Schau nach unten: Der trockene Schlamm sitzt ganz unten.", "Guarda in basso: il fango secco è proprio in fondo." },
+		["Ne sautez aucune étape, je le verrai."] = { "No te saltes ningún paso, lo notaré.", "Não pule nenhuma etapa, eu vou notar.", "Überspring keinen Schritt, ich merke das.", "Non saltare nessuna fase, me ne accorgo." },
+		["Aucune étape sautée"] = { "Ningún paso saltado", "Nenhuma etapa pulada", "Kein Schritt übersprungen", "Nessuna fase saltata" },
+		["Ne passe pas à l'étape suivante avant la fin."] = { "No pases al siguiente paso antes de terminar.", "Não passe para a próxima etapa antes de terminar.", "Geh nicht weiter, bevor du fertig bist.", "Non passare alla fase successiva prima di finire." },
+		["Mes enfants ont mangé des chips partout..."] = { "Mis hijos comieron patatas fritas por todas partes...", "Meus filhos comeram salgadinho por todo lado...", "Meine Kinder haben überall Chips gegessen...", "I miei figli hanno mangiato patatine ovunque..." },
+		["Plus une miette"] = { "Ni una miga", "Nenhuma migalha", "Kein Krümel mehr", "Nemmeno una briciola" },
+		["Aspire devant, puis passe à l'arrière. Regarde bien les tapis."] = { "Aspira delante y luego detrás. Mira bien las alfombrillas.", "Aspire a frente e depois atrás. Olhe bem os tapetes.", "Saug vorne, dann hinten. Schau auf die Fußmatten.", "Aspira davanti, poi dietro. Guarda bene i tappetini." },
+		["Quelqu'un a renversé son café sur les sièges."] = { "Alguien derramó café en los asientos.", "Alguém derramou café nos bancos.", "Jemand hat Kaffee auf die Sitze verschüttet.", "Qualcuno ha rovesciato il caffè sui sedili." },
+		["Sièges sans tache"] = { "Asientos sin manchas", "Bancos sem manchas", "Fleckenfreie Sitze", "Sedili senza macchie" },
+		["Frotte chaque tache jusqu'à ce que la mousse disparaisse."] = { "Frota cada mancha hasta que desaparezca la espuma.", "Esfregue cada mancha até a espuma sumir.", "Schrubb jeden Fleck, bis der Schaum weg ist.", "Strofina ogni macchia finché la schiuma sparisce." },
+		["Le tableau de bord est plein de poussière."] = { "El salpicadero está lleno de polvo.", "O painel está cheio de poeira.", "Das Armaturenbrett ist voller Staub.", "Il cruscotto è pieno di polvere." },
+		["Zéro poussière"] = { "Cero polvo", "Zero poeira", "Null Staub", "Zero polvere" },
+		["N'oublie ni les portes ni les vitres, devant comme derrière."] = { "No olvides las puertas ni los cristales, delante y detrás.", "Não esqueça as portas e os vidros, na frente e atrás.", "Vergiss Türen und Scheiben nicht, vorne wie hinten.", "Non dimenticare portiere e vetri, davanti e dietro." },
+		["Il faut avoir fini à temps !"] = { "¡Hay que terminar a tiempo!", "Tem que terminar a tempo!", "Du musst rechtzeitig fertig sein!", "Devi finire in tempo!" },
+		["Finir à temps"] = { "Terminar a tiempo", "Terminar a tempo", "Rechtzeitig fertig", "Finire in tempo" },
+		["Commence par les grandes surfaces. Le chrono tourne déjà !"] = { "Empieza por las zonas grandes. ¡El reloj ya corre!", "Comece pelas áreas grandes. O tempo está correndo!", "Fang mit den großen Flächen an. Die Uhr läuft!", "Inizia dalle superfici grandi. Il tempo scorre!" },
+		["Prends la bonne mousse à l'arrière de ton camion avant de commencer."] = { "Coge la espuma correcta detrás del camión antes de empezar.", "Pegue a espuma certa atrás do caminhão antes de começar.", "Hol dir vor dem Start den richtigen Schaum hinten am Truck.", "Prendi la schiuma giusta dietro il furgone prima di iniziare." },
+		["Change de buse à l'arrière de ton camion avant de rincer."] = { "Cambia de boquilla detrás del camión antes de enjuagar.", "Troque o bico atrás do caminhão antes de enxaguar.", "Wechsle vor dem Abspülen die Düse hinten am Truck.", "Cambia ugello dietro il furgone prima di risciacquare." },
+		["Alors, écoutez-moi bien :"] = { "Bien, escúchame:", "Bom, escute bem:", "Also, hör gut zu:", "Allora, ascoltami bene:" },
+		["Je vous rappelle ce que je veux :"] = { "Te recuerdo lo que quiero:", "Vou lembrar o que eu quero:", "Zur Erinnerung, das will ich:", "Ti ricordo cosa voglio:" },
+		["Petite rue"] = { "Calle pequeña", "Rua pequena", "Kleine Straße", "Stradina" },
+		["Lotissement"] = { "Urbanización", "Condomínio", "Wohnsiedlung", "Quartiere residenziale" },
+		["Beau quartier"] = { "Buen barrio", "Bairro bom", "Gute Gegend", "Bel quartiere" },
+		["Quartier chic"] = { "Barrio elegante", "Bairro chique", "Nobelviertel", "Quartiere elegante" },
+		["Villas"] = { "Villas", "Mansões", "Villen", "Ville" },
+		["Manoir"] = { "Mansión", "Solar", "Herrenhaus", "Maniero" },
+		["Majesté"] = { "Majestad", "Majestade", "Majestät", "Maestà" },
+		["Hypernova Or"] = { "Hypernova Oro", "Hypernova Ouro", "Hypernova Gold", "Hypernova Oro" },
+		["Familia Break"] = { "Familia Familiar", "Familia Perua", "Familia Kombi", "Familia Wagon" },
+		["Berlina S"] = { "Berlina S", "Berlina S", "Berlina S", "Berlina S" },
+		["Prestige"] = { "Prestige", "Prestige", "Prestige", "Prestige" },
+		["Diamant"] = { "Diamante", "Diamante", "Diamant", "Diamante" },
+		["DIAMANT"] = { "DIAMANTE", "DIAMANTE", "DIAMANT", "DIAMANTE" },
+		["NORMALE"] = { "NORMAL", "NORMAL", "NORMAL", "NORMALE" },
+		["ce que le client demande"] = { "lo que pide el cliente", "o que o cliente pede", "was der Kunde will", "quello che chiede il cliente" },
+		["tout + lustrage"] = { "todo + pulido", "tudo + polimento", "alles + Politur", "tutto + lucidatura" },
+		["Petite caisse"] = { "Paquete pequeño de dinero", "Pacote pequeno de dinheiro", "Kleines Geldpaket", "Pacchetto soldi piccolo" },
+		["Grosse caisse"] = { "Paquete grande de dinero", "Pacote grande de dinheiro", "Großes Geldpaket", "Pacchetto soldi grande" },
+		["Coffre-fort"] = { "Caja fuerte", "Cofre", "Tresor", "Cassaforte" },
+		["Clients"] = { "Clientes", "Clientes", "Kunden", "Clienti" },
+		["Améliorer"] = { "Mejorar", "Melhorar", "Upgraden", "Migliora" },
+		["Abandonner"] = { "Abandonar", "Desistir", "Aufgeben", "Abbandona" },
+		["Rentrer chez moi"] = { "Volver a casa", "Voltar para casa", "Nach Hause", "Torna a casa" },
+		["Étape suivante"] = { "Siguiente paso", "Próxima etapa", "Nächster Schritt", "Fase successiva" },
+		["LAVER"] = { "LAVAR", "LAVAR", "WASCHEN", "LAVA" },
+		["Choisis ton prochain client"] = { "Elige tu próximo cliente", "Escolha seu próximo cliente", "Wähle deinen nächsten Kunden", "Scegli il prossimo cliente" },
+		["J'y vais !"] = { "¡Voy!", "Vamos lá!", "Los geht's!", "Ci vado!" },
+		["bientôt en vente"] = { "próximamente", "em breve", "bald erhältlich", "in arrivo" },
+		["Atelier : améliorer"] = { "Taller: mejorar", "Oficina: melhorar", "Werkstatt: Upgrades", "Officina: migliora" },
+		["MAINTENANT"] = { "AHORA", "AGORA", "JETZT", "ADESSO" },
+		["APRÈS L'ACHAT"] = { "TRAS LA COMPRA", "DEPOIS DA COMPRA", "NACH DEM KAUF", "DOPO L'ACQUISTO" },
+		["C'est noté !"] = { "¡Entendido!", "Entendi!", "Alles klar!", "Ricevuto!" },
+		["Un conseil ?"] = { "¿Un consejo?", "Uma dica?", "Ein Tipp?", "Un consiglio?" },
+		["VOITURE TERMINÉE !"] = { "¡COCHE TERMINADO!", "CARRO PRONTO!", "AUTO FERTIG!", "AUTO FINITA!" },
+		["Propreté"] = { "Limpieza", "Limpeza", "Sauberkeit", "Pulizia" },
+		["Payé"] = { "Pago", "Pagamento", "Lohn", "Paga" },
+		["Pourboire"] = { "Propina", "Gorjeta", "Trinkgeld", "Mancia" },
+		["Demandes"] = { "Peticiones", "Pedidos", "Wünsche", "Richieste" },
+		["Série"] = { "Racha", "Sequência", "Serie", "Serie" },
+		["Expérience"] = { "Experiencia", "Experiência", "Erfahrung", "Esperienza" },
+		["AVANT"] = { "ANTES", "ANTES", "VORHER", "PRIMA" },
+		["Client suivant"] = { "Siguiente cliente", "Próximo cliente", "Nächster Kunde", "Prossimo cliente" },
+		["Tu travailles pour les clients les plus riches de la ville !"] = { "¡Trabajas para los clientes más ricos de la ciudad!", "Você trabalha para os clientes mais ricos da cidade!", "Du arbeitest für die reichsten Kunden der Stadt!", "Lavori per i clienti più ricchi della città!" },
+		["MAXIMUM"] = { "MÁXIMO", "MÁXIMO", "MAXIMUM", "MASSIMO" },
+		["NIVEAU MAX"] = { "NIVEL MÁX.", "NÍVEL MÁX.", "MAX. STUFE", "LIVELLO MAX" },
+		["Niveau maximum atteint"] = { "Nivel máximo alcanzado", "Nível máximo alcançado", "Höchste Stufe erreicht", "Livello massimo raggiunto" },
+		["Tu as assez d'argent !"] = { "¡Tienes suficiente dinero!", "Você tem dinheiro suficiente!", "Du hast genug Geld!", "Hai abbastanza soldi!" },
+		["Passer à l'avant"] = { "Pasar delante", "Ir para a frente", "Nach vorne", "Vai davanti" },
+		["Passer à l'arrière"] = { "Pasar detrás", "Ir para trás", "Nach hinten", "Vai dietro" },
+		["Ranger l'échelle"] = { "Guardar la escalera", "Guardar a escada", "Leiter wegräumen", "Riponi la scala" },
+		["Sortir l'échelle"] = { "Sacar la escalera", "Pegar a escada", "Leiter holen", "Prendi la scala" },
+		["Premier client !"] = { "¡Primer cliente!", "Primeiro cliente!", "Erster Kunde!", "Primo cliente!" },
+		["Va lui parler !"] = { "¡Ve a hablar con el cliente!", "Vá falar com o cliente!", "Sprich mit dem Kunden!", "Vai a parlarci!" },
+		["Pari tenu !"] = { "¡Trato hecho!", "Aposta feita!", "Abgemacht!", "Affare fatto!" },
+		["demande respectée"] = { "petición cumplida", "pedido atendido", "Wunsch erfüllt", "richiesta esaudita" },
+		["pas parlé !"] = { "¡no hablaste!", "não conversou!", "nicht geredet!", "non ci hai parlato!" },
+		["1 x 5 étoiles"] = { "1 x 5 estrellas", "1 x 5 estrelas", "1 x 5 Sterne", "1 x 5 stelle" },
+		["à refaire !"] = { "¡perdida!", "perdida!", "verloren!", "persa!" },
+		["En route..."] = { "En camino...", "A caminho...", "Unterwegs...", "In viaggio..." },
+		["changer de place"] = { "cambiar de sitio", "trocar de lugar", "Platz wechseln", "cambia posto" },
+		["Ma base"] = { "Mi base", "Minha base", "Meine Basis", "La mia base" },
+		["LES PLUS GROS LAVEURS"] = { "LOS MEJORES LAVADORES", "OS MAIORES LAVADORES", "DIE GRÖSSTEN WÄSCHER", "I MIGLIORI LAVATORI" },
+		["Débloquée !"] = { "¡Desbloqueado!", "Desbloqueado!", "Freigeschaltet!", "Sbloccata!" },
+		["Bonjour ! Venez me voir une minute."] = { "¡Hola! Ven a verme un minuto.", "Olá! Venha falar comigo um minuto.", "Hallo! Komm mal kurz zu mir.", "Salve! Vieni un attimo da me." },
+		["Merci de m'écouter !"] = { "¡Gracias por escucharme!", "Obrigado por me ouvir!", "Danke fürs Zuhören!", "Grazie per avermi ascoltato!" },
+		["LAVAGE PREMIUM"] = { "LAVADO PREMIUM", "LAVAGEM PREMIUM", "PREMIUM-WÄSCHE", "LAVAGGIO PREMIUM" },
+		["BOUTIQUE"] = { "TIENDA", "LOJA", "SHOP", "NEGOZIO" },
+		["clique ici"] = { "haz clic aquí", "clique aqui", "hier klicken", "clicca qui" },
+		["MOUSSES ET BUSES"] = { "ESPUMAS Y BOQUILLAS", "ESPUMAS E BICOS", "SCHÄUME & DÜSEN", "SCHIUME E UGELLI" },
+		["LAVAGE AUTO"] = { "LAVADO DE COCHES", "LAVA-RÁPIDO", "AUTOWÄSCHE", "AUTOLAVAGGIO" },
+		["Améliorer mon matériel"] = { "Mejorar mi equipo", "Melhorar meu equipamento", "Ausrüstung verbessern", "Migliora l'attrezzatura" },
+		["Établi"] = { "Banco de trabajo", "Bancada", "Werkbank", "Banco da lavoro" },
+		["Choisir un client"] = { "Elegir un cliente", "Escolher um cliente", "Kunden wählen", "Scegli un cliente" },
+		["Ordinateur"] = { "Ordenador", "Computador", "Computer", "Computer" },
+		["CLIENTS"] = { "CLIENTES", "CLIENTES", "KUNDEN", "CLIENTI" },
+		["3 demandes"] = { "3 peticiones", "3 pedidos", "3 Wünsche", "3 richieste" },
+		["MA\nMAISON"] = { "MI\nCASA", "MINHA\nCASA", "MEIN\nHAUS", "LA MIA\nCASA" },
+		["Agrandir ma maison"] = { "Ampliar mi casa", "Ampliar minha casa", "Mein Haus ausbauen", "Ingrandisci la casa" },
+		["Maison"] = { "Casa", "Casa", "Haus", "Casa" },
+		["MON\nCAMION"] = { "MI\nCAMIÓN", "MEU\nCAMINHÃO", "MEIN\nTRUCK", "IL MIO\nFURGONE" },
+		["Améliorer mon camion"] = { "Mejorar mi camión", "Melhorar meu caminhão", "Meinen Truck verbessern", "Migliora il furgone" },
+		["Parler"] = { "Hablar", "Conversar", "Reden", "Parla" },
+		["Client"] = { "Cliente", "Cliente", "Kunde", "Cliente" },
+		["Bienvenue ! Appuie sur T pour trouver ta première voiture"] = { "¡Bienvenido! Pulsa T para encontrar tu primer coche", "Bem-vindo! Aperte T para achar seu primeiro carro", "Willkommen! Drück T, um dein erstes Auto zu finden", "Benvenuto! Premi T per trovare la tua prima auto" },
+		["Bienvenue ! Touche « Clients » pour trouver ta première voiture"] = { "¡Bienvenido! Toca «Clientes» para encontrar tu primer coche", "Bem-vindo! Toque em “Clientes” para achar seu primeiro carro", "Willkommen! Tippe auf „Kunden“, um dein erstes Auto zu finden", "Benvenuto! Tocca «Clienti» per trovare la tua prima auto" },
+		["Choisis une voiture, puis clique sur « J'y vais ! »"] = { "Elige un coche y pulsa «¡Voy!»", "Escolha um carro e aperte “Vamos lá!”", "Wähle ein Auto und drück „Los geht's!“", "Scegli un'auto e premi «Ci vado!»" },
+		["Va voir ton client et appuie sur T pour lui parler"] = { "Ve con tu cliente y pulsa T para hablarle", "Vá até o cliente e aperte T para conversar", "Geh zu deinem Kunden und drück T zum Reden", "Vai dal cliente e premi T per parlargli" },
+		["Va voir ton client et touche « Parler »"] = { "Ve con tu cliente y toca «Hablar»", "Vá até o cliente e toque em “Conversar”", "Geh zu deinem Kunden und tippe auf „Reden“", "Vai dal cliente e tocca «Parla»" },
+		["Vise la voiture et garde le clic gauche appuyé"] = { "Apunta al coche y mantén el clic izquierdo", "Mire no carro e segure o botão esquerdo", "Ziel auf das Auto und halte die linke Maustaste", "Mira l'auto e tieni premuto il clic sinistro" },
+		["Vise la voiture et garde le doigt sur LAVER"] = { "Apunta al coche y mantén pulsado LAVAR", "Mire no carro e segure LAVAR", "Ziel auf das Auto und halte WASCHEN gedrückt", "Mira l'auto e tieni premuto LAVA" },
+		["Fais le tour de la voiture, n'oublie aucun côté"] = { "Da la vuelta al coche, no olvides ningún lado", "Dê a volta no carro, não esqueça nenhum lado", "Geh ums Auto, vergiss keine Seite", "Fai il giro dell'auto, non saltare nessun lato" },
+		["Le toit est trop haut ? Sors l'échelle !"] = { "¿El techo está muy alto? ¡Saca la escalera!", "O teto é muito alto? Pegue a escada!", "Dach zu hoch? Hol die Leiter!", "Il tetto è troppo alto? Prendi la scala!" },
+		["Bouge la souris pour regarder partout, devant et derrière"] = { "Mueve el ratón para mirar por todas partes, delante y detrás", "Mova o mouse para olhar tudo, na frente e atrás", "Beweg die Maus, um überall hinzuschauen, vorne und hinten", "Muovi il mouse per guardare ovunque, davanti e dietro" },
+		["Glisse ton doigt pour regarder partout, devant et derrière"] = { "Desliza el dedo para mirar por todas partes, delante y detrás", "Deslize o dedo para olhar tudo, na frente e atrás", "Wische, um überall hinzuschauen, vorne und hinten", "Scorri il dito per guardare ovunque, davanti e dietro" },
+		["Continue jusqu'à 100 % : c'est comme ça qu'on gagne 5 étoiles !"] = { "Sigue hasta el 100%: ¡así se consiguen 5 estrellas!", "Continue até 100%: é assim que se ganha 5 estrelas!", "Mach weiter bis 100 %: So bekommst du 5 Sterne!", "Continua fino al 100%: così si ottengono 5 stelle!" },
+		["Un cadeau t'attend : ouvre-le !"] = { "¡Te espera un regalo: ábrelo!", "Um presente te espera: abra!", "Ein Geschenk wartet: Öffne es!", "Ti aspetta un regalo: aprilo!" },
+		["Tu as assez d'argent pour ton premier achat !"] = { "¡Tienes dinero para tu primera compra!", "Você já pode fazer sua primeira compra!", "Du kannst dir dein erstes Upgrade leisten!", "Hai i soldi per il tuo primo acquisto!" },
+		["Ta partie n'a pas pu être chargée. Quitte et rejoins le jeu : rien n'est perdu, mais cette partie ne sera pas sauvegardée."] = { "No se pudo cargar tu partida. Sal y vuelve a entrar: no se ha perdido nada, pero esta partida no se guardará.", "Não foi possível carregar seu progresso. Saia e entre de novo: nada foi perdido, mas esta partida não será salva.", "Dein Spielstand konnte nicht geladen werden. Verlass das Spiel und komm zurück: Nichts ist verloren, aber diese Runde wird nicht gespeichert.", "Impossibile caricare i tuoi progressi. Esci e rientra: non hai perso nulla, ma questa partita non sarà salvata." },
+		["La sauvegarde a un souci. Reste dans le jeu, on réessaie tout seul..."] = { "Hay un problema al guardar. Quédate en el juego, lo estamos reintentando...", "Problema ao salvar. Fique no jogo, estamos tentando de novo...", "Speichern klappt gerade nicht. Bleib im Spiel, wir versuchen es weiter...", "C'è un problema di salvataggio. Resta nel gioco, stiamo riprovando..." },
+		["Test dans Studio : pas de sauvegarde (c'est normal)"] = { "Prueba en Studio: no se guarda (es normal)", "Teste no Studio: não salva (é normal)", "Studio-Test: kein Speichern (ganz normal)", "Test in Studio: nessun salvataggio (è normale)" },
+		["Cadeau prêt !"] = { "¡Regalo listo!", "Presente pronto!", "Geschenk bereit!", "Regalo pronto!" },
+		["Ta première voiture t'attend !"] = { "¡Tu primer coche te espera!", "Seu primeiro carro te espera!", "Dein erstes Auto wartet!", "La tua prima auto ti aspetta!" },
+		["MISSIONS DU JOUR"] = { "MISIONES DIARIAS", "MISSÕES DO DIA", "TAGESMISSIONEN", "MISSIONI DEL GIORNO" },
+		["COFFRE DU JOUR : récupère les 3 missions"] = { "COFRE DIARIO: reclama las 3 misiones", "BAÚ DO DIA: resgate as 3 missões", "TAGESTRUHE: Hol dir alle 3 Missionen", "FORZIERE DEL GIORNO: riscuoti le 3 missioni" },
+		["En cours"] = { "En curso", "Em andamento", "Läuft", "In corso" },
+		["Récupérer"] = { "Reclamar", "Resgatar", "Abholen", "Riscuoti" },
+		["Reçu"] = { "Recibido", "Recebido", "Erhalten", "Ricevuto" },
+		["JOUE AVEC TES AMIS"] = { "JUEGA CON AMIGOS", "JOGUE COM AMIGOS", "SPIEL MIT FREUNDEN", "GIOCA CON GLI AMICI" },
+		["Inviter"] = { "Invitar", "Convidar", "Einladen", "Invita" },
+		["Aucun ami ici"] = { "No hay amigos aquí", "Nenhum amigo aqui", "Keine Freunde hier", "Nessun amico qui" },
+		["CODE CADEAU"] = { "CÓDIGO DE REGALO", "CÓDIGO DE PRESENTE", "GESCHENKCODE", "CODICE REGALO" },
+		["Écris ton code"] = { "Escribe tu código", "Digite seu código", "Code eingeben", "Scrivi il codice" },
+		["Valider"] = { "Canjear", "Resgatar", "Einlösen", "Riscatta" },
+		["OFFRES"] = { "OFERTAS", "OFERTAS", "ANGEBOTE", "OFFERTE" },
+		["Argent x2"] = { "Dinero x2", "Dinheiro x2", "2x Geld", "Soldi x2" },
+		["Chaque lavage rapporte le double, pour toujours"] = { "Cada lavado paga el doble, para siempre", "Cada lavagem paga o dobro, para sempre", "Jede Wäsche bringt doppelt so viel, für immer", "Ogni lavaggio paga il doppio, per sempre" },
+		["Pack de départ"] = { "Pack de inicio", "Pacote inicial", "Starterpaket", "Pacchetto iniziale" },
+		["Acheter"] = { "Comprar", "Comprar", "Kaufen", "Compra" },
+		["Activé"] = { "Activado", "Ativado", "Aktiv", "Attivo" },
+		["Bientôt en vente"] = { "Próximamente", "Em breve", "Bald erhältlich", "In arrivo" },
+		["Ce code n'existe pas"] = { "Ese código no existe", "Esse código não existe", "Diesen Code gibt es nicht", "Questo codice non esiste" },
+		["Ce code est terminé"] = { "Ese código ha caducado", "Esse código expirou", "Dieser Code ist abgelaufen", "Questo codice è scaduto" },
+		["Code déjà utilisé"] = { "Código ya usado", "Código já usado", "Code schon benutzt", "Codice già usato" },
+		["Code accepté !"] = { "¡Código aceptado!", "Código aceito!", "Code eingelöst!", "Codice accettato!" },
+		["Bonus"] = { "Bonus", "Bônus", "Bonus", "Bonus" },
+		["Sortir de la voiture"] = { "Salir del coche", "Sair do carro", "Aussteigen", "Scendi dall'auto" },
+		["Entrer dans la voiture"] = { "Entrar en el coche", "Entrar no carro", "Einsteigen", "Sali in auto" },
+		["Prendre le kit"] = { "Coger el kit", "Pegar o kit", "Kit nehmen", "Prendi il kit" },
+		["Changer de place"] = { "Cambiar de sitio", "Trocar de lugar", "Platz wechseln", "Cambia posto" },
+		["[C] changer de place"] = { "[C] cambiar de sitio", "[C] trocar de lugar", "[C] Platz wechseln", "[C] cambia posto" },
+		["Va parler à ton client : il a les clés de la voiture"] = { "Habla con tu cliente: tiene las llaves del coche", "Fale com o cliente: ele tem as chaves do carro", "Sprich mit deinem Kunden: Er hat die Autoschlüssel", "Parla con il cliente: ha le chiavi dell'auto" },
+		["Prends le kit intérieur, posé derrière ton camion"] = { "Coge el kit interior detrás de tu camión", "Pegue o kit interior atrás do caminhão", "Nimm das Innen-Kit hinter deinem Truck", "Prendi il kit interni dietro il furgone" },
+		["Tu as le kit : va à la voiture et entre dedans"] = { "Tienes el kit: ve al coche y entra", "Você tem o kit: vá até o carro e entre", "Du hast das Kit: Geh zum Auto und steig ein", "Hai il kit: vai all'auto e sali" },
+		["Le client a les clés : va lui parler"] = { "El cliente tiene las llaves: habla con él", "O cliente tem as chaves: fale com ele", "Der Kunde hat die Schlüssel: Sprich mit ihm", "Il cliente ha le chiavi: parlaci" },
+		["Prends le kit intérieur derrière ton camion"] = { "Coge el kit interior detrás de tu camión", "Pegue o kit interior atrás do caminhão", "Nimm das Innen-Kit hinter deinem Truck", "Prendi il kit interni dietro il furgone" },
+		["Entre dans la voiture"] = { "Entra en el coche", "Entre no carro", "Steig ins Auto", "Sali in auto" },
+		["Parle d'abord au client : il a les clés !"] = { "¡Habla primero con el cliente: tiene las llaves!", "Fale primeiro com o cliente: ele tem as chaves!", "Sprich erst mit dem Kunden: Er hat die Schlüssel!", "Parla prima con il cliente: ha le chiavi!" },
+		["Le kit est derrière ton camion"] = { "El kit está detrás de tu camión", "O kit está atrás do caminhão", "Das Kit ist hinter deinem Truck", "Il kit è dietro il furgone" },
+		["Approche-toi de la voiture"] = { "Acércate al coche", "Chegue perto do carro", "Geh näher ans Auto", "Avvicinati all'auto" },
+		["Kit intérieur !"] = { "¡Kit interior!", "Kit interior!", "Innen-Kit!", "Kit interni!" },
+		["aspirateur, brosse et chiffon"] = { "aspiradora, cepillo y trapo", "aspirador, escova e pano", "Staubsauger, Bürste und Tuch", "aspirapolvere, spazzola e panno" },
+		["Tenez, voici les clés !"] = { "¡Toma, aquí tienes las llaves!", "Tome, aqui estão as chaves!", "Hier, die Schlüssel!", "Tieni, ecco le chiavi!" },
+		["Village"] = { "Pueblo", "Vila", "Dorf", "Paese" },
+		["Dubaï"] = { "Dubái", "Dubai", "Dubai", "Dubai" },
+		["Campagne"] = { "Campo", "Campo", "Land", "Campagna" },
+		["Grande ville"] = { "Gran ciudad", "Cidade grande", "Großstadt", "Grande città" },
+		["Montagne"] = { "Montaña", "Montanha", "Berge", "Montagna" },
+		["BOULANGERIE"] = { "PANADERÍA", "PADARIA", "BÄCKEREI", "PANETTERIA" },
+		["CAFÉ DE LA PLACE"] = { "CAFÉ DE LA PLAZA", "CAFÉ DA PRAÇA", "CAFÉ AM PLATZ", "CAFFÈ DELLA PIAZZA" },
+		["ÉPICERIE"] = { "ULTRAMARINOS", "MERCEARIA", "LEBENSMITTEL", "ALIMENTARI" },
+		["FLEURISTE"] = { "FLORISTERÍA", "FLORICULTURA", "BLUMEN", "FIORISTA" },
+		["PIZZERIA"] = { "PIZZERÍA", "PIZZARIA", "PIZZERIA", "PIZZERIA" },
+		["LIBRAIRIE"] = { "LIBRERÍA", "LIVRARIA", "BUCHLADEN", "LIBRERIA" },
+		["COIFFEUR"] = { "PELUQUERÍA", "CABELEIREIRO", "FRISEUR", "PARRUCCHIERE" },
+		["FROMAGERIE"] = { "QUESERÍA", "QUEIJARIA", "KÄSELADEN", "FORMAGGERIA" },
+		["GLACIER"] = { "HELADERÍA", "SORVETERIA", "EISDIELE", "GELATERIA" },
+		["OUVERT"] = { "ABIERTO", "ABERTO", "GEÖFFNET", "APERTO" },
+		["Un café, s'il vous plaît !"] = { "¡Un café, por favor!", "Um café, por favor!", "Einen Kaffee, bitte!", "Un caffè, per favore!" },
+		["Il fait bon aujourd'hui."] = { "Qué buen día hace.", "O tempo está gostoso hoje.", "Schönes Wetter heute.", "Si sta bene oggi." },
+		["Tu as vu cette voiture ?"] = { "¿Has visto ese coche?", "Você viu aquele carro?", "Hast du das Auto gesehen?", "Hai visto quell'auto?" },
+		["Ha ha ha !"] = { "¡Ja, ja, ja!", "Ha ha ha!", "Ha ha ha!", "Ah ah ah!" },
+		["Et toi, le travail ?"] = { "¿Y el trabajo, qué tal?", "E o trabalho, como vai?", "Und wie läuft die Arbeit?", "E il lavoro, come va?" },
+		["On prend un dessert ?"] = { "¿Pedimos postre?", "Vamos pedir sobremesa?", "Nehmen wir einen Nachtisch?", "Prendiamo un dolce?" },
+		["Et voilà !"] = { "¡Aquí tiene!", "Aqui está!", "Bitte sehr!", "Ecco a lei!" },
+		["Ça sera tout ?"] = { "¿Algo más?", "Mais alguma coisa?", "Darf's noch etwas sein?", "Serve altro?" },
+		["J'arrive tout de suite !"] = { "¡Voy enseguida!", "Já vou!", "Ich komme sofort!", "Arrivo subito!" },
+		["On est bien, ici."] = { "Qué bien se está aquí.", "É bom aqui.", "Schön ist es hier.", "Si sta bene, qui." },
+		["Regarde les pigeons !"] = { "¡Mira las palomas!", "Olha as pombas!", "Schau, die Tauben!", "Guarda i piccioni!" },
+		["Mon petit-fils adore ce village."] = { "A mi nieto le encanta este pueblo.", "Meu neto adora esta vila.", "Mein Enkel liebt dieses Dorf.", "Mio nipote adora questo paese." },
+		["Ah, le soleil..."] = { "Ah, el sol...", "Ah, o sol...", "Ah, die Sonne...", "Ah, il sole..." },
+		["Tu viens au marché ?"] = { "¿Vienes al mercado?", "Vamos à feira?", "Kommst du mit zum Markt?", "Vieni al mercato?" },
+		["Non, c'est pas vrai ?!"] = { "¿No me digas?", "Não acredito!", "Nein, echt jetzt?!", "No, davvero?!" },
+		["Ha ha, trop drôle !"] = { "¡Ja, ja, qué gracioso!", "Ha ha, muito engraçado!", "Ha ha, zu lustig!", "Ah ah, troppo divertente!" },
+		["On se retrouve à 18 h ?"] = { "¿Quedamos a las 6?", "A gente se vê às 6?", "Treffen wir uns um 18 Uhr?", "Ci vediamo alle 18?" },
+		["Le village est animé !"] = { "¡Qué animado está el pueblo!", "A vila está animada!", "Hier ist was los!", "Che vita in paese!" },
+		["Elles sont belles, mes tomates !"] = { "¡Qué buenos tomates tengo!", "Olha o tomate bonito!", "Schöne Tomaten hab ich!", "Che belli i miei pomodori!" },
+		["Goûtez-moi ça !"] = { "¡Prueben esto!", "Prove isto!", "Probieren Sie mal!", "Assaggi questo!" },
+		["Un kilo, s'il vous plaît."] = { "Un kilo, por favor.", "Um quilo, por favor.", "Ein Kilo, bitte.", "Un chilo, per favore." },
+		["C'est tout frais de ce matin !"] = { "¡Fresquito de esta mañana!", "Fresquinho de hoje cedo!", "Ganz frisch von heute früh!", "Freschissimo di stamattina!" },
+		["Merci, bonne journée !"] = { "¡Gracias, buen día!", "Obrigado, bom dia!", "Danke, schönen Tag!", "Grazie, buona giornata!" },
+		["Doucement, les enfants !"] = { "¡Cuidado, niños!", "Devagar, crianças!", "Vorsicht, Kinder!", "Piano, bambini!" },
+		["Pas sur la route !"] = { "¡En la calle no!", "Na rua não!", "Nicht auf der Straße!", "Non sulla strada!" },
+		["Encore cinq minutes !"] = { "¡Cinco minutos más!", "Só mais cinco minutos!", "Noch fünf Minuten!", "Ancora cinque minuti!" },
+		["À toi !"] = { "¡Te toca!", "Sua vez!", "Du bist dran!", "Tocca a te!" },
+		["Ouais !"] = { "¡Sí!", "Isso!", "Ja!", "Sì!" },
+		["Trop fort !"] = { "¡Qué crack!", "Muito bom!", "Stark!", "Fortissimo!" },
+		["Passe !"] = { "¡Pásala!", "Passa!", "Gib ab!", "Passa!" },
+		["But !!"] = { "¡¡Gol!!", "Gol!!", "Tor!!", "Gol!!" },
+		["Attrape !"] = { "¡Cógela!", "Pega!", "Fang!", "Prendi!" },
+		["Trop bien !"] = { "¡Cómo mola!", "Que legal!", "So cool!", "Che bello!" },
+		["Elles ont soif, mes fleurs !"] = { "¡Mis flores tienen sed!", "Minhas flores estão com sede!", "Meine Blumen haben Durst!", "I miei fiori hanno sete!" },
+		["Bonjour, voisin !"] = { "¡Hola, vecino!", "Olá, vizinho!", "Hallo, Nachbar!", "Salve, vicino!" },
+		["Quel beau temps !"] = { "¡Qué buen tiempo!", "Que tempo bom!", "Was für ein Wetter!", "Che bel tempo!" },
+		["Vous avez vu ce lavage ?"] = { "¿Has visto ese lavado?", "Você viu essa lavagem?", "Hast du die Wäsche gesehen?", "Hai visto che lavaggio?" },
+		["Moi, je veux la même !"] = { "¡Yo quiero uno igual!", "Eu quero um igual!", "So eins will ich auch!", "La voglio anch'io così!" },
+		["Et les enfants, ça va ?"] = { "¿Y los niños, bien?", "E as crianças, tudo bem?", "Und wie geht's den Kindern?", "E i bambini, come stanno?" },
+		["Bonne journée !"] = { "¡Que tengas buen día!", "Tenha um bom dia!", "Schönen Tag noch!", "Buona giornata!" },
+		["Il paraît qu'il est doué."] = { "Dicen que es muy bueno.", "Dizem que é muito bom.", "Der soll richtig gut sein.", "Dicono che sia bravo." },
+		["Quelle vue !"] = { "¡Qué vistas!", "Que vista!", "Was für eine Aussicht!", "Che vista!" },
+		["On va se baigner ?"] = { "¿Nos bañamos?", "Vamos nadar?", "Gehen wir schwimmen?", "Andiamo a fare il bagno?" },
+		["Tu as vu ce garage ?"] = { "¿Has visto ese garaje?", "Você viu aquela garagem?", "Hast du die Garage gesehen?", "Hai visto quel garage?" },
+		["J'adore ce quartier."] = { "Me encanta este barrio.", "Adoro este bairro.", "Ich liebe dieses Viertel.", "Adoro questo quartiere." },
+		["Salut !"] = { "¡Hola!", "Oi!", "Hi!", "Ciao!" },
+		["Ça va ?"] = { "¿Qué tal?", "Tudo bem?", "Wie geht's?", "Come va?" },
+		["Oh, ça fait longtemps !"] = { "¡Oh, cuánto tiempo!", "Ah, quanto tempo!", "Oh, lange nicht gesehen!", "Oh, quanto tempo!" },
+		["Tu vas au marché ?"] = { "¿Vas al mercado?", "Vai à feira?", "Gehst du zum Markt?", "Vai al mercato?" },
+		["Bonjour bonjour !"] = { "¡Hola, hola!", "Olá, olá!", "Hallo, hallo!", "Salve, salve!" },
+		["Quelle belle journée !"] = { "¡Qué día tan bonito!", "Que dia lindo!", "Was für ein schöner Tag!", "Che bella giornata!" },
+		["Et la famille ?"] = { "¿Y la familia?", "E a família?", "Und die Familie?", "E la famiglia?" },
+		["On s'appelle !"] = { "¡Nos llamamos!", "A gente se fala!", "Wir telefonieren!", "Ci sentiamo!" },
+		["Ha ha, sacré toi !"] = { "¡Ja, ja, qué cosas tienes!", "Ha ha, só você mesmo!", "Ha ha, typisch du!", "Ah ah, sei sempre tu!" },
+		["Oh, regarde cette mousse !"] = { "¡Oh, mira esa espuma!", "Nossa, olha essa espuma!", "Oh, schau dir den Schaum an!", "Oh, guarda che schiuma!" },
+		["Ça brille !"] = { "¡Cómo brilla!", "Está brilhando!", "Wie das glänzt!", "Come brilla!" },
+		["Il est doué, ce laveur !"] = { "¡Qué bueno es ese lavador!", "Esse lavador é bom!", "Der Wäscher hat's drauf!", "È bravo, quel lavatore!" },
+		["J'aimerais la même voiture..."] = { "Me gustaría tener ese coche...", "Queria um carro desses...", "So ein Auto hätte ich gern...", "Vorrei un'auto così..." },
+		["C'est satisfaisant à regarder."] = { "Da gusto mirarlo.", "É tão satisfatório de ver.", "Da schaut man gern zu.", "È soddisfacente da guardare." },
+		["Je devrais laver la mienne."] = { "Debería lavar el mío.", "Eu devia lavar o meu.", "Ich sollte meins waschen.", "Dovrei lavare la mia." },
+		["Bonjour !"] = { "¡Buenos días!", "Bom dia!", "Guten Tag!", "Buongiorno!" },
+		["Bon courage !"] = { "¡Ánimo!", "Bom trabalho!", "Viel Erfolg!", "Buon lavoro!" },
+		["Salut, le laveur !"] = { "¡Hola, lavador!", "Oi, lavador!", "Hey, Wäscher!", "Ciao, lavatore!" },
+	},
+	modeles = { -- même ordre que L.MODELES dans Langue.luau
+		{ "Se reinicia en {1} días", "Reinicia em {1} dias", "Neustart in {1} Tagen", "Si azzera tra {1} giorni" },
+		{ "Se reinicia en {1} día", "Reinicia em {1} dia", "Neustart in {1} Tag", "Si azzera tra {1} giorno" },
+		{ "Se reinicia en {1} d {2} h", "Reinicia em {1} d {2} h", "Neustart in {1} T. {2} Std.", "Si azzera tra {1} g {2} h" },
+		{ "Se reinicia en {1} h", "Reinicia em {1} h", "Neustart in {1} Std.", "Si azzera tra {1} h" },
+		{ "Modelos: {1}", "Modelos: {1}", "Modelle: {1}", "Modelli: {1}" },
+		{ "Raros: {1}", "Raros: {1}", "Selten: {1}", "Rare: {1}" },
+		{ "COCHE RARO: {1}", "CARRO RARO: {1}", "SELTENES AUTO: {1}", "AUTO RARA: {1}" },
+		{ "paga x{1}", "paga x{1}", "zahlt x{1}", "paga x{1}" },
+		{ "Álbum: {1}", "Álbum: {1}", "Album: {1}", "Album: {1}" },
+		{ "¡{1} te ayuda!", "{1} está ajudando você!", "{1} hilft dir!", "{1} ti aiuta!" },
+		{ "Próximo barrio: {1}, en el nivel {2}. Cuanto más limpio el coche, más XP y dinero ganas.", "Próximo bairro: {1}, no nível {2}. Quanto mais limpo o carro, mais XP e dinheiro você ganha.", "Nächstes Viertel: {1}, ab Stufe {2}. Je sauberer das Auto, desto mehr XP und Geld bekommst du.", "Prossimo quartiere: {1}, al livello {2}. Più l'auto è pulita, più XP e soldi guadagni." },
+		{ "Quiero esta espuma: ¡{1}!", "Quero esta espuma: {1}!", "Ich will diesen Schaum: {1}!", "Voglio questa schiuma: {1}!" },
+		{ "Para el enjuague, usa la {1}.", "Para o enxágue, use o {1}.", "Zum Abspülen bitte: {1}.", "Per il risciacquo, usa: {1}." },
+		{ "Enjuagar: {1}", "Enxaguar: {1}", "Abspülen: {1}", "Risciacquo: {1}" },
+		{ "¡Nuevo barrio: {1}!", "Novo bairro: {1}!", "Neues Viertel: {1}!", "Nuovo quartiere: {1}!" },
+		{ "Premio de nivel: {1}", "Prêmio de nível: {1}", "Stufenbonus: {1}", "Premio livello: {1}" },
+		{ "Para lavar desde el nivel {1}", "Para lavar a partir do nível {1}", "Waschbar ab Stufe {1}", "Da lavare dal livello {1}" },
+		{ "Lava {1} coches", "Lave {1} carros", "Wasche {1} Autos", "Lava {1} auto" },
+		{ "Consigue 5 estrellas {1} veces", "Ganhe 5 estrelas {1} vezes", "Hol {1}-mal 5 Sterne", "Ottieni 5 stelle {1} volte" },
+		{ "Habla con {1} clientes", "Fale com {1} clientes", "Sprich mit {1} Kunden", "Parla con {1} clienti" },
+		{ "Cumple {1} peticiones de clientes", "Atenda {1} pedidos de clientes", "Erfülle {1} Kundenwünsche", "Esaudisci {1} richieste dei clienti" },
+		{ "Trabaja en {1} lugares distintos", "Trabalhe em {1} lugares diferentes", "Arbeite an {1} verschiedenen Orten", "Lavora in {1} luoghi diversi" },
+		{ "Gana {1} lavando", "Ganhe {1} lavando", "Verdiene {1} mit Waschen", "Guadagna {1} lavando" },
+		{ "+{1}% de dinero por amigo en el servidor", "+{1}% de dinheiro por amigo no servidor", "+{1} % Geld pro Freund auf dem Server", "+{1}% soldi per ogni amico nel server" },
+		{ "Amigos aquí: {1}", "Amigos aqui: {1}", "Freunde hier: {1}", "Amici qui: {1}" },
+		{ "Amigos: {1}", "Amigos: {1}", "Freunde: {1}", "Amici: {1}" },
+		{ "Dinero x2: {1}", "Dinheiro x2: {1}", "2x Geld: {1}", "Soldi x2: {1}" },
+		{ "{1} kits Prestige", "{1} kits Prestige", "{1} Prestige-Kits", "{1} kit Prestige" },
+		{ "Kits {1}: próximamente", "Kits {1}: em breve", "{1}-Kits: bald erhältlich", "Kit {1}: in arrivo" },
+		{ "comprar {1} kits: {2} Robux", "comprar {1} kits: {2} Robux", "{1} Kits kaufen: {2} Robux", "compra {1} kit: {2} Robux" },
+		{ "comprar {1} kits (Robux)", "comprar {1} kits (Robux)", "{1} Kits kaufen (Robux)", "compra {1} kit (Robux)" },
+		{ "{1} kits", "{1} kits", "{1} Kits", "{1} kit" },
+		{ "{1} kit", "{1} kit", "{1} Kit", "{1} kit" },
+		{ "paga x{1}", "paga x{1}", "zahlt x{1}", "paga x{1}" },
+		{ "{1}: LISTO", "{1}: PRONTO", "{1}: FERTIG", "{1}: FATTO" },
+		{ "Fallado: {1}", "Falhou: {1}", "Verpasst: {1}", "Fallito: {1}" },
+		{ "Apuesta: + o - {1}%", "Aposta: + ou - {1}%", "Wette läuft: + oder - {1} %", "Scommessa: + o - {1}%" },
+		{ "¡Apuesto!  (+ o - {1}%)", "Aposto!  (+ ou - {1}%)", "Ich wette!  (+ oder - {1} %)", "Scommetto!  (+ o - {1}%)" },
+		{ "+{1}% de pago por cada una", "+{1}% de pagamento por cada um", "+{1} % Lohn für jeden", "+{1}% di paga per ognuna" },
+		{ "Faltan {1} para tu primera compra", "Faltam {1} para sua primeira compra", "Noch {1} bis zum ersten Upgrade", "Mancano {1} al primo acquisto" },
+		{ "Te faltan {1}", "Faltam {1}", "Dir fehlen {1}", "Ti mancano {1}" },
+		{ "Comprar: {1}", "Comprar: {1}", "Kaufen: {1}", "Compra: {1}" },
+		{ "Regalo en {1}", "Presente em {1}", "Geschenk in {1}", "Regalo tra {1}" },
+		{ "¡Regalo listo!\n{1}", "Presente pronto!\n{1}", "Geschenk bereit!\n{1}", "Regalo pronto!\n{1}" },
+		{ "Regalo diario {1}", "Presente do dia {1}", "Tagesgeschenk {1}", "Regalo del giorno {1}" },
+		{ "¡NIVEL {1}!", "NÍVEL {1}!", "STUFE {1}!", "LIVELLO {1}!" },
+		{ "NIVEL {1} > {2}", "NÍVEL {1} > {2}", "STUFE {1} > {2}", "LIVELLO {1} > {2}" },
+		{ "NIVEL {1}", "NÍVEL {1}", "STUFE {1}", "LIVELLO {1}" },
+		{ "Nivel {1}", "Nível {1}", "Stufe {1}", "Livello {1}" },
+		{ "{1} coches lavados", "{1} carros lavados", "{1} Autos gewaschen", "{1} auto lavate" },
+		{ "Nota media: {1}", "Nota média: {1}", "Durchschnitt: {1}", "Voto medio: {1}" },
+		{ "{1} lavados", "{1} lavagens", "{1} Wäschen", "{1} lavaggi" },
+		{ "{1} lavado", "{1} lavagem", "{1} Wäsche", "{1} lavaggio" },
+		{ "racha {1}", "sequência {1}", "Serie {1}", "serie {1}" },
+		{ "{1} x 5 estrellas  {2}", "{1} x 5 estrelas  {2}", "{1} x 5 Sterne  {2}", "{1} x 5 stelle  {2}" },
+		{ "1.º de {1}", "1º de {1}", "1. von {1}", "1º su {1}" },
+		{ "2.º de {1}", "2º de {1}", "2. von {1}", "2º su {1}" },
+		{ "3.º de {1}", "3º de {1}", "3. von {1}", "3º su {1}" },
+		{ "{1}.º de {2}", "{1}º de {2}", "{1}. von {2}", "{1}º su {2}" },
+		{ "{1} ganados", "{1} ganhos", "{1} verdient", "{1} guadagnati" },
+		{ "+{1}% de XP", "+{1}% de XP", "+{1} % XP", "+{1}% XP" },
+		{ "+{1}% de dinero", "+{1}% de dinheiro", "+{1} % Geld", "+{1}% soldi" },
+		{ "Propina +{1}%", "Gorjeta +{1}%", "Trinkgeld +{1} %", "Mancia +{1}%" },
+		{ "Velocidad × {1}", "Velocidade × {1}", "Tempo × {1}", "Velocità × {1}" },
+		{ "Zona de {1} cm", "Área de {1} cm", "{1} cm breit", "Area di {1} cm" },
+		{ "Delante: {1}%", "Frente: {1}%", "Vorne: {1} %", "Davanti: {1}%" },
+		{ "Detrás: {1}%", "Atrás: {1}%", "Hinten: {1} %", "Dietro: {1}%" },
+		{ "{1} • a domicilio", "{1} • em domicílio", "{1} • bei dir zu Hause", "{1} • a domicilio" },
+		{ "«{1}»", "“{1}”", "„{1}“", "«{1}»" },
+		{ "•  {1}", "•  {1}", "•  {1}", "•  {1}" },
+		{ "[E] {1}", "[E] {1}", "[E] {1}", "[E] {1}" },
+		{ "{1}  [{2}]", "{1}  [{2}]", "{1}  [{2}]", "{1}  [{2}]" },
+		{ "{1} VIP", "{1} VIP", "{1} VIP", "{1} VIP" },
+		{ "{1}  (x{2})", "{1}  (x{2})", "{1}  (x{2})", "{1}  (x{2})" },
+		{ "¡{1}!", "{1}!", "{1}!", "{1}!" },
+		{ "{1}  {2}/{3}", "{1}  {2}/{3}", "{1}  {2}/{3}", "{1}  {2}/{3}" },
+		{ "{1}: {2}", "{1}: {2}", "{1}: {2}", "{1}: {2}" },
+		{ "{1}. {2}", "{1}. {2}", "{1}. {2}", "{1}. {2}" },
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
      1) Les règles, communes au serveur (qui juge) et à l'écran (qui réagit tout de suite).
      2) Le rendu : boue, mousse qui gonfle, coule et goutte, eau qui perle. Fait sur l'écran de chaque joueur. ]]
 local C = require(script.Parent:WaitForChild("Config"))
@@ -4207,7 +4823,7 @@ function V:peindre(p, vu)
 end
 
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
      Chaque lieu est un vrai monde à part (rue, voisins, horizon), et chaque maison de client est tirée au hasard. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -4837,7 +5453,7 @@ function X.maisonVide(cle, D, sol, i)
 end
 
 return X
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
      - mousse : une nappe crémeuse et bosselée, dont le bord s'enfonce dans la carrosserie : les nappes se fondent entre elles.
      - boue   : une fine couche au contour irrégulier, qui s'efface sur les bords.
      - eclats : une giclée de petites projections de boue.
@@ -4992,7 +5608,7 @@ function Mat.preparer()
 end
 
 return Mat
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
      O.creer(parent, cle, niveau, cf, echelle) : cf = milieu du dessous de l'objet, l'avant vers +Z, environ 3 de haut ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -5340,7 +5956,7 @@ function O.creer(parent, cle, niveau, cf, echelle)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local P = {}
@@ -5481,7 +6097,7 @@ function P.preparer()
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = {}
@@ -5951,7 +6567,7 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
      V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -6367,7 +6983,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX33"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX21"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX34"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX22"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -7751,7 +8367,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -8007,7 +8623,7 @@ function B.action(joueur, d, action, valeur)
 end
 
 return B
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX24"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -8278,7 +8894,7 @@ function G.annoncer(joueur, texte, son)
 end
 
 return G
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX35"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX34"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX36"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX35"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8320,7 +8936,7 @@ while true do
 		nuage.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 26, 0))
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -8631,7 +9247,7 @@ task.spawn(function()
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10611,7 +11227,7 @@ A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -11164,9 +11780,8 @@ task.spawn(function() -- panneau ouvert : le classement et les voisins restent �
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes anglais sont dans Langue. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
-if not L.anglais then return end
 
 local suivis = setmetatable({}, { __mode = "k" })
 local function suivre(o, propriete)
@@ -11183,6 +11798,9 @@ local function suivre(o, propriete)
 end
 local function regarder(o)
 	if suivis[o] then return end
+	-- Déjà dans la langue du joueur : Roblox ne doit pas le retraduire. En anglais, on le laisse faire (japonais, turc, russe...)
+	if L.code ~= "en" and (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") or o:IsA("ProximityPrompt")) then o.AutoLocalize = false end
+	if L.code == "fr" then return end
 	if o:IsA("TextLabel") or o:IsA("TextButton") then
 		suivis[o] = true
 		suivre(o, "Text")
@@ -11199,7 +11817,7 @@ for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGu
 		if i % 4000 == 0 then task.wait() end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

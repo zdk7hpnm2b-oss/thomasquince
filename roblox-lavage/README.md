@@ -51,7 +51,9 @@ Pour refabriquer le fichier Studio :
 | `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, cabanon de plage, boulevard |
 | `Horizon.luau` | Prolonge le village, la ville et la mer jusqu'à l'horizon |
 | `Guide.luau` | Conseils des premières minutes et message de sauvegarde |
-| `Langue.luau` | Toutes les phrases en anglais |
+| `Langue.luau` | Choisit la langue du joueur ; toutes les phrases en anglais |
+| `Langues.luau` | Les phrases en espagnol, portugais, allemand et italien |
+| `Figer.luau` | Libère la mémoire des icônes et des formes une fois dessinées |
 | `Traduction.client.luau` | Traduit les textes sur l'écran de chaque joueur |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Bonus.luau` | Missions du jour, codes cadeaux, cadeaux de présence, amis, badge, Argent x2, pack de départ |
@@ -100,9 +102,9 @@ Les trois clients proposés habitent trois lieux différents, et jamais celui d'
 - Une fois le jeu publié, Roblox compte les premiers pas des nouveaux joueurs (premier client, première voiture, premier achat). Tu vois où ils abandonnent dans les statistiques du jeu, sur create.roblox.com.
 - Si la sauvegarde échoue, le jeu réessaie et prévient le joueur. Si une partie n'a pas pu être lue, elle n'est jamais écrasée et les achats en Robux sont bloqués.
 
-## 🌍 Français et anglais
+## 🌍 Les langues
 
-Le jeu s'affiche en français si le Roblox du joueur est en français, et en **anglais pour tous les autres**. Pour tester l'anglais : `C.LANGUE = "en"` tout en haut de `Config.luau`. Les phrases anglaises sont dans `Langue.luau`. Si tu ajoutes un texte français, ajoute sa traduction dans ce fichier.
+Le jeu suit la langue du **compte Roblox** de chaque joueur : français, anglais, espagnol, portugais, allemand ou italien. Pour toutes les autres langues, il s'affiche en anglais et Roblox peut le traduire (page « Localization » de create.roblox.com, langue source : anglais). Pour tester une langue : `C.LANGUE = "es"` tout en haut de `Config.luau`, puis remets `nil`. Si tu ajoutes un texte français, ajoute sa traduction dans `Langue.luau` et `Langues.luau`. Le nom et la description du jeu dans chaque langue sont dans `page/descriptions.md`.
 
 ## 💺 L'intérieur et les formules
 

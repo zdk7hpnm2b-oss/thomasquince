@@ -1,6 +1,5 @@
---[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes anglais sont dans Langue. ]]
+--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
-if not L.anglais then return end
 
 local suivis = setmetatable({}, { __mode = "k" })
 local function suivre(o, propriete)
@@ -17,6 +16,9 @@ local function suivre(o, propriete)
 end
 local function regarder(o)
 	if suivis[o] then return end
+	-- Déjà dans la langue du joueur : Roblox ne doit pas le retraduire. En anglais, on le laisse faire (japonais, turc, russe...)
+	if L.code ~= "en" and (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") or o:IsA("ProximityPrompt")) then o.AutoLocalize = false end
+	if L.code == "fr" then return end
 	if o:IsA("TextLabel") or o:IsA("TextButton") then
 		suivis[o] = true
 		suivre(o, "Text")

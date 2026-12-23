@@ -1,7 +1,21 @@
---[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
+--[[ LA TRADUCTION : le jeu est écrit en français, et traduit sur l'écran de chaque joueur dans la langue de son compte Roblox.
+Français, anglais (ici), espagnol, portugais, allemand, italien (dans Langues.luau). Pour les autres langues, le jeu
+s'affiche en anglais et Roblox le traduit lui-même (à activer sur create.roblox.com, page « Localization »).
 Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
 local C = require(script.Parent:WaitForChild("Config"))
+local Langues = require(script.Parent:WaitForChild("Langues"))
 local L = {}
+
+-- La langue du compte Roblox du joueur
+local function choisir(locale)
+	local code = string.lower(string.sub(tostring(locale), 1, 2))
+	return if code == "fr" or code == "en" or Langues.codes[code] then code else nil
+end
+local compte, menus
+pcall(function() compte = game:GetService("Players").LocalPlayer.LocaleId end)
+pcall(function() menus = game:GetService("LocalizationService").RobloxLocaleId end)
+L.code = C.LANGUE or choisir(if type(compte) == "string" and #compte >= 2 then compte else menus) or "en"
+local rang = Langues.codes[L.code] -- la colonne dans Langues.luau (rien = français ou anglais)
 
 L.MOTS = {
 	["Quitter"] = "Leave", ["Place"] = "Seat", ["Sortir"] = "Get out", ["Entrer"] = "Get in", ["Échelle"] = "Ladder", ["Le kit"] = "Kit", ["Cadeau du jour"] = "Daily gift", -- tuiles du téléphone
@@ -177,16 +191,21 @@ L.MODELES = {
 local modeles = {}
 for i, m in L.MODELES do
 	local motif = string.gsub(m[1], "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", m[2] }
+	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", if rang then Langues.modeles[i][rang] else m[2] }
 end
 
--- « 12 500 $ » devient « $12,500 »
+-- « 12 500 $ » devient « $12,500 » en anglais, « $12.500 » en espagnol et portugais, « 12.500 $ » en allemand et italien
+local MILLE = if rang then "." else ","
+local APRES = L.code == "de" or L.code == "it"
 local function argent(s)
 	local signe, chiffres = string.match(s, "^([%+%-]?)(%d[%d ]*) %$$")
-	if signe then return signe .. "$" .. string.gsub(chiffres, " ", ",") end
-	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", ",")) end
+	if signe then
+		local n = string.gsub(chiffres, " ", MILLE)
+		return if APRES then signe .. n .. " $" else signe .. "$" .. n
+	end
+	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", MILLE)) end
 	local part = string.match(s, "^([%+%-]?%d+) %%$")
-	return if part then part .. "%" else nil
+	return if part then part .. (if L.code == "de" then " %" else "%") else nil
 end
 
 local traduire
@@ -199,7 +218,10 @@ end
 local cache, nb = {}, 0
 L.manquants = {} -- les textes sans traduction (pour vérifier que rien n'est oublié)
 local function chercher(s)
-	if L.MOTS[s] then return L.MOTS[s] end
+	if L.MOTS[s] then
+		local autre = rang and Langues.mots[s]
+		return if autre then autre[rang] else L.MOTS[s]
+	end
 	if string.find(s, "\n", 1, true) then return couper(s, "\n") end
 	if string.find(s, "<", 1, true) then -- on garde les balises de couleur et de taille
 		return (string.gsub(string.gsub(">" .. s .. "<", ">([^<>]+)<", function(m) return ">" .. traduire(m) .. "<" end), "^>(.*)<$", "%1"))
@@ -227,11 +249,8 @@ function traduire(s)
 	return t
 end
 
--- Français pour les joueurs dont Roblox est en français, anglais pour tous les autres
-local ok, code = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
-L.anglais = C.LANGUE == "en" or C.LANGUE ~= "fr" and not (ok and string.sub(string.lower(code), 1, 2) == "fr")
 function L.t(s)
-	return if L.anglais then traduire(s) else s
+	return if L.code == "fr" then s else traduire(s)
 end
 L.traduire = traduire
 return L
