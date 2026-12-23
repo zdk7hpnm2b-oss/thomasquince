@@ -105,6 +105,9 @@ C.Reactions = {
 C.Salete = { { nom = "Un peu sale", bonus = 1 }, { nom = "Sale", bonus = 1.2 }, { nom = "Très sale", bonus = 1.5 } }
 C.Prenoms = { "M. Martin", "Mme Petit", "Karim", "Léa", "M. Dubois", "Mme Garcia", "Hugo", "Inès", "M. Moreau", "Mme Rossi", "Tom", "Sofia" }
 
+-- LA VIE DU VILLAGE, autour de chaque joueur. Si le jeu rame, baisse ces nombres (sur téléphone, il y en a déjà moins).
+C.VIE = { passants = 14, voitures = 4 }
+
 -- LE CARACTÈRE DES CLIENTS. nb = nombre de demandes, bonus = part de la paye gagnée par demande respectée.
 -- aime = demandes possibles (la première est toujours choisie si « fixe » est vrai)
 C.Caracteres = {
@@ -136,7 +139,7 @@ C.Caracteres = {
 -- LES DEMANDES. phrase = ce que dit le client, court = liste à cocher, conseil = réponse à « Un conseil ? »
 C.Demandes = {
 	jantes = { phrase = "Je veux des jantes impeccables.", court = "Jantes parfaites", conseil = "Brosse les 4 jantes jusqu'au bout, sans passer l'étape." },
-	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Pose l'échelle, et frotte plus longtemps les taches sombres du toit." },
+	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Sors l'échelle, et frotte plus longtemps les taches sombres du toit." },
 	capot = { phrase = "Il y a plein de moucherons collés sur le capot.", court = "Capot impeccable", conseil = "Frotte plus longtemps les taches sombres du capot." },
 	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
 	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },

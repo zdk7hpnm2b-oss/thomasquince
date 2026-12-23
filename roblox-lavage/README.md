@@ -18,7 +18,7 @@ Au lancement, les véhicules ont une forme simple. Les belles carrosseries les r
 | Maison, camion et matériel | B (ou l'établi, la borne, le panneau de la maison) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
 | Parler au client | T | toucher « Parler » | croix haut |
-| Poser l'échelle là où je suis | E | bouton orange | X |
+| Sortir ou ranger l'échelle | E | bouton orange | X |
 | Prendre un objet du camion | viser et cliquer | toucher | viser et R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
 | +100 000 $ (test, Studio seulement) | G | | |
@@ -36,6 +36,9 @@ Pour refabriquer le fichier Studio :
 | `Config.luau` | Réglages |
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
 | `Atelier.luau` | Sculpte les véhicules et leurs roues |
+| `Village.luau` | La rue des clients : maisons, commerces, placettes, mobilier |
+| `Personnages.luau` | Fabrique les clients et les habitants |
+| `Vie.client.luau` | Anime passants, chiens, voitures et discussions autour du joueur |
 | `Lavage.luau` | Physique du lavage : boue, mousse qui coule, eau, force des outils |
 | `Objets.luau` | Le matériel en 3D à chaque niveau (atelier et boutique) |
 | `Images.luau` | Icônes et photos 3D de l'écran |
@@ -68,6 +71,10 @@ Chaque joueur clique sur les objets de **son** camion : 5 mousses, 5 buses, 10 p
 Chaque client a un caractère (cool, maniaque, pressé, influenceur, collectionneur, bavard) et 1 à 3 demandes. On va lui parler, on coche ses demandes pendant le lavage, il inspecte à la fin. Chaque demande respectée augmente la paye, mais seulement si on lui a parlé.
 
 Tout se règle dans `Config.luau` : `C.Caracteres` (phrases, nombre de demandes, bonus), `C.Demandes`, `C.TEMPS_PRESSE`, `C.PARI`, `C.SERIE` (5 étoiles d'affilée), `C.VIP` et `C.CADEAU` (cadeau du jour).
+
+## 🏘️ La vie du village
+
+Les habitants sont animés sur l'écran de chaque joueur, seulement autour de lui. Si le jeu rame, baisse `C.VIE` dans `Config.luau` (nombre de passants et de voitures).
 
 ## 🏆 Classement et prix
 

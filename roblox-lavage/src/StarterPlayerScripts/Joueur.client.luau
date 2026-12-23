@@ -191,9 +191,10 @@ local bClients = boutonIcone(262, 58, "clients", if tactile then "Clients" else 
 local bBoutique = boutonIcone(328, 58, "ameliorer", if tactile then "Améliorer" else "Améliorer  [B]", 22, BLEU, function() montrer("boutique") end)
 local function echelleIci()
 	son("passage", 0.25, 1.6)
-	evAction:FireServer("echelle") -- elle se pose contre la voiture, là où je me trouve
+	evAction:FireServer("echelle") -- elle apparaît contre la voiture, là où je me trouve, ou disparaît
 end
-local bEchelle = boutonIcone(262, 58, "ameliorer", if tactile then "Échelle ici" else "Échelle ici  [E]", 22, rgb(224, 138, 24), echelleIci)
+local bEchelle = boutonIcone(262, 58, "ameliorer", "", 18, rgb(224, 138, 24), echelleIci)
+local tEchelle = bEchelle:FindFirstChildOfClass("TextLabel")
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 394), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
@@ -749,6 +750,7 @@ local function rafraichir()
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
+	tEchelle.Text = (if etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
 	bCadeau.Visible = calme and etat.cadeau ~= nil
 	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre

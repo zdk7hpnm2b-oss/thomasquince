@@ -4,6 +4,7 @@ local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
 local O = require(script.Parent:WaitForChild("Objets"))
+local P = require(script.Parent:WaitForChild("Personnages"))
 local D = {}
 local bloc = A.bloc
 local M = Enum.Material
@@ -435,46 +436,15 @@ function D.maison(parent, h, cf)
 end
 
 -- Un vrai personnage Roblox (corps R15) pour le client
-local PEAUX = { rgb(244, 208, 178), rgb(224, 172, 132), rgb(160, 108, 76), rgb(104, 68, 50) }
-local CHEVEUX = { rgb(40, 30, 26), rgb(96, 62, 40), rgb(196, 152, 90), rgb(120, 120, 124) }
 function D.personnage(parent, cf, riche)
-	local desc = Instance.new("HumanoidDescription")
-	local peau = PEAUX[math.random(#PEAUX)]
-	local haut = if riche then rgb(32, 36, 52) else Color3.fromHSV(math.random(), 0.5, 0.7)
-	local bas = if riche then rgb(24, 26, 34) else rgb(52, 68, 100)
-	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
-	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = haut, bas, bas
-	desc.BodyTypeScale, desc.ProportionScale, desc.HeightScale = 0.35, 0.2, 1
-	local ok, m = pcall(function()
-		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
-	end)
-	if not ok then return nil end
+	local m = P.creer(math.random(1, 1000), riche, false)
+	if not m then return nil end
 	m.Name = "Client"
-	local humanoide = m:FindFirstChildOfClass("Humanoid")
-	humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local racine, tete = m:FindFirstChild("HumanoidRootPart"), m:FindFirstChild("Head")
-	racine.Anchored = true
-	m:PivotTo(cf * CFrame.new(0, 3, 0))
-	local cheveux = bloc(m, tete.Size * Vector3.new(1.12, 0.72, 1.12), tete.CFrame * CFrame.new(0, 0.32, 0.08), CHEVEUX[math.random(#CHEVEUX)], M.Fabric)
-	cheveux.Anchored, cheveux.CanCollide, cheveux.Massless = false, false, true
-	local sphere = Instance.new("SpecialMesh")
-	sphere.MeshType = Enum.MeshType.Sphere
-	sphere.Parent = cheveux
-	local lien = Instance.new("WeldConstraint")
-	lien.Part0, lien.Part1 = tete, cheveux
-	lien.Parent = cheveux
+	m:PivotTo(cf * CFrame.new(0, m:GetAttribute("haut"), 0))
 	m.Parent = parent
-	local function jouer(id, boucle)
-		pcall(function()
-			local a = Instance.new("Animation")
-			a.AnimationId = "rbxassetid://" .. id
-			local piste = humanoide:FindFirstChildOfClass("Animator"):LoadAnimation(a)
-			piste.Looped = boucle
-			piste:Play()
-		end)
-	end
+	local function jouer(id, boucle) P.jouer(m, id, boucle) end
 	jouer(507766388, true)
-	return tete, jouer
+	return m:FindFirstChild("Head"), jouer
 end
 
 ---------------------------------------------------------------
@@ -492,13 +462,11 @@ function D.chezClient(parent, q, sol)
 	p(h.l - 32, 0.16, 5, h.l / 2 + 2, 0.08, -15, rgb(196, 192, 184), M.Concrete)
 
 	-- Jardin
-	for _, x in { -46, 50 } do
-		plante(parent, sol * CFrame.new(x, 0, -22), q.arbre, 10)
-		plante(parent, sol * CFrame.new(x * 0.95, 0, 16), q.arbre, 8)
-	end
+	plante(parent, sol * CFrame.new(52, 0, -24), q.arbre, 10)
+	plante(parent, sol * CFrame.new(50, 0, 23), q.arbre, 8)
 	local haut = if q.arbre == "arbre" then 2.6 else 5
-	for _, x in { -58, 60 } do
-		p(2.6, haut, 84, x, haut / 2, -8, VERTS[1], M.LeafyGrass)
+	do
+		p(2.6, haut, 70, 60, haut / 2, -2, VERTS[1], M.LeafyGrass)
 	end
 	if q.arbre == "arbre" then
 		for x = 20, 56, 2 do -- clôture en bois
@@ -512,7 +480,6 @@ function D.chezClient(parent, q, sol)
 			lumiere(boule(parent, 1.2, sol * CFrame.new(x, 7, 34), rgb(255, 236, 200), M.Neon), rgb(255, 220, 160), 1, 14)
 		end
 		p(37, 2.4, 1.2, 39, 1.2, 34, C.RGB(h.mur), M[h.matMur])
-		p(37, 2.4, 1.2, -39, 1.2, 34, C.RGB(h.mur), M[h.matMur])
 	end
 	if h.piscine then
 		p(22, 0.3, 14, 38, 0.1, 10, rgb(224, 220, 210), M.Limestone)
@@ -545,7 +512,7 @@ function D.chezClient(parent, q, sol)
 	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
 	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
 	if not tete then
-		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), PEAUX[1])
+		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), rgb(224, 172, 132))
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
 	end
 	local bulle = Instance.new("BillboardGui")

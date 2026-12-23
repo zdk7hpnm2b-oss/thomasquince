@@ -12,6 +12,8 @@ local L = require(ReplicatedStorage:WaitForChild("Lavage"))
 local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
+local V = require(ReplicatedStorage:WaitForChild("Village"))
+local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 
 local function evenement(nom)
@@ -77,17 +79,13 @@ do
 	local z0 = 0
 	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
 	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
-	for _, z in { 41, 75 } do
-		A.bloc(rue, Vector3.new(largeur, 0.5, 6), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
+	for _, z in { 41.5, 74.5 } do
+		A.bloc(rue, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
 	end
 	for x = -largeur / 2 + 10, largeur / 2 - 10, 18 do
-		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 58), Color3.fromRGB(236, 236, 230))
+		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 53.2), Color3.fromRGB(236, 236, 230))
 	end
-	-- Maisons d'en face
-	for i = 1, C.NOMBRE_TERRAINS do
-		local h = C.Quartiers[i % 3 + 1].maison
-		D.maison(rue, h, CFrame.new((i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART, 0, z0 + 96) * CFrame.Angles(0, math.pi, 0))
-	end
+	V.construire(rue, C.NOMBRE_TERRAINS, largeur)
 end
 
 local terrains, centres = {}, {}
@@ -100,14 +98,20 @@ for i = 1, C.NOMBRE_TERRAINS do
 	s.CFrame = CFrame.new(xb + 6, 0.15, LOIN + 12)
 	s.Anchored, s.Neutral, s.Transparency, s.CanCollide = true, true, 1, false
 	s.Parent = rue
-	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
+	local vide = V.maisonVide(CFrame.new(x, 0, 0), i) -- habitée, jusqu'à ce qu'un laveur arrive
+	vide.Parent = rue
+	terrains[i] = { vide = vide, sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
 Q.paysage(rue, LOIN, centres, ECART_BASES)
 H.village(rue, largeur / 2)
+V.scenesPlage(LOIN, centres)
+V.publier(ReplicatedStorage)
+P.preparer() -- les habitants : chaque joueur les anime sur son écran (Habitants.luau)
 H.bordDeMer(rue, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
 task.spawn(function()
 	A.preparer()
 	Q.voitures(rue, LOIN, centres, ECART_BASES)
+	V.garer(rue, C.NOMBRE_TERRAINS)
 end)
 
 ---------------------------------------------------------------
@@ -192,6 +196,7 @@ local function envoyer(joueur)
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
+		echelle = ch ~= nil and ch.echelle ~= nil,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
 			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
@@ -394,6 +399,7 @@ local function viderChantier(d)
 	if d.dossier then
 		d.dossier:Destroy()
 		d.dossier = nil
+		d.terrain.vide.Parent = rue
 	end
 	d.chantier, d.resultat = nil, nil
 end
@@ -412,7 +418,6 @@ local function poserEchelle(d, ici)
 		local sens = if ici.X > 0 then 1 else -1
 		place = CFrame.new(sens * (demil + 2), 0, math.clamp(ici.Z, -demiL + 1, demiL - 1)) * CFrame.Angles(0, if sens > 0 then 0 else math.pi, 0)
 	end
-	if ch.echelle then ch.echelle:Destroy() end
 	ch.echelle = D.echelle(d.dossier, ch.sol * place)
 	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
@@ -452,6 +457,7 @@ local function commencer(joueur, offre)
 	end
 	if ancien then ancien:Destroy() end
 	d.dossier = dossier
+	d.terrain.vide.Parent = nil
 	dossier.Parent = chantiers
 	bulle.Text = "Bonjour ! Venez me voir une minute."
 	d.lieu = "client"
@@ -466,7 +472,6 @@ local function commencer(joueur, offre)
 	L.marquer(ch.plaques, table.concat(zones, ","))
 	preparerEtape(d.chantier, 1)
 	publier(d.chantier)
-	poserEchelle(d, Vector3.new(20, 0, 0))
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
 	task.wait(math.max(0, arrivee - os.clock()))
@@ -666,9 +671,14 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 		local perso, maintenant = joueur.Character, os.clock()
 		if d.phase == "travail" and perso and maintenant - (d.derniereEchelle or 0) > 0.6 then
 			local ici = d.chantier.sol:PointToObjectSpace(perso:GetPivot().Position)
-			if ici.Magnitude < 40 then
-				d.derniereEchelle = maintenant
+			d.derniereEchelle = maintenant
+			if d.chantier.echelle then -- déjà sortie : on la range
+				d.chantier.echelle:Destroy()
+				d.chantier.echelle = nil
+				envoyer(joueur)
+			elseif ici.Magnitude < 40 then
 				deplacer(joueur, poserEchelle(d, ici))
+				envoyer(joueur)
 			end
 		end
 	elseif action == "accepter" then
@@ -759,7 +769,10 @@ local function arrivee(joueur)
 	if not joueur.Parent then return end
 
 	local terrain
-	for _, t in terrains do
+	-- On remplit la rue en partant du centre : le premier arrivé est au cœur du village
+	local ordre = table.clone(terrains)
+	table.sort(ordre, function(a, b) return math.abs(a.sol.Position.X + 1) < math.abs(b.sol.Position.X + 1) end)
+	for _, t in ordre do
 		if not t.proprietaire then
 			terrain = t
 			break

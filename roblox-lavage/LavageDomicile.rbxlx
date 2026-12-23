@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX13"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX14"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX16"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX17"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -509,6 +509,9 @@ C.Reactions = {
 C.Salete = { { nom = "Un peu sale", bonus = 1 }, { nom = "Sale", bonus = 1.2 }, { nom = "Très sale", bonus = 1.5 } }
 C.Prenoms = { "M. Martin", "Mme Petit", "Karim", "Léa", "M. Dubois", "Mme Garcia", "Hugo", "Inès", "M. Moreau", "Mme Rossi", "Tom", "Sofia" }
 
+-- LA VIE DU VILLAGE, autour de chaque joueur. Si le jeu rame, baisse ces nombres (sur téléphone, il y en a déjà moins).
+C.VIE = { passants = 14, voitures = 4 }
+
 -- LE CARACTÈRE DES CLIENTS. nb = nombre de demandes, bonus = part de la paye gagnée par demande respectée.
 -- aime = demandes possibles (la première est toujours choisie si « fixe » est vrai)
 C.Caracteres = {
@@ -540,7 +543,7 @@ C.Caracteres = {
 -- LES DEMANDES. phrase = ce que dit le client, court = liste à cocher, conseil = réponse à « Un conseil ? »
 C.Demandes = {
 	jantes = { phrase = "Je veux des jantes impeccables.", court = "Jantes parfaites", conseil = "Brosse les 4 jantes jusqu'au bout, sans passer l'étape." },
-	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Pose l'échelle, et frotte plus longtemps les taches sombres du toit." },
+	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Sors l'échelle, et frotte plus longtemps les taches sombres du toit." },
 	capot = { phrase = "Il y a plein de moucherons collés sur le capot.", court = "Capot impeccable", conseil = "Frotte plus longtemps les taches sombres du capot." },
 	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
 	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },
@@ -639,6 +642,7 @@ local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
 local O = require(script.Parent:WaitForChild("Objets"))
+local P = require(script.Parent:WaitForChild("Personnages"))
 local D = {}
 local bloc = A.bloc
 local M = Enum.Material
@@ -1070,46 +1074,15 @@ function D.maison(parent, h, cf)
 end
 
 -- Un vrai personnage Roblox (corps R15) pour le client
-local PEAUX = { rgb(244, 208, 178), rgb(224, 172, 132), rgb(160, 108, 76), rgb(104, 68, 50) }
-local CHEVEUX = { rgb(40, 30, 26), rgb(96, 62, 40), rgb(196, 152, 90), rgb(120, 120, 124) }
 function D.personnage(parent, cf, riche)
-	local desc = Instance.new("HumanoidDescription")
-	local peau = PEAUX[math.random(#PEAUX)]
-	local haut = if riche then rgb(32, 36, 52) else Color3.fromHSV(math.random(), 0.5, 0.7)
-	local bas = if riche then rgb(24, 26, 34) else rgb(52, 68, 100)
-	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
-	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = haut, bas, bas
-	desc.BodyTypeScale, desc.ProportionScale, desc.HeightScale = 0.35, 0.2, 1
-	local ok, m = pcall(function()
-		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
-	end)
-	if not ok then return nil end
+	local m = P.creer(math.random(1, 1000), riche, false)
+	if not m then return nil end
 	m.Name = "Client"
-	local humanoide = m:FindFirstChildOfClass("Humanoid")
-	humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local racine, tete = m:FindFirstChild("HumanoidRootPart"), m:FindFirstChild("Head")
-	racine.Anchored = true
-	m:PivotTo(cf * CFrame.new(0, 3, 0))
-	local cheveux = bloc(m, tete.Size * Vector3.new(1.12, 0.72, 1.12), tete.CFrame * CFrame.new(0, 0.32, 0.08), CHEVEUX[math.random(#CHEVEUX)], M.Fabric)
-	cheveux.Anchored, cheveux.CanCollide, cheveux.Massless = false, false, true
-	local sphere = Instance.new("SpecialMesh")
-	sphere.MeshType = Enum.MeshType.Sphere
-	sphere.Parent = cheveux
-	local lien = Instance.new("WeldConstraint")
-	lien.Part0, lien.Part1 = tete, cheveux
-	lien.Parent = cheveux
+	m:PivotTo(cf * CFrame.new(0, m:GetAttribute("haut"), 0))
 	m.Parent = parent
-	local function jouer(id, boucle)
-		pcall(function()
-			local a = Instance.new("Animation")
-			a.AnimationId = "rbxassetid://" .. id
-			local piste = humanoide:FindFirstChildOfClass("Animator"):LoadAnimation(a)
-			piste.Looped = boucle
-			piste:Play()
-		end)
-	end
+	local function jouer(id, boucle) P.jouer(m, id, boucle) end
 	jouer(507766388, true)
-	return tete, jouer
+	return m:FindFirstChild("Head"), jouer
 end
 
 ---------------------------------------------------------------
@@ -1127,13 +1100,11 @@ function D.chezClient(parent, q, sol)
 	p(h.l - 32, 0.16, 5, h.l / 2 + 2, 0.08, -15, rgb(196, 192, 184), M.Concrete)
 
 	-- Jardin
-	for _, x in { -46, 50 } do
-		plante(parent, sol * CFrame.new(x, 0, -22), q.arbre, 10)
-		plante(parent, sol * CFrame.new(x * 0.95, 0, 16), q.arbre, 8)
-	end
+	plante(parent, sol * CFrame.new(52, 0, -24), q.arbre, 10)
+	plante(parent, sol * CFrame.new(50, 0, 23), q.arbre, 8)
 	local haut = if q.arbre == "arbre" then 2.6 else 5
-	for _, x in { -58, 60 } do
-		p(2.6, haut, 84, x, haut / 2, -8, VERTS[1], M.LeafyGrass)
+	do
+		p(2.6, haut, 70, 60, haut / 2, -2, VERTS[1], M.LeafyGrass)
 	end
 	if q.arbre == "arbre" then
 		for x = 20, 56, 2 do -- clôture en bois
@@ -1147,7 +1118,6 @@ function D.chezClient(parent, q, sol)
 			lumiere(boule(parent, 1.2, sol * CFrame.new(x, 7, 34), rgb(255, 236, 200), M.Neon), rgb(255, 220, 160), 1, 14)
 		end
 		p(37, 2.4, 1.2, 39, 1.2, 34, C.RGB(h.mur), M[h.matMur])
-		p(37, 2.4, 1.2, -39, 1.2, 34, C.RGB(h.mur), M[h.matMur])
 	end
 	if h.piscine then
 		p(22, 0.3, 14, 38, 0.1, 10, rgb(224, 220, 210), M.Limestone)
@@ -1180,7 +1150,7 @@ function D.chezClient(parent, q, sol)
 	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
 	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
 	if not tete then
-		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), PEAUX[1])
+		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), rgb(224, 172, 132))
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
 	end
 	local bulle = Instance.new("BillboardGui")
@@ -2817,7 +2787,148 @@ function O.creer(parent, cle, niveau, cf, echelle)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local P = {}
+local rgb = Color3.fromRGB
+local M = Enum.Material
+local PEAUX = { rgb(244, 208, 178), rgb(224, 172, 132), rgb(160, 108, 76), rgb(104, 68, 50), rgb(236, 190, 154) }
+local CHEVEUX = { rgb(40, 30, 26), rgb(96, 62, 40), rgb(196, 152, 90), rgb(136, 136, 140), rgb(142, 70, 40), rgb(26, 26, 30) }
+local HAUTS = { rgb(206, 72, 66), rgb(62, 118, 180), rgb(240, 236, 226), rgb(86, 142, 98), rgb(238, 178, 72), rgb(146, 96, 160), rgb(70, 76, 92), rgb(226, 138, 150), rgb(84, 164, 172) }
+local BAS = { rgb(52, 68, 100), rgb(40, 42, 50), rgb(150, 132, 104), rgb(88, 92, 100), rgb(104, 74, 58) }
+P.ADULTES, P.ENFANTS = 12, 4
+
+-- Une pièce de vêtement collée à une partie du corps
+local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
+	local corps = m:FindFirstChild(membre)
+	if not corps then return end
+	local p = Instance.new("Part")
+	p.Size, p.CFrame = corps.Size * taille, corps.CFrame * CFrame.new(corps.Size * decalage)
+	p.Color, p.Material = couleur, matiere or M.Fabric
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	if forme then
+		local s = Instance.new("SpecialMesh")
+		s.MeshType = Enum.MeshType[forme]
+		s.Parent = p
+	end
+	local lien = Instance.new("WeldConstraint")
+	lien.Part0, lien.Part1 = corps, p
+	lien.Parent = p
+	p.Parent = m
+	return p
+end
+
+local function coiffer(m, a, cheveux, haut, enfant)
+	local v = Vector3.new
+	local style = a:NextInteger(1, 6)
+	coudre(m, "Head", v(1.12, 0.72, 1.12), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
+	if style == 1 then -- cheveux longs
+		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
+	elseif style == 2 then -- chignon
+		coudre(m, "Head", v(0.5, 0.45, 0.5), v(0, 0.62, 0.36), cheveux, nil, "Sphere")
+	elseif style == 3 then -- casquette
+		coudre(m, "Head", v(1.16, 0.55, 1.16), v(0, 0.42, 0.02), haut, nil, "Sphere")
+		coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), haut)
+	elseif style == 4 and not enfant then -- chapeau de paille
+		coudre(m, "Head", v(1.9, 0.1, 1.9), v(0, 0.36, 0), rgb(226, 196, 134), nil, "Sphere")
+		coudre(m, "Head", v(1.05, 0.6, 1.05), v(0, 0.5, 0), rgb(226, 196, 134), nil, "Sphere")
+	elseif style == 5 then -- queue de cheval
+		coudre(m, "Head", v(0.34, 0.9, 0.34), v(0, 0.02, 0.72), cheveux, nil, "Sphere")
+	end
+end
+
+-- Fabrique un personnage (appel lent : à lancer dans un fil à part). Renvoie nil si Roblox refuse.
+function P.creer(graine, riche, enfant)
+	local a = Random.new(graine)
+	local peau, cheveux = PEAUX[a:NextInteger(1, #PEAUX)], CHEVEUX[a:NextInteger(1, #CHEVEUX)]
+	local haut = if riche then rgb(32, 36, 52) else HAUTS[a:NextInteger(1, #HAUTS)]
+	local bas = if riche then rgb(24, 26, 34) else BAS[a:NextInteger(1, #BAS)]
+	local desc = Instance.new("HumanoidDescription")
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
+	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = haut, bas, bas
+	desc.BodyTypeScale, desc.ProportionScale = 0.35, 0.2
+	desc.HeightScale, desc.WidthScale = a:NextNumber(0.94, 1.04), a:NextNumber(0.86, 1)
+	local ok, m = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not m then return nil end
+	local h, racine, tete = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart"), m:FindFirstChild("Head")
+	if not (h and racine and tete) then return nil end
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.EvaluateStateMachine = false -- pas de physique : seulement les animations
+	local couleurs = m:FindFirstChildOfClass("BodyColors")
+	if couleurs then couleurs:Destroy() end
+	-- Manches, chaussures
+	for nom, couleur in { UpperTorso = haut, LowerTorso = bas, LeftUpperArm = haut, RightUpperArm = haut, LeftFoot = rgb(52, 44, 40), RightFoot = rgb(52, 44, 40) } do
+		local corps = m:FindFirstChild(nom)
+		if corps then corps.Color = couleur end
+	end
+	coiffer(m, a, cheveux, haut, enfant)
+	if riche then
+		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))
+		coudre(m, "UpperTorso", Vector3.new(0.1, 0.7, 0.1), Vector3.new(0, 0.02, -0.54), rgb(150, 34, 44))
+	else
+		local tenue = a:NextInteger(1, 5)
+		if tenue == 1 then -- jupe
+			coudre(m, "LowerTorso", Vector3.new(1.2, 2.6, 1.35), Vector3.new(0, -0.9, 0), haut:Lerp(rgb(255, 255, 255), 0.2), nil, "Sphere")
+		elseif tenue == 2 then -- sac à dos
+			coudre(m, "UpperTorso", Vector3.new(0.75, 0.8, 0.5), Vector3.new(0, 0, 0.72), HAUTS[a:NextInteger(1, #HAUTS)])
+		elseif tenue == 3 then -- gilet ouvert
+			for _, s in { -1, 1 } do
+				coudre(m, "UpperTorso", Vector3.new(0.34, 1.04, 1.08), Vector3.new(s * 0.36, 0, 0), bas)
+			end
+		elseif tenue == 4 then -- tablier
+			coudre(m, "UpperTorso", Vector3.new(0.7, 1, 0.08), Vector3.new(0, -0.1, -0.53), rgb(244, 240, 228))
+		end
+	end
+	if enfant then m:ScaleTo(0.66) end
+	-- Hauteur du bassin au-dessus du sol
+	local pied = m:FindFirstChild("LeftFoot")
+	local hauteur = if pied then racine.Position.Y - pied.Position.Y + pied.Size.Y / 2 else 0
+	m:SetAttribute("haut", if hauteur > 1 and hauteur < 4.5 then hauteur elseif enfant then 2 else 3)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		end
+	end
+	racine.Anchored = true
+	m.PrimaryPart = racine
+	return m
+end
+
+-- Joue une animation officielle de Roblox, et renvoie la piste
+function P.jouer(m, id, boucle, vitesse)
+	local ok, piste = pcall(function()
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. id
+		local piste = m:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(a)
+		piste.Looped = boucle
+		piste:Play(0.25, 1, vitesse or 1)
+		return piste
+	end)
+	return if ok then piste else nil
+end
+
+-- Côté serveur : les modèles d'habitants, que chaque joueur copie sur son écran
+function P.preparer()
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Habitants"
+	dossier.Parent = ReplicatedStorage
+	for k = 1, P.ADULTES + P.ENFANTS do
+		task.spawn(function()
+			local enfant = k > P.ADULTES
+			local m = P.creer(k * 37 + 5, false, enfant)
+			if m then
+				m.Name = if enfant then "Enfant" else "Adulte"
+				m.Parent = dossier
+			end
+		end)
+	end
+end
+
+return P
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = {}
@@ -3230,7 +3341,397 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX15"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX11"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+     V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
+local C = require(script.Parent:WaitForChild("Config"))
+local A = require(script.Parent:WaitForChild("Atelier"))
+local D = require(script.Parent:WaitForChild("Decor"))
+local V = {}
+local bloc = A.bloc
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local BLANC, NOIR, BOIS = rgb(248, 246, 240), rgb(34, 36, 42), rgb(140, 100, 66)
+local VITRE, FEUILLE, PIERRE = rgb(116, 156, 182), rgb(78, 122, 54), rgb(206, 198, 182)
+local COUCHE = CFrame.Angles(0, 0, math.pi / 2)
+local DEMI_TOUR = CFrame.Angles(0, math.pi, 0)
+V.ECART = 150          -- distance entre deux clients
+V.FACADES = 87         -- ligne des commerces, de l'autre côté de la rue
+V.SCENES = {}          -- { cf, genre, gens = { { x, z, angle, pose, enfant } }, phrases }
+
+local function poseur(parent, repere)
+	return function(x, y, z, dx, dy, dz, couleur, matiere, forme, angle)
+		local cf = repere * CFrame.new(dx, dy, dz)
+		if angle then cf *= angle end
+		return bloc(parent, Vector3.new(x, y, z), cf, couleur, matiere, forme)
+	end
+end
+local function colonne(parent, d, h, cf, couleur, matiere)
+	return bloc(parent, Vector3.new(h, d, d), cf * COUCHE, couleur, matiere, "Cylinder")
+end
+local function scene(cf, genre, gens, phrases)
+	table.insert(V.SCENES, { cf = cf, genre = genre, gens = gens, phrases = phrases })
+end
+
+---------------------------------------------------------------
+-- MAISONS ET COMMERCES. Façade vers +Z, cf = milieu du bas de la façade.
+---------------------------------------------------------------
+local ENDUITS = { rgb(240, 226, 198), rgb(232, 200, 158), rgb(236, 208, 196), rgb(206, 220, 224), rgb(246, 240, 226), rgb(222, 206, 172), rgb(214, 222, 196) }
+local VOLETS = { rgb(74, 112, 132), rgb(92, 122, 86), rgb(156, 74, 62), rgb(66, 82, 120), rgb(120, 96, 74) }
+local TUILES = { rgb(178, 96, 68), rgb(160, 84, 62), rgb(112, 90, 84), rgb(188, 108, 76) }
+
+local function fenetre(p, x, y, volet, fleurie)
+	p(3.7, 4.7, 0.3, x, y, 0, BLANC)
+	p(3.1, 4.1, 0.3, x, y, 0.08, VITRE, M.Glass).Reflectance = 0.25
+	p(0.18, 4.1, 0.34, x, y, 0.1, BLANC)
+	for _, s in { -1, 1 } do
+		p(1.5, 4.6, 0.25, x + s * 2.7, y, 0.08, volet, M.WoodPlanks)
+	end
+	if fleurie then
+		p(3.6, 0.7, 0.9, x, y - 2.7, 0.5, rgb(150, 84, 60), M.Slate)
+		for k = -1, 1 do
+			p(1.2, 1.2, 1.2, x + k * 1.1, y - 2.1, 0.5, if k == 0 then rgb(236, 88, 112) else rgb(244, 130, 150), M.Grass, "Ball").CanCollide = false
+		end
+	end
+end
+
+local function toiture(parent, cf, l, h, prof, tuile, mur)
+	local ht, demi = 7, prof / 2
+	local pente = math.atan2(ht, demi)
+	for _, s in { 1, -1 } do
+		bloc(parent, Vector3.new(l, ht, demi), cf * CFrame.new(0, h + ht / 2, -demi + s * demi / 2) * (if s == 1 then DEMI_TOUR else CFrame.identity), mur, M.Plaster, "WedgePart")
+		bloc(parent, Vector3.new(l + 0.6, 0.55, math.sqrt(ht * ht + demi * demi) + 1.6), cf * CFrame.new(0, h + ht / 2, -demi + s * demi / 2) * CFrame.Angles(s * pente, 0, 0) * CFrame.new(0, 0.3, s * 0.6), tuile, M.ClayRoofTiles)
+	end
+	local p = poseur(parent, cf)
+	p(l + 0.4, 0.45, 0.5, 0, h - 0.5, 0.9, BLANC) -- gouttière
+	p(2.2, 6, 2.2, l * 0.3, h + 6, -demi - 2.5, rgb(160, 104, 82), M.Brick)
+end
+
+function V.maison(parent, cf, l, n)
+	local p = poseur(parent, cf)
+	local mur, volet = ENDUITS[n % #ENDUITS + 1], VOLETS[n % #VOLETS + 1]
+	local h, prof = if n % 3 == 0 then 13 else 19, 22
+	p(l, h, prof, 0, h / 2, -prof / 2, mur, if n % 4 == 0 then M.Limestone else M.Plaster)
+	p(l + 0.1, 1.3, prof + 0.2, 0, 0.65, -prof / 2, rgb(150, 144, 134), M.Slate)
+	toiture(parent, cf, l, h, prof, TUILES[n % #TUILES + 1], mur)
+	for _, s in { -1, 1 } do -- chaînes d'angle en pierre
+		p(1.1, h, 0.4, s * (l / 2 - 0.5), h / 2, 0.05, PIERRE, M.Limestone)
+	end
+	local xp = if n % 2 == 0 then -l / 2 + 6 else l / 2 - 6
+	p(4.6, 8, 0.35, xp, 4, 0.1, PIERRE, M.Limestone)
+	p(3.5, 7.2, 0.35, xp, 3.7, 0.22, volet:Lerp(NOIR, 0.15), M.WoodPlanks)
+	p(5, 0.5, 2.4, xp, 0.25, 1.2, PIERRE, M.Limestone)
+	local sens = if xp < 0 then 1 else -1
+	for k = 1, 2 do
+		fenetre(p, xp + sens * k * 8.6, 5.4, volet, k == 1)
+	end
+	if h > 14 then
+		for k = -1, 1 do
+			fenetre(p, k * l * 0.31, 14, volet, k == 0)
+		end
+	end
+	-- Jardin de devant : allée, clôture, buissons, boîte aux lettres
+	local prof2 = 38 - (cf.Position.Z)
+	if prof2 > 14 then
+		p(3.6, 0.16, prof2 - 1, xp, 0.09, prof2 / 2, PIERRE, M.Cobblestone)
+		for x = -l / 2 + 0.6, l / 2 - 0.5, 1.9 do
+			if math.abs(x - xp) > 2.6 then p(0.9, 2.5, 0.22, x, 1.25, prof2 - 1.4, BLANC, M.WoodPlanks) end
+		end
+		for _, s in { -1, 1 } do
+			local bord = xp + s * 2.5
+			local long = if s == 1 then l / 2 - bord else bord + l / 2
+			if long > 2 then p(long, 0.25, 0.3, bord + s * long / 2, 1.7, prof2 - 1.55, BLANC, M.WoodPlanks) end
+		end
+		for k = 0, 3 do
+			local x = xp + sens * (4 + k * 5)
+			p(2.6, 2.2, 2.6, x, 0.9, 2.6, FEUILLE:Lerp(rgb(120, 160, 70), k * 0.15), M.LeafyGrass, "Ball")
+		end
+		p(1, 0.9, 1.4, xp - sens * 3.2, 3, prof2 - 1.4, VOLETS[(n + 2) % #VOLETS + 1], M.Metal)
+		p(0.3, 2.6, 0.3, xp - sens * 3.2, 1.3, prof2 - 1.4, BOIS, M.Wood)
+	end
+	return xp, sens
+end
+
+local COMMERCES = {
+	{ nom = "BOULANGERIE", couleur = rgb(150, 92, 48) }, { nom = "CAFÉ DE LA PLACE", couleur = rgb(160, 44, 48) }, { nom = "ÉPICERIE", couleur = rgb(54, 122, 74) },
+	{ nom = "FLEURISTE", couleur = rgb(186, 84, 132) }, { nom = "PIZZERIA", couleur = rgb(190, 62, 42) }, { nom = "LIBRAIRIE", couleur = rgb(46, 78, 126) },
+	{ nom = "COIFFEUR", couleur = rgb(52, 56, 68) }, { nom = "FROMAGERIE", couleur = rgb(206, 150, 50) }, { nom = "GLACIER", couleur = rgb(70, 160, 176) },
+}
+function V.commerce(parent, cf, l, n, lequel)
+	local p = poseur(parent, cf)
+	local o = COMMERCES[lequel]
+	local mur, volet = ENDUITS[(n * 3) % #ENDUITS + 1], VOLETS[(n * 2) % #VOLETS + 1]
+	local h, prof = if n % 2 == 0 then 19 else 21, 22
+	p(l, h, prof, 0, h / 2, -prof / 2, mur, M.Plaster)
+	toiture(parent, cf, l, h, prof, TUILES[(n + 1) % #TUILES + 1], mur)
+	-- Devanture en bois peint, vitrine éclairée, porte, enseigne
+	p(l - 1, 9.6, 0.5, 0, 4.8, 0.1, o.couleur, M.WoodPlanks)
+	p(l * 0.56, 6, 0.3, -l * 0.16, 4.4, 0.3, rgb(255, 226, 170), M.Neon).Transparency = 0.35
+	local v = p(l * 0.56, 6, 0.2, -l * 0.16, 4.4, 0.5, VITRE, M.Glass)
+	v.Transparency, v.Reflectance = 0.45, 0.2
+	for k = 0, 4 do -- marchandises en vitrine
+		p(1.7, 1.2 + k % 3 * 0.5, 0.6, -l * 0.16 + (k - 2) * 2.6, 2.1 + k % 3 * 0.25, 0.42, o.couleur:Lerp(ENDUITS[k + 1], 0.75), M.Fabric)
+	end
+	p(3.8, 7.4, 0.3, l * 0.3, 3.8, 0.35, BLANC)
+	p(3, 6.6, 0.3, l * 0.3, 3.6, 0.45, VITRE, M.Glass).Reflectance = 0.2
+	local enseigne = p(l - 2, 1.7, 0.4, 0, 8.7, 0.5, o.couleur:Lerp(NOIR, 0.35), M.SmoothPlastic)
+	D.ecriteau(enseigne, Enum.NormalId.Back, o.nom, rgb(255, 240, 206))
+	for k = 0, 7 do -- store rayé
+		local lb = (l - 2) / 8
+		p(lb, 0.2, 4.4, -l / 2 + 1 + lb * (k + 0.5), 7, 2.4, if k % 2 == 0 then o.couleur else BLANC, M.Fabric, nil, CFrame.Angles(math.rad(16), 0, 0)).CanCollide = false
+	end
+	for k = -1, 1 do
+		fenetre(p, k * l * 0.31, 14.6, volet, k ~= 0)
+	end
+	-- Devant : bacs, cageots, ardoise
+	if lequel == 3 or lequel == 4 then
+		for k = 0, 3 do
+			p(2.4, 1.2, 1.8, -l * 0.4 + k * 3, 1.1, 2.6, BOIS, M.WoodPlanks)
+			for s = 0, 2 do
+				p(1, 1, 1, -l * 0.4 + k * 3 + (s - 1) * 0.7, 1.95, 2.6, Color3.fromHSV((k * 0.21 + s * 0.05 + lequel * 0.3) % 1, 0.75, 0.85), M.SmoothPlastic, "Ball")
+			end
+		end
+	else
+		local a = p(1.9, 2.8, 0.2, l * 0.08, 1.4, 4, NOIR, M.Slate, nil, CFrame.Angles(math.rad(-10), 0, 0))
+		D.ecriteau(a, Enum.NormalId.Back, "OUVERT", BLANC, Enum.Font.PatrickHand)
+	end
+end
+
+---------------------------------------------------------------
+-- MOBILIER
+---------------------------------------------------------------
+local function banc(parent, cf)
+	local p = poseur(parent, cf)
+	p(6, 0.3, 1.8, 0, 1.6, 0, BOIS, M.WoodPlanks)
+	p(6, 1.4, 0.25, 0, 2.7, -0.95, BOIS, M.WoodPlanks, nil, CFrame.Angles(math.rad(-10), 0, 0))
+	for _, s in { -1, 1 } do p(0.3, 1.6, 1.7, s * 2.5, 0.8, 0, NOIR, M.Metal) end
+end
+local function lampadaire(parent, cf)
+	colonne(parent, 0.9, 1, cf * CFrame.new(0, 0.5, 0), NOIR, M.Metal)
+	colonne(parent, 0.35, 11, cf * CFrame.new(0, 5.5, 0), NOIR, M.Metal)
+	bloc(parent, Vector3.new(1.3, 1.7, 1.3), cf * CFrame.new(0, 11.8, 0), rgb(255, 232, 184), M.Neon).Transparency = 0.2
+	bloc(parent, Vector3.new(1.8, 0.4, 1.8), cf * CFrame.new(0, 12.8, 0), NOIR, M.Metal)
+	for _, s in { -1, 1 } do -- paniers fleuris
+		bloc(parent, Vector3.new(1.7, 1.5, 1.7), cf * CFrame.new(s * 1.2, 8.6, 0), if s == 1 then rgb(236, 96, 130) else rgb(250, 190, 70), M.Grass, "Ball").CanCollide = false
+	end
+end
+local function arbre(parent, cf, n)
+	local h = 8 + n % 3
+	colonne(parent, 1.2, h, cf * CFrame.new(0, h / 2, 0), rgb(104, 80, 58), M.Wood)
+	for k = 0, 4 do
+		local a = k * 2.5 + n
+		bloc(parent, Vector3.new(6, 6, 6), cf * CFrame.new(math.cos(a) * 1.9, h + 1 + k * 0.9, math.sin(a) * 1.9), FEUILLE:Lerp(rgb(128, 164, 74), (k + n) % 4 * 0.16), M.LeafyGrass, "Ball").CanCollide = false
+	end
+end
+local function fanions(parent, x, z1, z2)
+	local TEINTES = { rgb(232, 80, 72), rgb(250, 200, 70), rgb(70, 160, 210), rgb(110, 184, 104) }
+	for _, z in { z1, z2 } do
+		colonne(parent, 0.4, 17, CFrame.new(x, 8.5, z), NOIR, M.Metal)
+	end
+	for k = 1, 13 do
+		local a = k / 14
+		local y = 17 - math.sin(a * math.pi) * 3
+		local f = bloc(parent, Vector3.new(0.08, 1.5, 1.3), CFrame.new(x, y - 0.7, z1 + (z2 - z1) * a), TEINTES[k % 4 + 1], M.Fabric)
+		f.CanCollide = false
+	end
+end
+
+---------------------------------------------------------------
+-- LES PLACETTES (4 sortes). cf = milieu, la rue est vers +Z
+---------------------------------------------------------------
+local PLACES = {}
+PLACES[0] = function(parent, cf) -- terrasse du café
+	local p = poseur(parent, cf)
+	for k = 0, 3 do
+		local x, z = -11 + (k % 2) * 20, if k < 2 then 1 else -14
+		local t = cf * CFrame.new(x, 0, z)
+		colonne(parent, 3.4, 0.25, t * CFrame.new(0, 2.7, 0), BLANC, M.Marble)
+		colonne(parent, 0.35, 10, t * CFrame.new(0, 5, 0), BLANC, M.Metal)
+		for s = 0, 2 do
+			colonne(parent, 9 - s * 2.8, 0.35, t * CFrame.new(0, 9.4 + s * 0.35, 0), if s % 2 == 0 then rgb(176, 48, 50) else BLANC, M.Fabric)
+		end
+		for _, s in { -1, 1 } do
+			p(1.7, 0.25, 1.7, x + s * 3.4, 1.7, z, BOIS, M.WoodPlanks)
+			p(0.22, 2.2, 1.7, x + s * 4.2, 2.8, z, BOIS, M.WoodPlanks)
+			p(1.4, 1.6, 1.4, x + s * 3.4, 0.8, z, NOIR, M.Metal).Transparency = 0.4
+			colonne(parent, 0.4, 0.5, t * CFrame.new(s * 0.8, 3.1, 0.3 * s), BLANC, M.SmoothPlastic)
+		end
+		if k ~= 3 then
+			scene(t, "table", { { -3.4, 0, -90, "assis" }, { 3.4, 0, 90, "assis" } }, { "Un café, s'il vous plaît !", "Il fait bon aujourd'hui.", "Tu as vu cette voiture ?", "Ha ha ha !", "Et toi, le travail ?", "On prend un dessert ?" })
+		end
+	end
+	scene(cf * CFrame.new(-1, 0, -6), "serveur", { { 0, 0, 0, "debout" } }, { "Et voilà !", "Ça sera tout ?", "J'arrive tout de suite !" })
+end
+PLACES[1] = function(parent, cf) -- fontaine, bancs, pigeons
+	local f = cf * CFrame.new(0, 0, -7)
+	colonne(parent, 14, 1.8, f * CFrame.new(0, 0.9, 0), PIERRE, M.Limestone)
+	colonne(parent, 12.4, 0.3, f * CFrame.new(0, 1.75, 0), rgb(84, 176, 206), M.Glass)
+	colonne(parent, 1.6, 6, f * CFrame.new(0, 3, 0), PIERRE, M.Limestone)
+	colonne(parent, 6, 0.7, f * CFrame.new(0, 5, 0), PIERRE, M.Limestone)
+	local jet = bloc(parent, Vector3.new(1.2, 1.2, 1.2), f * CFrame.new(0, 6.6, 0), PIERRE, M.Limestone, "Ball")
+	local eau = Instance.new("ParticleEmitter")
+	eau.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	eau.Color = ColorSequence.new(rgb(214, 238, 250))
+	eau.Lifetime, eau.Speed, eau.Rate = NumberRange.new(0.9, 1.2), NumberRange.new(8, 11), 45
+	eau.SpreadAngle, eau.Acceleration = Vector2.new(24, 24), Vector3.new(0, -20, 0)
+	eau.Size, eau.Transparency = NumberSequence.new(0.3, 0.8), NumberSequence.new(0.35, 1)
+	eau.Parent = jet
+	for _, s in { -1, 1 } do
+		local b = cf * CFrame.new(s * 15, 0, -7) * CFrame.Angles(0, -s * math.pi / 2, 0)
+		banc(parent, b)
+		if s == 1 then
+			scene(b, "banc", { { -1.5, 0, 180, "assis" }, { 1.5, 0, 180, "assis" } }, { "On est bien, ici.", "Regarde les pigeons !", "Mon petit-fils adore ce village.", "Ah, le soleil..." })
+		end
+	end
+	scene(cf * CFrame.new(-7, 0, 6), "causerie", { { -2, 0, -90, "debout" }, { 2, 0, 90, "debout" }, { 0, -2.4, 180, "debout" } }, { "Tu viens au marché ?", "Non, c'est pas vrai ?!", "Ha ha, trop drôle !", "On se retrouve à 18 h ?", "Le village est animé !" })
+	scene(cf * CFrame.new(8, 0, 6), "pigeons", {}, {})
+end
+PLACES[2] = function(parent, cf) -- marché
+	local TOILES = { rgb(206, 70, 60), rgb(64, 138, 88), rgb(236, 176, 60) }
+	for k = 0, 2 do
+		local e = cf * CFrame.new(-14 + k * 14, 0, -5)
+		local p = poseur(parent, e)
+		p(9.6, 2.6, 3.6, 0, 1.3, 0, BOIS, M.WoodPlanks)
+		for c = 0, 3 do
+			p(2.1, 0.7, 3, -3.5 + c * 2.35, 2.9, 0.1, rgb(188, 150, 104), M.Wood)
+			for s = 0, 3 do
+				p(0.95, 0.95, 0.95, -3.95 + c * 2.35 + s % 2 * 0.9, 3.4, -0.6 + s // 2 * 1.3, Color3.fromHSV((c * 0.11 + k * 0.27) % 1, 0.8, 0.88), M.SmoothPlastic, "Ball").CanCollide = false
+			end
+		end
+		for _, x in { -4.6, 4.6 } do
+			for _, z in { -2.4, 2.4 } do p(0.3, 8.4, 0.3, x, 4.2, z, BLANC, M.Metal) end
+		end
+		for s = 0, 5 do
+			p(1.7, 0.2, 7, -4.25 + s * 1.7, 8.6, 0.2, if s % 2 == 0 then TOILES[k + 1] else BLANC, M.Fabric, nil, CFrame.Angles(math.rad(12), 0, 0))
+		end
+		scene(e, "etal", { { 0, -3, 180, "debout" }, { -1 + k, 4.4, 0, "debout" } }, { "Elles sont belles, mes tomates !", "Goûtez-moi ça !", "Un kilo, s'il vous plaît.", "C'est tout frais de ce matin !", "Merci, bonne journée !" })
+	end
+end
+PLACES[3] = function(parent, cf) -- jeux pour enfants
+	local p = poseur(parent, cf)
+	p(40, 0.12, 22, 0, 0.32, -9, rgb(120, 162, 84), M.Grass)
+	-- Toboggan
+	p(4, 0.3, 4, -12, 5.6, -14, rgb(238, 186, 56), M.SmoothPlastic)
+	for _, x in { -13.8, -10.2 } do
+		for _, z in { -15.8, -12.2 } do p(0.35, 8, 0.35, x, 4, z, rgb(214, 66, 58), M.Metal) end
+	end
+	p(2.6, 0.3, 10, -12, 2.9, -7.6, rgb(60, 142, 214), M.SmoothPlastic, nil, CFrame.Angles(math.rad(32), 0, 0))
+	for k = 0, 4 do p(3, 0.25, 0.35, -12, 0.9 + k * 1.1, -16.2, rgb(214, 66, 58), M.Metal) end
+	-- Balançoire
+	p(12, 0.4, 0.4, 10, 8, -14, rgb(66, 142, 88), M.Metal)
+	for _, x in { 4.2, 15.8 } do
+		for _, s in { -1, 1 } do p(0.35, 8.6, 0.35, x, 4, -14 + s * 1.6, rgb(66, 142, 88), M.Metal, nil, CFrame.Angles(s * 0.38, 0, 0)) end
+	end
+	for _, x in { 7.5, 12.5 } do
+		p(1.8, 0.2, 0.9, x, 2, -14, BOIS, M.Wood)
+		for _, s in { -0.8, 0.8 } do p(0.08, 6, 0.08, x + s, 5, -14, NOIR, M.Metal) end
+	end
+	banc(parent, cf * CFrame.new(14, 0, -3))
+	scene(cf * CFrame.new(14, 0, -3), "banc", { { -1.4, 0, 180, "assis" } }, { "Doucement, les enfants !", "Pas sur la route !", "Encore cinq minutes !" })
+	scene(cf * CFrame.new(-1, 0.38, -4), "ballon", { { -7, 0, -90, "debout", true }, { 7, 0, 90, "debout", true } }, { "À toi !", "Ouais !", "Trop fort !", "Passe !", "But !!" })
+end
+
+---------------------------------------------------------------
+-- TOUT LE VILLAGE. n terrains, largeur = longueur de la rue
+---------------------------------------------------------------
+function V.centre(i, n)
+	return (i - (n + 1) / 2) * V.ECART
+end
+
+function V.construire(parent, n, largeur)
+	-- Côté clients : deux maisons mitoyennes entre chaque client
+	for i = 1, n + 1 do
+		local x = V.centre(i, n)
+		for k = 0, 1 do
+			local l = if k == 0 then 34 else 32
+			local cf = CFrame.new(x + (if k == 0 then -71 else -38), 0, if (i + k) % 2 == 0 then -6 else -10)
+			local xp, sens = V.maison(parent, cf, l, i * 2 + k)
+			if (i + k) % 3 == 0 then
+				scene(cf * CFrame.new(xp + sens * 10, 0, 6), "arrose", { { 0, 0, 0, "debout" } }, { "Elles ont soif, mes fleurs !", "Bonjour, voisin !", "Quel beau temps !" })
+			elseif (i + k) % 3 == 1 then
+				scene(cf * CFrame.new(xp, 0, 40 - 2 * k), "causerie", { { -1.9, 0, -90, "debout" }, { 1.9, 0, 90, "debout" } }, { "Vous avez vu ce lavage ?", "Moi, je veux la même !", "Et les enfants, ça va ?", "Bonne journée !", "Il paraît qu'il est doué." })
+			end
+		end
+	end
+	-- En face : commerces, placette, commerce…
+	bloc(parent, Vector3.new(largeur, 0.5, 11), CFrame.new(0, 0.03, 83.5), rgb(196, 184, 164), M.Cobblestone)
+	for i = 1, n do
+		local place = CFrame.new(V.centre(i, n), 0, V.FACADES) * DEMI_TOUR
+		for k = 0, 2 do
+			V.commerce(parent, place * CFrame.new(-28 + k * 27, 0, 0), 27, i * 3 + k, if i % 4 == 0 and k == 0 then 2 else ({ 1, 3, 4, 5, 6, 7, 8, 9 })[(i * 3 + k) % 8 + 1])
+		end
+		V.maison(parent, place * CFrame.new(-59, 0, 0), 34, i * 5 + 1)
+		local p = place * CFrame.new(49, 0, 0)
+		bloc(parent, Vector3.new(49, 0.5, 44), p * CFrame.new(0, 0.05, -18), rgb(204, 192, 170), M.Cobblestone)
+		for _, s in { -1, 1 } do arbre(parent, p * CFrame.new(s * 20, 0.2, -18), i + s) end
+		PLACES[i % 4](parent, p * CFrame.new(0, 0.3, 0))
+		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3) -- la place est fermée au fond
+	end
+	-- Mobilier de la rue
+	for i = 1, n do
+		local x = V.centre(i, n)
+		for _, dx in { -62, -26, 26, 62 } do
+			lampadaire(parent, CFrame.new(x + dx, 0.3, if math.abs(dx) == 26 then 45 - 1.4 else 72.6))
+		end
+		arbre(parent, CFrame.new(x + 50, 0, 34), i)
+		fanions(parent, x - 74, 43.4, 73)
+		fanions(parent, x - 21, 43.4, 73)
+		for k = 0, 6 do -- passage piéton
+			bloc(parent, Vector3.new(5.5, 0.06, 1.9), CFrame.new(x + 34, 0.2, 47 + k * 3.7), BLANC)
+		end
+	end
+	bloc(parent, Vector3.new(largeur, 0.06, 0.3), CFrame.new(0, 0.18, 63.4), BLANC) -- places de parking
+end
+
+-- Maison habitée posée sur un terrain où personne ne travaille : jamais de trou dans la rue
+function V.maisonVide(sol, i)
+	local m = Instance.new("Folder")
+	m.Name = "Vide" .. i
+	V.maison(m, sol * CFrame.new(3, 0, -8), 34, i * 4 + 2)
+	V.maison(m, sol * CFrame.new(38, 0, -10), 36, i * 4 + 5)
+	return m
+end
+
+-- Voitures des habitants, garées devant les commerces
+function V.garer(parent, n)
+	local choix = { { "citadine", rgb(70, 130, 170) }, { "break", rgb(200, 200, 196) }, { "compacte", rgb(170, 50, 44) }, { "fourgonnette", rgb(236, 232, 220) }, { "suv", rgb(60, 72, 62) } }
+	for i = 1, n do
+		local v = choix[i % #choix + 1]
+		local m = A.vehicule(parent, v[1], v[2], CFrame.new(V.centre(i, n) + 8 + i % 3 * 6, 0.18, 67.4) * CFrame.Angles(0, math.pi / 2, 0), false)
+		m.Name = "Garee"
+	end
+end
+
+-- Le bord de mer du lobby est vivant lui aussi
+function V.scenesPlage(z, xs)
+	for i, x in xs do
+		scene(CFrame.new(x - 14, 0.3, z + 72), "causerie", { { -2, 0, -90, "debout" }, { 2, 0, 90, "debout" } }, { "Quelle vue !", "On va se baigner ?", "Tu as vu ce garage ?", "J'adore ce quartier." })
+		if i % 2 == 0 then
+			scene(CFrame.new(x + 2, 0.25, z + 88), "ballon", { { -7, 0, -90, "debout", true }, { 7, 0, 90, "debout", true } }, { "À toi !", "Attrape !", "Trop bien !" })
+		end
+	end
+end
+
+-- Les scènes sont rangées dans ReplicatedStorage : l'écran de chaque joueur les lit pour animer les habitants
+function V.publier(parent)
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Scenes"
+	for i, s in V.SCENES do
+		local f, gens = Instance.new("Folder"), {}
+		f.Name = "Scene" .. i
+		for _, g in s.gens do
+			table.insert(gens, table.concat({ g[1], g[2], g[3], g[4], if g[5] then 1 else 0 }, ","))
+		end
+		f:SetAttribute("cf", s.cf)
+		f:SetAttribute("genre", s.genre)
+		f:SetAttribute("gens", table.concat(gens, ";"))
+		f:SetAttribute("phrases", table.concat(s.phrases, "|"))
+		f.Parent = dossier
+	end
+	dossier.Parent = parent
+end
+
+return V
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX18"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX13"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -3244,6 +3745,8 @@ local L = require(ReplicatedStorage:WaitForChild("Lavage"))
 local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
+local V = require(ReplicatedStorage:WaitForChild("Village"))
+local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 
 local function evenement(nom)
@@ -3309,17 +3812,13 @@ do
 	local z0 = 0
 	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
 	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
-	for _, z in { 41, 75 } do
-		A.bloc(rue, Vector3.new(largeur, 0.5, 6), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
+	for _, z in { 41.5, 74.5 } do
+		A.bloc(rue, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
 	end
 	for x = -largeur / 2 + 10, largeur / 2 - 10, 18 do
-		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 58), Color3.fromRGB(236, 236, 230))
+		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 53.2), Color3.fromRGB(236, 236, 230))
 	end
-	-- Maisons d'en face
-	for i = 1, C.NOMBRE_TERRAINS do
-		local h = C.Quartiers[i % 3 + 1].maison
-		D.maison(rue, h, CFrame.new((i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART, 0, z0 + 96) * CFrame.Angles(0, math.pi, 0))
-	end
+	V.construire(rue, C.NOMBRE_TERRAINS, largeur)
 end
 
 local terrains, centres = {}, {}
@@ -3332,14 +3831,20 @@ for i = 1, C.NOMBRE_TERRAINS do
 	s.CFrame = CFrame.new(xb + 6, 0.15, LOIN + 12)
 	s.Anchored, s.Neutral, s.Transparency, s.CanCollide = true, true, 1, false
 	s.Parent = rue
-	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
+	local vide = V.maisonVide(CFrame.new(x, 0, 0), i) -- habitée, jusqu'à ce qu'un laveur arrive
+	vide.Parent = rue
+	terrains[i] = { vide = vide, sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
 Q.paysage(rue, LOIN, centres, ECART_BASES)
 H.village(rue, largeur / 2)
+V.scenesPlage(LOIN, centres)
+V.publier(ReplicatedStorage)
+P.preparer() -- les habitants : chaque joueur les anime sur son écran (Habitants.luau)
 H.bordDeMer(rue, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
 task.spawn(function()
 	A.preparer()
 	Q.voitures(rue, LOIN, centres, ECART_BASES)
+	V.garer(rue, C.NOMBRE_TERRAINS)
 end)
 
 ---------------------------------------------------------------
@@ -3424,6 +3929,7 @@ local function envoyer(joueur)
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
+		echelle = ch ~= nil and ch.echelle ~= nil,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
 			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
@@ -3626,6 +4132,7 @@ local function viderChantier(d)
 	if d.dossier then
 		d.dossier:Destroy()
 		d.dossier = nil
+		d.terrain.vide.Parent = rue
 	end
 	d.chantier, d.resultat = nil, nil
 end
@@ -3644,7 +4151,6 @@ local function poserEchelle(d, ici)
 		local sens = if ici.X > 0 then 1 else -1
 		place = CFrame.new(sens * (demil + 2), 0, math.clamp(ici.Z, -demiL + 1, demiL - 1)) * CFrame.Angles(0, if sens > 0 then 0 else math.pi, 0)
 	end
-	if ch.echelle then ch.echelle:Destroy() end
 	ch.echelle = D.echelle(d.dossier, ch.sol * place)
 	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
@@ -3684,6 +4190,7 @@ local function commencer(joueur, offre)
 	end
 	if ancien then ancien:Destroy() end
 	d.dossier = dossier
+	d.terrain.vide.Parent = nil
 	dossier.Parent = chantiers
 	bulle.Text = "Bonjour ! Venez me voir une minute."
 	d.lieu = "client"
@@ -3698,7 +4205,6 @@ local function commencer(joueur, offre)
 	L.marquer(ch.plaques, table.concat(zones, ","))
 	preparerEtape(d.chantier, 1)
 	publier(d.chantier)
-	poserEchelle(d, Vector3.new(20, 0, 0))
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
 	task.wait(math.max(0, arrivee - os.clock()))
@@ -3898,9 +4404,14 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 		local perso, maintenant = joueur.Character, os.clock()
 		if d.phase == "travail" and perso and maintenant - (d.derniereEchelle or 0) > 0.6 then
 			local ici = d.chantier.sol:PointToObjectSpace(perso:GetPivot().Position)
-			if ici.Magnitude < 40 then
-				d.derniereEchelle = maintenant
+			d.derniereEchelle = maintenant
+			if d.chantier.echelle then -- déjà sortie : on la range
+				d.chantier.echelle:Destroy()
+				d.chantier.echelle = nil
+				envoyer(joueur)
+			elseif ici.Magnitude < 40 then
 				deplacer(joueur, poserEchelle(d, ici))
+				envoyer(joueur)
 			end
 		end
 	elseif action == "accepter" then
@@ -3991,7 +4502,10 @@ local function arrivee(joueur)
 	if not joueur.Parent then return end
 
 	local terrain
-	for _, t in terrains do
+	-- On remplit la rue en partant du centre : le premier arrivé est au cœur du village
+	local ordre = table.clone(terrains)
+	table.sort(ordre, function(a, b) return math.abs(a.sol.Position.X + 1) < math.abs(b.sol.Position.X + 1) end)
+	for _, t in ordre do
 		if not t.proprietaire then
 			terrain = t
 			break
@@ -4135,7 +4649,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX17"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX16"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX12"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX20"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX19"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -4328,9 +4842,10 @@ local bClients = boutonIcone(262, 58, "clients", if tactile then "Clients" else 
 local bBoutique = boutonIcone(328, 58, "ameliorer", if tactile then "Améliorer" else "Améliorer  [B]", 22, BLEU, function() montrer("boutique") end)
 local function echelleIci()
 	son("passage", 0.25, 1.6)
-	evAction:FireServer("echelle") -- elle se pose contre la voiture, là où je me trouve
+	evAction:FireServer("echelle") -- elle apparaît contre la voiture, là où je me trouve, ou disparaît
 end
-local bEchelle = boutonIcone(262, 58, "ameliorer", if tactile then "Échelle ici" else "Échelle ici  [E]", 22, rgb(224, 138, 24), echelleIci)
+local bEchelle = boutonIcone(262, 58, "ameliorer", "", 18, rgb(224, 138, 24), echelleIci)
+local tEchelle = bEchelle:FindFirstChildOfClass("TextLabel")
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 394), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
@@ -4886,6 +5401,7 @@ local function rafraichir()
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
+	tEchelle.Text = (if etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
 	bCadeau.Visible = calme and etat.cadeau ~= nil
 	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
@@ -5553,4 +6069,453 @@ local rueDesClients = workspace:WaitForChild("Chantiers")
 rueDesClients.ChildAdded:Connect(suivre)
 for _, dossier in rueDesClients:GetChildren() do task.spawn(suivre, dossier) end
 evAction:FireServer("pret")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+     Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+local A = require(ReplicatedStorage:WaitForChild("Atelier"))
+local P = require(ReplicatedStorage:WaitForChild("Personnages"))
+local modeles = ReplicatedStorage:WaitForChild("Habitants")
+local dossierScenes = ReplicatedStorage:WaitForChild("Scenes")
+local chantiers = workspace:WaitForChild("Chantiers")
+local camera = workspace.CurrentCamera
+local tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local rgb = Color3.fromRGB
+
+local PASSANTS = if tactile then C.VIE.passants // 2 else C.VIE.passants
+local VOITURES = if tactile then 2 else C.VIE.voitures
+local VUE = if tactile then 90 else 150          -- les scènes plus loin que ça ne sont pas animées
+local TOUR = if tactile then 110 else 170        -- un passant qui sort de cette zone revient de l'autre côté
+local MARCHE, REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507777826, 507766388, 507770239, 507770818, 507770453, 507770677, 2506281703
+-- Les deux rues : les clients (z = 0) et le bord de mer (z = 12000)
+local RUES = {
+	{ z = 0, trottoirs = { 41, 75.2 }, voies = { 49, 57.4 }, demi = 660 },
+	{ z = 12000, trottoirs = { 41, 71 }, voies = { 50.5, 61.5 }, demi = 940 },
+}
+
+local vie = Instance.new("Folder")
+vie.Name = "Vie"
+vie.Parent = workspace
+
+---------------------------------------------------------------
+-- UN HABITANT
+---------------------------------------------------------------
+local numero = 0
+local function naitre(enfant)
+	local choix = {}
+	for _, m in modeles:GetChildren() do
+		if m.Name == (if enfant then "Enfant" else "Adulte") then table.insert(choix, m) end
+	end
+	if #choix == 0 then return nil end
+	numero += 1
+	local m = choix[numero % #choix + 1]:Clone()
+	m.Parent = vie
+	return { m = m, racine = m:FindFirstChild("HumanoidRootPart"), haut = m:GetAttribute("haut"), pistes = {} }
+end
+-- Change l'animation de fond (marcher, se reposer, être assis)
+local function pose(h, id, vitesse)
+	if h.pose == id then return end
+	if h.pose and h.pistes[h.pose] then h.pistes[h.pose]:Stop(0.25) end
+	h.pose = id
+	if h.pistes[id] then
+		h.pistes[id]:Play(0.25, 1, vitesse or 1)
+	else
+		h.pistes[id] = P.jouer(h.m, id, true, vitesse)
+	end
+end
+local function geste(h, id)
+	if h.pistes[id] then
+		h.pistes[id]:Play(0.2, 1, 1)
+	else
+		h.pistes[id] = P.jouer(h.m, id, false)
+	end
+end
+local function placer(h, x, y, z, angle)
+	h.racine.CFrame = CFrame.new(x, y + h.haut, z) * CFrame.Angles(0, angle, 0)
+end
+-- Petite bulle au-dessus de la tête
+local function parler(h, contenu)
+	if not h.bulle then
+		local b = Instance.new("BillboardGui")
+		b.Size, b.StudsOffsetWorldSpace, b.MaxDistance = UDim2.fromOffset(190, 34), Vector3.new(0, 2.1, 0), 48
+		local t = Instance.new("TextLabel")
+		t.AutomaticSize, t.AnchorPoint, t.Position = Enum.AutomaticSize.X, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0)
+		t.Size, t.BackgroundColor3, t.TextColor3 = UDim2.fromOffset(20, 32), Color3.new(1, 1, 1), rgb(30, 34, 46)
+		t.BackgroundTransparency = 0.08
+		t.Font, t.TextSize = Enum.Font.BuilderSansBold, 17
+		local coin, marge = Instance.new("UICorner"), Instance.new("UIPadding")
+		coin.CornerRadius = UDim.new(0, 12)
+		marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+		coin.Parent, marge.Parent, t.Parent = t, t, b
+		b.Parent = h.m:FindFirstChild("Head")
+		h.bulle, h.texte = b, t
+	end
+	h.texte.Text, h.bulle.Enabled, h.finBulle = contenu, true, os.clock() + 2.8
+end
+local function taire(h, t)
+	if h.finBulle and t > h.finBulle then
+		h.finBulle, h.bulle.Enabled = nil, false
+	end
+end
+local function piece(parent, taille, couleur, matiere, forme)
+	local p = Instance.new("Part")
+	p.Size, p.Color, p.Material = taille, couleur, matiere or Enum.Material.SmoothPlastic
+	if forme then p.Shape = Enum.PartType[forme] end
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = parent
+	return p
+end
+
+---------------------------------------------------------------
+-- LES CHIENS
+---------------------------------------------------------------
+local ROBES = { rgb(196, 150, 96), rgb(60, 50, 44), rgb(236, 228, 214) }
+local function chien(k)
+	local robe, sombre = ROBES[k % 3 + 1], ROBES[k % 3 + 1]:Lerp(rgb(30, 24, 20), 0.45)
+	local T, V3 = Enum.Material.Fabric, Vector3.new
+	local c = { pieces = {} }
+	local function p(taille, x, y, z, couleur, patte)
+		table.insert(c.pieces, { part = piece(vie, taille, couleur, T), cf = CFrame.new(x, y, z), patte = patte })
+	end
+	p(V3(0.75, 0.75, 1.7), 0, 1.15, 0, robe)
+	p(V3(0.72, 0.7, 0.7), 0, 1.75, -1.05, robe)
+	p(V3(0.4, 0.34, 0.5), 0, 1.6, -1.5, sombre)
+	p(V3(0.2, 0.5, 0.3), -0.42, 1.75, -0.95, sombre)
+	p(V3(0.2, 0.5, 0.3), 0.42, 1.75, -0.95, sombre)
+	p(V3(0.18, 0.18, 0.8), 0, 1.6, 1.05, robe, "queue")
+	for i, q in { { -0.24, -0.6 }, { 0.24, 0.6 }, { 0.24, -0.6 }, { -0.24, 0.6 } } do
+		p(V3(0.24, 0.8, 0.26), q[1], 0.4, q[2], sombre, if i <= 2 then 1 else -1)
+	end
+	c.laisse = piece(vie, V3(0.06, 0.06, 1), rgb(190, 50, 50))
+	return c
+end
+local function bougerChien(c, base, t, marche, main)
+	for _, p in c.pieces do
+		local cf = p.cf
+		if p.patte == "queue" then
+			cf *= CFrame.Angles(0.7, math.sin(t * 14) * 0.6, 0)
+		elseif p.patte and marche then
+			cf = cf * CFrame.new(0, 0.4, 0) * CFrame.Angles(math.sin(t * 11) * 0.55 * p.patte, 0, 0) * CFrame.new(0, -0.4, 0)
+		end
+		p.part.CFrame = base * cf
+	end
+	local cou = (base * CFrame.new(0, 1.7, -0.7)).Position
+	c.laisse.Size = Vector3.new(0.06, 0.06, (main - cou).Magnitude)
+	c.laisse.CFrame = CFrame.lookAt((main + cou) / 2, cou)
+end
+
+---------------------------------------------------------------
+-- LES PASSANTS : ils marchent, se croisent, se saluent, s'arrêtent pour parler ou regarder un lavage
+---------------------------------------------------------------
+local RENCONTRE = { "Salut !", "Ça va ?", "Oh, ça fait longtemps !", "Tu vas au marché ?", "Bonjour bonjour !", "Quelle belle journée !", "Et la famille ?", "On s'appelle !", "Ha ha, sacré toi !" }
+local LAVAGE = { "Oh, regarde cette mousse !", "Ça brille !", "Il est doué, ce laveur !", "J'aimerais la même voiture...", "C'est satisfaisant à regarder.", "Je devrais laver la mienne." }
+local BONJOUR = { "Bonjour !", "Bon courage !", "Salut, le laveur !" }
+local passants = {}
+local function auHasard(liste) return liste[math.random(1, #liste)] end
+
+-- Une voiture en train d'être lavée près de cet endroit ?
+local laves = {}
+local function relireLavages()
+	table.clear(laves)
+	for _, d in chantiers:GetChildren() do
+		local l = d:FindFirstChild("Lavable")
+		local sol = l and l:GetAttribute("sol")
+		if sol then table.insert(laves, sol.Position) end
+	end
+end
+
+local function avancerPassant(h, dt, t, rue, ici)
+	local z = rue.z + rue.trottoirs[h.trottoir] + h.ecart
+	if h.x - ici.X > TOUR then h.x -= TOUR * 2 elseif ici.X - h.x > TOUR then h.x += TOUR * 2 end
+	if math.abs(h.x) > rue.demi then h.x = math.clamp(h.x, -rue.demi, rue.demi) h.sens = -h.sens end
+	local cap = if h.sens == 1 then -math.pi / 2 else math.pi / 2
+	if t < h.arret then
+		cap = h.regard or cap
+		pose(h, REPOS)
+	else
+		h.regard = nil
+		h.x += h.sens * h.vitesse * dt
+		pose(h, MARCHE, h.vitesse / 6.5)
+		if t > h.pause then
+			-- Quelqu'un arrive en face : on se salue ou on discute
+			for _, autre in passants do
+				if autre ~= h and autre.trottoir == h.trottoir and autre.sens ~= h.sens and t > autre.pause and t > autre.arret and math.abs(autre.x - h.x) < 3.6 then
+					h.pause, autre.pause = t + math.random(25, 50), t + math.random(25, 50)
+					if math.random() < 0.55 then
+						local duree = math.random(5, 9)
+						h.arret, autre.arret = t + duree, t + duree
+						local d = Vector3.new(autre.x - h.x, 0, autre.ecart - h.ecart)
+						h.regard = math.atan2(-d.X, -d.Z)
+						autre.regard = math.atan2(d.X, d.Z)
+						h.ami, autre.ami, h.replique, autre.replique = autre, h, t, t + 2.4
+					else
+						geste(h, SALUT)
+						parler(h, auHasard(RENCONTRE))
+					end
+					break
+				end
+			end
+			-- Un lavage de l'autre côté du trottoir : on s'arrête pour admirer
+			if h.trottoir == 1 and rue.z == 0 and t > h.pause then
+				for _, l in laves do
+					if math.abs(l.X + h.envie - h.x) < 0.6 then
+						h.pause, h.arret = t + 45, t + math.random(5, 10)
+						h.regard = math.atan2(h.x - l.X, z - l.Z)
+						h.curieux = t + 0.6
+						break
+					end
+				end
+			end
+			-- Le joueur passe tout près
+			local perso = Players.LocalPlayer.Character
+			if perso and t > h.pause then
+				local d = perso:GetPivot().Position - Vector3.new(h.x, 3, z)
+				if d.Magnitude < 7 then
+					h.pause, h.arret, h.regard = t + 40, t + 2, math.atan2(-d.X, -d.Z)
+					geste(h, SALUT)
+					parler(h, auHasard(BONJOUR))
+				end
+			end
+		end
+	end
+	if h.replique and t > h.replique then
+		if t < h.arret - 0.5 then
+			parler(h, auHasard(RENCONTRE))
+			geste(h, auHasard({ RIRE, MONTRE, SALUT }))
+			h.replique = t + 4.8
+		else
+			h.replique = nil
+		end
+	end
+	if h.curieux and t > h.curieux then
+		h.curieux = nil
+		parler(h, auHasard(LAVAGE))
+		geste(h, auHasard({ MONTRE, BRAVO }))
+	end
+	taire(h, t)
+	-- On tourne la tête et le corps en douceur
+	local ecart = (cap - h.cap + math.pi) % (2 * math.pi) - math.pi
+	h.cap += ecart * math.min(1, dt * 7)
+	placer(h, h.x, 0.3, z, h.cap)
+	if h.chien then
+		local base = CFrame.new(h.x, 0.3, z) * CFrame.Angles(0, if h.sens == 1 then -math.pi / 2 else math.pi / 2, 0)
+		bougerChien(h.chien, base * CFrame.new(1.1, 0, -3), t, t >= h.arret, (base * CFrame.new(0.9, 2.4, -0.2)).Position)
+	end
+end
+
+---------------------------------------------------------------
+-- LES SCÈNES FIXES : terrasse, marché, bancs, enfants, voisins qui jardinent
+---------------------------------------------------------------
+local scenes = {}
+for _, f in dossierScenes:GetChildren() do
+	local s = { cf = f:GetAttribute("cf"), genre = f:GetAttribute("genre"), phrases = string.split(f:GetAttribute("phrases"), "|"), gens = {} }
+	for _, ligne in string.split(f:GetAttribute("gens"), ";") do
+		local g = string.split(ligne, ",")
+		if #g == 5 then
+			table.insert(s.gens, { cf = CFrame.new(tonumber(g[1]), 0, tonumber(g[2])) * CFrame.Angles(0, math.rad(tonumber(g[3])), 0), pose = g[4], enfant = g[5] == "1" })
+		end
+	end
+	table.insert(scenes, s)
+end
+
+local function installer(s)
+	s.acteurs, s.objets, s.prochain = {}, Instance.new("Folder"), 0
+	s.objets.Parent = vie
+	for i, g in s.gens do
+		local h = naitre(g.enfant)
+		if h then
+			h.racine.CFrame = s.cf * g.cf * CFrame.new(0, if g.pose == "assis" then 1.8 + 1.45 else h.haut, 0)
+			pose(h, if g.pose == "assis" then ASSIS else REPOS)
+			s.acteurs[#s.acteurs + 1] = h
+		end
+	end
+	if s.genre == "ballon" then
+		s.ballon = piece(s.objets, Vector3.new(1.2, 1.2, 1.2), rgb(240, 240, 240), nil, "Ball")
+		s.depart, s.vers = os.clock(), 1
+	elseif s.genre == "arrose" and s.acteurs[1] then
+		local main = s.cf * CFrame.new(0.9, 2.5, -1.5)
+		local arrosoir = piece(s.objets, Vector3.new(0.9, 0.9, 0.9), rgb(70, 140, 100), Enum.Material.Metal)
+		arrosoir.CFrame = main
+		local bec = piece(s.objets, Vector3.new(0.2, 0.2, 1.2), rgb(70, 140, 100), Enum.Material.Metal)
+		bec.CFrame = main * CFrame.Angles(-0.3, 0, 0) * CFrame.new(0, 0.1, -0.9)
+		local eau = Instance.new("ParticleEmitter")
+		eau.Texture, eau.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(190, 226, 246))
+		eau.Lifetime, eau.Speed, eau.Rate = NumberRange.new(0.5, 0.7), NumberRange.new(2, 3), 28
+		eau.Acceleration, eau.SpreadAngle = Vector3.new(0, -16, 0), Vector2.new(12, 12)
+		eau.Size, eau.Transparency = NumberSequence.new(0.16, 0.28), NumberSequence.new(0.2, 0.8)
+		eau.EmissionDirection = Enum.NormalId.Front
+		eau.Parent = bec
+	elseif s.genre == "pigeons" then
+		s.pigeons = {}
+		for k = 1, 7 do
+			local a = Random.new(k * 13)
+			s.pigeons[k] = { corps = piece(s.objets, Vector3.new(0.55, 0.5, 0.95), rgb(128, 134, 150), nil, "Ball"), tete = piece(s.objets, Vector3.new(0.36, 0.36, 0.36), rgb(84, 104, 116), nil, "Ball"),
+				aile1 = piece(s.objets, Vector3.new(0.9, 0.06, 0.5), rgb(160, 166, 180)), aile2 = piece(s.objets, Vector3.new(0.9, 0.06, 0.5), rgb(160, 166, 180)),
+				x = a:NextNumber(-7, 7), z = a:NextNumber(-3, 5), cap = a:NextNumber(0, 6), vol = nil, k = k }
+		end
+	end
+end
+local function ranger(s)
+	for _, h in s.acteurs do h.m:Destroy() end
+	s.objets:Destroy()
+	s.acteurs, s.objets, s.ballon, s.pigeons = nil, nil, nil, nil
+end
+
+local function animerScene(s, dt, t)
+	if #s.acteurs > 0 and t > s.prochain then
+		s.prochain = t + 3 + math.random() * 4
+		local h = auHasard(s.acteurs)
+		parler(h, auHasard(s.phrases))
+		if h.pose ~= ASSIS then geste(h, auHasard({ RIRE, MONTRE, SALUT })) end
+	end
+	for _, h in s.acteurs do taire(h, t) end
+	if s.genre == "serveur" and s.acteurs[1] then -- il fait le tour des tables
+		local h, a = s.acteurs[1], t * 0.35
+		local q = s.cf * Vector3.new(math.cos(a) * 5, 0, math.sin(a) * 7)
+		local v = s.cf:VectorToWorldSpace(Vector3.new(-math.sin(a) * 5, 0, math.cos(a) * 7))
+		pose(h, MARCHE, 0.4)
+		placer(h, q.X, q.Y, q.Z, math.atan2(-v.X, -v.Z))
+	end
+	if s.ballon and #s.acteurs == 2 then
+		local u = (t - s.depart) / 1.25
+		if u >= 1 then
+			geste(s.acteurs[if s.vers == 1 then 2 else 1], BRAVO)
+			s.depart, s.vers, u = t, -s.vers, 0
+		end
+		local x = (u * 2 - 1) * 5.8 * s.vers
+		s.ballon.CFrame = s.cf * CFrame.new(x, 1.2 + math.sin(u * math.pi) * 4, 0) * CFrame.Angles(0, 0, -t * 6 * s.vers)
+	end
+	if s.pigeons then
+		local perso = Players.LocalPlayer.Character
+		local moi = perso and s.cf:PointToObjectSpace(perso:GetPivot().Position)
+		for _, p in s.pigeons do
+			if not p.vol and moi and (moi - Vector3.new(p.x, 2, p.z)).Magnitude < 9 then
+				p.vol = t -- le joueur approche : ils s'envolent
+				p.cap = math.atan2(moi.X - p.x, moi.Z - p.z)
+			end
+			local haut, loin, aile = 0.35, 0, 0
+			if p.vol then
+				local u = t - p.vol
+				if u > 14 and not (moi and moi.Magnitude < 22) then p.vol = nil end
+				local v = math.min(u, 6)
+				haut, loin, aile = 0.35 + v * 7, v * 9, math.sin(t * 26 + p.k) * 0.9
+			elseif math.random() < dt * 0.4 then
+				p.cap += math.random() * 3 - 1.5
+				p.x, p.z = math.clamp(p.x + math.sin(p.cap) * -0.5, -8, 8), math.clamp(p.z + math.cos(p.cap) * -0.5, -4, 6)
+			end
+			local base = s.cf * CFrame.new(p.x, haut, p.z) * CFrame.Angles(0, p.cap, 0) * CFrame.new(0, 0, -loin)
+			local pique = if p.vol then 0 else math.max(0, math.sin(t * 5 + p.k * 2)) * 0.3
+			p.corps.CFrame = base
+			p.tete.CFrame = base * CFrame.new(0, 0.38 - pique, -0.42 - pique * 0.3)
+			p.aile1.CFrame = base * CFrame.Angles(0, 0, aile) * CFrame.new(if p.vol then 0.6 else 0.05, 0.15, 0.1)
+			p.aile2.CFrame = base * CFrame.Angles(0, 0, -aile) * CFrame.new(if p.vol then -0.6 else -0.05, 0.15, 0.1)
+		end
+	end
+end
+
+---------------------------------------------------------------
+-- LES VOITURES QUI PASSENT : elles roulent à droite, freinent si quelqu'un est sur la route
+---------------------------------------------------------------
+local TRAFIC = { { "citadine", rgb(230, 190, 70) }, { "break", rgb(70, 104, 150) }, { "compacte", rgb(232, 232, 228) }, { "berline", rgb(52, 58, 70) }, { "suv", rgb(146, 44, 40) } }
+local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
+local voitures = {}
+local function fabriquerVoiture(k)
+	local choix = TRAFIC[(k - 1) % #TRAFIC + 1]
+	local m = A.vehicule(nil, choix[1], choix[2], CFrame.identity, false)
+	local r = Formes[choix[1]].roue
+	local v = { m = m, parts = {}, cadres = {}, liste = {}, x = (k - 3) * 95, sens = if k % 2 == 0 then 1 else -1, vitesse = 0, allure = 20 + k * 2, tour = 0, rayon = r.d / 2, demi = Formes[choix[1]].L / 2 }
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			local cf, centre = p.CFrame, nil
+			for _, z in { r.av, r.ar } do -- cette pièce fait-elle partie d'une roue ?
+				local d = Vector3.new(0, cf.Position.Y - r.d / 2, cf.Position.Z - z)
+				if p:IsA("Part") and d.Magnitude < r.d * 0.45 and math.abs(cf.Position.X) > r.x - 1.2 and p.Size.X < 1 then centre = CFrame.new(0, r.d / 2, z) end
+			end
+			table.insert(v.parts, p)
+			table.insert(v.liste, { cf = if centre then centre:Inverse() * cf else cf, centre = centre })
+		end
+	end
+	m.Parent = vie
+	return v
+end
+local function avancerVoiture(v, dt, rue, ici)
+	local portee = 330
+	if v.x - ici.X > portee then v.x -= portee * 2 elseif ici.X - v.x > portee then v.x += portee * 2 end
+	local z = rue.z + rue.voies[if v.sens == 1 then 2 else 1]
+	local but = v.allure
+	local function gene(x, zg, marge)
+		local devant = (x - v.x) * v.sens
+		if devant > 0 and devant < marge + v.demi and math.abs(zg - z) < 5 then
+			but = math.min(but, math.max(0, (devant - v.demi - 7) * 1.6))
+		end
+	end
+	for _, j in Players:GetPlayers() do
+		local perso = j.Character
+		if perso then
+			local q = perso:GetPivot().Position
+			gene(q.X, q.Z, 28)
+		end
+	end
+	for _, autre in voitures do
+		if autre ~= v and autre.sens == v.sens then gene(autre.x - v.sens * autre.demi, z, 34) end
+	end
+	v.vitesse += math.clamp(but - v.vitesse, -34 * dt, 9 * dt)
+	v.x += v.sens * v.vitesse * dt
+	v.tour += v.vitesse * dt / v.rayon
+	local base = CFrame.new(v.x, 0.18, z) * CFrame.Angles(0, v.sens * math.pi / 2, 0)
+	for i, l in v.liste do
+		v.cadres[i] = if l.centre then base * l.centre * CFrame.Angles(v.tour, 0, 0) * l.cf else base * l.cf
+	end
+	workspace:BulkMoveTo(v.parts, v.cadres, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+---------------------------------------------------------------
+-- À CHAQUE IMAGE
+---------------------------------------------------------------
+local prochaineVerif, premier = 0, os.clock()
+RunService.Heartbeat:Connect(function(dt)
+	dt = math.min(dt, 0.1)
+	local t, ici = os.clock(), camera.CFrame.Position
+	local rue = if ici.Z > 6000 then RUES[2] else RUES[1]
+	if t > prochaineVerif then -- deux fois par seconde : qui faut-il montrer ?
+		prochaineVerif = t + 0.5
+		relireLavages()
+		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
+		if #passants < PASSANTS then
+			for _ = 1, 3 do
+				local k = #passants + 1
+				local h = k <= PASSANTS and naitre(false)
+				if not h then break end
+				h.sens, h.trottoir = if k % 2 == 0 then 1 else -1, if k % 3 == 0 then 2 else 1
+				h.x, h.ecart = ici.X + ((k * 0.618) % 1 * 2 - 1) * TOUR, h.sens * 1.3 + (k % 3 - 1) * 0.35
+				h.vitesse, h.cap = 4.6 + (k * 7) % 5 * 0.55, 0
+				h.arret, h.pause, h.envie = 0, t + 3, (k * 11) % 17 - 8
+				if k % 5 == 2 then h.chien = chien(k) end
+				table.insert(passants, h)
+			end
+		end
+		if #voitures < VOITURES then
+			local style = TRAFIC[#voitures % #TRAFIC + 1][1]
+			if A.estPret(style) or t - premier > 45 then table.insert(voitures, fabriquerVoiture(#voitures + 1)) end
+		end
+		for _, s in scenes do
+			local d = (s.cf.Position - ici).Magnitude
+			if s.acteurs and d > VUE + 25 then
+				ranger(s)
+			elseif not s.acteurs and d < VUE and crees < 3 and #modeles:GetChildren() > P.ADULTES then
+				installer(s)
+				crees += 1
+			end
+		end
+	end
+	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
+	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	for _, s in scenes do
+		if s.acteurs then animerScene(s, dt, t) end
+	end
+end)
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
