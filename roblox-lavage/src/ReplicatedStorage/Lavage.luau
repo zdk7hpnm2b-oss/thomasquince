@@ -23,12 +23,29 @@ function L.points(style, sol)
 		local k = #points + 1
 		local base = sol * CFrame.fromMatrix(pos, n, z:Cross(n), z) -- X sort de la carrosserie, Y monte le long
 		points[k] = {
-			e = 0, q = 0, base = base, position = base.Position, normale = base.RightVector,
+			loc = pos, nloc = n, avant = pos.Z / f.L, e = 0, q = 0, base = base, position = base.Position, normale = base.RightVector,
 			haut = pos.Y / f.H, libre = pos.Y - f.bas, -- libre = hauteur au-dessus du bas de caisse
 			 raide = math.abs(n.Y) < 0.8, h1 = k * 0.618034 % 1, h2 = k * 0.754878 % 1,
 		}
 	end
 	return points
+end
+
+-- Les zones que le client peut demander. Leur saleté est incrustée : il faut frotter plus longtemps.
+L.ZONES = {
+	toit = function(p) return p.haut > 0.86 and p.nloc.Y > 0.6 end,
+	capot = function(p) return p.avant > 0.2 and p.haut < 0.86 and p.nloc.Y > 0.6 end,
+	arriere = function(p) return p.avant < -0.42 and p.nloc.Z < -0.4 end,
+	bas = function(p) return p.libre < 0.8 and math.abs(p.nloc.X) > 0.6 end,
+}
+function L.marquer(points, zones)
+	for zone, dedans in L.ZONES do
+		if string.find(zones, zone, 1, true) then
+			for _, p in points do
+				if dedans(p) then p.tenace = 2 end
+			end
+		end
+	end
 end
 
 function L.roues(style, sol)
@@ -65,7 +82,7 @@ function L.frapper(points, etape, position, axe, r)
 			local a, m = d:Dot(axe), d:Dot(d)
 			local loin = a * a / (long * long) + math.max(0, m - a * a) / (large * large)
 			if loin <= 1 then
-				p.q += r.force * (1 - 0.6 * loin) -- plus fort au centre qu'au bord
+				p.q += r.force * (1 - 0.6 * loin) / (if etape == 2 and p.tenace then p.tenace else 1) -- plus fort au centre qu'au bord
 				if p.q >= 1 then p.e, p.q = apres, 0 end
 				table.insert(touches, p)
 			end
@@ -117,7 +134,7 @@ end
 
 -- La boue est épaisse en bas de caisse, et devient une fine poussière vers le toit
 local function poserBoue(part, p, salete, k)
-	local bas = p.haut < 0.24 + salete * 0.13 + p.h1 * 0.14
+	local bas = p.tenace ~= nil or p.haut < 0.24 + salete * 0.13 + p.h1 * 0.14
 	local coulure = if bas and p.raide then 1.2 + p.h2 * 0.7 else 1.1
 	local long = (0.68 + p.h1 * 0.3) * coulure
 	if p.raide or p.libre < 0.6 then long = math.min(long, math.max(0.4, p.libre * 1.6)) end -- ne dépasse jamais sous la voiture
@@ -126,6 +143,7 @@ local function poserBoue(part, p, salete, k)
 	part.Transparency = 1 - k * (if bas then 0.55 + p.h1 * 0.25 else 0.1 + salete * 0.06 + p.h2 * 0.08)
 end
 local function teinteBoue(p)
+	if p.tenace then return rgb(48, 38, 28):Lerp(rgb(86, 66, 44), p.h2 * 0.6) end
 	return BOUE:Lerp(if p.h1 > 0.5 then rgb(130, 104, 74) else rgb(84, 64, 44), p.h2 * 0.5)
 end
 
@@ -142,11 +160,12 @@ local V = {}
 V.__index = V
 local MAX_COULURES = 70
 
-function L.rendu(parent, style, sol, salete, couleur)
+function L.rendu(parent, style, sol, salete, couleur, zones)
 	local v = setmetatable({
 		parent = parent, points = L.points(style, sol), roues = L.roues(style, sol), salete = salete, couleur = couleur,
 		sol = sol.Position.Y, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
 	}, V)
+	L.marquer(v.points, zones or "")
 	for i, p in v.points do
 		p.i, p.vu, p.recu = i, { k = 1, m = 0, vm = 0, w = 0, g = 0, s = 0 }, -10
 		p.a = galet(parent, teinteBoue(p), M.Mud)

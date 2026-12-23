@@ -141,6 +141,49 @@ local function publier(ch)
 	end
 end
 
+-- LES DEMANDES DU CLIENT : où en est chacune ? ok = respectée, rate = ratée, part = avancée de 0 à 1
+local function bilan(ch, fini)
+	local liste = {}
+	for i, dem in ch.demandes do
+		local cle, ok, rate, part, reste = dem.cle, false, false, 0, nil
+		if L.ZONES[cle] then
+			local propres, total = 0, 0
+			for _, p in ch.plaques do
+				if L.ZONES[cle](p) then
+					total += 1
+					part += (p.e + p.q) / 4
+					if p.e == 4 then propres += 1 end
+				end
+			end
+			part = if total > 0 then part / total else 1
+			ok = total == 0 or propres / total >= 0.98
+		elseif cle == "jantes" then
+			ok = true
+			for _, j in ch.jantes do
+				part += (1 - j.pv) / #ch.jantes
+				if j.pv > 0 then ok = false end
+			end
+			rate = ch.etape > 3 and not ok
+		elseif cle == "soin" then
+			rate = ch.saute == true
+			ok = fini and not rate
+			part = (ch.etape - 1 + ch.progression) / #C.Etapes
+		elseif cle == "vite" then
+			reste = math.max(0, ch.limite - (os.clock() - ch.debut))
+			rate = reste <= 0
+			ok = fini and not rate
+		else -- bonne mousse, bonne buse
+			local e = if cle == "mousse" then 1 else 4
+			part = if dem.coups > 0 then dem.bons / dem.coups else 0
+			ok = (ch.etape > e or fini) and part >= 0.8
+			rate = (ch.etape > e or fini) and not ok
+		end
+		if fini and not ok then rate = true end
+		liste[i] = { cle = cle, court = dem.court, phrase = dem.phrase, conseil = C.Demandes[cle].conseil, ok = ok, rate = rate, part = part, reste = reste }
+	end
+	return liste
+end
+
 local function envoyer(joueur)
 	local d = donnees[joueur]
 	if not d then return end
@@ -148,7 +191,9 @@ local function envoyer(joueur)
 	local ch = d.chantier
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
-		choix = d.choix,
+		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
+		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
+			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
 		etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
@@ -309,10 +354,40 @@ local function proposer(d)
 		d.offres[i] = {
 			quartier = quartier, modele = modele, salete = salete,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
+			-- La toute première cliente est toujours facile à satisfaire
+			caractere = if d.lavages == 0 then 1 else math.random(1, #C.Caracteres),
 			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
 			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
 		}
+		local o = d.offres[i]
+		if i == 1 and d.lavages >= 3 and math.random() < C.VIP.chance then
+			o.vip = true
+			o.paye *= C.VIP.paye
+		end
 	end
+end
+
+-- Tire au sort ce que veut le client, selon son caractère
+local function inventerDemandes(d, offre)
+	local car = C.Caracteres[offre.caractere]
+	local reste, demandes = table.clone(car.aime), {}
+	for i = 1, math.min(3, car.nb + if offre.vip then 1 else 0) do
+		local cle = table.remove(reste, if i == 1 and car.fixe then 1 else math.random(1, #reste))
+		local dem = { cle = cle, coups = 0, bons = 0 }
+		local nom
+		if cle == "mousse" then -- seulement une mousse que le joueur possède
+			dem.valeur = math.random(1, d.niveaux.mousse)
+			nom = C.Boutique[3].niveaux[dem.valeur]
+		elseif cle == "buse" then
+			dem.valeur = ({ 1, 2, 4 })[math.random(1, 3)]
+			nom = string.lower(C.Buses[dem.valeur].nom)
+		end
+		local texte = C.Demandes[cle]
+		dem.phrase = if nom then string.format(texte.phrase, nom) else texte.phrase
+		dem.court = if nom then string.format(texte.court, nom) else texte.court
+		demandes[i] = dem
+	end
+	return demandes
 end
 
 local function viderChantier(d)
@@ -356,7 +431,7 @@ local function commencer(joueur, offre)
 	local ancien = d.dossier
 	local dossier = Instance.new("Folder")
 	dossier.Name = tostring(joueur.UserId)
-	local bulle, jouer = D.chezClient(dossier, q, d.terrain.sol)
+	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol)
 	local lavable = Instance.new("Folder")
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
@@ -367,6 +442,9 @@ local function commencer(joueur, offre)
 	lavable:SetAttribute("sol", sol)
 	lavable:SetAttribute("salete", offre.salete)
 	lavable:SetAttribute("mousse", d.choix.mousse)
+	local demandes, zones = inventerDemandes(d, offre), {}
+	for _, dem in demandes do table.insert(zones, dem.cle) end
+	lavable:SetAttribute("zones", table.concat(zones, ","))
 	lavable:SetAttribute("joueur", joueur.UserId)
 	if donnees[joueur] ~= d then -- parti pendant le trajet
 		dossier:Destroy()
@@ -375,13 +453,17 @@ local function commencer(joueur, offre)
 	if ancien then ancien:Destroy() end
 	d.dossier = dossier
 	dossier.Parent = chantiers
-	bulle.Text = "Bonjour ! Ma " .. v.nom .. " est " .. string.lower(C.Salete[offre.salete].nom) .. "..."
+	bulle.Text = "Bonjour ! Venez me voir une minute."
 	d.lieu = "client"
 	d.offres, d.resultat = nil, nil
 	d.chantier = {
 		offre = offre, voiture = v, salete = offre.salete, plaques = L.points(v.style, sol), jantes = L.roues(v.style, sol), lavable = lavable, publie = {}, bulle = bulle,
 		forme = Formes[v.style], sol = sol, jouer = jouer, peinture = peinture, cire = d.niveaux.cire,
 	}
+	local ch = d.chantier
+	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
+	ch.limite = C.TEMPS_PRESSE.fixe + C.TEMPS_PRESSE.parPoint * #ch.plaques
+	L.marquer(ch.plaques, table.concat(zones, ","))
 	preparerEtape(d.chantier, 1)
 	publier(d.chantier)
 	poserEchelle(d, Vector3.new(20, 0, 0))
@@ -390,6 +472,8 @@ local function commencer(joueur, offre)
 	task.wait(math.max(0, arrivee - os.clock()))
 	if donnees[joueur] ~= d then return end
 	d.phase = "travail"
+	ch.debut = os.clock()
+	parler.Enabled = true
 	envoyer(joueur)
 	if jouer then jouer(507770239, false) end -- le client dit bonjour
 end
@@ -421,6 +505,19 @@ local function terminer(joueur)
 	end
 	local paye = math.floor(ch.offre.paye * C.PartPayee[etoiles])
 	local pourboire = if etoiles == 5 then math.floor(ch.offre.paye * C.Pourboire[d.niveaux.cire]) else 0
+	-- Le client inspecte ce qu'il avait demandé (il faut lui avoir parlé pour toucher le bonus)
+	local car = C.Caracteres[ch.offre.caractere]
+	local inspection, reussies = bilan(ch, true), 0
+	for _, i in inspection do
+		if i.ok then reussies += 1 end
+	end
+	local tout = reussies == #inspection
+	local bonus = if ch.parle then math.floor(paye * car.bonus * reussies) else 0
+	local pari = if ch.pari then math.floor(paye * C.PARI) * (if tout then 1 else -1) else 0
+	d.serie = if etoiles == 5 then d.serie + 1 else 0
+	local bonusSerie = math.floor(paye * C.SERIE.bonus * math.clamp(d.serie - 1, 0, C.SERIE.max))
+	local reaction = if etoiles <= 2 then C.Reactions[etoiles] elseif not ch.parle then C.Reactions[etoiles]
+		elseif tout then car.content elseif reussies == 0 then car.decu else C.Reactions[etoiles]
 	local xp = math.floor(ch.offre.xp * C.PartXp[etoiles])
 	local avant, niveauAvant, prime = C.QuartierDebloque(d.niveau), d.niveau, 0
 	d.xp += xp
@@ -429,16 +526,19 @@ local function terminer(joueur)
 		d.niveau += 1
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
-	d.argent += paye + pourboire + prime
-	d.gagne += paye + pourboire + prime
+	local total = paye + pourboire + prime + bonus + pari + bonusSerie
+	d.argent += total
+	d.gagne += total
 	d.lavages += 1
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
-	ch.bulle.Text = C.Reactions[etoiles]
+	ch.bulle.Text = reaction
+	ch.parler.Enabled = false
 	if ch.jouer and etoiles >= 4 then ch.jouer(507770677, false) end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
-		reaction = C.Reactions[etoiles], client = ch.offre.client,
+		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
+		serie = d.serie, bonusSerie = bonusSerie,
 		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
@@ -456,6 +556,8 @@ local function etapeSuivante(joueur)
 		terminer(joueur)
 	else
 		preparerEtape(ch, ch.etape + 1)
+		local remarques = C.Caracteres[ch.offre.caractere].remarques
+		ch.bulle.Text = remarques[math.random(1, #remarques)]
 		envoyer(joueur)
 	end
 end
@@ -478,6 +580,12 @@ local function utiliser(joueur, position, axe)
 	if ch.etape == 3 then
 		L.frapperRoue(ch.jantes, position, C.ForceBrosse[d.niveaux.brosse])
 	else
+		for _, dem in ch.demandes do -- le client regarde quelle mousse et quelle buse on utilise
+			if (dem.cle == "mousse" and ch.etape == 1) or (dem.cle == "buse" and ch.etape == 4) then
+				dem.coups += 1
+				if d.choix[dem.cle] == dem.valeur then dem.bons += 1 end
+			end
+		end
 		L.frapper(ch.plaques, ch.etape, position, axe, L.reglage(ch.etape, d.niveaux, d.choix.buse, ch.salete))
 	end
 
@@ -525,11 +633,34 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 	local disponible = d.phase == "libre" or d.phase == "resultat"
 	if action == "suivant" then
 		if d.phase == "travail" and d.chantier.progression >= C.PASSER_DES then
+			d.chantier.saute = true
 			etapeSuivante(joueur)
 		end
 	elseif action == "rentrer" then
 		if d.lieu == "client" and (disponible or d.phase == "travail") then
 			rentrer(joueur)
+		end
+	elseif action == "parler" then
+		local ch, perso = d.chantier, joueur.Character
+		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
+			ch.parle = true
+			ch.bulle.Text = "Merci de m'écouter !"
+			envoyer(joueur)
+		end
+	elseif action == "pari" then
+		-- Le pari se prend avant de commencer à frotter
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.etape == 1 then
+			d.chantier.pari = true
+			d.chantier.bulle.Text = "Pari tenu !"
+			envoyer(joueur)
+		end
+	elseif action == "cadeau" then
+		if d.cadeau then
+			d.argent += d.cadeau
+			d.cadeau = nil
+			d.jourCadeau = d.aujourdhui
+			afficherCarriere(d)
+			envoyer(joueur)
 		end
 	elseif action == "echelle" then
 		local perso, maintenant = joueur.Character, os.clock()
@@ -590,7 +721,7 @@ local function sauver(joueur)
 	return (pcall(function()
 		magasin:SetAsync("j_" .. joueur.UserId, {
 			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus,
+			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours,
 		})
 	end))
 end
@@ -672,6 +803,12 @@ local function arrivee(joueur)
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
 		peutSauver = lu,
 	}
+	d.serie, d.jours, d.jourCadeau = s.serie or 0, s.jours or 0, s.jourCadeau or 0
+	d.aujourdhui = os.time() // 86400
+	if lu and d.jourCadeau < d.aujourdhui then -- cadeau du jour : il grossit si on revient tous les jours
+		d.jours = if d.jourCadeau == d.aujourdhui - 1 then math.min(C.CADEAU.joursMax, d.jours + 1) else 1
+		d.cadeau = math.floor(C.Quartiers[C.QuartierDebloque(d.niveau)].paye * (1 + C.CADEAU.parJour * d.jours))
+	end
 	donnees[joueur] = d
 	proposer(d)
 	construireBase(joueur)

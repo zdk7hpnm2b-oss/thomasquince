@@ -105,6 +105,52 @@ C.Reactions = {
 C.Salete = { { nom = "Un peu sale", bonus = 1 }, { nom = "Sale", bonus = 1.2 }, { nom = "Très sale", bonus = 1.5 } }
 C.Prenoms = { "M. Martin", "Mme Petit", "Karim", "Léa", "M. Dubois", "Mme Garcia", "Hugo", "Inès", "M. Moreau", "Mme Rossi", "Tom", "Sofia" }
 
+-- LE CARACTÈRE DES CLIENTS. nb = nombre de demandes, bonus = part de la paye gagnée par demande respectée.
+-- aime = demandes possibles (la première est toujours choisie si « fixe » est vrai)
+C.Caracteres = {
+	{ nom = "Cool", couleur = { 92, 200, 130 }, nb = 1, bonus = 0.12, aime = { "jantes", "capot", "toit", "bas" },
+		salut = "Salut ! Prends ton temps, je ne suis pas difficile.",
+		content = "Nickel, merci ! T'es au top.", decu = "Bon... c'est pas grave, ça roule quand même.",
+		remarques = { "Tranquille, y a pas le feu.", "Ça sent bon ta mousse !", "Pas mal du tout !" } },
+	{ nom = "Maniaque", couleur = { 226, 74, 74 }, nb = 3, bonus = 0.16, aime = { "soin", "toit", "bas", "arriere", "capot", "jantes" }, fixe = true,
+		salut = "Bonjour. Je vous préviens : je vérifie TOUT, dans les moindres recoins.",
+		content = "J'ai cherché une trace partout... et je n'ai rien trouvé. Bravo.", decu = "Je le savais. Ce n'est pas ce que j'avais demandé.",
+		remarques = { "Vous avez oublié un coin, là.", "Je vous regarde...", "Attention aux finitions !" } },
+	{ nom = "Pressé", couleur = { 244, 150, 40 }, nb = 2, bonus = 0.18, aime = { "vite", "jantes", "capot", "arriere" }, fixe = true,
+		salut = "Ah, enfin ! J'ai un rendez-vous, il faut faire vite !",
+		content = "Déjà fini ? Incroyable, je serai à l'heure !", decu = "Bon, je suis en retard maintenant...",
+		remarques = { "C'est bientôt fini ?", "Tic, tac, tic, tac...", "Je dois partir, moi !" } },
+	{ nom = "Influenceur", couleur = { 232, 92, 190 }, nb = 2, bonus = 0.16, aime = { "mousse", "jantes", "capot", "toit" }, fixe = true,
+		salut = "Coucou ! Je filme tout pour mes abonnés, alors il faut que ce soit BEAU.",
+		content = "Oh là là, cette vidéo va exploser !", decu = "Je vais devoir couper cette partie au montage...",
+		remarques = { "Continue, c'est trop satisfaisant !", "Attends, je zoome !", "Mes abonnés adorent !" } },
+	{ nom = "Collectionneur", couleur = { 226, 176, 60 }, nb = 2, bonus = 0.2, aime = { "buse", "soin", "bas", "toit", "arriere" }, fixe = true,
+		salut = "Bonjour. Cette voiture, c'est toute ma vie. Traitez-la avec respect.",
+		content = "Elle est comme au premier jour. J'en ai la larme à l'œil.", decu = "Ma pauvre voiture... je suis déçu.",
+		remarques = { "Doucement, elle est précieuse.", "Vous savez ce que vous faites ?", "Quelle beauté..." } },
+	{ nom = "Bavard", couleur = { 92, 160, 240 }, nb = 2, bonus = 0.14, aime = { "arriere", "bas", "capot", "toit", "jantes" },
+		salut = "Ah, vous voilà ! Figurez-vous qu'un pigeon a visé ma voiture ce matin...",
+		content = "Superbe ! Je vais en parler à tous mes voisins !", decu = "Mon cousin aurait fait mieux, et pourtant, mon cousin...",
+		remarques = { "Et là, je lui ai dit...", "Vous ai-je parlé de mon chat ?", "Mon voisin va être jaloux !" } },
+}
+-- LES DEMANDES. phrase = ce que dit le client, court = liste à cocher, conseil = réponse à « Un conseil ? »
+C.Demandes = {
+	jantes = { phrase = "Je veux des jantes impeccables.", court = "Jantes parfaites", conseil = "Brosse les 4 jantes jusqu'au bout, sans passer l'étape." },
+	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Pose l'échelle, et frotte plus longtemps les taches sombres du toit." },
+	capot = { phrase = "Il y a plein de moucherons collés sur le capot.", court = "Capot impeccable", conseil = "Frotte plus longtemps les taches sombres du capot." },
+	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
+	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },
+	soin = { phrase = "Ne sautez aucune étape, je le verrai.", court = "Aucune étape sautée", conseil = "Ne passe pas à l'étape suivante avant la fin." },
+	vite = { phrase = "Il faut avoir fini à temps !", court = "Finir à temps", conseil = "Commence par les grandes surfaces. Le chrono tourne déjà !" },
+	mousse = { phrase = "Je veux cette mousse : %s !", court = "%s", conseil = "Prends la bonne mousse à l'arrière de ton camion avant de commencer." },
+	buse = { phrase = "Pour le rinçage, prenez la %s.", court = "Rincer : %s", conseil = "Change de buse à l'arrière de ton camion avant de rincer." },
+}
+C.TEMPS_PRESSE = { fixe = 90, parPoint = 0.3 } -- secondes laissées par un client pressé (+ selon la taille de la voiture)
+C.PARI = 0.3          -- pari : +30 % si tout est respecté, −30 % sinon
+C.SERIE = { bonus = 0.03, max = 10 } -- chaque 5 étoiles d'affilée ajoute 3 % (30 % au maximum)
+C.VIP = { chance = 0.12, paye = 2 }  -- clients VIP : rares, payés double
+C.CADEAU = { parJour = 0.6, joursMax = 7 } -- cadeau du jour, plus gros si on revient chaque jour
+
 -- PACKS DE PIÈCES EN ROBUX : crée les produits sur create.roblox.com puis colle leur numéro (id).
 -- Tant que les id sont à 0, rien n'est affiché dans le jeu.
 C.Packs = {

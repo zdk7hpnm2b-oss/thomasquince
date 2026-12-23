@@ -17,6 +17,7 @@ Au lancement, les véhicules ont une forme simple. Les belles carrosseries les r
 | Choisir un client | T (ou l'ordinateur de l'atelier) | bouton vert | flèche haut |
 | Maison, camion et matériel | B (ou l'établi, la borne, le panneau de la maison) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
+| Parler au client | T | toucher « Parler » | croix haut |
 | Poser l'échelle là où je suis | E | bouton orange | X |
 | Prendre un objet du camion | viser et cliquer | toucher | viser et R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
@@ -61,6 +62,12 @@ Pour refabriquer le fichier Studio :
 ## 🚚 À l'arrière du camion
 
 Chaque joueur clique sur les objets de **son** camion : 5 mousses, 5 buses, 10 peintures et une tablette pour la boutique. Réglages : `C.Buses` et `C.Peintures` (`Config.luau`).
+
+## 🗣️ Les clients
+
+Chaque client a un caractère (cool, maniaque, pressé, influenceur, collectionneur, bavard) et 1 à 3 demandes. On va lui parler, on coche ses demandes pendant le lavage, il inspecte à la fin. Chaque demande respectée augmente la paye, mais seulement si on lui a parlé.
+
+Tout se règle dans `Config.luau` : `C.Caracteres` (phrases, nombre de demandes, bonus), `C.Demandes`, `C.TEMPS_PRESSE`, `C.PARI`, `C.SERIE` (5 étoiles d'affilée), `C.VIP` et `C.CADEAU` (cadeau du jour).
 
 ## 🏆 Classement et prix
 

@@ -542,13 +542,14 @@ function D.chezClient(parent, q, sol)
 	end
 
 	-- Le client et sa bulle
-	local place = sol * CFrame.new(11.5, 0.2, -9) * CFrame.Angles(0, math.rad(215), 0)
+	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
 	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
 	if not tete then
 		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), PEAUX[1])
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
 	end
 	local bulle = Instance.new("BillboardGui")
+	bulle.Name = "Bulle"
 	bulle.Size = UDim2.fromOffset(280, 60)
 	bulle.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
 	bulle.MaxDistance = 60
@@ -568,7 +569,14 @@ function D.chezClient(parent, q, sol)
 	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 9), UDim.new(0, 9)
 	marge.Parent = texte
-	return texte, jouer
+	local parler = Instance.new("ProximityPrompt")
+	parler.Name = "Parler"
+	parler.ActionText, parler.ObjectText = "Parler", "Client"
+	parler.MaxActivationDistance, parler.RequiresLineOfSight = 14, false
+	parler.KeyboardKeyCode, parler.GamepadKeyCode = Enum.KeyCode.T, Enum.KeyCode.DPadUp
+	parler.Enabled = false -- ouvert quand le laveur est arrivé
+	parler.Parent = tete
+	return texte, jouer, parler
 end
 
 ---------------------------------------------------------------

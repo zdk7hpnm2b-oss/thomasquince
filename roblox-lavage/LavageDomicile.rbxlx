@@ -509,6 +509,52 @@ C.Reactions = {
 C.Salete = { { nom = "Un peu sale", bonus = 1 }, { nom = "Sale", bonus = 1.2 }, { nom = "Très sale", bonus = 1.5 } }
 C.Prenoms = { "M. Martin", "Mme Petit", "Karim", "Léa", "M. Dubois", "Mme Garcia", "Hugo", "Inès", "M. Moreau", "Mme Rossi", "Tom", "Sofia" }
 
+-- LE CARACTÈRE DES CLIENTS. nb = nombre de demandes, bonus = part de la paye gagnée par demande respectée.
+-- aime = demandes possibles (la première est toujours choisie si « fixe » est vrai)
+C.Caracteres = {
+	{ nom = "Cool", couleur = { 92, 200, 130 }, nb = 1, bonus = 0.12, aime = { "jantes", "capot", "toit", "bas" },
+		salut = "Salut ! Prends ton temps, je ne suis pas difficile.",
+		content = "Nickel, merci ! T'es au top.", decu = "Bon... c'est pas grave, ça roule quand même.",
+		remarques = { "Tranquille, y a pas le feu.", "Ça sent bon ta mousse !", "Pas mal du tout !" } },
+	{ nom = "Maniaque", couleur = { 226, 74, 74 }, nb = 3, bonus = 0.16, aime = { "soin", "toit", "bas", "arriere", "capot", "jantes" }, fixe = true,
+		salut = "Bonjour. Je vous préviens : je vérifie TOUT, dans les moindres recoins.",
+		content = "J'ai cherché une trace partout... et je n'ai rien trouvé. Bravo.", decu = "Je le savais. Ce n'est pas ce que j'avais demandé.",
+		remarques = { "Vous avez oublié un coin, là.", "Je vous regarde...", "Attention aux finitions !" } },
+	{ nom = "Pressé", couleur = { 244, 150, 40 }, nb = 2, bonus = 0.18, aime = { "vite", "jantes", "capot", "arriere" }, fixe = true,
+		salut = "Ah, enfin ! J'ai un rendez-vous, il faut faire vite !",
+		content = "Déjà fini ? Incroyable, je serai à l'heure !", decu = "Bon, je suis en retard maintenant...",
+		remarques = { "C'est bientôt fini ?", "Tic, tac, tic, tac...", "Je dois partir, moi !" } },
+	{ nom = "Influenceur", couleur = { 232, 92, 190 }, nb = 2, bonus = 0.16, aime = { "mousse", "jantes", "capot", "toit" }, fixe = true,
+		salut = "Coucou ! Je filme tout pour mes abonnés, alors il faut que ce soit BEAU.",
+		content = "Oh là là, cette vidéo va exploser !", decu = "Je vais devoir couper cette partie au montage...",
+		remarques = { "Continue, c'est trop satisfaisant !", "Attends, je zoome !", "Mes abonnés adorent !" } },
+	{ nom = "Collectionneur", couleur = { 226, 176, 60 }, nb = 2, bonus = 0.2, aime = { "buse", "soin", "bas", "toit", "arriere" }, fixe = true,
+		salut = "Bonjour. Cette voiture, c'est toute ma vie. Traitez-la avec respect.",
+		content = "Elle est comme au premier jour. J'en ai la larme à l'œil.", decu = "Ma pauvre voiture... je suis déçu.",
+		remarques = { "Doucement, elle est précieuse.", "Vous savez ce que vous faites ?", "Quelle beauté..." } },
+	{ nom = "Bavard", couleur = { 92, 160, 240 }, nb = 2, bonus = 0.14, aime = { "arriere", "bas", "capot", "toit", "jantes" },
+		salut = "Ah, vous voilà ! Figurez-vous qu'un pigeon a visé ma voiture ce matin...",
+		content = "Superbe ! Je vais en parler à tous mes voisins !", decu = "Mon cousin aurait fait mieux, et pourtant, mon cousin...",
+		remarques = { "Et là, je lui ai dit...", "Vous ai-je parlé de mon chat ?", "Mon voisin va être jaloux !" } },
+}
+-- LES DEMANDES. phrase = ce que dit le client, court = liste à cocher, conseil = réponse à « Un conseil ? »
+C.Demandes = {
+	jantes = { phrase = "Je veux des jantes impeccables.", court = "Jantes parfaites", conseil = "Brosse les 4 jantes jusqu'au bout, sans passer l'étape." },
+	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Pose l'échelle, et frotte plus longtemps les taches sombres du toit." },
+	capot = { phrase = "Il y a plein de moucherons collés sur le capot.", court = "Capot impeccable", conseil = "Frotte plus longtemps les taches sombres du capot." },
+	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
+	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },
+	soin = { phrase = "Ne sautez aucune étape, je le verrai.", court = "Aucune étape sautée", conseil = "Ne passe pas à l'étape suivante avant la fin." },
+	vite = { phrase = "Il faut avoir fini à temps !", court = "Finir à temps", conseil = "Commence par les grandes surfaces. Le chrono tourne déjà !" },
+	mousse = { phrase = "Je veux cette mousse : %s !", court = "%s", conseil = "Prends la bonne mousse à l'arrière de ton camion avant de commencer." },
+	buse = { phrase = "Pour le rinçage, prenez la %s.", court = "Rincer : %s", conseil = "Change de buse à l'arrière de ton camion avant de rincer." },
+}
+C.TEMPS_PRESSE = { fixe = 90, parPoint = 0.3 } -- secondes laissées par un client pressé (+ selon la taille de la voiture)
+C.PARI = 0.3          -- pari : +30 % si tout est respecté, −30 % sinon
+C.SERIE = { bonus = 0.03, max = 10 } -- chaque 5 étoiles d'affilée ajoute 3 % (30 % au maximum)
+C.VIP = { chance = 0.12, paye = 2 }  -- clients VIP : rares, payés double
+C.CADEAU = { parJour = 0.6, joursMax = 7 } -- cadeau du jour, plus gros si on revient chaque jour
+
 -- PACKS DE PIÈCES EN ROBUX : crée les produits sur create.roblox.com puis colle leur numéro (id).
 -- Tant que les id sont à 0, rien n'est affiché dans le jeu.
 C.Packs = {
@@ -1131,13 +1177,14 @@ function D.chezClient(parent, q, sol)
 	end
 
 	-- Le client et sa bulle
-	local place = sol * CFrame.new(11.5, 0.2, -9) * CFrame.Angles(0, math.rad(215), 0)
+	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
 	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
 	if not tete then
 		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), PEAUX[1])
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
 	end
 	local bulle = Instance.new("BillboardGui")
+	bulle.Name = "Bulle"
 	bulle.Size = UDim2.fromOffset(280, 60)
 	bulle.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
 	bulle.MaxDistance = 60
@@ -1157,7 +1204,14 @@ function D.chezClient(parent, q, sol)
 	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 9), UDim.new(0, 9)
 	marge.Parent = texte
-	return texte, jouer
+	local parler = Instance.new("ProximityPrompt")
+	parler.Name = "Parler"
+	parler.ActionText, parler.ObjectText = "Parler", "Client"
+	parler.MaxActivationDistance, parler.RequiresLineOfSight = 14, false
+	parler.KeyboardKeyCode, parler.GamepadKeyCode = Enum.KeyCode.T, Enum.KeyCode.DPadUp
+	parler.Enabled = false -- ouvert quand le laveur est arrivé
+	parler.Parent = tete
+	return texte, jouer, parler
 end
 
 ---------------------------------------------------------------
@@ -2047,12 +2101,29 @@ function L.points(style, sol)
 		local k = #points + 1
 		local base = sol * CFrame.fromMatrix(pos, n, z:Cross(n), z) -- X sort de la carrosserie, Y monte le long
 		points[k] = {
-			e = 0, q = 0, base = base, position = base.Position, normale = base.RightVector,
+			loc = pos, nloc = n, avant = pos.Z / f.L, e = 0, q = 0, base = base, position = base.Position, normale = base.RightVector,
 			haut = pos.Y / f.H, libre = pos.Y - f.bas, -- libre = hauteur au-dessus du bas de caisse
 			 raide = math.abs(n.Y) < 0.8, h1 = k * 0.618034 % 1, h2 = k * 0.754878 % 1,
 		}
 	end
 	return points
+end
+
+-- Les zones que le client peut demander. Leur saleté est incrustée : il faut frotter plus longtemps.
+L.ZONES = {
+	toit = function(p) return p.haut > 0.86 and p.nloc.Y > 0.6 end,
+	capot = function(p) return p.avant > 0.2 and p.haut < 0.86 and p.nloc.Y > 0.6 end,
+	arriere = function(p) return p.avant < -0.42 and p.nloc.Z < -0.4 end,
+	bas = function(p) return p.libre < 0.8 and math.abs(p.nloc.X) > 0.6 end,
+}
+function L.marquer(points, zones)
+	for zone, dedans in L.ZONES do
+		if string.find(zones, zone, 1, true) then
+			for _, p in points do
+				if dedans(p) then p.tenace = 2 end
+			end
+		end
+	end
 end
 
 function L.roues(style, sol)
@@ -2089,7 +2160,7 @@ function L.frapper(points, etape, position, axe, r)
 			local a, m = d:Dot(axe), d:Dot(d)
 			local loin = a * a / (long * long) + math.max(0, m - a * a) / (large * large)
 			if loin <= 1 then
-				p.q += r.force * (1 - 0.6 * loin) -- plus fort au centre qu'au bord
+				p.q += r.force * (1 - 0.6 * loin) / (if etape == 2 and p.tenace then p.tenace else 1) -- plus fort au centre qu'au bord
 				if p.q >= 1 then p.e, p.q = apres, 0 end
 				table.insert(touches, p)
 			end
@@ -2141,7 +2212,7 @@ end
 
 -- La boue est épaisse en bas de caisse, et devient une fine poussière vers le toit
 local function poserBoue(part, p, salete, k)
-	local bas = p.haut < 0.24 + salete * 0.13 + p.h1 * 0.14
+	local bas = p.tenace ~= nil or p.haut < 0.24 + salete * 0.13 + p.h1 * 0.14
 	local coulure = if bas and p.raide then 1.2 + p.h2 * 0.7 else 1.1
 	local long = (0.68 + p.h1 * 0.3) * coulure
 	if p.raide or p.libre < 0.6 then long = math.min(long, math.max(0.4, p.libre * 1.6)) end -- ne dépasse jamais sous la voiture
@@ -2150,6 +2221,7 @@ local function poserBoue(part, p, salete, k)
 	part.Transparency = 1 - k * (if bas then 0.55 + p.h1 * 0.25 else 0.1 + salete * 0.06 + p.h2 * 0.08)
 end
 local function teinteBoue(p)
+	if p.tenace then return rgb(48, 38, 28):Lerp(rgb(86, 66, 44), p.h2 * 0.6) end
 	return BOUE:Lerp(if p.h1 > 0.5 then rgb(130, 104, 74) else rgb(84, 64, 44), p.h2 * 0.5)
 end
 
@@ -2166,11 +2238,12 @@ local V = {}
 V.__index = V
 local MAX_COULURES = 70
 
-function L.rendu(parent, style, sol, salete, couleur)
+function L.rendu(parent, style, sol, salete, couleur, zones)
 	local v = setmetatable({
 		parent = parent, points = L.points(style, sol), roues = L.roues(style, sol), salete = salete, couleur = couleur,
 		sol = sol.Position.Y, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
 	}, V)
+	L.marquer(v.points, zones or "")
 	for i, p in v.points do
 		p.i, p.vu, p.recu = i, { k = 1, m = 0, vm = 0, w = 0, g = 0, s = 0 }, -10
 		p.a = galet(parent, teinteBoue(p), M.Mud)
@@ -3300,6 +3373,49 @@ local function publier(ch)
 	end
 end
 
+-- LES DEMANDES DU CLIENT : où en est chacune ? ok = respectée, rate = ratée, part = avancée de 0 à 1
+local function bilan(ch, fini)
+	local liste = {}
+	for i, dem in ch.demandes do
+		local cle, ok, rate, part, reste = dem.cle, false, false, 0, nil
+		if L.ZONES[cle] then
+			local propres, total = 0, 0
+			for _, p in ch.plaques do
+				if L.ZONES[cle](p) then
+					total += 1
+					part += (p.e + p.q) / 4
+					if p.e == 4 then propres += 1 end
+				end
+			end
+			part = if total > 0 then part / total else 1
+			ok = total == 0 or propres / total >= 0.98
+		elseif cle == "jantes" then
+			ok = true
+			for _, j in ch.jantes do
+				part += (1 - j.pv) / #ch.jantes
+				if j.pv > 0 then ok = false end
+			end
+			rate = ch.etape > 3 and not ok
+		elseif cle == "soin" then
+			rate = ch.saute == true
+			ok = fini and not rate
+			part = (ch.etape - 1 + ch.progression) / #C.Etapes
+		elseif cle == "vite" then
+			reste = math.max(0, ch.limite - (os.clock() - ch.debut))
+			rate = reste <= 0
+			ok = fini and not rate
+		else -- bonne mousse, bonne buse
+			local e = if cle == "mousse" then 1 else 4
+			part = if dem.coups > 0 then dem.bons / dem.coups else 0
+			ok = (ch.etape > e or fini) and part >= 0.8
+			rate = (ch.etape > e or fini) and not ok
+		end
+		if fini and not ok then rate = true end
+		liste[i] = { cle = cle, court = dem.court, phrase = dem.phrase, conseil = C.Demandes[cle].conseil, ok = ok, rate = rate, part = part, reste = reste }
+	end
+	return liste
+end
+
 local function envoyer(joueur)
 	local d = donnees[joueur]
 	if not d then return end
@@ -3307,7 +3423,9 @@ local function envoyer(joueur)
 	local ch = d.chantier
 	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
-		choix = d.choix,
+		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
+		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
+			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
 		etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
@@ -3468,10 +3586,40 @@ local function proposer(d)
 		d.offres[i] = {
 			quartier = quartier, modele = modele, salete = salete,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
+			-- La toute première cliente est toujours facile à satisfaire
+			caractere = if d.lavages == 0 then 1 else math.random(1, #C.Caracteres),
 			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
 			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
 		}
+		local o = d.offres[i]
+		if i == 1 and d.lavages >= 3 and math.random() < C.VIP.chance then
+			o.vip = true
+			o.paye *= C.VIP.paye
+		end
 	end
+end
+
+-- Tire au sort ce que veut le client, selon son caractère
+local function inventerDemandes(d, offre)
+	local car = C.Caracteres[offre.caractere]
+	local reste, demandes = table.clone(car.aime), {}
+	for i = 1, math.min(3, car.nb + if offre.vip then 1 else 0) do
+		local cle = table.remove(reste, if i == 1 and car.fixe then 1 else math.random(1, #reste))
+		local dem = { cle = cle, coups = 0, bons = 0 }
+		local nom
+		if cle == "mousse" then -- seulement une mousse que le joueur possède
+			dem.valeur = math.random(1, d.niveaux.mousse)
+			nom = C.Boutique[3].niveaux[dem.valeur]
+		elseif cle == "buse" then
+			dem.valeur = ({ 1, 2, 4 })[math.random(1, 3)]
+			nom = string.lower(C.Buses[dem.valeur].nom)
+		end
+		local texte = C.Demandes[cle]
+		dem.phrase = if nom then string.format(texte.phrase, nom) else texte.phrase
+		dem.court = if nom then string.format(texte.court, nom) else texte.court
+		demandes[i] = dem
+	end
+	return demandes
 end
 
 local function viderChantier(d)
@@ -3515,7 +3663,7 @@ local function commencer(joueur, offre)
 	local ancien = d.dossier
 	local dossier = Instance.new("Folder")
 	dossier.Name = tostring(joueur.UserId)
-	local bulle, jouer = D.chezClient(dossier, q, d.terrain.sol)
+	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol)
 	local lavable = Instance.new("Folder")
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
@@ -3526,6 +3674,9 @@ local function commencer(joueur, offre)
 	lavable:SetAttribute("sol", sol)
 	lavable:SetAttribute("salete", offre.salete)
 	lavable:SetAttribute("mousse", d.choix.mousse)
+	local demandes, zones = inventerDemandes(d, offre), {}
+	for _, dem in demandes do table.insert(zones, dem.cle) end
+	lavable:SetAttribute("zones", table.concat(zones, ","))
 	lavable:SetAttribute("joueur", joueur.UserId)
 	if donnees[joueur] ~= d then -- parti pendant le trajet
 		dossier:Destroy()
@@ -3534,13 +3685,17 @@ local function commencer(joueur, offre)
 	if ancien then ancien:Destroy() end
 	d.dossier = dossier
 	dossier.Parent = chantiers
-	bulle.Text = "Bonjour ! Ma " .. v.nom .. " est " .. string.lower(C.Salete[offre.salete].nom) .. "..."
+	bulle.Text = "Bonjour ! Venez me voir une minute."
 	d.lieu = "client"
 	d.offres, d.resultat = nil, nil
 	d.chantier = {
 		offre = offre, voiture = v, salete = offre.salete, plaques = L.points(v.style, sol), jantes = L.roues(v.style, sol), lavable = lavable, publie = {}, bulle = bulle,
 		forme = Formes[v.style], sol = sol, jouer = jouer, peinture = peinture, cire = d.niveaux.cire,
 	}
+	local ch = d.chantier
+	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
+	ch.limite = C.TEMPS_PRESSE.fixe + C.TEMPS_PRESSE.parPoint * #ch.plaques
+	L.marquer(ch.plaques, table.concat(zones, ","))
 	preparerEtape(d.chantier, 1)
 	publier(d.chantier)
 	poserEchelle(d, Vector3.new(20, 0, 0))
@@ -3549,6 +3704,8 @@ local function commencer(joueur, offre)
 	task.wait(math.max(0, arrivee - os.clock()))
 	if donnees[joueur] ~= d then return end
 	d.phase = "travail"
+	ch.debut = os.clock()
+	parler.Enabled = true
 	envoyer(joueur)
 	if jouer then jouer(507770239, false) end -- le client dit bonjour
 end
@@ -3580,6 +3737,19 @@ local function terminer(joueur)
 	end
 	local paye = math.floor(ch.offre.paye * C.PartPayee[etoiles])
 	local pourboire = if etoiles == 5 then math.floor(ch.offre.paye * C.Pourboire[d.niveaux.cire]) else 0
+	-- Le client inspecte ce qu'il avait demandé (il faut lui avoir parlé pour toucher le bonus)
+	local car = C.Caracteres[ch.offre.caractere]
+	local inspection, reussies = bilan(ch, true), 0
+	for _, i in inspection do
+		if i.ok then reussies += 1 end
+	end
+	local tout = reussies == #inspection
+	local bonus = if ch.parle then math.floor(paye * car.bonus * reussies) else 0
+	local pari = if ch.pari then math.floor(paye * C.PARI) * (if tout then 1 else -1) else 0
+	d.serie = if etoiles == 5 then d.serie + 1 else 0
+	local bonusSerie = math.floor(paye * C.SERIE.bonus * math.clamp(d.serie - 1, 0, C.SERIE.max))
+	local reaction = if etoiles <= 2 then C.Reactions[etoiles] elseif not ch.parle then C.Reactions[etoiles]
+		elseif tout then car.content elseif reussies == 0 then car.decu else C.Reactions[etoiles]
 	local xp = math.floor(ch.offre.xp * C.PartXp[etoiles])
 	local avant, niveauAvant, prime = C.QuartierDebloque(d.niveau), d.niveau, 0
 	d.xp += xp
@@ -3588,16 +3758,19 @@ local function terminer(joueur)
 		d.niveau += 1
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
-	d.argent += paye + pourboire + prime
-	d.gagne += paye + pourboire + prime
+	local total = paye + pourboire + prime + bonus + pari + bonusSerie
+	d.argent += total
+	d.gagne += total
 	d.lavages += 1
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
-	ch.bulle.Text = C.Reactions[etoiles]
+	ch.bulle.Text = reaction
+	ch.parler.Enabled = false
 	if ch.jouer and etoiles >= 4 then ch.jouer(507770677, false) end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
-		reaction = C.Reactions[etoiles], client = ch.offre.client,
+		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
+		serie = d.serie, bonusSerie = bonusSerie,
 		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
@@ -3615,6 +3788,8 @@ local function etapeSuivante(joueur)
 		terminer(joueur)
 	else
 		preparerEtape(ch, ch.etape + 1)
+		local remarques = C.Caracteres[ch.offre.caractere].remarques
+		ch.bulle.Text = remarques[math.random(1, #remarques)]
 		envoyer(joueur)
 	end
 end
@@ -3637,6 +3812,12 @@ local function utiliser(joueur, position, axe)
 	if ch.etape == 3 then
 		L.frapperRoue(ch.jantes, position, C.ForceBrosse[d.niveaux.brosse])
 	else
+		for _, dem in ch.demandes do -- le client regarde quelle mousse et quelle buse on utilise
+			if (dem.cle == "mousse" and ch.etape == 1) or (dem.cle == "buse" and ch.etape == 4) then
+				dem.coups += 1
+				if d.choix[dem.cle] == dem.valeur then dem.bons += 1 end
+			end
+		end
 		L.frapper(ch.plaques, ch.etape, position, axe, L.reglage(ch.etape, d.niveaux, d.choix.buse, ch.salete))
 	end
 
@@ -3684,11 +3865,34 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 	local disponible = d.phase == "libre" or d.phase == "resultat"
 	if action == "suivant" then
 		if d.phase == "travail" and d.chantier.progression >= C.PASSER_DES then
+			d.chantier.saute = true
 			etapeSuivante(joueur)
 		end
 	elseif action == "rentrer" then
 		if d.lieu == "client" and (disponible or d.phase == "travail") then
 			rentrer(joueur)
+		end
+	elseif action == "parler" then
+		local ch, perso = d.chantier, joueur.Character
+		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
+			ch.parle = true
+			ch.bulle.Text = "Merci de m'écouter !"
+			envoyer(joueur)
+		end
+	elseif action == "pari" then
+		-- Le pari se prend avant de commencer à frotter
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.etape == 1 then
+			d.chantier.pari = true
+			d.chantier.bulle.Text = "Pari tenu !"
+			envoyer(joueur)
+		end
+	elseif action == "cadeau" then
+		if d.cadeau then
+			d.argent += d.cadeau
+			d.cadeau = nil
+			d.jourCadeau = d.aujourdhui
+			afficherCarriere(d)
+			envoyer(joueur)
 		end
 	elseif action == "echelle" then
 		local perso, maintenant = joueur.Character, os.clock()
@@ -3749,7 +3953,7 @@ local function sauver(joueur)
 	return (pcall(function()
 		magasin:SetAsync("j_" .. joueur.UserId, {
 			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus,
+			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours,
 		})
 	end))
 end
@@ -3831,6 +4035,12 @@ local function arrivee(joueur)
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
 		peutSauver = lu,
 	}
+	d.serie, d.jours, d.jourCadeau = s.serie or 0, s.jours or 0, s.jourCadeau or 0
+	d.aujourdhui = os.time() // 86400
+	if lu and d.jourCadeau < d.aujourdhui then -- cadeau du jour : il grossit si on revient tous les jours
+		d.jours = if d.jourCadeau == d.aujourdhui - 1 then math.min(C.CADEAU.joursMax, d.jours + 1) else 1
+		d.cadeau = math.floor(C.Quartiers[C.QuartierDebloque(d.niveau)].paye * (1 + C.CADEAU.parJour * d.jours))
+	end
 	donnees[joueur] = d
 	proposer(d)
 	construireBase(joueur)
@@ -4123,6 +4333,10 @@ end
 local bEchelle = boutonIcone(262, 58, "ameliorer", if tactile then "Échelle ici" else "Échelle ici  [E]", 22, rgb(224, 138, 24), echelleIci)
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
+local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 394), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
+I.icone(bCadeau, "argent", 10, 8, 48)
+local tCadeau = texte(bCadeau, 68, 0, 194, 64, "", 19, BLANC, GRAS, true)
+
 ---------------------------------------------------------------
 -- PENDANT LE LAVAGE
 ---------------------------------------------------------------
@@ -4143,6 +4357,20 @@ end
 local bSuivant = bouton(gui, HAUT, UDim2.new(0.5, 0, 0, 234), UDim2.fromOffset(290, 48), if tactile then "Étape suivante" else "Étape suivante  [F]", 20, VERT, function()
 	evAction:FireServer("suivant")
 end)
+-- Ce que veut le client : liste à cocher, à droite de l'écran
+local fListe = cadre(gui, Vector2.new(1, 0), UDim2.new(1, -20, 0, 58), UDim2.fromOffset(312, 100), FOND, 18, 0.1)
+contour(fListe, TRAIT, 1.5, 0.4)
+I.icone(fListe, "clients", 10, 8, 42)
+local lNom = texte(fListe, 60, 6, 240, 26, "", 20, BLANC, GRAS, true)
+local lCaractere = texte(fListe, 60, 31, 240, 20, "", 16, OR, NORMAL, true)
+local lLignes = {}
+for i = 1, 3 do
+	local l = cadre(fListe, HAUT_GAUCHE, UDim2.fromOffset(10, 60 + (i - 1) * 46), UDim2.fromOffset(292, 40), CARTE, 11)
+	lLignes[i] = { cadre = l, nom = texte(l, 42, 1, 184, 32, "", 16, BLANC, NORMAL, true), part = texte(l, 228, 1, 58, 32, "", 16, CYAN),
+		icone = I.icone(l, "coche", 8, 6, 26), rond = contour(cadre(l, HAUT_GAUCHE, UDim2.fromOffset(12, 10), UDim2.fromOffset(18, 18), FOND, "rond"), GRIS, 2),
+		barre = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(42, 33), UDim2.fromOffset(0, 3), CYAN, 2) }
+end
+local lPari = texte(fListe, 12, 0, 288, 24, "", 16, OR)
 local viseur = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(26, 26), BLANC, "rond", 1)
 viseur.Interactable = false
 local traitViseur = contour(viseur, BLANC, 2.5, 0.2)
@@ -4199,6 +4427,11 @@ for i = 1, 3 do
 	for k = 1, 3 do -- jauge de saleté : 3 taches de boue
 		carte.salete[k] = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(234 + (k - 1) * 36, 288), UDim2.fromOffset(30, 12), GRIS, 6)
 	end
+	local pastille = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 18), UDim2.fromOffset(150, 32), GRIS, 10)
+	carte.pastille, carte.caractere = pastille, texte(pastille, 0, 0, 150, 32, "", 17)
+	carte.vip = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(212, 18), UDim2.fromOffset(120, 32), OR, 10)
+	I.icone(carte.vip, "couronne", 6, 2, 28)
+	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
 	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
 		montrer(nil)
 		evAction:FireServer("accepter", i)
@@ -4274,8 +4507,47 @@ for i, pack in packs do -- seulement quand les produits Robux existent
 	end)
 end
 
+-- PARLER AU CLIENT : en bas de l'écran, pour voir son visage pendant qu'il parle
+local pDialogue, eDialogue = panneau(860, 330)
+pDialogue.AnchorPoint, pDialogue.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24)
+local dNom = texte(pDialogue, 28, 18, 340, 36, "", 28, BLANC, GRAS, true)
+local dPastille = cadre(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 58), UDim2.fromOffset(160, 30), GRIS, 10)
+local dCaractere = texte(dPastille, 0, 0, 160, 30, "", 17)
+local dBonus = texte(pDialogue, 400, 20, 432, 62, "", 18, OR, NORMAL)
+dBonus.TextXAlignment = Enum.TextXAlignment.Right
+local dTexte = texte(pDialogue, 28, 98, 804, 136, "", 22, BLANC, NORMAL, true)
+dTexte.TextYAlignment = Enum.TextYAlignment.Top
+local paroles = 0
+local function dire(contenu) -- le texte s'écrit lettre par lettre
+	paroles += 1
+	local moi = paroles
+	dTexte.Text, dTexte.MaxVisibleGraphemes = contenu, 0
+	task.spawn(function()
+		local total = utf8.len(contenu) or #contenu
+		for n = 0, total, 2 do
+			if paroles ~= moi then return end
+			dTexte.MaxVisibleGraphemes = n
+			if n % 8 == 0 then son("bulle", 0.12, 1.5 + math.random() * 0.4) end
+			task.wait(0.025)
+		end
+		if paroles == moi then dTexte.MaxVisibleGraphemes = -1 end
+	end)
+end
+local function souhaits(champ, debut)
+	local lignes = { debut }
+	for _, dem in etat.client.demandes do table.insert(lignes, "•  " .. dem[champ]) end
+	return table.concat(lignes, "\n")
+end
+bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 252), UDim2.fromOffset(258, 56), "C'est noté !", 22, VERT, function() montrer(nil) end).Modal = true
+bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(301, 252), UDim2.fromOffset(258, 56), "Un conseil ?", 22, BLEU, function()
+	if etat.client and etat.client.demandes then dire(souhaits("conseil", "Alors, écoutez-moi bien :")) end
+end)
+local bPari = bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(574, 252), UDim2.fromOffset(258, 56), "", 19, rgb(224, 138, 24), function()
+	evAction:FireServer("pari")
+end)
+
 -- Résultat : à droite, pour laisser voir la voiture briller
-local pResultat, eResultat = panneau(430, 600)
+local pResultat, eResultat = panneau(430, 780)
 pResultat.AnchorPoint = Vector2.new(1, 0.5)
 pResultat.Position = UDim2.new(1, -40, 0.5, 0)
 texte(pResultat, 20, 18, 390, 40, "VOITURE TERMINÉE !", 30)
@@ -4288,19 +4560,25 @@ for i = 1, 5 do
 end
 local rReaction = texte(pResultat, 26, 144, 378, 64, "", 20, BLANC, NORMAL)
 local rLignes = {}
-for i, nom in { "Propreté", "Payé", "Pourboire", "Expérience" } do
-	local l = cadre(pResultat, HAUT_GAUCHE, UDim2.fromOffset(26, 214 + (i - 1) * 46), UDim2.fromOffset(378, 40), CARTE, 12)
-	texte(l, 14, 0, 170, 40, nom, 18, DOUX, NORMAL, true)
-	rLignes[i] = texte(l, 190, 0, 174, 40, "", 22, if i == 1 then CYAN elseif i == 4 then rgb(150, 235, 180) else OR)
+for i, nom in { "Propreté", "Payé", "Pourboire", "Demandes", "Série", "Expérience" } do
+	local l = cadre(pResultat, HAUT_GAUCHE, UDim2.fromOffset(26, 306 + (i - 1) * 43), UDim2.fromOffset(378, 38), CARTE, 12)
+	texte(l, 14, 0, 170, 38, nom, 18, DOUX, NORMAL, true)
+	rLignes[i] = texte(l, 150, 0, 214, 38, "", 21, if i == 1 then CYAN elseif i == 6 then rgb(150, 235, 180) else OR)
+end
+-- L'inspection : ce que le client avait demandé
+local rInspection = {}
+for i = 1, 3 do
+	local l = cadre(pResultat, HAUT_GAUCHE, UDim2.fromOffset(26, 212 + (i - 1) * 30), UDim2.fromOffset(378, 28), FOND, nil, 1)
+	rInspection[i] = { cadre = l, icone = I.icone(l, "coche", 6, 1, 26), nom = texte(l, 42, 0, 330, 28, "", 18, BLANC, NORMAL, true) }
 end
 -- Photo « avant », en bas à gauche : la voiture propre tourne juste à côté
 local fAvant = cadre(gui, Vector2.new(0, 1), UDim2.new(0, 28, 1, -28), UDim2.fromOffset(372, 252), FOND, 18, 0.08)
 contour(fAvant, BLANC, 2.5, 0.1)
 local photoAvant = I.vitrine(fAvant, 10, 10, 352, 196, 12, rgb(208, 222, 240), rgb(176, 190, 206))
 texte(fAvant, 0, 208, 372, 38, "AVANT", 24)
-local rNouveau = texte(pResultat, 26, 402, 378, 58, "", 19, OR)
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 466), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end).Modal = true
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 534), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
+local rNouveau = texte(pResultat, 26, 566, 378, 54, "", 19, OR)
+bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 632), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end).Modal = true
+bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 706), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
 
 -- Grande annonce (niveau supérieur, étape finie)
 local annonce = texte(gui, 0, 0, 900, 90, "", 60)
@@ -4494,7 +4772,7 @@ end
 ---------------------------------------------------------------
 -- METTRE L'ÉCRAN À JOUR
 ---------------------------------------------------------------
-local PANNEAUX = { clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
+local PANNEAUX = { dialogue = { pDialogue, eDialogue }, clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
 
 -- Photo d'une offre : la vraie voiture, sale, devant la maison du client
 local function photographier(photo, q, v, salete)
@@ -4526,6 +4804,9 @@ local function montrerOffres()
 		photographier(c.photo, q, v, o.salete)
 		c.quartier.Text = q.nom
 		c.voiture.Text = v.nom
+		local car = C.Caracteres[o.caractere]
+		c.pastille.BackgroundColor3, c.caractere.Text = C.RGB(car.couleur), car.nom
+		c.vip.Visible = o.vip == true
 		c.client.Text = o.client .. "  •  " .. C.Salete[o.salete].nom
 		for k, tache in c.salete do
 			tache.BackgroundColor3 = if k <= o.salete then BOUE else rgb(52, 60, 80)
@@ -4605,6 +4886,8 @@ local function rafraichir()
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
+	bCadeau.Visible = calme and etat.cadeau ~= nil
+	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile
@@ -4622,7 +4905,7 @@ local function rafraichir()
 	local but = C.XpPour(etat.niveau)
 	tXp.Text = string.format("%d / %d XP", etat.xp, but)
 	animer(barreXp, 0.5, { Size = UDim2.fromScale(math.clamp(etat.xp / but, 0, 1), 1) })
-	tNote.Text = if etat.lavages > 0 then string.format("%.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") else "Premier client !"
+	tNote.Text = if etat.lavages > 0 then string.format("%.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") .. (if etat.serie >= 2 then "  •  série " .. etat.serie else "") else "Premier client !"
 
 	if travail then
 		local e = C.Etapes[etat.etape]
@@ -4641,6 +4924,37 @@ local function rafraichir()
 			end
 		end
 		montrerOutil(e.cle, etat.niveaux[e.cle])
+	end
+
+	-- Le client et sa liste
+	local cl = etat.client
+	fListe.Visible = libre and cl ~= nil
+	if travail and cl then
+		local car = C.Caracteres[cl.caractere]
+		lNom.Text, lCaractere.Text = cl.nom, if cl.parle then car.nom .. (if cl.vip then "  •  VIP" else "") elseif tactile then "Va lui parler !" else "Va lui parler !  [T]"
+		local n = 0
+		for i, l in lLignes do
+			local dem = cl.demandes and cl.demandes[i]
+			l.cadre.Visible = dem ~= nil
+			if dem then
+				n = i
+				local fini = dem.ok or dem.rate
+				l.nom.Text = dem.court
+				l.nom.TextColor3 = if dem.ok then rgb(150, 235, 180) elseif dem.rate then rgb(255, 140, 130) else BLANC
+				l.icone.Visible, l.rond.Parent.Visible = fini, not fini
+				if fini then I.changer(l.icone, if dem.ok then "coche" else "fermer") end
+				l.part.Text = if fini or dem.reste then "" else math.floor(dem.part * 100) .. "%"
+				l.barre.Size = UDim2.fromOffset(if fini or dem.reste then 0 else 184 * math.clamp(dem.part, 0, 1), 3)
+			end
+		end
+		lPari.Text = if cl.pari then "Pari en cours : + ou - " .. C.PARI * 100 .. " %" else ""
+		lPari.Position = UDim2.fromOffset(12, 60 + n * 46)
+		fListe.Size = UDim2.fromOffset(312, 64 + n * 46 + if cl.pari then 26 else 0)
+		dNom.Text, dCaractere.Text = cl.nom, car.nom .. (if cl.vip then " VIP" else "")
+		dPastille.BackgroundColor3 = C.RGB(car.couleur)
+		dBonus.Text = "+" .. math.round(car.bonus * 100) .. " % de paye pour chaque\ndemande respectée"
+		bPari.Text = if cl.pari then "Pari tenu !" else "Je parie !  (+ ou - " .. C.PARI * 100 .. " %)"
+		bPari.Visible = cl.pari or etat.etape == 1
 	end
 
 	-- Place parmi les laveurs du serveur
@@ -4684,7 +4998,7 @@ local rendus = {}
 local function suivre(dossier)
 	local lavable = dossier:WaitForChild("Lavable", 10)
 	if not lavable or rendus[lavable] or not lavable:GetAttribute("style") then return end
-	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]))
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"))
 	rendus[lavable] = v
 	local function lire(nom)
 		local valeur, t = lavable:GetAttribute(nom), os.clock()
@@ -4765,7 +5079,20 @@ local function finDeVoiture(r)
 	rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	rLignes[2].Text = nombre(r.paye) .. " $"
 	rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
-	rLignes[4].Text = "+" .. r.xp .. " XP"
+	local demande = r.bonus + r.pari
+	rLignes[4].Text = if not r.parle then "pas parlé !" else (if demande < 0 then "" else "+") .. nombre(demande) .. " $"
+	rLignes[4].TextColor3 = if demande < 0 then rgb(255, 110, 100) elseif r.parle then OR else DOUX
+	rLignes[5].Text = if r.serie >= 2 then r.serie .. " x 5 étoiles  +" .. nombre(r.bonusSerie) .. " $" elseif r.serie == 1 then "1 x 5 étoiles" else "à refaire !"
+	rLignes[5].TextSize = 17
+	rLignes[6].Text = "+" .. r.xp .. " XP"
+	for i, l in rInspection do
+		local dem = r.inspection[i]
+		l.cadre.Visible = dem ~= nil
+		if dem then
+			I.changer(l.icone, if dem.ok then "coche" else "fermer")
+			l.nom.Text, l.nom.TextColor3 = dem.court, if dem.ok then rgb(150, 235, 180) else rgb(255, 140, 130)
+		end
+	end
 	rNouveau.Text = if r.quartier then "Nouveau quartier : " .. r.quartier .. " !\nPrime de niveau : +" .. nombre(r.prime) .. " $"
 		elseif r.niveau then "Prime de niveau : +" .. nombre(r.prime) .. " $" else ""
 	for _, e in etoilesUI do
@@ -4802,10 +5129,70 @@ local function finDeVoiture(r)
 	end
 end
 
+-- Le client a quelque chose à dire : « ! » au-dessus de sa tête tant qu'on ne lui a pas parlé
+local alerte = Instance.new("BillboardGui")
+alerte.Name = "Alerte"
+alerte.Size, alerte.StudsOffsetWorldSpace = UDim2.fromOffset(60, 60), Vector3.new(0, 5, 0)
+alerte.AlwaysOnTop, alerte.Enabled = true, false
+alerte.ResetOnSpawn = false
+alerte.Parent = joueur.PlayerGui
+local rondAlerte = cadre(alerte, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(46, 46), OR, "rond")
+contour(rondAlerte, BLANC, 3)
+texte(rondAlerte, 0, 0, 46, 46, "!", 34, FOND)
+local function teteDuClient()
+	local chantier = workspace.Chantiers:FindFirstChild(tostring(joueur.UserId))
+	local bulle = chantier and chantier:FindFirstChild("Bulle", true)
+	return bulle and bulle.Parent
+end
+local recuA = 0 -- heure du dernier message du serveur, pour faire avancer le chrono
+local function parlerAuClient()
+	if not etat or etat.phase ~= "travail" or ouvert then return end
+	evAction:FireServer("parler")
+	ouvert = "dialogue"
+	eDialogue.Scale = 0.85
+	animer(eDialogue, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	son("ding", 0.35, 1.2)
+	dire(if etat.client.demandes then souhaits("phrase", "Je vous rappelle ce que je veux :") else etat.client.salut)
+	rafraichir()
+end
+
 local dernierTic = 0
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
+	recuA = os.clock()
 	local phaseAvant = avant and avant.phase
+	if etat.phase ~= "travail" and ouvert == "dialogue" then ouvert = nil end
+	local cl, clAvant = etat.client, avant and avant.client
+	alerte.Enabled = etat.phase == "travail" and cl ~= nil and not cl.parle
+	if etat.phase == "travail" and phaseAvant ~= "travail" then
+		local tete = teteDuClient()
+		alerte.Adornee = tete
+		if tete then -- on arrive en regardant le client
+			task.defer(function() camera.CFrame = CFrame.lookAt(camera.CFrame.Position, tete.Position) end)
+		end
+	end
+	if etat.phase == "travail" and cl and cl.demandes and clAvant then
+		if not clAvant.demandes then
+			dire(souhaits("phrase", cl.salut))
+		else
+			for i, dem in cl.demandes do
+				local vieux = clAvant.demandes[i]
+				if vieux and dem.ok and not vieux.ok then
+					annoncer(dem.court .. " !", VERT, 1.1)
+					son("ding", 0.5, 1.3)
+				elseif vieux and dem.rate and not vieux.rate then
+					annoncer("Raté : " .. dem.court, rgb(255, 110, 100), 1.4)
+					son("passage", 0.4, 0.6)
+				end
+			end
+		end
+		if cl.pari and not clAvant.pari then son("argent", 0.5, 1.2) end
+	end
+	if avant and avant.cadeau and not etat.cadeau then
+		annoncer("+" .. nombre(avant.cadeau) .. " $ !", OR, 1.6)
+		son("argent", 0.6)
+		son("bravo", 0.3)
+	end
 	if etat.phase == "trajet" and phaseAvant ~= "trajet" then
 		ouvert = nil
 		tTrajet.Text = "En route...\n" .. etat.destination
@@ -4865,7 +5252,9 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 end)
 
 ProximityPromptService.PromptTriggered:Connect(function(invite)
-	if invite.Name == "Clients" then
+	if invite.Name == "Parler" then
+		if invite.Parent == teteDuClient() then parlerAuClient() end
+	elseif invite.Name == "Clients" then
 		montrer("clients")
 	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
 		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Camion" then "camion" else "mousse"
@@ -5116,6 +5505,20 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif not (etat and etat.phase == "travail") then
 		flaque.Transparency = 1
 	end
+
+	-- Le client pressé regarde sa montre
+	if fListe.Visible and etat.client.demandes then
+		for i, dem in etat.client.demandes do
+			if dem.reste and not dem.rate then
+				local reste = math.max(0, dem.reste - (t - recuA))
+				lLignes[i].part.Text = string.format("%d:%02d", reste // 60, reste % 60)
+				lLignes[i].part.TextColor3 = if reste < 30 then rgb(255, 110, 100) else CYAN
+			elseif not dem.reste then
+				lLignes[i].part.TextColor3 = CYAN
+			end
+		end
+	end
+	if alerte.Enabled then rondAlerte.Position = UDim2.new(0.5, 0, 0.5, math.sin(t * 5) * 6) end
 
 	-- Sons continus
 	if actif and (jet or etape.cle == "mousse") then
