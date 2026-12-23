@@ -3,14 +3,25 @@ local C = {}
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
--- LES 5 ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
+-- LES ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
 C.Etapes = {
 	{ cle = "mousse", titre = "MOUSSE", consigne = "Recouvre tout de mousse  •  change de mousse au camion", portee = 24 },
 	{ cle = "gant", titre = "GANT", consigne = "Frotte pour décoller la saleté", portee = 13 },
 	{ cle = "brosse", titre = "JANTES", consigne = "Brosse les 4 jantes", portee = 12 },
 	{ cle = "jet", titre = "RINÇAGE", consigne = "Chasse la mousse au jet  •  change de buse au camion", portee = 26 },
 	{ cle = "serviette", titre = "SÉCHAGE", consigne = "Essuie les gouttes pour faire briller", portee = 13 },
+	-- L'intérieur (seulement si le client le demande). kit = l'article de la boutique qui améliore ces 3 outils
+	{ cle = "aspirateur", kit = "interieur", titre = "ASPIRATEUR", consigne = "Aspire toutes les miettes", portee = 12 },
+	{ cle = "shampoing", kit = "interieur", titre = "SIÈGES", consigne = "Frotte les taches des sièges", portee = 12 },
+	{ cle = "chiffon", kit = "interieur", titre = "POUSSIÈRE", consigne = "Essuie le tableau de bord, les portes et les vitres", portee = 12 },
+	-- La finition des formules haut de gamme
+	{ cle = "lustrage", titre = "LUSTRAGE", consigne = "Applique le produit : la peinture devient un miroir", portee = 13 },
 }
+C.EXTERIEUR = 5        -- les 5 premières étapes se font dehors, les suivantes assis dans la voiture
+function C.Dedans(etape)
+	return etape > C.EXTERIEUR and etape <= C.EXTERIEUR + 3
+end
+C.INTERIEUR = { chance = 0.4, paye = 1.5, xp = 1.4 } -- nettoyage complet : plus long, mieux payé
 C.PASSER_DES = 0.6     -- on peut passer à l'étape suivante à partir de 60 %
 C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
@@ -23,6 +34,7 @@ C.Boutique = {
 	{ cle = "brosse", titre = "Brosse à jantes", effet = "Jantes propres plus vite", niveaux = { "Petite brosse", "Brosse dure", "Brosse pro", "Brosse électrique", "Brosse turbo" } },
 	{ cle = "jet", titre = "Haute pression", effet = "Jet plus large", niveaux = { "Petit nettoyeur", "90 bars", "130 bars", "180 bars", "250 bars pro" } },
 	{ cle = "serviette", titre = "Séchage", effet = "Essuie une plus grande zone", niveaux = { "Vieux chiffon", "Microfibre", "Grande microfibre", "Microfibre pro", "Microfibre XXL" } },
+	{ cle = "interieur", titre = "Kit intérieur", effet = "Aspire et frotte plus large", niveaux = { "Vieil aspirateur", "Aspirateur compact", "Aspirateur puissant", "Aspirateur pro", "Station pro complète" } },
 	{ cle = "cire", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
 }
 -- PRIX : pour passer au niveau 2, 3, 4, 5 (et 6 pour la maison). Le jeu doit durer des heures : monte ou baisse ces nombres.
@@ -32,6 +44,7 @@ C.Prix = {
 	brosse = { 130, 1000, 8000, 50000 },
 	jet = { 260, 2000, 16000, 95000 },
 	serviette = { 140, 1100, 9000, 55000 },
+	interieur = { 200, 1600, 12000, 75000 },
 	cire = { 400, 3200, 24000, 140000 },
 	camion = { 1500, 12000, 85000, 450000 },
 	maison = { 2500, 20000, 140000, 700000, 3500000 },
@@ -144,6 +157,9 @@ C.Demandes = {
 	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
 	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },
 	soin = { phrase = "Ne sautez aucune étape, je le verrai.", court = "Aucune étape sautée", conseil = "Ne passe pas à l'étape suivante avant la fin." },
+	tapis = { phrase = "Mes enfants ont mangé des chips partout...", court = "Plus une miette", conseil = "Aspire devant, puis passe à l'arrière. Regarde bien les tapis." },
+	sieges = { phrase = "Quelqu'un a renversé son café sur les sièges.", court = "Sièges sans tache", conseil = "Frotte chaque tache jusqu'à ce que la mousse disparaisse." },
+	poussiere = { phrase = "Le tableau de bord est plein de poussière.", court = "Zéro poussière", conseil = "N'oublie ni les portes ni les vitres, devant comme derrière." },
 	vite = { phrase = "Il faut avoir fini à temps !", court = "Finir à temps", conseil = "Commence par les grandes surfaces. Le chrono tourne déjà !" },
 	mousse = { phrase = "Je veux cette mousse : %s !", court = "%s", conseil = "Prends la bonne mousse à l'arrière de ton camion avant de commencer." },
 	buse = { phrase = "Pour le rinçage, prenez la %s.", court = "Rincer : %s", conseil = "Change de buse à l'arrière de ton camion avant de rincer." },
@@ -162,16 +178,40 @@ C.Packs = {
 	{ id = 0, pieces = 250000, nom = "Coffre-fort" },
 }
 
+-- LES FORMULES DE NETTOYAGE. Le client demande un lavage extérieur, ou extérieur + intérieur (gratuit pour le joueur).
+-- Le joueur peut proposer mieux : tout est nettoyé, puis la peinture est lustrée, et le client paye plus cher.
+-- Chaque voiture faite en haut de gamme utilise 1 coffret de produits. Les coffrets s'achètent en Robux.
+-- id = numéro du produit à créer sur create.roblox.com (tu y fixes le prix ; conseil : 499 et 1 199 Robux, pour que ça reste rare).
+-- Tant que l'id est à 0, la formule est cachée dans le jeu publié. Dans Studio, elle est visible et la touche G donne 3 coffrets.
+C.Formules = {
+	{ nom = "Normale", paye = 1 },
+	{ nom = "Prestige", cle = "prestige", paye = 2, eclat = 3, id = 0, lot = 10, couleur = { 206, 170, 92 } },
+	{ nom = "Diamant", cle = "diamant", paye = 3, eclat = 6, id = 0, lot = 10, couleur = { 120, 206, 250 } },
+}
+
 -- ICÔNES : le jeu les dessine tout seul (Icones.luau). Si elles n'apparaissent pas dans le jeu PUBLIÉ,
 -- importe l'image du pack sur create.roblox.com et colle son numéro ici. Exemple : C.ImagesIcones.argent = 123456789
 C.ImagesIcones = {}
 
--- SONS (bibliothèque gratuite de Roblox, auteur ProSoundEffects)
+-- SONS : vrais bruitages de la bibliothèque gratuite de Roblox (auteur ProSoundEffects).
+-- Plusieurs numéros entre accolades = le jeu en prend un au hasard, pour ne jamais répéter le même bruit.
 C.Sons = {
-	jet = 9112794265, mousse = 9119520432, gant = 9125408271, brosse = 9113597082, serviette = 9118768952,
+	gant = { 9125408271, 9125408260 }, serviette = { 9113837381, 9113837692 }, -- brosse mouillée, tissu qui frotte
+	lustrage = { 9113837381, 9113837692 }, shampoing = { 9125408260, 9125408271 }, chiffon = { 9113837692, 9113837381 },
 	bulle = 9112872244, ding = 9126076030, etape = 9119447936, argent = 9113728049, bravo = 9114682955,
-	eclaboussure = 9125703168, oiseaux = 9117064941, passage = 9126229255,
+	passage = 9126229255, portiere = 9113204855, echelle = 9125673182, demarrage = 9125346573,
 }
+-- Sons continus : volume, vitesse, et partie du son qui tourne en boucle (en secondes)
+C.Boucles = {
+	jet = { id = 9114437912, volume = 0.42, vitesse = 1.4 },                                 -- eau sous pression
+	carrosserie = { id = 9120591722, volume = 0.4, vitesse = 1.1, debut = 0.5, fin = 6 },    -- l'eau qui frappe la tôle
+	mousse = { id = 9120667697, volume = 0.45, vitesse = 1, debut = 1, fin = 8.5 },          -- mousse épaisse sous pression
+	brosse = { id = 9113597818, volume = 0.5, vitesse = 1.2, debut = 0.5, fin = 8 },         -- brosse qui tourne
+	aspirateur = { id = 9120361375, volume = 0.32, vitesse = 1, debut = 6, fin = 16 },       -- il démarre, puis tourne
+	aspire = { id = 9126149814, volume = 0.5, vitesse = 1, debut = 0.5, fin = 5 },           -- les miettes dans le tuyau
+	oiseaux = { id = 9117064941, volume = 0.2 }, rue = { id = 9112758786, volume = 0.16 }, mer = { id = 9119677305, volume = 0.22 },
+}
+C.SonFontaine, C.SonPigeons, C.SonVoiture = 9120557577, 9113444620, 9112886237
 
 -- LES QUARTIERS : du moins riche au plus riche (niveau = niveau du joueur nécessaire)
 -- style = carrosserie dessinée dans outils/carrosseries.py

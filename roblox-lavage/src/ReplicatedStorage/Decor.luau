@@ -730,8 +730,9 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	for i, cle in { "jet", "mousse", "cire", "gant", "brosse", "serviette" } do
 		O.creer(parent, cle, niveaux[cle], r * CFrame.new(-3.3 + (i - 1) % 3 * 3.3, if i <= 3 then 0.7 else 4.8, 0), 0.95)
 	end
+	O.creer(parent, "interieur", niveaux.interieur, r * CFrame.new(-0.2, 8.8, 0), 0.9)
 	lumiere(e(9, 0.1, 0.2, 0, 8.5, 1.3, rgb(255, 246, 226), M.Neon), rgb(255, 240, 214), 0.9, 10)
-	for k = 0, 2 do e(2.6, 1.5, 2.2, -3.4 + k * 3.2, 9.55, 0, rgb(172 - k * 8, 134 - k * 8, 92), M.Cardboard, nil, CFrame.Angles(0, (k - 1) * 0.12, 0)) end
+	for k = 0, 2, 2 do e(2.6, 1.5, 2.2, -3.4 + k * 3.2, 9.55, 0, rgb(172 - k * 8, 134 - k * 8, 92), M.Cardboard, nil, CFrame.Angles(0, (k - 1) * 0.12, 0)) end
 
 	-- BUREAU À DROITE = CLIENTS
 	local bureau = q(5.6, 0.3, 3.2, 11.6, 3.2, -9.9, if vieux then rgb(150, 112, 74) else rgb(238, 238, 236), if vieux then M.Wood else M.SmoothPlastic)

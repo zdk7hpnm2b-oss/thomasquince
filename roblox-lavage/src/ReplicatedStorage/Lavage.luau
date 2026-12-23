@@ -12,7 +12,8 @@ local BLANC, BOUE, EAU = Color3.new(1, 1, 1), rgb(104, 80, 54), rgb(206, 232, 25
 ---------------------------------------------------------------
 -- 1) LES RÈGLES. État d'un point : 0 sale, 1 mousse, 2 frotté, 3 mouillé, 4 propre. q = avancée vers l'état suivant (0 à 1)
 ---------------------------------------------------------------
-L.AVANT, L.APRES = { 0, 1, nil, 2, 3 }, { 1, 2, nil, 3, 4 }
+-- Étapes 6 à 8 : l'intérieur (voir Cabine.luau)
+L.AVANT, L.APRES = { 0, 1, -1, 2, 3, 0, 0, 0, 4 }, { 1, 2, -1, 3, 4, 4, 4, 4, 5 } -- 5 = lustré
 
 function L.points(style, sol)
 	local f, points = Formes[style], {}
@@ -60,6 +61,7 @@ end
 
 -- Force et forme de la zone nettoyée : outil acheté, saleté, et buse choisie dans le camion
 function L.reglage(etape, niveaux, buse, salete)
+	if C.Etapes[etape].cle == "lustrage" then return { rayon = 3, long = 1, large = 1, force = 0.6 } end
 	local rayon = C.Rayon[niveaux[C.Etapes[etape].cle]]
 	if etape == 1 then
 		return { rayon = rayon * 1.3, long = 1, large = 1, force = 0.45 }
@@ -196,6 +198,8 @@ local function vise(p) -- ce que le point doit montrer : boue k, mousse m, film 
 		return 0, 0, 1 - p.q * 0.8, 0
 	elseif p.e == 3 then
 		return 0, 0, 0, 1 - p.q * 0.7
+	elseif p.e == 4 and p.q > 0 then -- le produit laisse un voile, puis s'essuie
+		return 0, 0, math.sin(p.q * math.pi) * 1.6, 0
 	end
 	return 0, 0, 0, 0
 end
@@ -415,7 +419,7 @@ function V:peindre(p, vu)
 		p.b = b
 	end
 	if vu.m > 0.03 then
-		p.modeB = "mousse"
+		if p.modeB ~= "mousse" then p.modeB, b.Material = "mousse", M.Snow end -- grain fin et irrégulier, comme de la vraie mousse
 		local frotte = if p.e == 1 then p.q else 0
 		b.Color = self.couleur:Lerp(BLANC, 0.26 + p.h2 * 0.16):Lerp(BOUE, frotte * 0.3) -- en frottant, la mousse se salit
 		b.Transparency = 0
@@ -424,7 +428,7 @@ function V:peindre(p, vu)
 		b.CFrame = p.base * CFrame.new(0.03, -vu.s * math.min(0.3, p.libre * 0.3), 0)
 	else
 		if p.modeB ~= "film" then
-			p.modeB, b.Color = "film", BLANC:Lerp(self.couleur, 0.35)
+			p.modeB, b.Material, b.Color = "film", M.SmoothPlastic, BLANC:Lerp(self.couleur, 0.35)
 		end
 		if p.h1 < 0.22 then -- petits paquets de mousse oubliés par le gant
 			local d = (0.16 + p.h2 * 0.3) * vu.w

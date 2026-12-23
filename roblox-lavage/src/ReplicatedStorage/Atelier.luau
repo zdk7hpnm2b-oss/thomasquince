@@ -15,7 +15,7 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.Size = taille
 	p.CFrame = cframe
 	p.Color = couleur
-	p.Material = matiere or Enum.Material.SmoothPlastic
+	p.Material = matiere or Enum.Material.Plastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true

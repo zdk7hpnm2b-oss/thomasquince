@@ -19,9 +19,10 @@ Au lancement, les véhicules ont une forme simple. Les belles carrosseries les r
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
 | Parler au client | T | toucher « Parler » | croix haut |
 | Sortir ou ranger l'échelle | E | bouton orange | X |
+| Dans la voiture : passer à l'avant ou à l'arrière | E | bouton orange | X |
 | Prendre un objet du camion | viser et cliquer | toucher | viser et R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
-| +100 000 $ (test, Studio seulement) | G | | |
+| +100 000 $ et 3 coffrets de chaque formule (test, Studio seulement) | G | | |
 | Abandonner et rentrer | R | bouton gris | |
 
 ## 🔧 Modifier le jeu
@@ -40,6 +41,7 @@ Pour refabriquer le fichier Studio :
 | `Personnages.luau` | Fabrique les clients et les habitants |
 | `Vie.client.luau` | Anime passants, chiens, voitures et discussions autour du joueur |
 | `Lavage.luau` | Physique du lavage : boue, mousse qui coule, eau, force des outils |
+| `Cabine.luau` | L'intérieur des voitures : sièges, tableau de bord, miettes, taches, poussière |
 | `Objets.luau` | Le matériel en 3D à chaque niveau (atelier et boutique) |
 | `Images.luau` | Icônes et photos 3D de l'écran |
 | `Icones.luau` | Icônes, fabriquées par `outils/icones.py` |
@@ -53,6 +55,22 @@ Pour refabriquer le fichier Studio :
 
 1. Publie le jeu, puis crée 3 **produits pour développeurs** sur create.roblox.com.
 2. Colle leurs numéros dans `C.Packs` (`Config.luau`). Les boutons apparaissent alors dans la boutique.
+
+## 💺 L'intérieur et les formules
+
+- Certains clients demandent **extérieur + intérieur** : après le séchage, on s'assoit dans la voiture pour l'aspirateur, les sièges puis la poussière. Réglages : `C.INTERIEUR`.
+- **Prestige** et **Diamant** : tout est nettoyé, puis la peinture est lustrée. Le client paye 2 ou 3 fois plus. Chaque voiture terminée utilise 1 coffret, acheté en Robux.
+- Le classement ne compte pas ce supplément : il reste juste pour tout le monde.
+
+Pour mettre les coffrets en vente, une fois le jeu publié :
+
+1. Sur create.roblox.com, ouvre ton jeu → **Monétisation → Produits pour développeurs**.
+2. Crée « 10 coffrets Prestige » et « 10 coffrets Diamant » et fixe leur prix en Robux.
+3. Colle leurs deux numéros (`id`) dans `C.Formules` (`Config.luau`). Tant qu'un numéro est à 0, la formule reste cachée dans le jeu publié.
+
+## 🔊 Les sons
+
+Tous viennent de la bibliothèque gratuite de Roblox. Bruits courts : `C.Sons`. Bruits continus (jet, mousse, aspirateur, rue, mer) : `C.Boucles`, avec leur volume.
 
 ## 🚀 Publier
 

@@ -292,6 +292,55 @@ function CREER.cire(parent, cf, n, e)
 	end
 end
 
+-- INTÉRIEUR : aspirateur, brosse à sièges, chiffon et leur spray. Le kit de la boutique réunit les trois.
+local TEINTES = { rgb(150, 126, 96), rgb(214, 48, 42), rgb(34, 126, 228), rgb(36, 40, 50), rgb(232, 176, 60) }
+function CREER.aspirateur(parent, cf, n, e)
+	local b, c, cz, cx, s = outils(parent, cf, e)
+	local ton, h = TEINTES[n], 1 + n * 0.12
+	for k = 0, 3 do s(0.34, math.cos(k * 1.571 + 0.78) * 0.75, 0.17, math.sin(k * 1.571 + 0.78) * 0.75, NOIR, M.Rubber) end
+	c(1.8, h, 0, 0.3 + h / 2, 0, if n >= 4 then ACIER else ton, if n >= 4 then M.Metal else M.Plastic)
+	c(1.88, 0.12, 0, 0.34 + h * 0.75, 0, NOIR, M.Rubber)
+	c(1.8, 0.5, 0, 0.55 + h, 0, if n >= 4 then ton else NOIR, M.Plastic)
+	s(1.7, 0, 0.72 + h, 0, if n >= 4 then ton else NOIR, M.Plastic)
+	b(0.9, 0.12, 0.2, 0, 1.72 + h, 0, NOIR, M.Rubber)
+	c(0.24, 0.08, 0.45, 1.3 + h, 0.55, rgb(230, 50, 44), M.Plastic)
+	for k = 0, 9 do -- tuyau annelé qui descend et s'enroule
+		local a = k * 0.33
+		cz(0.36, 0.2, 0.9 + math.sin(a) * 0.55, 0.3 + h * (1 - k / 11), 0.35 + k * 0.1, if k % 2 == 0 then NOIR else rgb(66, 68, 76), M.Rubber)
+	end
+	cz(0.3, 1.5, 1.1, 0.25, 1.35, ACIER, M.Metal)
+	b(0.95, 0.2, 0.4, 1.1, 0.16, 2.1, NOIR, M.Plastic)
+end
+function CREER.shampoing(parent, cf, n, e)
+	local b, c, _, _, s = outils(parent, cf, e)
+	b(1.1, 0.34, 2, -0.7, 0.75, 0.2, TEINTES[n], M.Plastic)
+	b(0.5, 0.3, 1.2, -0.7, 1.02, 0.2, TEINTES[n]:Lerp(BLANC, 0.2), M.Rubber)
+	for x = -2, 2 do
+		for z = -3, 3 do c(0.12, 0.5, -0.7 + x * 0.21, 0.34, 0.2 + z * 0.27, rgb(238, 240, 242), M.Fabric) end
+	end
+	c(1, 1.7, 0.75, 0.85, -0.2, rgb(238, 242, 246), M.Plastic)
+	c(1.02, 0.7, 0.75, 0.8, -0.2, TEINTES[n], M.Plastic)
+	c(0.4, 0.4, 0.75, 1.9, -0.2, NOIR, M.Plastic)
+	for k = 0, 4 do s(0.34 + k % 2 * 0.14, -0.7 + math.cos(k * 1.9) * 0.6, 0.14, 0.2 + math.sin(k * 1.9), BLANC, M.Snow) end
+end
+function CREER.chiffon(parent, cf, n, e)
+	local b, c = outils(parent, cf, e)
+	b(1.7, 0.2, 1.5, -0.55, 0.12, 0.2, TEINTES[n], M.Fabric)
+	b(1.6, 0.2, 1.4, -0.5, 0.32, 0.18, TEINTES[n]:Lerp(BLANC, 0.3), M.Fabric)
+	b(1.5, 0.16, 0.7, -0.5, 0.5, -0.1, TEINTES[n]:Lerp(BLANC, 0.12), M.Fabric, nil, CFrame.Angles(0.1, 0.12, 0))
+	c(0.8, 1.4, 0.85, 0.7, -0.1, rgb(150, 214, 240), M.Glass).Transparency = 0.25 -- spray à vitres
+	c(0.7, 1, 0.85, 0.55, -0.1, rgb(70, 160, 230), M.Plastic)
+	c(0.3, 0.3, 0.85, 1.52, -0.1, BLANC, M.Plastic)
+	b(0.3, 0.3, 0.8, 0.85, 1.78, 0.05, NOIR, M.Plastic)
+	b(0.12, 0.42, 0.12, 0.85, 1.5, 0.32, NOIR, M.Plastic, nil, CFrame.Angles(0.3, 0, 0))
+end
+CREER.lustrage = CREER.cire
+function CREER.interieur(parent, cf, n, e)
+	CREER.aspirateur(parent, cf * CFrame.new(-0.75 * e, 0, -0.3 * e), n, e * 0.85)
+	CREER.shampoing(parent, cf * CFrame.new(1.45 * e, 0, 0.1 * e), n, e * 0.55)
+	if n >= 3 then CREER.chiffon(parent, cf * CFrame.new(-1.6 * e, 0, 1.3 * e), n, e * 0.5) end
+end
+
 function O.creer(parent, cle, niveau, cf, echelle)
 	CREER[cle](parent, cf, niveau, echelle or 1)
 end

@@ -29,6 +29,16 @@ local vie = Instance.new("Folder")
 vie.Name = "Vie"
 vie.Parent = workspace
 
+-- Un bruit qui vient vraiment de l'objet : on l'entend seulement en s'approchant
+local function bruiter(objet, id, volume, distance, boucle)
+	local s = objet:FindFirstChildOfClass("Sound") or Instance.new("Sound")
+	s.SoundId, s.Volume, s.Looped = "rbxassetid://" .. id, volume, boucle
+	s.RollOffMinDistance, s.RollOffMaxDistance = 6, distance
+	s.Parent = objet
+	s:Play()
+	return s
+end
+
 ---------------------------------------------------------------
 -- UN HABITANT
 ---------------------------------------------------------------
@@ -322,6 +332,10 @@ local function animerScene(s, dt, t)
 		local moi = perso and s.cf:PointToObjectSpace(perso:GetPivot().Position)
 		for _, p in s.pigeons do
 			if not p.vol and moi and (moi - Vector3.new(p.x, 2, p.z)).Magnitude < 9 then
+				if t - (s.bruitA or 0) > 3 then
+					s.bruitA = t
+					bruiter(p.corps, C.SonPigeons, 0.5, 60, false)
+				end
 				p.vol = t -- le joueur approche : ils s'envolent
 				p.cap = math.atan2(moi.X - p.x, moi.Z - p.z)
 			end
@@ -369,9 +383,11 @@ local function fabriquerVoiture(k)
 		end
 	end
 	m.Parent = vie
+	v.bruit = bruiter(v.parts[1], C.SonVoiture, 0.35, 75, true)
 	return v
 end
 local function avancerVoiture(v, dt, rue, ici)
+	v.bruit.PlaybackSpeed = 0.7 + v.vitesse * 0.02 -- le moteur monte avec la vitesse
 	local portee = 330
 	if v.x - ici.X > portee then v.x -= portee * 2 elseif ici.X - v.x > portee then v.x += portee * 2 end
 	local z = rue.z + rue.voies[if v.sens == 1 then 2 else 1]
