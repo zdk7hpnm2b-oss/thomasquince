@@ -698,6 +698,8 @@ UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 		montrer("clients")
 	elseif k == Enum.KeyCode.R and etat and etat.phase == "travail" then
 		evAction:FireServer("rentrer")
+	elseif k == Enum.KeyCode.G and RunService:IsStudio() then
+		evAction:FireServer("test") -- +100 000 $ pour tester, seulement dans Studio
 	elseif k == Enum.KeyCode.F or k == Enum.KeyCode.DPadRight then
 		if etat and etat.phase == "travail" then
 			evAction:FireServer("suivant")

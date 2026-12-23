@@ -18,6 +18,7 @@ Au premier lancement, laisse quelques secondes : le jeu sculpte les carrosseries
 | Maison, camion et matériel | B (ou l'établi, la borne, le panneau de la maison) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
+| +100 000 $ (test, Studio seulement) | G | | |
 | Abandonner et rentrer | R | bouton gris | |
 
 ## 🔧 Modifier le jeu
