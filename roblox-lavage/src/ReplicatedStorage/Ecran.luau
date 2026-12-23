@@ -12,9 +12,40 @@ function E.mesurer(vue)
 		else math.clamp(math.min(vue.Y / 900, vue.X / 1250), 0.42, 1.4)
 	E.sousBarre = BARRE / E.echelle           -- première ligne libre sous la barre de Roblox
 	E.haut = math.max(0, E.sousBarre - 58)     -- de combien descendre l'affichage habituel
-	E.large = vue.X >= 780                     -- assez de place pour tout mettre à droite de la barre ?
+	E.large = vue.X >= 720                     -- assez de place pour tout mettre à droite de la barre ?
 	E.libre = vue.Y / E.echelle - E.sousBarre - 8
+	-- Sur téléphone, tout est collé aux bords. Les iPhone gardent une marge vide de chaque côté, à cause de l'encoche :
+	-- la colonne de droite, tout en haut, peut y déborder un peu (sans toucher le coin arrondi ni l'encoche).
+	local gauche, droite = 0, 0
+	pcall(function()
+		local g = game:GetService("GuiService")
+		local tout, sur = g:GetInsetArea(Enum.ScreenInsets.None), g:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets)
+		gauche, droite = sur.Min.X - tout.Min.X, tout.Max.X - sur.Max.X
+	end)
+	E.gauche = 6 - math.clamp(gauche - 50, 0, 10) / E.echelle
+	E.droite = math.clamp(droite - 36, -4, 26) / E.echelle -- de combien dépasser à droite
 	return E.echelle
+end
+
+-- TÉLÉPHONE : un bouton devient une petite tuile (icône, un mot dessous), ou une petite carte à droite
+E.PAS = 84 -- hauteur d'une tuile, espace compris
+local function ranger(b, xi, yi, icone, xt, yt, lt, ht)
+	for _, o in b:GetChildren() do
+		if o:IsA("ImageLabel") then
+			o.Position, o.Size = UDim2.fromOffset(xi, yi), UDim2.fromOffset(icone, icone)
+		elseif o:IsA("TextLabel") then
+			o.Position, o.Size, o.TextSize = UDim2.fromOffset(xt, yt), UDim2.fromOffset(lt, ht), 17
+			o.TextXAlignment = if xt < 10 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		end
+	end
+end
+function E.tuile(b, rang) -- rang = 1 pour la première, sous la barre de Roblox
+	b.Position, b.Size = UDim2.fromOffset(E.gauche, E.sousBarre + (rang - 1) * E.PAS), UDim2.fromOffset(96, 78)
+	ranger(b, 25, 4, 46, 1, 50, 94, 26)
+end
+function E.carte(b, y)
+	b.Position, b.Size = UDim2.new(1, -212 + E.droite, 0, y), UDim2.fromOffset(212, 48)
+	ranger(b, 6, 4, 40, 54, 0, 154, 48)
 end
 
 -- Panneau plus haut que l'écran du téléphone : on le fait glisser au doigt

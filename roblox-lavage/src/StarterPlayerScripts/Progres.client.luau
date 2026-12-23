@@ -27,6 +27,7 @@ local GRAS, NORMAL = Enum.Font.BuilderSansExtraBold, Enum.Font.BuilderSansMedium
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "EcranAlbum", false, true, 5
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ClipToDeviceSafeArea = false
 gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
@@ -94,7 +95,7 @@ local etat, P = nil, nil -- P = ce que le serveur a envoyé pour cet écran
 local montrer, afficher
 local acces = bouton(gui, 20, 528, 268, 58, "", 22, ORANGE, function() montrer(not ouvert) end)
 I.icone(acces, "etoile", 12, 7, 44)
-texte(acces, 68, 0, 194, 58, if tactile then "Album et style" else "Album et style  [K]", 20, BLANC, GRAS, true)
+texte(acces, 68, 0, 194, 58, if tactile then "Album" else "Album et style  [K]", 20, BLANC, GRAS, true)
 acces.Visible = false
 local retour = bouton(gui, 20, 596, 268, 52, "", 20, GRIS, function() evAction:FireServer("rentrer") end)
 I.icone(retour, "maison", 12, 5, 42)
@@ -129,8 +130,9 @@ I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
 	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
-	if Ecran.tel then -- sur téléphone : à droite, sous le niveau
-		acces.Position, retour.Position = UDim2.new(1, -288, 0, 148), UDim2.new(1, -288, 0, 216)
+	if Ecran.tel then
+		Ecran.tuile(acces, 4)
+		Ecran.carte(retour, 192)
 	else
 		acces.Position, retour.Position = UDim2.fromOffset(20, 528 + Ecran.haut), UDim2.fromOffset(20, 596 + Ecran.haut)
 	end
@@ -429,7 +431,6 @@ end
 local PAGES = { album = montrerAlbum, semaine = montrerSemaine, style = montrerStyle, aide = montrerAide, options = montrerOptions }
 function afficher()
 	acces.Visible = permis and P ~= nil and not ouvert and not joueur:GetAttribute("Bonus") and (joueur:GetAttribute("Panneau") or "") == ""
-	if Ecran.tel and etat and etat.phase == "resultat" then acces.Visible = false end -- la place est prise par la note
 	retour.Visible = acces.Visible and etat ~= nil and etat.phase == "libre" and etat.lieu == "client"
 	p.Visible = ouvert and permis and P ~= nil
 	if not p.Visible then return end

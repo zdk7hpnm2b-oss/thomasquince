@@ -27,6 +27,7 @@ local GRAS, NORMAL = Enum.Font.BuilderSansExtraBold, Enum.Font.BuilderSansMedium
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "EcranBonus", false, true, 2
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ClipToDeviceSafeArea = false
 gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
@@ -116,8 +117,13 @@ I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
 	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
-	acces.Position = UDim2.fromOffset(20, if Ecran.tel then Ecran.sousBarre + 136 else 394 + Ecran.haut)
-	present.Position = UDim2.fromOffset(20, acces.Position.Y.Offset + 68)
+	if Ecran.tel then
+		Ecran.tuile(acces, 3)
+		Ecran.carte(present, 138)
+		pastille.Position = UDim2.fromOffset(70, -8)
+	else
+		acces.Position, present.Position = UDim2.fromOffset(20, 394 + Ecran.haut), UDim2.fromOffset(20, 462 + Ecran.haut)
+	end
 	Ecran.panneau(p, 640)
 end
 ajuster()
@@ -202,7 +208,7 @@ end)
 ---------------------------------------------------------------
 local function compteARebours()
 	local c = bonus and bonus.presence
-	present.Visible = c ~= nil and acces.Visible and not joueur:GetAttribute("CadeauJour")
+	present.Visible = c ~= nil and acces.Visible and not joueur:GetAttribute("CadeauJour") and not (Ecran.tel and joueur:GetAttribute("Note"))
 	if not present.Visible then return end
 	local reste = math.ceil(finAttente - os.clock())
 	tPresent.Text = if reste > 0 then string.format("Cadeau dans %d:%02d", reste // 60, reste % 60) else "Cadeau prêt !\n+" .. nombre(c.prix) .. " $"
@@ -296,7 +302,7 @@ suivre()
 UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 	if not dejaUtilise and permis and i.KeyCode == Enum.KeyCode.N then montrer(not ouvert) end
 end)
-joueur:GetAttributeChangedSignal("CadeauJour"):Connect(afficher)
+for _, nom in { "CadeauJour", "Note" } do joueur:GetAttributeChangedSignal(nom):Connect(afficher) end
 task.spawn(function()
 	while true do
 		task.wait(1)

@@ -108,6 +108,7 @@ local HAUT_GAUCHE, CENTRE = Vector2.zero, Vector2.new(0.5, 0.5)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Ecran"
+gui.ClipToDeviceSafeArea = false -- sur iPhone, l'argent et le niveau vont jusqu'au bord
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -242,8 +243,8 @@ local function echelleIci()
 end
 local bEchelle = boutonIcone(262, 58, "ameliorer", "", 18, rgb(224, 138, 24), echelleIci)
 local tEchelle = bEchelle:FindFirstChildOfClass("TextLabel")
-local bPlace = boutonIcone(448, 48, "ameliorer", if tactile then "Changer de place" else "Changer de place  [C]", 18, BLEU, function() if cabine then changerPlace() end end)
-local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
+local bPlace = boutonIcone(448, 48, "ameliorer", if tactile then "Place" else "Changer de place  [C]", 18, BLEU, function() if cabine then changerPlace() end end)
+local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Quitter" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 local bCadeau = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 460), UDim2.fromOffset(268, 64), "", 20, rgb(150, 92, 236), function() evAction:FireServer("cadeau") end)
 I.icone(bCadeau, "argent", 10, 8, 48)
@@ -839,23 +840,32 @@ function Ecran.disposer()
 	pDialogue.AnchorPoint, pDialogue.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, if tel then -8 else -24)
 	if tel then
 		-- En haut à droite de la barre de Roblox : l'argent et le niveau, ou l'étape et la liste du client
-		fiche.Position, bourse.Position = UDim2.new(1, -288, 0, 14), UDim2.new(1, -568, 0, 14)
-		travailUI.AnchorPoint, travailUI.Position, travailUI.Size = Vector2.new(1, 0), UDim2.new(1, if Ecran.large then -344 else -20, 0, 14), UDim2.fromOffset(412, 104)
-		fListe.Position = UDim2.new(1, -20, 0, if Ecran.large then 14 else 128)
+		local bord = Ecran.droite
+		bourse.Position, bourse.Size = UDim2.new(1, -212 + bord, 0, 10), UDim2.fromOffset(212, 46)
+		bourse.icone_argent.Position, bourse.icone_argent.Size = UDim2.fromOffset(8, 4), UDim2.fromOffset(38, 38)
+		tArgent.Position, tArgent.Size, tArgent.TextSize = UDim2.fromOffset(54, 0), UDim2.fromOffset(150, 46), 25
+		fiche.Position, fiche.Size, fiche.ClipsDescendants = UDim2.new(1, -212 + bord, 0, 62), UDim2.fromOffset(212, 70), true
+		rondNiveau.Size, tNiveau.Size, tNiveau.TextSize = UDim2.fromOffset(50, 50), UDim2.fromOffset(50, 50), 25
+		tXp.Position, tXp.Size = UDim2.fromOffset(70, 6), UDim2.fromOffset(136, 20)
+		fondXp.Position, fondXp.Size = UDim2.fromOffset(70, 29), UDim2.fromOffset(130, 10)
+		fiche.icone_etoile.Position, tNote.Position, tNote.Size, tNote.TextSize = UDim2.fromOffset(69, 45), UDim2.fromOffset(92, 44), UDim2.fromOffset(120, 22), 14
+		tNote.TextWrapped, iRang.Visible, tRang.Visible = false, false, false -- le rang est dans Album → Classement
+		travailUI.AnchorPoint, travailUI.Position, travailUI.Size = Vector2.new(1, 0), UDim2.new(1, (if Ecran.large then -320 else 0) + bord, 0, 10), UDim2.fromOffset(412, 104)
+		fListe.Position = UDim2.new(1, bord, 0, if Ecran.large then 10 else 120)
 		chantierUI.tEtape.Position, chantierUI.tEtape.Size, chantierUI.tEtape.TextSize = UDim2.fromOffset(16, 6), UDim2.fromOffset(290, 30), 22
 		chantierUI.tConsigne.Position, chantierUI.tConsigne.Size, chantierUI.tConsigne.TextSize = UDim2.fromOffset(16, 36), UDim2.fromOffset(300, 40), 17
 		chantierUI.tPourcent.Position, chantierUI.tPourcent.Size, chantierUI.tPourcent.TextSize = UDim2.fromOffset(312, 14), UDim2.fromOffset(92, 50), 36
 		chantierUI.fondBarre.Position, chantierUI.fondBarre.Size = UDim2.fromOffset(16, 82), UDim2.fromOffset(380, 12)
 		-- À gauche, sous la barre : les boutons, au-dessus du pouce qui fait marcher
-		for i, b in { bClients, bBoutique } do b.Position = UDim2.fromOffset(20, sous + (i - 1) * 68) end
-		bEchelle.Position, bRentrer.Position, bPlace.Position = bClients.Position, UDim2.fromOffset(20, sous + 136), UDim2.fromOffset(20, sous + 194)
-		bCadeau.Position = UDim2.fromOffset(20, sous + 204)
+		-- (3 et 4 = Bonus et Album, dans leurs propres écrans)
+		for b, rang in { [bClients] = 1, [bBoutique] = 2, [bEchelle] = 1, [bRentrer] = 3, [bPlace] = 4 } do Ecran.tuile(b, rang) end
+		Ecran.carte(bCadeau, 138)
 		bSuivant.Position = UDim2.new(0.5, 10, 0, sous + 96)
 		annonce.Position, annonce.TextSize = UDim2.fromScale(0.5, 0.6), 42
 		-- Fin du lavage : deux colonnes, tout tient sans glisser
 		pResultat.Size = UDim2.fromOffset(824, 470)
 		Ecran.panneau(pResultat, 470)
-		pResultat.AnchorPoint, pResultat.Position = Vector2.new(1, 0), UDim2.new(1, -20, 0, sous)
+		pResultat.AnchorPoint, pResultat.Position = Vector2.new(1, 0), UDim2.new(1, -4, 0, sous)
 		bilan.rNouveau.Position = UDim2.fromOffset(26, 326)
 		for i, l in bilan.rLignes do l.Parent.Position = UDim2.fromOffset(424, 24 + (i - 1) * 46) end
 		photoAvant.suivant.Position, photoAvant.rentrer.Position = UDim2.fromOffset(613, 316), UDim2.fromOffset(613, 392)
@@ -1033,9 +1043,11 @@ function rafraichir()
 	bEchelle.Visible = travail
 	bPlace.Visible = travail and cabine ~= nil and cabine.arriere
 	tEchelle.Text = (if cabine then "Sortir de la voiture" elseif travail and C.Dedans(etat.etape) then (if etat.client.parle and not etat.kit then "Prendre le kit" else "Entrer dans la voiture") elseif etat.echelle then "Ranger l'échelle" else "Sortir l'échelle") .. (if tactile then "" else "  [E]")
-	bCadeau.Visible = calme and etat.cadeau ~= nil
+	if Ecran.tel then tEchelle.Text = if cabine then "Sortir" elseif travail and C.Dedans(etat.etape) then (if etat.client.parle and not etat.kit then "Le kit" else "Entrer") else "Échelle" end
+	bCadeau.Visible = calme and etat.cadeau ~= nil and not (Ecran.tel and etat.phase == "resultat") -- la note prend la place
+	joueur:SetAttribute("Note", etat.phase == "resultat")
 	joueur:SetAttribute("CadeauJour", etat.cadeau ~= nil) -- le cadeau de présence attend son tour
-	if etat.cadeau then tCadeau.Text = "Cadeau du jour " .. etat.jours .. "\n+" .. nombre(etat.cadeau) .. " $" end
+	if etat.cadeau then tCadeau.Text = (if Ecran.tel then "Cadeau du jour" else "Cadeau du jour " .. etat.jours) .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile
@@ -1045,7 +1057,7 @@ function rafraichir()
 		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible)
 	end
 	fAvant.Visible = pResultat.Visible and not Ecran.tel
-	bourse.Visible, fiche.Visible = calme or not Ecran.tel, calme or not Ecran.tel
+	bourse.Visible, fiche.Visible = calme or not Ecran.tel, etat.phase == "libre" or not Ecran.tel
 	Ecran.disposer()
 	for nom, p in PANNEAUX do
 		p[1].Visible = ouvert == nom
@@ -1058,7 +1070,7 @@ function rafraichir()
 	local but = C.XpPour(etat.niveau)
 	tXp.Text = string.format("%d / %d XP", etat.xp, but)
 	animer(barreXp, 0.5, { Size = UDim2.fromScale(math.clamp(etat.xp / but, 0, 1), 1) })
-	tNote.Text = if etat.lavages > 0 then string.format("%.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") .. (if etat.serie >= 2 then "  •  série " .. etat.serie else "") else "Premier client !"
+	tNote.Text = if etat.lavages > 0 then string.format("%.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") .. (if etat.serie >= 2 and not Ecran.tel then "  •  série " .. etat.serie else "") else "Premier client !"
 
 	if travail then
 		local e = C.Etapes[etat.etape]

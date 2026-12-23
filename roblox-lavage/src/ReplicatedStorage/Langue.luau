@@ -4,6 +4,7 @@ local C = require(script.Parent:WaitForChild("Config"))
 local L = {}
 
 L.MOTS = {
+	["Quitter"] = "Leave", ["Place"] = "Seat", ["Sortir"] = "Get out", ["Entrer"] = "Get in", ["Échelle"] = "Ladder", ["Le kit"] = "Kit", ["Cadeau du jour"] = "Daily gift", -- tuiles du téléphone
 	-- album, classement, style, coup de main, options, final
 	["MEILLEURS DE LA SEMAINE"] = "TOP THIS WEEK", ["MA SEMAINE"] = "MY WEEK", ["Les 3 premiers portent un titre en or au-dessus de la tête, visible par tout le monde !"] = "The top 3 wear a gold title above their head that everyone can see!",
 	["Album et style"] = "Album & style", ["Album"] = "Album", ["Classement"] = "Ranking",
