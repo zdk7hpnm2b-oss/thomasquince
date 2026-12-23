@@ -62,6 +62,7 @@ local function son(nom, volume)
 	local id = C.Sons[nom]
 	local s = Instance.new("Sound")
 	s.SoundId, s.Volume = "rbxassetid://" .. (if type(id) == "table" then id[1] else id), volume
+	s.SoundGroup = Ecran.groupe("Bruitages")
 	s.Parent = SoundService
 	s:Play()
 	task.delay(4, function() s:Destroy() end)
@@ -215,7 +216,7 @@ local function afficher()
 		if m.fait >= m.n and not m.pris then prets += 1 end
 	end
 	if tout and not bonus.pris then prets += 1 end
-	acces.Visible = permis and not ouvert and (joueur:GetAttribute("Panneau") or "") == ""
+	acces.Visible = permis and not ouvert and not joueur:GetAttribute("Album") and (joueur:GetAttribute("Panneau") or "") == ""
 	compteARebours()
 	pastille.Visible, tPastille.Text = prets > 0, tostring(prets)
 	p.Visible = ouvert and permis
@@ -287,6 +288,10 @@ local function suivre()
 	afficher()
 end
 joueur:GetAttributeChangedSignal("Panneau"):Connect(suivre)
+joueur:GetAttributeChangedSignal("Album"):Connect(function()
+	if joueur:GetAttribute("Album") then montrer(false) end
+	afficher()
+end)
 suivre()
 UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 	if not dejaUtilise and permis and i.KeyCode == Enum.KeyCode.N then montrer(not ouvert) end

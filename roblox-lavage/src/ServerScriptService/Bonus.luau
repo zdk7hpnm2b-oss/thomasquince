@@ -183,8 +183,10 @@ function B.badge(joueur, d, note)
 		texte.Parent = b
 		b.Parent = tete
 	end
-	b.Titre.TextColor3 = Color3.fromRGB(table.unpack(titre.couleur))
-	b.Titre.Text = titre.nom .. "  •  Lv " .. d.niveau .. (if d.lavages > 0 then string.format("\n★ %.1f", note) else "")
+	-- Les 3 meilleurs de la semaine ont leur ligne en or
+	b.Size = UDim2.fromScale(6, if d.podium then 1.9 else 1.3)
+	b.Titre.TextColor3 = if d.podium then Color3.fromRGB(255, 202, 66) else Color3.fromRGB(table.unpack(titre.couleur))
+	b.Titre.Text = (if d.podium then "#" .. d.podium .. " THIS WEEK\n" else "") .. titre.nom .. "  •  Lv " .. d.niveau .. (if d.lavages > 0 then string.format("\n★ %.1f", note) else "")
 end
 
 function B.etat(d)

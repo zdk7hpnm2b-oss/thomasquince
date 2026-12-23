@@ -276,6 +276,25 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 		colonne(dossier, 1.2, 0.1, cf * CFrame.new(1.2 + (k - 1) * 1.45, 3.26, -8.6), BLANC, M.Snow)
 	end
 
+	-- LE STYLE choisi par le joueur : autocollants sur les côtés, néons sous la caisse
+	local style = choix.style or {}
+	local collant, neon = C.STYLE_PAR_CLE[style.autocollant], C.STYLE_PAR_CLE[style.neon]
+	if collant then
+		for _, cote in { -1, 1 } do
+			local plaque = p(0.05, 1.5, 9.4, cote * 3.92, 5.75, -4.6, corps)
+			ecriteau(plaque, if cote == 1 then Enum.NormalId.Right else Enum.NormalId.Left, string.rep(collant.motif, 6, " "), BLANC)
+		end
+	end
+	if neon then
+		for i = 0, 5 do
+			local teinte = if neon.couleur then C.RGB(neon.couleur) else Color3.fromHSV(i / 6, 0.85, 1)
+			for _, x in { -3.98, 3.98 } do -- au ras du bas de caisse, entre les roues
+				local tube = p(0.16, 0.2, 1.3, x, 0.95, -3.25 + i * 1.3, teinte, M.Neon)
+				if i % 3 == 1 then lumiere(tube, teinte, 5, 14) end
+			end
+		end
+	end
+
 	-- Améliorations du camion
 	if n >= 3 then -- galerie et store
 		for _, x in { -2.6, 2.6 } do
@@ -295,7 +314,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 			p(0.4, 0.25, 0.1, x, 8.78, 2.52, if n == 5 then rgb(255, 205, 90) else rgb(120, 220, 255), M.Neon)
 		end
 	end
-	if n >= 5 then
+	if n >= 5 and not neon then
 		for _, x in { -3.4, 3.4 } do
 			lumiere(p(0.15, 0.12, 9, x, 0.75, -0.5, rgb(255, 190, 60), M.Neon), rgb(255, 180, 60), 2, 9)
 		end

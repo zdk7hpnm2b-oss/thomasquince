@@ -4,6 +4,7 @@
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
+local Matiere = require(script.Parent:WaitForChild("Matiere"))
 local L = {}
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -122,7 +123,14 @@ end
 -- 2) LE RENDU
 ---------------------------------------------------------------
 -- Goutte, bosse de mousse ou plaque de boue : une boule qu'on peut aplatir
-local function galet(parent, couleur, matiere)
+-- forme : la vraie matière (Matiere.luau) quand elle est prête
+local function galet(parent, couleur, matiere, forme, graine)
+	local vraie = forme and Matiere.copier(forme, graine)
+	if vraie then
+		vraie.Color, vraie.Material = couleur, matiere or M.SmoothPlastic
+		vraie.Parent = parent
+		return vraie
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
@@ -134,12 +142,20 @@ local function galet(parent, couleur, matiere)
 	return p
 end
 
+local RETOURNE = CFrame.Angles(math.pi, 0, 0)
 -- La boue est épaisse en bas de caisse, et devient une fine poussière vers le toit
 local function poserBoue(part, p, salete, k)
 	local bas = p.tenace ~= nil or p.haut < 0.24 + salete * 0.13 + p.h1 * 0.14
 	local coulure = if bas and p.raide then 1.2 + p.h2 * 0.7 else 1.1
 	local long = (0.68 + p.h1 * 0.3) * coulure
 	if p.raide or p.libre < 0.6 then long = math.min(long, math.max(0.4, p.libre * 1.6)) end -- ne dépasse jamais sous la voiture
+	if part:IsA("MeshPart") then -- une couche irrégulière : elle déborde sur ses voisines, et s'efface au bord
+		local haut = if p.raide or p.libre < 0.6 then math.min(long * 1.75, math.max(0.6, p.libre * 2 + 0.35)) else long * 1.75
+		part.Size = Vector3.new(if bas then 0.12 else 0.06, haut, 1.3 + p.h2 * 0.7)
+		part.CFrame = if p.h1 > 0.5 then p.base * RETOURNE else p.base
+		part.Transparency = 1 - k * (if bas then 0.7 + p.h1 * 0.25 else 0.2 + salete * 0.1 + p.h2 * 0.12)
+		return
+	end
 	part.Size = Vector3.new(if bas then 0.09 else 0.05, long, 0.62 + p.h2 * 0.3)
 	part.CFrame = p.base
 	part.Transparency = 1 - k * (if bas then 0.55 + p.h1 * 0.25 else 0.1 + salete * 0.06 + p.h2 * 0.08)
@@ -153,7 +169,7 @@ end
 function L.salir(parent, style, sol, salete)
 	for i, p in L.points(style, sol) do
 		if p.haut < 0.3 + salete * 0.13 or i % 3 == 0 then
-			poserBoue(galet(parent, teinteBoue(p), M.Mud), p, salete, 1)
+			poserBoue(galet(parent, teinteBoue(p), M.Mud, "boue", i), p, salete, 1)
 		end
 	end
 end
@@ -172,9 +188,24 @@ function L.rendu(lavable, style, sol, salete, couleur, zones, detail)
 		sol = sol.Position.Y, detail = detail or 2, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
 	}, V)
 	L.marquer(v.points, zones or "")
+	-- La mousse épouse les arêtes : chaque nappe regarde vers la moyenne de ses voisines
+	for _, p in v.points do
+		local n, ecart = p.normale, 0
+		for _, q in v.points do
+			local d = (q.position - p.position).Magnitude
+			if d < 1.5 and d > 0 then
+				n += q.normale * (1.5 - d)
+				ecart = math.max(ecart, 1 - q.normale:Dot(p.normale))
+			end
+		end
+		p.arete = math.min(1, ecart * 1.6) -- 0 = tôle plate, 1 = coin
+		n = if n.Magnitude > 0.1 then n.Unit else p.normale
+		local z = n:Cross(if math.abs(n.Y) > 0.9 then Vector3.zAxis else Vector3.yAxis).Unit
+		p.baseM = CFrame.fromMatrix(p.position - n * 0.1 * p.arete, n, z:Cross(n), z)
+	end
 	for i, p in v.points do
 		p.i, p.vu, p.recu = i, { k = 1, m = 0, vm = 0, w = 0, g = 0, s = 0 }, -10
-		p.a = galet(parent, teinteBoue(p), M.Mud)
+		p.a = galet(parent, teinteBoue(p), M.Mud, "boue", i)
 		poserBoue(p.a, p, salete, 1)
 	end
 	for _, j in v.roues do
@@ -184,7 +215,7 @@ function L.rendu(lavable, style, sol, salete, couleur, zones, detail)
 		j.bosses = {}
 		for k = 1, 9 do -- le produit à jantes mousse puis « saigne » en violet
 			local a, r = k * 2.4, j.d * (0.1 + k * 0.038)
-			local b = galet(parent, rgb(206, 120, 214):Lerp(BLANC, k % 3 * 0.25))
+			local b = galet(parent, rgb(206, 120, 214):Lerp(BLANC, k % 3 * 0.25), nil, "mousse", k)
 			b.CFrame = j.cf * CFrame.new(j.cote * 0.1, math.sin(a) * r, math.cos(a) * r)
 			b.Transparency = 1
 			j.bosses[k] = b
@@ -236,8 +267,9 @@ function V:adopter(p)
 end
 function V:recevoirRoues(texte, maintenant)
 	for n, j in self.roues do
-		if #texte >= n and maintenant - j.recu > 0.7 then
-			j.pv = (string.byte(texte, n) - 40) / 50
+		local pv = if #texte >= n then (string.byte(texte, n) - 40) / 50 else nil
+		if pv and (pv <= 0 or maintenant - j.recu > 0.7) then -- une jante finie l'est toujours, même si je viens de la brosser
+			j.pv = pv
 			self:peindreRoue(j)
 		end
 	end
@@ -399,30 +431,39 @@ function V:avancer(dt, maintenant)
 	end
 end
 
+-- La couleur de la mousse à cet endroit, plus ou moins blanchie. La mousse arc-en-ciel change le long de la voiture.
+function V:teinte(p, blanc)
+	return (if self.arc then Color3.fromHSV((p.avant + p.haut * 0.35 + 1) * 1.1 % 1, 0.85, 1) else self.couleur):Lerp(BLANC, blanc * (if self.arc then 0.7 else 1))
+end
+
 function V:peindre(p, vu)
 	local a, b = p.a, p.b
 	-- Petit relief à côté de chaque point : éclat de boue, paquet de mousse ou deuxième goutte
-	local c = p.c
 	local role = if vu.m > 0.3 then "mousse" elseif vu.k > 0.15 and (p.tenace or p.haut < 0.45) then "boue" elseif vu.g > 0.1 then "eau" else nil
 	if self.detail == 0 or self.detail == 1 and role ~= "mousse" then role = nil end
+	-- La giclée de boue a sa propre forme : on la range quand la mousse arrive
+	local cle = if role == "boue" then "eclats" elseif role then "c" else p.cle
+	if p.cle and cle ~= p.cle then p[p.cle].Transparency = 1 end
+	p.cle = cle
+	local c = cle and p[cle]
 	if role and not c then
-		c = galet(self.parent, BLANC)
-		p.c = c
+		c = galet(self.parent, BLANC, nil, if role == "boue" then "eclats" else "mousse", p.i)
+		p[cle] = c
 	end
 	if c then
 		if role ~= p.modeC then
 			p.modeC = role
-			if role == "mousse" then c.Material, c.Reflectance, c.Color = M.Snow, 0, self.couleur:Lerp(BLANC, 0.7 + p.h1 * 0.12)
+			if role == "mousse" then c.Material, c.Reflectance, c.Color = M.Snow, 0, self:teinte(p, 0.55 + p.h1 * 0.12)
 			elseif role == "boue" then c.Material, c.Reflectance, c.Color = M.Mud, 0, teinteBoue(p):Lerp(rgb(150, 124, 92), 0.25)
 			elseif role == "eau" then c.Material, c.Reflectance, c.Color = M.Glass, 0.2, EAU end
 		end
 		local dy, dz = math.min(1, p.libre * 0.6) * (p.h2 - 0.5) * 1.1, (p.h1 - 0.5) * 1.1
 		if role == "mousse" then
 			local d = (0.45 + p.h2 * 0.6) * math.min(1.1, vu.m)
-			c.Size, c.Transparency = Vector3.new(d * 0.55, d * 0.95, d * 1.15), 0
+			c.Size, c.Transparency = if c:IsA("MeshPart") then Vector3.new(d * 0.6, d * 1.15, d * 1.3) else Vector3.new(d * 0.55, d * 0.95, d * 1.15), 0
 			c.CFrame = p.base * CFrame.new(0.13 * vu.m, dy - vu.s * 0.2, dz)
 		elseif role == "boue" then
-			local d = 0.12 + p.h1 * 0.22
+			local d = if c:IsA("MeshPart") then 0.75 + p.h1 * 0.5 else 0.12 + p.h1 * 0.22 -- une giclée, ou une seule tache
 			c.Size, c.Transparency = Vector3.new(0.07, d * (1 + p.h2), d), 1 - vu.k * 0.8
 			c.CFrame = p.base * CFrame.new(0, dy, dz) * CFrame.Angles(p.h1 * 6, 0, 0)
 		elseif role == "eau" then
@@ -451,36 +492,49 @@ function V:peindre(p, vu)
 		a.Transparency = 1
 	end
 	-- Dessus : la mousse épaisse, ou le film de savon
-	if vu.m <= 0.03 and vu.w <= 0.03 then
+	local voile = vu.m <= 0.03 and vu.w > 0.03 and p.h1 >= 0.22 -- grande plaque de savon presque transparente
+	if p.voile and not voile then p.voile.Transparency = 1 end
+	if vu.m <= 0.03 and vu.w <= 0.03 or voile then
 		if b then b.Transparency = 1 end
+		if not voile then return end
+	end
+	if voile then
+		local f = p.voile
+		if not f then
+			f = galet(self.parent, self:teinte(p, 0.65), nil, "boue", p.i + 1)
+			p.voile = f
+		end
+		f.Transparency = 1 - vu.w * (if f:IsA("MeshPart") then 0.3 else 0.16)
+		f.Size = if f:IsA("MeshPart") then Vector3.new(0.07, 2, 1.9) else Vector3.new(0.07, 1.5, 1.3)
+		f.CFrame = p.base * CFrame.Angles(p.h2 * 6, 0, 0)
 		return
 	end
 	if not b then
-		b = galet(self.parent, BLANC)
+		b = galet(self.parent, BLANC, nil, "mousse", p.i)
 		p.b = b
 	end
 	if vu.m > 0.03 then
 		if p.modeB ~= "mousse" then p.modeB, b.Material = "mousse", M.Snow end -- grain fin et irrégulier, comme de la vraie mousse
 		local frotte = if p.e == 1 then p.q else 0
-		b.Color = self.couleur:Lerp(BLANC, 0.66 + p.h2 * 0.12):Lerp(BOUE, frotte * 0.3) -- en frottant, la mousse se salit
+		b.Color = self:teinte(p, 0.5 + p.h2 * 0.12):Lerp(BOUE, frotte * 0.3) -- en frottant, la mousse se salit
 		b.Transparency = 0
 		local large = 0.6 + math.min(1, vu.m) * 1.2 -- une nappe onctueuse : fine et large, les bords se fondent
 		b.Size = Vector3.new(0.46 * vu.m * (0.75 + p.h1 * 0.5), math.min(large * (0.9 + p.h2 * 0.35) * (1 + vu.s * 0.35), math.max(0.8, p.libre * 2 + 0.5)), large * (0.9 + p.h1 * 0.35))
 		b.CFrame = p.base * CFrame.new(0.03, -vu.s * math.min(0.3, p.libre * 0.3), 0)
+		if b:IsA("MeshPart") then
+			local e = 1 - 0.24 * p.arete
+			b.Size *= Vector3.new(1.1 + 0.5 * p.arete, 1.15 * e, 1.15 * e)
+			b.CFrame = p.baseM * CFrame.new(0, -vu.s * math.min(0.3, p.libre * 0.3), 0)
+		end
 	else
 		if p.modeB ~= "film" then
-			p.modeB, b.Material, b.Color = "film", M.SmoothPlastic, BLANC:Lerp(self.couleur, 0.35)
+			p.modeB, b.Material, b.Color = "film", M.SmoothPlastic, self:teinte(p, 0.65)
 		end
-		if p.h1 < 0.22 then -- petits paquets de mousse oubliés par le gant
-			local d = (0.16 + p.h2 * 0.3) * vu.w
-			b.Transparency = 0.05
-			b.Size = Vector3.new(d * 0.6, d, d * 1.5)
-			b.CFrame = p.base * CFrame.new(0, (p.h2 - 0.5) * 0.5, 0) * CFrame.Angles(p.h2 * 6, 0, 0)
-		else -- voile de savon : grandes plaques presque transparentes qui se fondent entre elles
-			b.Transparency = 1 - vu.w * 0.16
-			b.Size = Vector3.new(0.07, 1.5, 1.3)
-			b.CFrame = p.base * CFrame.Angles(p.h2 * 6, 0, 0)
-		end
+		-- petits paquets de mousse oubliés par le gant
+		local d = (0.16 + p.h2 * 0.3) * vu.w
+		b.Transparency = 0.05
+		b.Size = Vector3.new(d * 0.6, d, d * 1.5)
+		b.CFrame = p.base * CFrame.new(0, (p.h2 - 0.5) * 0.5, 0) * CFrame.Angles(p.h2 * 6, 0, 0)
 	end
 end
 

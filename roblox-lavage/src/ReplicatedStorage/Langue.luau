@@ -4,6 +4,25 @@ local C = require(script.Parent:WaitForChild("Config"))
 local L = {}
 
 L.MOTS = {
+	-- album, classement, style, coup de main, options, final
+	["MEILLEURS DE LA SEMAINE"] = "TOP THIS WEEK", ["MA SEMAINE"] = "MY WEEK", ["Les 3 premiers portent un titre en or au-dessus de la tête, visible par tout le monde !"] = "The top 3 wear a gold title above their head that everyone can see!",
+	["Album et style"] = "Album & style", ["Album"] = "Album", ["Classement"] = "Ranking",
+	["Style"] = "Style", ["Coup de main"] = "Help out", ["Options"] = "Options",
+	["Chrome"] = "Chrome", ["Arc-en-ciel"] = "Rainbow", ["Nouvel An"] = "New Year",
+	["OR"] = "GOLD", ["CHROME"] = "CHROME", ["ARC-EN-CIEL"] = "RAINBOW",
+	["NOUVEL AN"] = "NEW YEAR", ["AUTOCOLLANTS"] = "STICKERS", ["MOUSSES SPÉCIALES"] = "SPECIAL FOAMS",
+	["NÉONS DU CAMION"] = "TRUCK NEONS", ["Gouttes"] = "Drops", ["Étoiles"] = "Stars",
+	["Flammes"] = "Flames", ["Éclairs"] = "Lightning", ["Couronnes"] = "Crowns",
+	["Mousse violette"] = "Purple foam", ["Mousse cerise"] = "Cherry foam", ["Mousse orange"] = "Orange foam",
+	["Mousse arc-en-ciel"] = "Rainbow foam", ["Néons bleus"] = "Blue neons", ["Néons roses"] = "Pink neons",
+	["Néons verts"] = "Green neons", ["Néons arc-en-ciel"] = "Rainbow neons", ["Pack Style VIP"] = "VIP Style Pack",
+	["En place : clique pour enlever"] = "On: tap to remove", ["Clique pour le mettre"] = "Tap to equip", ["AIDE UN AUTRE LAVEUR"] = "HELP ANOTHER WASHER",
+	["Va le voir, approche-toi de sa voiture : chaque coup de main te rapporte de l'argent."] = "Visit them and walk up to the car: every time you help, you earn cash.", ["Personne ne lave de voiture en ce moment. Invite tes amis !"] = "Nobody is washing a car right now. Invite your friends!", ["Y aller"] = "Go",
+	["Donner un coup de main"] = "Help out", ["Bruitages"] = "Sound effects", ["Machines et ambiance"] = "Machines & ambience",
+	["Vitesse de la caméra"] = "Camera speed", ["Graphismes légers"] = "Light graphics", ["Moins d'ombres et d'effets : à activer si le jeu rame sur ton téléphone"] = "Fewer shadows and effects: turn on if the game lags on your phone",
+	["Désactivé"] = "Off", ["Graphismes légers activés"] = "Light graphics turned on", ["à changer dans les Options"] = "change it in Options",
+	["ALBUM COMPLET !"] = "ALBUM COMPLETE!", ["APRÈS"] = "AFTER", ["TERMINÉ !"] = "DONE!",
+	["Touche l'écran pour passer"] = "Tap to skip", ["Clique pour passer"] = "Click to skip", ["???"] = "???",
 	-- étapes
 	["MOUSSE"] = "FOAM", ["GANT"] = "MITT", ["JANTES"] = "RIMS", ["RINÇAGE"] = "RINSE", ["SÉCHAGE"] = "DRY", ["ASPIRATEUR"] = "VACUUM",
 	["SIÈGES"] = "SEATS", ["POUSSIÈRE"] = "DUST", ["LUSTRAGE"] = "POLISH",
@@ -134,6 +153,7 @@ L.MOTS = {
 
 -- Les phrases à trous, de la plus précise à la plus générale
 L.MODELES = {
+	{ "Remise à zéro dans {1} jours", "Resets in {1} days" }, { "Remise à zéro dans {1} jour", "Resets in {1} day" }, { "Remise à zéro dans {1} j {2} h", "Resets in {1}d {2}h" }, { "Remise à zéro dans {1} h", "Resets in {1}h" }, { "Modèles : {1}", "Models: {1}" }, { "Rares : {1}", "Rares: {1}" }, { "VOITURE RARE : {1}", "RARE CAR: {1}" }, { "payée x{1}", "pays x{1}" }, { "Album : {1}", "Album: {1}" }, { "{1} t'aide !", "{1} is helping you!" },
 	{ "Prochain quartier : {1}, au niveau {2}. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", "Next district: {1}, at level {2}. The cleaner the car, the more XP and cash you earn." },
 	{ "Je veux cette mousse : {1} !", "I want this foam: {1}!" }, { "Pour le rinçage, prenez la {1}.", "For the rinse, use the {1}." }, { "Rincer : {1}", "Rinse: {1}" },
 	{ "Nouveau quartier : {1} !", "New district: {1}!" }, { "Prime de niveau : {1}", "Level bonus: {1}" }, { "À laver dès le niveau {1}", "Wash it from level {1}" },

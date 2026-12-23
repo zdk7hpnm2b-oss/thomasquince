@@ -221,6 +221,48 @@ C.Titres = {
 C.Presence = {
 	{ minutes = 4, paye = 1 }, { minutes = 6, paye = 1.5 }, { minutes = 8, paye = 2 }, { minutes = 10, paye = 3 }, { minutes = 12, paye = 5 },
 }
+-- L'ALBUM : chaque modèle lavé y entre. Les voitures rares sont tirées au hasard, et payées plus cher.
+-- chance = pour chaque client proposé, paye = x le prix normal, fin = dernier jour (facultatif, pour un événement).
+C.Rares = {
+	{ cle = "or", nom = "Or", chance = 0.035, paye = 3, couleur = { 236, 178, 44 }, eclat = 7 },
+	{ cle = "chrome", nom = "Chrome", chance = 0.02, paye = 4, couleur = { 206, 214, 224 }, eclat = 14 },
+	{ cle = "arc", nom = "Arc-en-ciel", chance = 0.008, paye = 8, couleur = { 255, 84, 170 }, eclat = 5 },
+	{ cle = "fete", nom = "Nouvel An", chance = 0.06, paye = 3, couleur = { 40, 46, 170 }, eclat = 8, fin = "2027-01-06" },
+}
+C.RARE = {}
+for i, r in C.Rares do C.RARE[r.cle] = r; r.rang = i end
+C.RARE_OFFERTE = 3 -- la 4e voiture proposée à un nouveau joueur est en or, pour qu'il découvre les voitures rares
+C.ALBUM = { modele = 1, rare = 2, complet = 25 } -- récompenses (x la paye du quartier) : nouveau modèle, nouvelle rare, tous les modèles
+
+-- LE STYLE DU CAMION : autocollants, mousses spéciales et néons. prix = $ du jeu. vip = dans le « Pack Style VIP » (Robux).
+-- STYLE = produit pour développeurs. Avec un id à 0, le pack est caché dans le jeu publié.
+C.STYLE = { id = 0 }
+C.Styles = {
+	{ cle = "gouttes", genre = "autocollant", nom = "Gouttes", motif = "💧", prix = 1500 },
+	{ cle = "etoiles", genre = "autocollant", nom = "Étoiles", motif = "⭐", prix = 6000 },
+	{ cle = "flammes", genre = "autocollant", nom = "Flammes", motif = "🔥", prix = 25000 },
+	{ cle = "eclairs", genre = "autocollant", nom = "Éclairs", motif = "⚡", prix = 90000 },
+	{ cle = "couronnes", genre = "autocollant", nom = "Couronnes", motif = "👑", vip = true },
+	{ cle = "violette", genre = "mousse", nom = "Mousse violette", teinte = 6, prix = 3000 },
+	{ cle = "cerise", genre = "mousse", nom = "Mousse cerise", teinte = 7, prix = 12000 },
+	{ cle = "lave", genre = "mousse", nom = "Mousse orange", teinte = 8, prix = 45000 },
+	{ cle = "arc", genre = "mousse", nom = "Mousse arc-en-ciel", teinte = 9, vip = true },
+	{ cle = "neonbleu", genre = "neon", nom = "Néons bleus", couleur = { 40, 170, 255 }, prix = 5000 },
+	{ cle = "neonrose", genre = "neon", nom = "Néons roses", couleur = { 255, 70, 190 }, prix = 18000 },
+	{ cle = "neonvert", genre = "neon", nom = "Néons verts", couleur = { 70, 255, 120 }, prix = 60000 },
+	{ cle = "neonarc", genre = "neon", nom = "Néons arc-en-ciel", vip = true },
+}
+C.STYLE_PAR_CLE = {}
+for _, x in C.Styles do C.STYLE_PAR_CLE[x.cle] = x end
+for _, t in { { 168, 96, 255 }, { 255, 60, 90 }, { 255, 140, 40 }, { 255, 120, 220 } } do table.insert(C.CouleurMousse, t) end
+C.TEINTE_ARC = 9 -- la mousse qui change de couleur le long de la voiture
+
+-- BADGES ROBLOX (create.roblox.com → ton jeu → Badges : 5 gratuits par jour). Avec un id à 0, le badge n'est pas donné.
+C.BADGES = { premiere = 0, dix = 0, cent = 0, rare = 0, album = 0 }
+
+-- COUP DE MAIN : aller chez un autre joueur et l'aider. part = ce qui avance d'un coup, paye = part du prix pour celui qui aide.
+C.AIDE = { part = 0.12, paye = 0.06, attente = 8, max = 5 }
+
 C.COFFRE_DU_JOUR = 4 -- en plus, quand les 3 missions sont faites
 
 -- LES FORMULES DE NETTOYAGE. Le client demande un lavage extérieur, ou extérieur + intérieur (gratuit pour le joueur).

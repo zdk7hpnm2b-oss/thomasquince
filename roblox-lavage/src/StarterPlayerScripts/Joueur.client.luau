@@ -17,6 +17,8 @@ local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
+task.spawn(require(ReplicatedStorage:WaitForChild("Matiere")).preparer) -- les formes de la mousse et de la boue
+Ecran.final = require(ReplicatedStorage:WaitForChild("Final"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -42,6 +44,7 @@ local function creerSon(nom, id)
 	s.Name = nom
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = 0.5
+	s.SoundGroup = Ecran.groupe(if C.Boucles[nom] then "Machines" else "Bruitages") -- réglables dans les Options
 	s.Parent = SoundService
 	return s
 end
@@ -308,7 +311,7 @@ bLaver.InputBegan:Connect(function(i)
 		avantDoigt = i.Position
 		if camera.CameraType ~= Enum.CameraType.Custom or d.Magnitude < 0.01 then return end
 		local haut, tour = camera.CFrame:ToOrientation()
-		camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(math.clamp(haut - d.Y * 0.006, -1.35, 1.35), tour - d.X * 0.006, 0)
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(math.clamp(haut - d.Y * 0.006 * Ecran.vitesse, -1.35, 1.35), tour - d.X * 0.006 * Ecran.vitesse, 0)
 	end)
 end)
 bLaver.InputEnded:Connect(function(i)
@@ -356,8 +359,8 @@ local pClients, eClients = panneau(1130, if #formules > 0 then 722 else 640, "Ch
 local cartes = {}
 for i = 1, 3 do
 	local c = cadre(pClients, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 362, 82), UDim2.fromOffset(350, 460), CARTE, 20)
-	contour(c, TRAIT, 1.5, 0.5)
 	local carte = {
+		trait = contour(c, TRAIT, 1.5, 0.5),
 		photo = I.vitrine(c, 10, 10, 330, 196, 14, rgb(122, 178, 232), rgb(214, 232, 246)),
 		voiture = texte(c, 16, 214, 318, 34, "", 26, BLANC, GRAS, true),
 		quartier = texte(c, 48, 250, 286, 26, "", 18, CYAN, NORMAL, true),
@@ -379,6 +382,8 @@ for i = 1, 3 do
 	carte.vip = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(212, 18), UDim2.fromOffset(120, 32), OR, 10)
 	I.icone(carte.vip, "couronne", 6, 2, 28)
 	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
+	carte.rare = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(174, 18), UDim2.fromOffset(158, 32), OR, 10)
+	carte.tRare = texte(carte.rare, 0, 0, 158, 32, "", 16, FOND)
 	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
 		montrer(nil)
 		evAction:FireServer("accepter", i, formuleChoisie)
@@ -720,8 +725,8 @@ local GANT = rgb(24, 25, 29)
 local AXE_Z = CFrame.Angles(0, math.pi / 2, 0)
 local DEBOUT = CFrame.Angles(0, 0, math.pi / 2)
 local function montrerOutil(cle, niveau)
-	local couleurMousse, buseJet = C.RGB(C.CouleurMousse[etat.choix.mousse]), C.Buses[etat.choix.buse]
-	local signature = cle .. niveau .. "/" .. etat.choix.mousse .. "/" .. etat.choix.buse
+	local couleurMousse, buseJet = C.RGB(C.CouleurMousse[etat.choix.teinte]), C.Buses[etat.choix.buse]
+	local signature = cle .. niveau .. "/" .. etat.choix.teinte .. "/" .. etat.choix.buse
 	if outilActuel == signature then return end
 	outilActuel = signature
 	mainDossier:ClearAllChildren()
@@ -887,8 +892,9 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Ecran.disposer)
 local PANNEAUX = { dialogue = { pDialogue, eDialogue }, clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
 
 -- Photo d'une offre : la vraie voiture, sale, devant la maison du client
-local function photographier(photo, q, v, salete)
-	local signature = q.nom .. v.nom .. salete .. tostring(A.estPret(v.style))
+local function photographier(photo, q, v, salete, rare)
+	rare = C.RARE[rare]
+	local signature = q.nom .. v.nom .. salete .. (if rare then rare.cle else "") .. tostring(A.estPret(v.style))
 	if not I.remplir(photo, signature, function(m)
 		local h = q.maison
 		D.maison(m, h, CFrame.new(h.l / 2 - 15, 0, -20))
@@ -898,8 +904,8 @@ local function photographier(photo, q, v, salete)
 			A.bloc(m, Vector3.new(16, 16, 16), CFrame.new(x, 9, -34), rgb(74, 116, 56), Enum.Material.LeafyGrass, "Ball")
 		end
 		local sol = CFrame.new(0, 0.2, 0)
-		local _, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
-		A.briller(peinture, C.RGB(v.couleur), 0.75 - salete * 0.25, 1)
+		local _, peinture = A.vehicule(m, v.style, C.RGB((rare or v).couleur), sol, q.niveau >= 10 or rare ~= nil)
+		A.briller(peinture, C.RGB((rare or v).couleur), if rare then 1 - salete * 0.12 else 0.75 - salete * 0.25, if rare then rare.eclat else 1)
 		if salete > 0 then L.salir(m, v.style, sol, salete) end
 	end) then return end
 	local f = CFrame.lookAt(Vector3.new(-13.5, 6, 20), Vector3.new(0.9, 2.7, 0))
@@ -926,12 +932,18 @@ local function montrerOffres()
 		local mission = C.Missions[if choisie.cle then C.MISSION_COMPLETE else o.mission]
 		local duree = C.Durees[mission.duree]
 		local sale = if mission.depart == 0 then o.salete else 0 -- une mission sans carrosserie montre une voiture propre
-		photographier(c.photo, q, v, sale)
+		photographier(c.photo, q, v, sale, o.rare)
 		c.quartier.Text = C.Lieux[C.LIEU[o.lieu]].nom .. "  •  " .. q.nom
 		c.voiture.Text = v.nom
 		local car = C.Caracteres[o.caractere]
 		c.pastille.BackgroundColor3, c.caractere.Text = C.RGB(car.couleur), car.nom
 		c.vip.Visible = o.vip == true
+		local rare = C.RARE[o.rare]
+		c.rare.Visible, c.trait.Color, c.trait.Thickness, c.trait.Transparency = rare ~= nil, if rare then C.RGB(rare.couleur) else TRAIT, if rare then 4 else 1.5, if rare then 0 else 0.5
+		if rare then
+			c.rare.BackgroundColor3, c.tRare.Text = C.RGB(rare.couleur), string.upper(rare.nom) .. "  •  x" .. rare.paye
+			c.tRare.TextColor3 = if rare.cle == "or" or rare.cle == "chrome" then FOND else BLANC
+		end
 		c.complet.BackgroundColor3 = if choisie.cle then C.RGB(choisie.couleur) else C.RGB(duree.couleur)
 		c.tComplet.Text = if choisie.cle then choisie.nom .. " : tout + lustrage" else mission.nom .. "  •  " .. duree.nom
 		c.client.Text = o.client .. (if sale > 0 then "  •  " .. C.Salete[sale].nom else "")
@@ -1012,7 +1024,7 @@ function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	local menu = ouvert ~= nil or joueur:GetAttribute("Bonus") == true
+	local menu = ouvert ~= nil or Ecran.menu(joueur)
 	hud.Visible = etat.phase ~= "trajet" and not visite and not (Ecran.tel and menu)
 	bClients.Visible = calme
 	bRentrer.Visible = travail
@@ -1026,7 +1038,7 @@ function rafraichir()
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
-	pResultat.Visible = etat.phase == "resultat" and not ouvert
+	pResultat.Visible = etat.phase == "resultat" and not ouvert and not Ecran.final.en
 	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu
 		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible)
 	end
@@ -1123,9 +1135,11 @@ function rafraichir()
 	guide.maj(etat, ouvert, cabine ~= nil)
 	joueur:SetAttribute("Panneau", if not calme or visite then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
-joueur:GetAttributeChangedSignal("Bonus"):Connect(function()
-	if joueur:GetAttribute("Bonus") and ouvert then montrer(nil) elseif etat then rafraichir() end
-end)
+for _, nom in { "Bonus", "Album" } do
+	joueur:GetAttributeChangedSignal(nom):Connect(function()
+		if Ecran.menu(joueur) and ouvert then montrer(nil) elseif etat then rafraichir() end
+	end)
+end
 
 function montrer(nom)
 	if etat and etat.phase == "trajet" then nom = nil end
@@ -1155,14 +1169,15 @@ local oublier, trierVoitures
 do
 local PRES = if tactile then 120 else 230
 local function dessiner(lavable, amoi)
-	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi then 0 elseif tactile then 1 else 2)
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi or Ecran.leger then 0 elseif tactile then 1 else 2)
+	v.arc = lavable:GetAttribute("mousse") == C.TEINTE_ARC
 	rendus[lavable] = v
 	local function lire(nom)
 		local valeur, t = lavable:GetAttribute(nom), os.clock()
 		if nom == "roues" then
 			v:recevoirRoues(valeur, t)
 		elseif nom == "mousse" then
-			v.couleur = C.RGB(C.CouleurMousse[valeur])
+			v.couleur, v.arc = C.RGB(C.CouleurMousse[valeur]), valeur == C.TEINTE_ARC
 		elseif string.sub(nom, 1, 1) == "e" then
 			v:recevoir(tonumber(string.sub(nom, 2)), valeur, t)
 		end
@@ -1256,7 +1271,7 @@ local function finDeVoiture(r)
 	eResultat.Scale = 0.85
 	animer(eResultat, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 	local av = r.avant
-	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], if C.Missions[av.mission].depart == 0 then av.salete else 0)
+	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], if C.Missions[av.mission].depart == 0 then av.salete else 0, r.rare)
 	bilan.rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
 	bilan.rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	bilan.rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
@@ -1539,15 +1554,32 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if not avant and etat.lavages == 0 and etat.phase == "libre" then
 		-- Tout nouveau joueur : on l'emmène laver sa première voiture, sans passer par un menu (sauf s'il en a déjà ouvert un)
 		task.delay(3, function()
-			if etat.phase ~= "libre" or ouvert or joueur:GetAttribute("Bonus") then return end
+			if etat.phase ~= "libre" or ouvert or Ecran.menu(joueur) then return end
 			annoncer("Ta première voiture t'attend !", OR, 2)
 			task.wait(2)
-			if etat.phase == "libre" and etat.lavages == 0 and not ouvert and not joueur:GetAttribute("Bonus") then evAction:FireServer("accepter", 1) end
+			if etat.phase == "libre" and etat.lavages == 0 and not ouvert and not Ecran.menu(joueur) then evAction:FireServer("accepter", 1) end
 		end)
 	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
-		briller()
-		finDeVoiture(etat.resultat)
+		-- Le final : avant / après, puis la note
+		local lavable, vehicule = voitureActuelle()
+		local r = etat.resultat
+		if vehicule then
+			local v = C.Quartiers[r.avant.quartier].voitures[r.avant.modele]
+			Ecran.final.jouer({
+				vehicule = vehicule, style = v.style, sol = lavable:GetAttribute("sol"), couleur = C.RGB((C.RARE[r.rare] or v).couleur), son = son,
+				salete = if C.Missions[r.avant.mission].depart == 0 and r.etoiles >= 3 then r.avant.salete else 0,
+			}, function()
+				if etat.resultat ~= r then return end
+				briller()
+				finDeVoiture(r)
+				rafraichir()
+			end)
+		else
+			finDeVoiture(r)
+		end
+	elseif etat.phase ~= "resultat" then
+		Ecran.final.arreter()
 	end
 	rafraichir()
 end)
@@ -1663,7 +1695,11 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
 	if etat and etat.phase == "resultat" then
 		local _, vehicule = voitureActuelle()
-		if vehicule then
+		local vue = Ecran.final.image(dt)
+		if vue then
+			camera.CameraType, geste.debutTour = Enum.CameraType.Scriptable, t
+			camera.CFrame = vue
+		elseif vehicule then
 			geste.debutTour = geste.debutTour or t
 			local a = 0.7 + (t - geste.debutTour) * 0.35
 			local centre = vehicule:GetPivot().Position + Vector3.new(0, 2, 0)
@@ -1813,7 +1849,7 @@ RunService.RenderStepped:Connect(function(dt)
 		geste.prochainFlocon = t + 0.009
 		local r = reglage.rayon * 0.75
 		local hasard = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * r
-		lancerFlocon(sortieBuse, arriveeJet + hasard, C.RGB(C.CouleurMousse[etat.choix.mousse]))
+		lancerFlocon(sortieBuse, arriveeJet + hasard, C.RGB(C.CouleurMousse[etat.choix.teinte]))
 	end
 	for _, f in flocons do
 		if f.vie > 0 then
@@ -1844,7 +1880,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if C.Missions[etat.mission].depart == 2 or C.Missions[etat.mission].depart == 3 then mouille += 2 end
 		local taille = math.min(mouille * 5, 20)
 		local v = lavable:FindFirstChild("Vehicule")
-		local teinte = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(70, 76, 84), 0.82) else rgb(58, 64, 72)
+		local teinte = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.teinte]):Lerp(rgb(70, 76, 84), 0.82) else rgb(58, 64, 72)
 		for k, f in flaques do
 			local d = taille * f.d
 			f.part.Size = Vector3.new(0.05, math.max(0.1, d), math.max(0.1, d))

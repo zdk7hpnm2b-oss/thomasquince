@@ -73,6 +73,16 @@ Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et
 - **Argent x2** (pass, `C.PASS`) et **pack de départ** (produit, `C.DEPART`) : invisibles en jeu tant que leur numéro vaut 0.
 - **Nouveau joueur** : sa première voiture démarre toute seule au bout de 5 secondes.
 
+## 📖 Album, style, coup de main et options (touche K)
+
+- **Album** : chaque modèle lavé (3 étoiles minimum) y entre. Voitures rares et événement du Nouvel An : `C.Rares` (chance, paye, date de fin).
+- **Classement de la semaine** : remis à zéro le lundi à 0 h (heure universelle). Les 3 premiers ont une ligne en or au-dessus de la tête.
+- **Style du camion** : `C.Styles` (autocollants, mousses, néons). Pack VIP en Robux : `C.STYLE`, caché en jeu tant que son numéro vaut 0.
+- **Coup de main** : aller chez un joueur qui travaille et avancer son lavage. Réglages : `C.AIDE`.
+- **Options** : volumes, vitesse de la caméra, graphismes légers.
+- **Badges** : crée-les sur create.roblox.com, puis colle les numéros dans `C.BADGES`.
+- **Le final** avant/après de chaque lavage : `Final.luau`. Mousse et boue en 3D : `Matiere.luau` (même autorisation « Mesh / Image APIs » que les icônes ; sans elle, formes simples).
+
 ## 📱 Le téléphone
 LAVER est placé à gauche du bouton de saut de Roblox, et se cale sur sa vraie position. En gardant le doigt dessus, on peut le glisser pour viser. Les menus trop hauts glissent au doigt.
 

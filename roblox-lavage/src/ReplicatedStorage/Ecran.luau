@@ -44,4 +44,22 @@ function E.suivreCroix(p, croix)
 		croix.Position = UDim2.new(x.Scale, x.Offset, 0, y + p.CanvasPosition.Y / E.echelle)
 	end)
 end
+-- RÉGLAGES du joueur (menu Options) : vitesse de la caméra au doigt, graphismes légers, volumes
+E.vitesse, E.leger = 1, false
+local groupes = {}
+function E.groupe(nom)
+	local g = groupes[nom]
+	if not g then
+		g = Instance.new("SoundGroup")
+		g.Name = nom
+		g.Volume = 1
+		g.Parent = game:GetService("SoundService")
+		groupes[nom] = g
+	end
+	return g
+end
+-- Un des deux autres écrans (Bonus, Album) est-il ouvert ?
+function E.menu(joueur)
+	return joueur:GetAttribute("Bonus") == true or joueur:GetAttribute("Album") == true
+end
 return E
