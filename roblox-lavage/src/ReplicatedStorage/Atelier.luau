@@ -1,7 +1,8 @@
 --[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues et la saleté.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
-local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local C = require(script.Parent:WaitForChild("Config"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local A = {}
@@ -18,6 +19,7 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true
+	p.CastShadow = taille.X * taille.Y * taille.Z > 0.8 -- les petits détails ne font pas d'ombre : jeu plus fluide
 	p.Parent = parent
 	return p
 end
@@ -40,7 +42,9 @@ local function primitives(liste)
 	return pieces
 end
 
-local OPTIONS = { SplitApart = false, CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition, RenderFidelity = Enum.RenderFidelity.Precise }
+-- Pendant la sculpture, collisions minimales (bien plus rapide). Précises seulement sur le résultat, pour viser juste.
+local OPTIONS = { SplitApart = false, CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise }
+local PRECIS = { SplitApart = false, CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition, RenderFidelity = Enum.RenderFidelity.Precise }
 
 local function assembler(liste)
 	local pieces = primitives(liste)
@@ -48,8 +52,8 @@ local function assembler(liste)
 	if #pieces == 0 then return premiere end
 	return GeometryService:UnionAsync(premiere, pieces, OPTIONS)[1]
 end
-local function commun(a, b)
-	return GeometryService:IntersectAsync(a, { b }, OPTIONS)[1]
+local function commun(a, b, options)
+	return GeometryService:IntersectAsync(a, { b }, options or OPTIONS)[1]
 end
 
 local ASPECT = {
@@ -72,7 +76,7 @@ local function sculpter(style)
 		if #formes > 0 then
 			local zone = assembler(formes)
 			table.insert(zones, zone)
-			local morceau = commun(corps, zone)
+			local morceau = commun(corps, zone, if nom == "verre" then PRECIS else OPTIONS)
 			if morceau then
 				morceau.Name = nom
 				morceau.Parent = modele
@@ -82,65 +86,140 @@ local function sculpter(style)
 	for _, p in primitives(f.creux) do
 		table.insert(zones, p)
 	end
-	local peinture = GeometryService:SubtractAsync(corps, zones, OPTIONS)[1]
+	local peinture = GeometryService:SubtractAsync(corps, zones, PRECIS)[1]
 	peinture.Name = "peinture"
 	peinture.Parent = modele
 	return modele
 end
 
--- Si Roblox refuse une sculpture, on a quand même une voiture (plus simple).
-local function secours(style)
+-- Carrosserie en pièces simples : toujours disponible tout de suite, en attendant (ou à la place de) la sculpture.
+local DOS = CFrame.Angles(0, math.pi, 0)
+local function simple(style)
 	local f = Formes[style]
 	local modele = Instance.new("Model")
 	modele.Name = style
-	local h = f.ceinture - f.bas
-	bloc(modele, Vector3.new(f.l, h, f.L), CFrame.new(0, f.bas + h / 2, 0), BLANC).Name = "peinture"
-	bloc(modele, Vector3.new(f.l - 0.8, f.H - f.ceinture, f.L * 0.5), CFrame.new(0, (f.H + f.ceinture) / 2, -f.L * 0.1), BLANC).Name = "verre"
+	local h, avant = f.ceinture - f.bas, f.L / 2
+	local function piece(nom, x, y, z, dx, dy, dz, forme, angle)
+		local cf = CFrame.new(dx, dy, dz)
+		bloc(modele, Vector3.new(x, y, z), if angle then cf * angle else cf, BLANC, nil, forme).Name = nom
+	end
+	for _, z in { f.roue.av, f.roue.ar } do -- passages de roue
+		piece("noir", f.l + 0.06, f.roue.d * 1.22, f.roue.d * 1.22, 0, f.roue.d / 2 + 0.05, z, "Cylinder")
+	end
+	if style == "camion" then
+		-- Caisse creuse, ouverte à l'arrière
+		for _, x in { -3.75, 3.75 } do
+			piece("peinture", 0.3, 6.6, 11.5, x, 5, -3.75)
+			piece("noir", 0.34, 0.5, 18.6, x, 1.6, 0)
+			piece("peinture", 0.3, 0.7, 8.6, x * 0.98, 8.2, -2.2)
+		end
+		piece("peinture", 7.4, 0.35, 13.6, 0, 8.45, -2.7)
+		piece("noir", 7.2, 0.4, 11.5, 0, 1.6, -3.75)
+		-- Cabine : bas de caisse, capot plongeant, pare-brise incliné
+		piece("peinture", 7.8, 2.9, 6.8, 0, 3.15, 5.4)
+		piece("peinture", 7.4, 3.8, 2.3, 0, 6.5, 3.1)
+		piece("verre", 7.46, 2.1, 1.7, 0, 6.5, 3.2)
+		piece("peinture", 7.4, 0.35, 2, 0, 8.4, 4.7)
+		piece("verre", 7.1, 3.7, 3.2, 0, 6.45, 5.85, "WedgePart", DOS)
+		piece("peinture", 7.8, 1.1, 2.4, 0, 4.6, 7.6, "WedgePart", DOS)
+		piece("noir", 7.9, 0.95, 0.9, 0, 1.75, 9.05)
+		piece("noir", 3.6, 0.9, 0.12, 0, 3.4, 8.86)
+		for _, x in { -2.9, 2.9 } do
+			piece("phare", 1.5, 0.95, 0.2, x, 3.55, 8.8)
+			piece("jour", 1.3, 0.14, 0.24, x, 3.02, 8.82)
+			piece("feu", 0.5, 1.8, 0.2, x * 1.27, 4.4, -9.5)
+		end
+	else
+		piece("noir", f.l - 0.1, 0.4, f.L - 0.5, 0, f.bas + 0.15, 0)
+		piece("peinture", f.l, h * 0.78, f.L - 0.3, 0, f.bas + h * 0.45, 0)
+		piece("peinture", f.l - 0.1, h * 0.2, f.L * 0.62, 0, f.ceinture - h * 0.1, -f.L * 0.18)
+		piece("peinture", f.l - 0.1, h * 0.2, f.L * 0.35, 0, f.ceinture - h * 0.1, f.L * 0.305, "WedgePart", DOS)
+		local ht = f.H - f.ceinture
+		piece("verre", f.l - 0.9, ht - 0.15, f.L * 0.32, 0, f.ceinture + ht / 2 - 0.05, -f.L * 0.12)
+		piece("verre", f.l - 1, ht - 0.15, f.L * 0.17, 0, f.ceinture + ht / 2 - 0.05, f.L * 0.125, "WedgePart", DOS)
+		piece("verre", f.l - 1, ht - 0.15, f.L * 0.12, 0, f.ceinture + ht / 2 - 0.05, -f.L * 0.34, "WedgePart")
+		piece("peinture", f.l - 0.8, 0.2, f.L * 0.34, 0, f.H - 0.1, -f.L * 0.12)
+		for _, x in { -1, 1 } do
+			piece("phare", f.l * 0.24, h * 0.24, 0.2, x * f.l * 0.35, f.bas + h * 0.6, avant - 0.12)
+			piece("feu", f.l * 0.26, h * 0.2, 0.2, x * f.l * 0.34, f.bas + h * 0.64, -avant + 0.12)
+		end
+		piece("noir", f.l * 0.4, h * 0.26, 0.2, 0, f.bas + h * 0.36, avant - 0.12)
+	end
 	return modele
 end
 
-local modeles, enCours = {}, {}
-local function obtenir(style)
-	while enCours[style] do
-		task.wait()
+local function finir(modele)
+	for _, p in modele:GetChildren() do
+		local a = ASPECT[p.Name]
+		p.Color, p.Material, p.Reflectance = a[1], a[2], a[3]
+		p.Anchored = true
+		if p:IsA("PartOperation") then
+			p.UsePartColor = true
+			p.SmoothingAngle = 32
+		end
+		if p.Name ~= "peinture" and p.Name ~= "verre" then
+			p.CanCollide = false
+		end
 	end
-	if not modeles[style] then
-		enCours[style] = true
+	modele.WorldPivot = CFrame.identity
+	return modele
+end
+
+-- Les sculptures finies sont rangées dans ReplicatedStorage : l'écran des clients s'en sert aussi.
+local rangement
+if RunService:IsServer() then
+	rangement = Instance.new("Folder")
+	rangement.Name = "Carrosseries3D"
+	rangement.Parent = ReplicatedStorage
+else
+	rangement = ReplicatedStorage:WaitForChild("Carrosseries3D")
+end
+A.rangement = rangement
+local commence, secours = {}, {}
+
+function A.estPret(style)
+	return rangement:FindFirstChild(style) ~= nil
+end
+
+-- Lance la sculpture (serveur) sans jamais bloquer le jeu
+local function sculpterEnFond(style)
+	if commence[style] or not RunService:IsServer() then return end
+	commence[style] = true
+	task.spawn(function()
 		local ok, modele = pcall(sculpter, style)
-		if not ok then
+		if ok then ok, modele = pcall(finir, modele) end
+		if ok then
+			modele.Parent = rangement
+		else
 			warn("Sculpture simplifiée pour " .. style .. " : " .. tostring(modele))
-			modele = secours(style)
+			commence[style] = "refusee"
 		end
-		for _, p in modele:GetChildren() do
-			local a = ASPECT[p.Name]
-			p.Color, p.Material, p.Reflectance = a[1], a[2], a[3]
-			p.Anchored = true
-			if p:IsA("PartOperation") then
-				p.UsePartColor = true
-				p.SmoothingAngle = 32
-			end
-			if p.Name ~= "peinture" and p.Name ~= "verre" then
-				p.CanCollide = false
-			end
-		end
-		modele.WorldPivot = CFrame.identity
-		modele.Parent = ServerStorage
-		modeles[style] = modele
-		enCours[style] = nil
+	end)
+end
+
+-- Attend une sculpture, mais jamais plus de « delai » secondes
+function A.attendre(style, delai)
+	sculpterEnFond(style)
+	local fin = os.clock() + delai
+	while not A.estPret(style) and commence[style] ~= "refusee" and os.clock() < fin do
+		task.wait(0.1)
 	end
-	return modeles[style]
+	return A.estPret(style)
+end
+
+local function obtenir(style)
+	local modele = rangement:FindFirstChild(style)
+	if modele then return modele end
+	secours[style] = secours[style] or finir(simple(style))
+	return secours[style]
 end
 
 -- À lancer au démarrage : les voitures sont prêtes avant d'en avoir besoin.
 function A.preparer()
-	local ordre = { "camion" }
 	for _, q in C.Quartiers do
 		for _, v in q.voitures do
-			table.insert(ordre, v.style)
+			A.attendre(v.style, 20)
 		end
-	end
-	for _, style in ordre do
-		obtenir(style)
 	end
 end
 
@@ -153,7 +232,9 @@ function A.vehicule(parent, style, couleur, cf, chrome)
 	m.Name = "Vehicule"
 	m:PivotTo(cf)
 	local peinture = m:FindFirstChild("peinture")
-	peinture.Color = couleur
+	for _, p in m:GetChildren() do
+		if p.Name == "peinture" then p.Color = couleur end
+	end
 	local function piece(taille, position, teinte, matiere, forme)
 		local p = bloc(m, taille, cf * position, teinte, matiere, forme)
 		p.CanCollide = false
@@ -273,8 +354,12 @@ end
 -- La peinture passe de terne à brillante. propre : 0 → 1
 function A.briller(peinture, couleur, propre, cire)
 	local boue = Color3.fromRGB(116, 100, 78)
-	peinture.Color = couleur:Lerp(boue, 0.6 * (1 - propre))
-	peinture.Reflectance = propre * (0.14 + 0.03 * cire)
+	for _, p in peinture.Parent:GetChildren() do
+		if p.Name == "peinture" then
+			p.Color = couleur:Lerp(boue, 0.6 * (1 - propre))
+			p.Reflectance = propre * (0.14 + 0.03 * cire)
+		end
+	end
 end
 
 return A

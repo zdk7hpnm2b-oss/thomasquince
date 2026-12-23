@@ -9,6 +9,10 @@ local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local C = require(ReplicatedStorage:WaitForChild("Config"))
+local A = require(ReplicatedStorage:WaitForChild("Atelier"))
+local D = require(ReplicatedStorage:WaitForChild("Decor"))
+local O = require(ReplicatedStorage:WaitForChild("Objets"))
+local I = require(ReplicatedStorage:WaitForChild("Images"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -49,7 +53,8 @@ sons.jet.PlaybackSpeed = 1.7
 ---------------------------------------------------------------
 -- STYLE DE L'ÉCRAN
 ---------------------------------------------------------------
-local FOND, CARTE, TRAIT = rgb(16, 21, 33), rgb(30, 38, 56), rgb(70, 84, 112)
+local FOND, CARTE, TRAIT = rgb(15, 18, 27), rgb(29, 34, 48), rgb(82, 94, 120)
+local STUDIO_HAUT, STUDIO_BAS = rgb(206, 218, 234), rgb(112, 130, 158) -- fond des photos
 local CYAN, BLEU, VERT, OR = rgb(64, 205, 255), rgb(32, 128, 246), rgb(52, 199, 110), rgb(255, 202, 66)
 local DOUX, BLANC, GRIS = rgb(168, 184, 212), Color3.new(1, 1, 1), rgb(78, 88, 110)
 local GRAS, NORMAL = Enum.Font.BuilderSansExtraBold, Enum.Font.BuilderSansMedium
@@ -155,45 +160,54 @@ local montrer -- ouvre / ferme un panneau
 ---------------------------------------------------------------
 local hud = cadre(gui, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), FOND, nil, 1)
 
-local bourse = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 58), UDim2.fromOffset(250, 58), FOND, 20, 0.12)
+local bourse = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 58), UDim2.fromOffset(268, 62), FOND, 18, 0.1)
 contour(bourse, TRAIT, 1.5, 0.4)
-local piece = cadre(bourse, Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0), UDim2.fromOffset(36, 36), OR, "rond")
-contour(piece, rgb(190, 130, 20), 3)
-texte(piece, 0, 0, 36, 36, "$", 26, rgb(140, 90, 10))
-local tArgent = texte(bourse, 60, 0, 180, 58, "0", 30, BLANC, GRAS, true)
+I.icone(bourse, "argent", 8, 6, 50)
+local tArgent = texte(bourse, 68, 0, 192, 62, "0", 31, BLANC, GRAS, true)
 
-local fiche = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 126), UDim2.fromOffset(250, 78), FOND, 20, 0.12)
+local fiche = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 128), UDim2.fromOffset(268, 122), FOND, 18, 0.1)
 contour(fiche, TRAIT, 1.5, 0.4)
-local rondNiveau = cadre(fiche, Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, 0), UDim2.fromOffset(58, 58), BLEU, "rond")
+local rondNiveau = cadre(fiche, HAUT_GAUCHE, UDim2.fromOffset(10, 10), UDim2.fromOffset(58, 58), BLEU, "rond")
 degrade(rondNiveau, CYAN, BLEU, 60)
 contour(rondNiveau, BLANC, 2.5, 0.15)
 local tNiveau = texte(rondNiveau, 0, 0, 58, 58, "1", 30)
-local tXp = texte(fiche, 80, 8, 160, 22, "", 16, DOUX, NORMAL, true)
-local fondXp = cadre(fiche, HAUT_GAUCHE, UDim2.fromOffset(80, 33), UDim2.fromOffset(156, 12), rgb(44, 54, 78), 6)
+local tXp = texte(fiche, 80, 8, 180, 22, "", 16, DOUX, NORMAL, true)
+local fondXp = cadre(fiche, HAUT_GAUCHE, UDim2.fromOffset(80, 33), UDim2.fromOffset(174, 12), rgb(44, 52, 72), 6)
 local barreXp = cadre(fondXp, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), CYAN, 6)
-local tNote = texte(fiche, 80, 48, 160, 22, "", 16, OR, NORMAL, true)
+I.icone(fiche, "etoile", 79, 49, 20)
+local tNote = texte(fiche, 104, 48, 156, 22, "", 16, OR, NORMAL, true)
+cadre(fiche, HAUT_GAUCHE, UDim2.fromOffset(12, 77), UDim2.fromOffset(244, 1), TRAIT, nil, 0.5)
+local iRang = I.icone(fiche, "medaille_or", 12, 82, 34)
+local tRang = texte(fiche, 54, 82, 206, 34, "", 16, BLANC, NORMAL, true)
 
-local bClients = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 216), UDim2.fromOffset(250, 54), if tactile then "📅  Clients" else "📅  Clients  [T]", 21, VERT, function() montrer("clients") end)
-local bBoutique = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 278), UDim2.fromOffset(250, 54), if tactile then "🛒  Améliorer" else "🛒  Améliorer  [B]", 21, BLEU, function() montrer("boutique") end)
-local bRentrer = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 340), UDim2.fromOffset(250, 46), if tactile then "🏠  Abandonner" else "🏠  Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
+local function boutonIcone(y, h, icone, contenu, police, couleur, action)
+	local b = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, y), UDim2.fromOffset(268, h), "", police, couleur, action)
+	I.icone(b, icone, 10, 5, h - 10)
+	texte(b, h + 10, 0, 268 - h - 14, h, contenu, police, BLANC, GRAS, true)
+	return b
+end
+local bClients = boutonIcone(262, 58, "clients", if tactile then "Clients" else "Clients  [T]", 22, VERT, function() montrer("clients") end)
+local bBoutique = boutonIcone(328, 58, "ameliorer", if tactile then "Améliorer" else "Améliorer  [B]", 22, BLEU, function() montrer("boutique") end)
+local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 ---------------------------------------------------------------
 -- PENDANT LE LAVAGE
 ---------------------------------------------------------------
-local travailUI = cadre(gui, HAUT, UDim2.new(0.5, 0, 0, 54), UDim2.fromOffset(620, 148), FOND, 24, 0.1)
+local travailUI = cadre(gui, HAUT, UDim2.new(0.5, 0, 0, 54), UDim2.fromOffset(620, 170), FOND, 24, 0.1)
 contour(travailUI, TRAIT, 1.5, 0.4)
-local tEtape = texte(travailUI, 20, 66, 400, 28, "", 24, BLANC, GRAS, true)
-local tConsigne = texte(travailUI, 20, 92, 460, 22, "", 17, DOUX, NORMAL, true)
-local tPourcent = texte(travailUI, 480, 66, 120, 46, "", 38, CYAN)
-local fondBarre = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20, 120), UDim2.fromOffset(580, 14), rgb(44, 54, 78), 7)
+local tEtape = texte(travailUI, 20, 86, 440, 28, "", 24, BLANC, GRAS, true)
+local tConsigne = texte(travailUI, 20, 114, 460, 22, "", 17, DOUX, NORMAL, true)
+local tPourcent = texte(travailUI, 480, 90, 120, 46, "", 38, CYAN)
+local fondBarre = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20, 143), UDim2.fromOffset(580, 14), rgb(44, 54, 78), 7)
 local barre = cadre(fondBarre, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), BLANC, 7)
 degrade(barre, CYAN, VERT, 0)
 local pastilles = {}
 for i, e in C.Etapes do
-	local f = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20 + (i - 1) * 118, 12), UDim2.fromOffset(108, 44), CARTE, 14)
-	pastilles[i] = { fond = f, trait = contour(f, CYAN, 2.5, 1), texte = texte(f, 0, 0, 108, 44, e.icone .. " " .. i, 22) }
+	local f = cadre(travailUI, HAUT_GAUCHE, UDim2.fromOffset(20 + (i - 1) * 118, 12), UDim2.fromOffset(108, 66), CARTE, 14)
+	local photo = I.vitrine(f, 22, 3, 64, 60, 10, STUDIO_HAUT, STUDIO_BAS)
+	pastilles[i] = { fond = f, trait = contour(f, CYAN, 2.5, 1), photo = photo, coche = I.icone(f, "coche", 74, 34, 30) }
 end
-local bSuivant = bouton(gui, HAUT, UDim2.new(0.5, 0, 0, 212), UDim2.fromOffset(290, 48), if tactile then "Étape suivante ▶" else "Étape suivante  [F] ▶", 20, VERT, function()
+local bSuivant = bouton(gui, HAUT, UDim2.new(0.5, 0, 0, 234), UDim2.fromOffset(290, 48), if tactile then "Étape suivante" else "Étape suivante  [F]", 20, VERT, function()
 	evAction:FireServer("suivant")
 end)
 local viseur = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(26, 26), BLANC, "rond", 1)
@@ -214,7 +228,7 @@ end)
 ---------------------------------------------------------------
 -- PANNEAUX (« Modal » libère la souris)
 ---------------------------------------------------------------
-local function panneau(largeur, hauteur, titre)
+local function panneau(largeur, hauteur, titre, icone)
 	local p = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(largeur, hauteur), FOND, 28, 0.03)
 	contour(p, TRAIT, 2, 0.3)
 	p.Visible = false
@@ -222,73 +236,109 @@ local function panneau(largeur, hauteur, titre)
 	local s = Instance.new("UIScale")
 	s.Parent = p
 	if titre then
-		texte(p, 30, 18, largeur - 130, 44, titre, 30, BLANC, GRAS, true)
-		bouton(p, Vector2.new(1, 0), UDim2.new(1, -20, 0, 18), UDim2.fromOffset(46, 46), "✕", 24, rgb(222, 68, 74), function() montrer(nil) end, "rond").Modal = true
+		I.icone(p, icone, 24, 14, 52)
+		texte(p, 88, 18, 560, 44, titre, 30, BLANC, GRAS, true)
+		local croix = bouton(p, Vector2.new(1, 0), UDim2.new(1, -18, 0, 14), UDim2.fromOffset(52, 52), "", 24, FOND, function() montrer(nil) end, "rond")
+		croix.BackgroundTransparency, croix.Modal = 1, true
+		I.icone(croix, "fermer", 0, 0, 52)
 	end
 	return p, s
 end
 
--- Clients
-local pClients, eClients = panneau(980, 560, "📅  Choisis ton prochain client")
+-- CLIENTS : une photo de la voiture devant la maison, la saleté, la paye
+local pClients, eClients = panneau(1130, 640, "Choisis ton prochain client", "clients")
 local cartes = {}
 for i = 1, 3 do
-	local c = cadre(pClients, HAUT_GAUCHE, UDim2.fromOffset(30 + (i - 1) * 312, 82), UDim2.fromOffset(296, 372), CARTE, 22)
+	local c = cadre(pClients, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 362, 82), UDim2.fromOffset(350, 460), CARTE, 20)
 	contour(c, TRAIT, 1.5, 0.5)
-	local bandeau = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(12, 12), UDim2.fromOffset(272, 96), BLANC, 16)
-	cartes[i] = {
-		bandeau = bandeau,
-		icone = texte(bandeau, 0, 0, 272, 96, "🚗", 58),
-		quartier = texte(c, 12, 114, 272, 24, "", 17, CYAN, NORMAL),
-		voiture = texte(c, 12, 138, 272, 32, "", 26),
-		client = texte(c, 12, 170, 272, 24, "", 17, DOUX, NORMAL),
-		paye = texte(c, 12, 200, 272, 50, "", 40, OR),
-		bonus = texte(c, 12, 252, 272, 24, "", 17, rgb(150, 235, 180), NORMAL),
+	local carte = {
+		photo = I.vitrine(c, 10, 10, 330, 196, 14, rgb(122, 178, 232), rgb(214, 232, 246)),
+		voiture = texte(c, 16, 214, 318, 34, "", 26, BLANC, GRAS, true),
+		quartier = texte(c, 48, 250, 286, 26, "", 18, CYAN, NORMAL, true),
+		client = texte(c, 16, 282, 200, 24, "", 17, DOUX, NORMAL, true),
+		salete = {},
+		paye = texte(c, 72, 318, 130, 54, "", 32, OR, GRAS, true),
+		bonus = texte(c, 246, 318, 100, 54, "", 21, rgb(130, 200, 255), GRAS, true),
 	}
-	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 298), UDim2.fromOffset(264, 56), "J'y vais !", 24, VERT, function()
+	I.icone(c, "lieu", 16, 250, 26)
+	I.icone(c, "argent", 14, 320, 50)
+	I.icone(c, "eclair", 204, 324, 40)
+	for k = 1, 3 do -- jauge de saleté : 3 taches de boue
+		carte.salete[k] = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(234 + (k - 1) * 36, 288), UDim2.fromOffset(30, 12), GRIS, 6)
+	end
+	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
 		montrer(nil)
 		evAction:FireServer("accepter", i)
 	end)
+	cartes[i] = carte
 end
-local tProchain = texte(pClients, 30, 470, 920, 68, "", 20, DOUX, NORMAL)
+local bandeProchain = cadre(pClients, HAUT_GAUCHE, UDim2.fromOffset(28, 554), UDim2.fromOffset(1074, 64), CARTE, 16)
+local iProchain = I.icone(bandeProchain, "cadenas", 12, 8, 48)
+local tProchain = texte(bandeProchain, 74, 0, 980, 64, "", 19, DOUX, NORMAL, true)
 
--- Camion et matériel
-local pBoutique, eBoutique = panneau(1020, 668, "🛒  Maison, camion et matériel")
-local tBourse = texte(pBoutique, 640, 18, 290, 44, "", 28, OR)
-local lignes = {}
+-- AMÉLIORER : le catalogue à gauche, l'article choisi en grand à droite
 local packs = {}
 for _, pack in C.Packs do
 	if pack.id > 0 then table.insert(packs, pack) end
 end
+local pBoutique, eBoutique = panneau(1180, if #packs > 0 then 776 else 700, "Atelier : améliorer", "ameliorer")
+I.icone(pBoutique, "argent", 800, 16, 48)
+local tBourse = texte(pBoutique, 856, 18, 230, 44, "", 29, OR, GRAS, true)
+local choisi, choisir = "mousse", nil
+local lignes, articles = {}, {}
 for i, article in C.Boutique do
-	local grand = i <= 2 -- la maison et le camion, en grand
-	local rang = i - 2
-	local l = cadre(pBoutique, HAUT_GAUCHE,
-		if grand then UDim2.fromOffset(30 + (i - 1) * 486, 80) else UDim2.fromOffset(30 + ((rang - 1) % 3) * 324, 212 + math.floor((rang - 1) / 3) * 220),
-		if grand then UDim2.fromOffset(474, 118) else UDim2.fromOffset(312, 206), CARTE, 20)
-	contour(l, if grand then OR else TRAIT, 1.5, 0.45)
-	local rond = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(16, 16), if grand then UDim2.fromOffset(86, 86) else UDim2.fromOffset(60, 60), BLANC, 18)
-	degrade(rond, rgb(70, 96, 150), rgb(40, 52, 82), 60)
-	texte(rond, 0, 0, if grand then 86 else 60, if grand then 86 else 60, article.icone, if grand then 50 else 34)
-	local x = if grand then 118 else 88
-	texte(l, x, 14, if grand then 190 else 214, 28, article.titre, if grand then 24 else 19, BLANC, GRAS, true)
-	texte(l, x, 42, if grand then 190 else 214, if grand then 22 else 36, article.effet, 15, DOUX, NORMAL, true)
-	local detail = texte(l, if grand then 118 else 16, if grand then 66 else 84, if grand then 344 else 280, 22, "", 16, CYAN, NORMAL, true)
-	local points = {}
+	articles[article.cle] = article
+	local tuile = Instance.new("TextButton")
+	tuile.Text, tuile.AutoButtonColor = "", true
+	tuile.Position = UDim2.fromOffset(28 + (i - 1) % 2 * 274, 82 + (i - 1) // 2 * 148)
+	tuile.Size = UDim2.fromOffset(264, 138)
+	tuile.BackgroundColor3, tuile.BorderSizePixel = CARTE, 0
+	tuile.Parent = pBoutique
+	arrondir(tuile, 18)
+	local ligne = {
+		trait = contour(tuile, TRAIT, 1.5, 0.5),
+		photo = I.vitrine(tuile, 10, 10, 112, 118, 13, STUDIO_HAUT, STUDIO_BAS),
+		niveau = texte(tuile, 132, 58, 126, 18, "", 14, DOUX, NORMAL, true),
+		icone = I.icone(tuile, "argent", 130, 98, 32),
+		prix = texte(tuile, 166, 96, 96, 34, "", 17, OR, GRAS, true),
+		points = {},
+	}
+	texte(tuile, 132, 10, 126, 46, article.titre, 19, BLANC, GRAS, true)
+	local large = 122 / #article.niveaux
 	for k = 1, #article.niveaux do
-		points[k] = cadre(l, HAUT_GAUCHE, UDim2.fromOffset((if grand then 118 else 16) + (k - 1) * 57, if grand then 94 else 114), UDim2.fromOffset(51, 9), GRIS, 5)
+		ligne.points[k] = cadre(tuile, HAUT_GAUCHE, UDim2.fromOffset(132 + (k - 1) * large, 82), UDim2.fromOffset(large - 4, 8), GRIS, 4)
 	end
-	local achat = bouton(l, HAUT_GAUCHE, if grand then UDim2.fromOffset(312, 14) else UDim2.fromOffset(16, 138), if grand then UDim2.fromOffset(148, 50) else UDim2.fromOffset(280, 52), "", 22, VERT, function()
-		evAction:FireServer("acheter", article.cle)
+	tuile.Activated:Connect(function()
+		son("bulle", 0.5, 1.3)
+		choisir(article.cle)
 	end)
-	lignes[article.cle] = { detail = detail, points = points, achat = achat }
+	lignes[article.cle] = ligne
 end
-if #packs > 0 then -- seulement quand les produits Robux existent
-	pBoutique.Size = UDim2.fromOffset(1020, 750)
-	for i, pack in packs do
-		bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(30 + (i - 1) * 324, 666), UDim2.fromOffset(312, 58), pack.nom .. " : +" .. nombre(pack.pieces) .. " $", 19, rgb(150, 92, 236), function()
-			MarketplaceService:PromptProductPurchase(joueur, pack.id)
-		end)
-	end
+local fDetail = cadre(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(584, 82), UDim2.fromOffset(568, 582), CARTE, 20)
+contour(fDetail, TRAIT, 1.5, 0.5)
+local detail = {
+	photo = I.vitrine(fDetail, 12, 12, 544, 278, 15, STUDIO_HAUT, STUDIO_BAS),
+	nom = texte(fDetail, 22, 298, 524, 38, "", 29, BLANC, GRAS, true),
+	effet = texte(fDetail, 22, 334, 524, 24, "", 18, DOUX, NORMAL, true),
+}
+local badge = cadre(detail.photo.cadre, HAUT_GAUCHE, UDim2.fromOffset(12, 12), UDim2.fromOffset(136, 34), FOND, 10, 0.1)
+detail.badge = texte(badge, 0, 0, 136, 34, "", 17, CYAN)
+for i, titre in { "MAINTENANT", "APRÈS L'ACHAT" } do
+	local f = cadre(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22 + (i - 1) * 267, 368), UDim2.fromOffset(257, 92), FOND, 14, 0.25)
+	texte(f, 14, 8, 230, 18, titre, 13, DOUX, NORMAL, true)
+	detail[i] = {
+		cadre = f, valeur = texte(f, 14, 26, 230, 32, "", 21, if i == 1 then BLANC else VERT, GRAS, true),
+		barre = cadre(cadre(f, HAUT_GAUCHE, UDim2.fromOffset(14, 68), UDim2.fromOffset(229, 10), rgb(44, 52, 72), 5), HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), if i == 1 then CYAN else VERT, 5),
+	}
+end
+detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fromOffset(524, 64), "", 26, VERT, function()
+	evAction:FireServer("acheter", choisi)
+end)
+detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
+for i, pack in packs do -- seulement quand les produits Robux existent
+	bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. " : +" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
+		MarketplaceService:PromptProductPurchase(joueur, pack.id)
+	end)
 end
 
 -- Résultat : à droite, pour laisser voir la voiture briller
@@ -298,10 +348,10 @@ pResultat.Position = UDim2.new(1, -40, 0.5, 0)
 texte(pResultat, 20, 18, 390, 40, "VOITURE TERMINÉE !", 30)
 local etoilesUI = {}
 for i = 1, 5 do
-	local t = texte(pResultat, 25 + (i - 1) * 76, 62, 76, 76, "★", 70, GRIS)
+	local t = I.icone(pResultat, "etoile", 29 + (i - 1) * 76, 64, 68)
 	local s = Instance.new("UIScale")
 	s.Parent = t
-	etoilesUI[i] = { texte = t, echelle = s }
+	etoilesUI[i] = { image = t, echelle = s }
 end
 local rReaction = texte(pResultat, 26, 144, 378, 64, "", 20, BLANC, NORMAL)
 local rLignes = {}
@@ -311,8 +361,8 @@ for i, nom in { "Propreté", "Payé", "Pourboire", "Expérience" } do
 	rLignes[i] = texte(l, 190, 0, 174, 40, "", 22, if i == 1 then CYAN elseif i == 4 then rgb(150, 235, 180) else OR)
 end
 local rNouveau = texte(pResultat, 26, 402, 378, 58, "", 19, OR)
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 466), UDim2.fromOffset(378, 58), "Client suivant ▶", 24, VERT, function() montrer("clients") end).Modal = true
-bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 534), UDim2.fromOffset(378, 46), "🏠  Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
+bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 466), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end).Modal = true
+bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 534), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
 
 -- Grande annonce (niveau supérieur, étape finie)
 local annonce = texte(gui, 0, 0, 900, 90, "", 60)
@@ -482,6 +532,114 @@ end
 ---------------------------------------------------------------
 local PANNEAUX = { clients = { pClients, eClients }, boutique = { pBoutique, eBoutique } }
 
+-- Photo d'une offre : la vraie voiture, sale, devant la maison du client
+local function photographier(photo, q, v, salete)
+	local signature = q.nom .. v.nom .. salete .. tostring(A.estPret(v.style))
+	if not I.remplir(photo, signature, function(m)
+		local h = q.maison
+		D.maison(m, h, CFrame.new(h.l / 2 - 15, 0, -20))
+		A.bloc(m, Vector3.new(260, 0.2, 200), CFrame.new(0, -0.1, -40), rgb(104, 146, 74), Enum.Material.Grass)
+		A.bloc(m, Vector3.new(34, 0.2, 58), CFrame.new(0, 0.1, 9), C.RGB(q.sol), Enum.Material[q.matiereSol])
+		for _, x in { -46, -34, 52 } do
+			A.bloc(m, Vector3.new(16, 16, 16), CFrame.new(x, 9, -34), rgb(74, 116, 56), Enum.Material.LeafyGrass, "Ball")
+		end
+		local sol = CFrame.new(0, 0.2, 0)
+		local _, forme, roues, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
+		A.briller(peinture, C.RGB(v.couleur), 0.75 - salete * 0.25, 1)
+		local taches = A.salete(m, sol, forme, roues)
+		local hauteur = forme.H * (0.3 + salete * 0.17) -- la boue monte plus haut quand la voiture est très sale
+		for i, p in taches do
+			if p.position.Y < hauteur or i % 9 < salete then
+				A.peindre(p, 0)
+				p.part.Transparency = 0.5 + (i * 7) % 5 * 0.07
+			else
+				p.part:Destroy()
+			end
+		end
+	end) then return end
+	local f = CFrame.lookAt(Vector3.new(-13.5, 6, 20), Vector3.new(0.9, 2.7, 0))
+	photo.camera.FieldOfView = 34
+	photo.camera.CFrame = f
+end
+
+local BOUE = rgb(150, 104, 62)
+local function montrerOffres()
+	for i, o in etat.offres do
+		local q = C.Quartiers[o.quartier]
+		local v = q.voitures[o.modele]
+		local c = cartes[i]
+		photographier(c.photo, q, v, o.salete)
+		c.quartier.Text = q.nom
+		c.voiture.Text = v.nom
+		c.client.Text = o.client .. "  •  " .. C.Salete[o.salete].nom
+		for k, tache in c.salete do
+			tache.BackgroundColor3 = if k <= o.salete then BOUE else rgb(52, 60, 80)
+		end
+		c.paye.Text = nombre(o.paye) .. " $"
+		c.bonus.Text = "+" .. o.xp .. " XP"
+	end
+	local suivant = C.Quartiers[C.QuartierDebloque(etat.niveau) + 1]
+	I.changer(iProchain, if suivant then "cadenas" else "couronne")
+	tProchain.Text = if suivant
+		then string.format("Prochain quartier : %s, au niveau %d. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", suivant.nom, suivant.niveau)
+		else "Tu travailles pour les clients les plus riches de la ville !"
+end
+
+-- Photo d'un article à un certain niveau
+local function photographierArticle(photo, cle, niveau, angle)
+	local signature = cle .. niveau .. (if cle == "camion" then table.concat({ etat.niveaux.mousse, etat.niveaux.jet, etat.niveaux.cire, tostring(A.estPret("camion")) }, "-") else "")
+	I.remplir(photo, signature, function(m)
+		if cle == "maison" then
+			D.logis(m, CFrame.identity, niveau)
+		elseif cle == "camion" then
+			local futur = table.clone(etat.niveaux)
+			futur.camion = niveau
+			D.camion(m, CFrame.identity, futur, joueur.DisplayName)
+		else
+			O.creer(m, cle, niveau, CFrame.identity)
+		end
+	end)
+	I.cadrer(photo, angle, if cle == "maison" then 0.2 else 0.3, if cle == "maison" then 0.86 else 1.05)
+end
+
+local function montrerBoutique()
+	for _, article in C.Boutique do
+		local l, n, maxi = lignes[article.cle], etat.niveaux[article.cle], #article.niveaux
+		for k, p in l.points do
+			p.BackgroundColor3 = if k <= n then CYAN else GRIS
+		end
+		local pris = article.cle == choisi
+		l.trait.Color, l.trait.Thickness, l.trait.Transparency = if pris then CYAN else TRAIT, if pris then 3 else 1.5, if pris then 0 else 0.5
+		l.niveau.Text = "Niveau " .. n .. " / " .. maxi
+		local prix = n < maxi and C.PrixDe(article.cle, n)
+		l.prix.Text = if prix then nombre(prix) else "MAXIMUM"
+		l.prix.TextColor3 = if not prix then CYAN elseif etat.argent >= prix then rgb(120, 230, 150) else OR
+		I.changer(l.icone, if prix then "argent" else "couronne")
+		photographierArticle(l.photo, article.cle, math.min(n + 1, maxi), if article.cle == "camion" then 2.5 else 0.45)
+	end
+	local article, n = articles[choisi], etat.niveaux[choisi]
+	local maxi = #article.niveaux
+	local apres = math.min(n + 1, maxi)
+	photographierArticle(detail.photo, choisi, apres, if choisi == "camion" then 2.5 else 0.45)
+	detail.badge.Text = if n < maxi then "NIVEAU " .. n .. " > " .. apres else "NIVEAU MAX"
+	detail.nom.Text = article.niveaux[apres]
+	detail.effet.Text = article.titre .. " : " .. article.effet
+	for i, niveau in { n, apres } do
+		local valeur, force = C.Effet(choisi, niveau)
+		detail[i].valeur.Text = valeur
+		animer(detail[i].barre, 0.4, { Size = UDim2.fromScale(force, 1) })
+	end
+	detail[2].cadre.Visible = n < maxi
+	local prix = n < maxi and C.PrixDe(choisi, n)
+	detail.achat.Text = if prix then "Acheter : " .. nombre(prix) .. " $" else "Niveau maximum atteint"
+	detail.achat.BackgroundColor3 = if prix and etat.argent >= prix then VERT else GRIS
+	detail.manque.Text = if not prix then "" elseif etat.argent >= prix then "Tu as assez d'argent !" else "Il te manque " .. nombre(prix - etat.argent) .. " $"
+end
+function choisir(cle)
+	choisi = cle
+	montrerBoutique()
+end
+
 local function rafraichir()
 	if not etat then return end
 	local travail = etat.phase == "travail"
@@ -507,7 +665,7 @@ local function rafraichir()
 	local but = C.XpPour(etat.niveau)
 	tXp.Text = string.format("%d / %d XP", etat.xp, but)
 	animer(barreXp, 0.5, { Size = UDim2.fromScale(math.clamp(etat.xp / but, 0, 1), 1) })
-	tNote.Text = if etat.lavages > 0 then string.format("★ %.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") else "★ Premier client !"
+	tNote.Text = if etat.lavages > 0 then string.format("%.1f  •  %d lavage%s", etat.moyenne, etat.lavages, if etat.lavages > 1 then "s" else "") else "Premier client !"
 
 	if travail then
 		local e = C.Etapes[etat.etape]
@@ -518,47 +676,29 @@ local function rafraichir()
 		for i, p in pastilles do
 			p.fond.BackgroundColor3 = if i < etat.etape then VERT elseif i == etat.etape then BLEU else CARTE
 			p.trait.Transparency = if i == etat.etape then 0 else 1
-			p.texte.Text = if i < etat.etape then "✓" else C.Etapes[i].icone
-			p.texte.TextTransparency = if i > etat.etape then 0.45 else 0
+			p.coche.Visible = i < etat.etape
+			p.photo.cadre.ImageTransparency = if i > etat.etape then 0.5 else 0
+			local cle = C.Etapes[i].cle
+			if I.remplir(p.photo, etat.niveaux[cle], function(m) O.creer(m, cle, etat.niveaux[cle], CFrame.identity) end) then
+				I.cadrer(p.photo, 0.5, 0.3)
+			end
 		end
 		montrerOutil(e.cle, etat.niveaux[e.cle])
 	end
 
-	if etat.offres then
-		for i, o in etat.offres do
-			local q = C.Quartiers[o.quartier]
-			local v = q.voitures[o.modele]
-			local c = cartes[i]
-			c.bandeau.BackgroundColor3 = C.RGB(v.couleur)
-			c.icone.Text = if v.style == "sport" or v.style == "supercar" then "🏎️" elseif v.style == "suv" then "🚙" elseif v.style == "fourgonnette" then "🚐" else "🚗"
-			c.quartier.Text = "📍 " .. q.nom
-			c.voiture.Text = v.nom
-			c.client.Text = o.client .. "  •  " .. C.Salete[o.salete].nom
-			c.paye.Text = nombre(o.paye) .. " $"
-			c.bonus.Text = "+" .. o.xp .. " XP avec 5 étoiles"
-		end
+	-- Place parmi les laveurs du serveur
+	local rang, total = 1, 0
+	for _, autre in Players:GetPlayers() do
+		total += 1
+		local stats = autre:FindFirstChild("leaderstats")
+		local gagne = stats and stats:FindFirstChild("Gagné")
+		if autre ~= joueur and gagne and gagne.Value > etat.gagne then rang += 1 end
 	end
-	local suivant = C.Quartiers[C.QuartierDebloque(etat.niveau) + 1]
-	tProchain.Text = if suivant
-		then string.format("🔒 Prochain quartier : %s, au niveau %d. Plus la voiture est propre, plus tu gagnes d'XP.", suivant.nom, suivant.niveau)
-		else "🏆 Tu travailles pour les clients les plus riches de la ville !"
+	I.changer(iRang, if rang == 1 then "medaille_or" elseif rang == 2 then "medaille_argent" elseif rang == 3 then "medaille_bronze" else "stats")
+	tRang.Text = (if rang == 1 then "1er" else rang .. "e") .. " sur " .. total .. "  •  " .. nombre(etat.gagne) .. " $ gagnés"
 
-	for _, article in C.Boutique do
-		local l = lignes[article.cle]
-		local n = etat.niveaux[article.cle]
-		for k, p in l.points do
-			p.BackgroundColor3 = if k <= n then CYAN else GRIS
-		end
-		if n >= #article.niveaux then
-			l.detail.Text = article.niveaux[n]
-			l.achat.Text, l.achat.BackgroundColor3 = "MAXIMUM", GRIS
-		else
-			local prix = C.PrixDe(article.cle, n)
-			l.detail.Text = "➜ " .. article.niveaux[n + 1]
-			l.achat.Text = nombre(prix) .. " $"
-			l.achat.BackgroundColor3 = if etat.argent >= prix then VERT else GRIS
-		end
-	end
+	if ouvert == "clients" and etat.offres then montrerOffres() end
+	if ouvert == "boutique" then montrerBoutique() end
 end
 
 function montrer(nom)
@@ -590,16 +730,16 @@ local function finDeVoiture(r)
 	rLignes[2].Text = nombre(r.paye) .. " $"
 	rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
 	rLignes[4].Text = "+" .. r.xp .. " XP"
-	rNouveau.Text = if r.quartier then "🎉 Nouveau quartier : " .. r.quartier .. " !\nPrime de niveau : +" .. nombre(r.prime) .. " $"
+	rNouveau.Text = if r.quartier then "Nouveau quartier : " .. r.quartier .. " !\nPrime de niveau : +" .. nombre(r.prime) .. " $"
 		elseif r.niveau then "Prime de niveau : +" .. nombre(r.prime) .. " $" else ""
 	for _, e in etoilesUI do
-		e.texte.TextColor3 = GRIS
+		e.image.ImageColor3 = rgb(58, 64, 82)
 	end
 	task.spawn(function()
 		task.wait(0.35)
 		for i = 1, r.etoiles do
 			if etat.phase ~= "resultat" then return end
-			etoilesUI[i].texte.TextColor3 = OR
+			etoilesUI[i].image.ImageColor3 = BLANC
 			etoilesUI[i].echelle.Scale = 1.9
 			animer(etoilesUI[i].echelle, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 			son("ding", 0.5, 0.8 + i * 0.12)
@@ -632,7 +772,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	local phaseAvant = avant and avant.phase
 	if etat.phase == "trajet" and phaseAvant ~= "trajet" then
 		ouvert = nil
-		tTrajet.Text = "🚐  En route...\n" .. etat.destination
+		tTrajet.Text = "En route...\n" .. etat.destination
 		animer(noir, 0.4, { BackgroundTransparency = 0 })
 		animer(tTrajet, 0.4, { TextTransparency = 0 })
 		son("passage", 0.4, 0.7)
@@ -642,7 +782,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if etat.phase == "travail" and phaseAvant == "travail" then
 		if etat.etape ~= avant.etape then
-			annoncer(C.Etapes[avant.etape].titre .. " ✓", VERT, 0.9)
+			annoncer(C.Etapes[avant.etape].titre .. " : TERMINÉ", VERT, 0.9)
 			son("etape", 0.5)
 		elseif etat.progression > avant.progression and os.clock() - dernierTic > 0.09 then
 			dernierTic = os.clock() -- petit « pop » qui monte avec la progression
@@ -654,7 +794,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if etat.phase == "trajet" then visite = nil end
 	if avant and etat.niveaux.maison > avant.niveaux.maison then
-		annoncer("🏠 " .. C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
+		annoncer(C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
 		son("bravo", 0.4)
 		if etat.lieu == "base" and etat.phase == "libre" then
 			ouvert, visite = nil, os.clock()
@@ -670,6 +810,16 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 			end
 		end
 	end
+	if etat.lieu == "base" and etat.phase == "libre" and (not avant or phaseAvant == "trajet") then
+		-- On arrive chez soi en voyant le garage, le camion et la maison
+		task.delay(if avant then 0 else 0.6, function()
+			local perso = joueur.Character
+			if perso and etat.phase == "libre" and camera.CameraType == Enum.CameraType.Custom then
+				local ici = perso:GetPivot()
+				camera.CFrame = CFrame.lookAt((ici * CFrame.new(0, 5, 14)).Position, ici.Position)
+			end
+		end)
+	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
 		finDeVoiture(etat.resultat)
 	end
@@ -680,6 +830,7 @@ ProximityPromptService.PromptTriggered:Connect(function(invite)
 	if invite.Name == "Clients" then
 		montrer("clients")
 	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
+		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Camion" then "camion" else "mousse"
 		montrer("boutique")
 	end
 end)
@@ -750,6 +901,15 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif debutTour then
 		debutTour = nil
 		camera.CameraType = Enum.CameraType.Custom
+	end
+
+	-- L'article choisi tourne doucement sur lui-même
+	if ouvert == "boutique" and detail.photo.contenu then
+		if choisi == "maison" then
+			I.cadrer(detail.photo, math.sin(t * 0.4) * 0.6, 0.2, 0.9)
+		else
+			I.cadrer(detail.photo, (if choisi == "camion" then 2.5 else 0.45) + t * 0.5, 0.3)
+		end
 	end
 
 	-- La main frotte, vibre, et suit les pas
@@ -828,5 +988,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+-- Quand une belle carrosserie vient d'être sculptée, les photos se mettent à jour
+A.rangement.ChildAdded:Connect(function()
+	if ouvert then rafraichir() end
+end)
 workspace:WaitForChild("Chantiers")
 evAction:FireServer("pret")

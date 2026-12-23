@@ -115,6 +115,9 @@ local donnees = {}
 local okStore, magasin = pcall(function()
 	return DataStoreService:GetDataStore("LavageDomicile_v2")
 end)
+local okRang, rangs = pcall(function()
+	return DataStoreService:GetOrderedDataStore("LavageDomicile_gagne")
+end)
 
 local function moyenne(d)
 	return if d.lavages > 0 then d.totalEtoiles / d.lavages else 0
@@ -126,48 +129,76 @@ local function envoyer(joueur)
 	d.aEnvoyer = false
 	local ch = d.chantier
 	evEtat:FireClient(joueur, {
-		phase = d.phase, lieu = d.lieu, argent = d.argent, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
+		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
 		etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
 	})
 end
 
 local function afficherCarriere(d)
-	d.argentStat.Value, d.niveauStat.Value = d.argent, d.niveau
+	d.argentStat.Value, d.niveauStat.Value, d.gagneStat.Value = d.argent, d.niveau, d.gagne
 	if d.carriere then
-		d.carriere.Text = string.format("NIVEAU %d\n%d voitures lavées\n★ %.1f de moyenne", d.niveau, d.lavages, moyenne(d))
+		d.carriere.Text = string.format("NIVEAU %d\n%d voitures lavées\nNote moyenne : %.1f / 5", d.niveau, d.lavages, moyenne(d))
 	end
 end
 
--- Reconstruit le camion, là où il est garé, avec le matériel du joueur
+-- Reconstruit le camion, là où il est garé, avec le matériel du joueur. Immédiat : il n'attend jamais la sculpture.
 local function garerCamion(joueur)
 	local d = donnees[joueur]
 	if not d then return end
-	d.versionCamion += 1
-	local version = d.versionCamion
 	local place = if d.lieu == "base" then d.placeCamion else d.terrain.sol * CFrame.new(-13, 0.2, 23) * CFrame.Angles(0, math.rad(-30), 0)
-	local dossier = Instance.new("Folder")
-	local camion = D.camion(dossier, place, d.niveaux, joueur.DisplayName)
-	if donnees[joueur] ~= d or d.versionCamion ~= version then
-		dossier:Destroy()
-		return
-	end
-	if d.camion then d.camion:Destroy() end
-	d.camion = camion
-	camion.Parent = bases
-	dossier:Destroy()
+	local ancien = d.camion
+	d.camion = D.camion(bases, place, d.niveaux, joueur.DisplayName)
+	if ancien then ancien:Destroy() end
 end
 
--- (Re)construit la maison et l'atelier du joueur selon le niveau acheté
+---------------------------------------------------------------
+-- CLASSEMENT : l'argent gagné en lavant (jamais l'argent acheté en Robux)
+---------------------------------------------------------------
+local mondial = {} -- { { id, gagne } } lu dans le magasin de Roblox
+local noms = {}
+local function espacer(n)
+	local s = tostring(math.floor(n))
+	while true do
+		local k
+		s, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1 %2")
+		if k == 0 then return s end
+	end
+end
+local function afficherClassement()
+	local liste, vus = {}, {}
+	for joueur, d in donnees do -- les joueurs présents sont toujours à jour
+		vus[joueur.UserId] = true
+		table.insert(liste, { nom = joueur.DisplayName, gagne = d.gagne })
+	end
+	for _, m in mondial do
+		if not vus[m.id] and noms[m.id] then
+			table.insert(liste, { nom = noms[m.id], gagne = m.gagne })
+		end
+	end
+	table.sort(liste, function(a, b) return a.gagne > b.gagne end)
+	local lignes = { "<font color=\"#FFCA42\">LES PLUS GROS LAVEURS</font>" }
+	for i = 1, 8 do
+		local l = liste[i]
+		lignes[i + 1] = if l then i .. ".  " .. l.nom .. "  •  " .. espacer(l.gagne) .. " $" else i .. ".  ..."
+	end
+	local contenu = table.concat(lignes, "\n")
+	for _, d in donnees do
+		if d.tableau then d.tableau.Text = contenu end
+	end
+end
+
+-- (Re)construit la maison et l'atelier du joueur : son matériel y est exposé
 local function construireBase(joueur)
 	local d = donnees[joueur]
 	local base = Instance.new("Folder")
 	base.Name = "Base" .. joueur.UserId
-	local carriere, placeCamion, placeBase = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux.maison)
+	local neuf = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux)
 	if d.base then d.base:Destroy() end
-	d.base, d.carriere, d.placeCamion, d.placeBase = base, carriere, placeCamion, placeBase
+	d.base, d.carriere, d.tableau, d.placeCamion, d.placeBase = base, neuf.carriere, neuf.tableau, neuf.placeCamion, neuf.placeBase
 	base.Parent = bases
 	afficherCarriere(d)
+	afficherClassement()
 end
 
 local function deplacer(joueur, cf)
@@ -236,12 +267,18 @@ end
 local function proposer(d)
 	local max = C.QuartierDebloque(d.niveau)
 	d.offres = {}
+	local vues = {}
 	for i, quartier in { max, max, math.max(1, max - 1) } do
 		local q = C.Quartiers[quartier]
 		local salete = math.random(1, 3)
+		local modele = math.random(1, #q.voitures)
+		for _ = 2, #q.voitures do -- évite de proposer deux fois la même voiture
+			if vues[q.voitures[modele].nom] then modele = modele % #q.voitures + 1 end
+		end
+		vues[q.voitures[modele].nom] = true
 		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
 		d.offres[i] = {
-			quartier = quartier, modele = math.random(1, #q.voitures), salete = salete,
+			quartier = quartier, modele = modele, salete = salete,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
 			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
 			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
@@ -265,6 +302,8 @@ local function commencer(joueur, offre)
 	envoyer(joueur)
 	local arrivee = os.clock() + 1.8
 	task.wait(0.5) -- l'écran devient noir
+	A.attendre(v.style, 8)
+	if donnees[joueur] ~= d then return end
 
 	local ancien = d.dossier
 	local dossier = Instance.new("Folder")
@@ -339,6 +378,7 @@ local function terminer(joueur)
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
 	d.argent += paye + pourboire + prime
+	d.gagne += paye + pourboire + prime
 	d.lavages += 1
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
@@ -353,6 +393,7 @@ local function terminer(joueur)
 	d.phase = "resultat"
 	proposer(d)
 	afficherCarriere(d)
+	afficherClassement()
 	envoyer(joueur)
 end
 
@@ -457,12 +498,9 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
 			d.niveaux[valeur] = niveau + 1
-			afficherCarriere(d)
-			if valeur == "maison" then
-				construireBase(joueur)
-				if d.lieu == "base" and d.phase ~= "trajet" then
-					deplacer(joueur, d.placeBase)
-				end
+			construireBase(joueur) -- le nouveau matériel est exposé tout de suite dans l'atelier
+			if valeur == "maison" and d.lieu == "base" and d.phase ~= "trajet" then
+				deplacer(joueur, d.placeBase)
 			end
 			envoyer(joueur)
 			if valeur ~= "maison" and d.phase ~= "trajet" then
@@ -486,9 +524,14 @@ end)
 local function sauver(joueur)
 	local d = donnees[joueur]
 	if not (d and d.peutSauver) then return false end
+	if okRang then
+		pcall(function()
+			rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
+		end)
+	end
 	return (pcall(function()
 		magasin:SetAsync("j_" .. joueur.UserId, {
-			argent = d.argent, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
+			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus,
 		})
 	end))
@@ -541,6 +584,9 @@ local function arrivee(joueur)
 
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
+	local gagneStat = Instance.new("IntValue") -- la première colonne classe les joueurs
+	gagneStat.Name = "Gagné"
+	gagneStat.Parent = stats
 	local niveauStat = Instance.new("IntValue")
 	niveauStat.Name = "Niveau"
 	niveauStat.Parent = stats
@@ -554,16 +600,17 @@ local function arrivee(joueur)
 		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, #article.niveaux)
 	end
 	local d = {
-		terrain = terrain, argentStat = argentStat, niveauStat = niveauStat, niveaux = niveaux,
-		argent = s.argent or 0, niveau = s.niveau or 1, xp = s.xp or 0, recus = s.recus or {},
+		terrain = terrain, argentStat = argentStat, gagneStat = gagneStat, niveauStat = niveauStat, niveaux = niveaux,
+		argent = s.argent or 0, gagne = s.gagne or 0, niveau = s.niveau or 1, xp = s.xp or 0, recus = s.recus or {},
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
-		lieu = "base", phase = "libre", dernierGeste = 0, versionCamion = 0,
+		lieu = "base", phase = "libre", dernierGeste = 0,
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
 		peutSauver = lu,
 	}
 	donnees[joueur] = d
 	proposer(d)
 	construireBase(joueur)
+	garerCamion(joueur)
 
 	joueur.RespawnLocation = terrain.depart
 	joueur.CharacterAdded:Connect(function(perso)
@@ -574,7 +621,6 @@ local function arrivee(joueur)
 	end)
 	deplacer(joueur, placeDuJoueur(d))
 	envoyer(joueur)
-	garerCamion(joueur)
 end
 
 local function depart(joueur)
@@ -583,6 +629,7 @@ local function depart(joueur)
 	donnees[joueur] = nil
 	if not d then return end
 	d.terrain.proprietaire = nil
+	afficherClassement()
 	d.base:Destroy()
 	if d.camion then d.camion:Destroy() end
 	viderChantier(d)
@@ -600,6 +647,37 @@ task.spawn(function()
 		for joueur, d in donnees do
 			if d.aEnvoyer then envoyer(joueur) end
 		end
+	end
+end)
+-- Dès que la belle carrosserie du camion est sculptée, elle remplace la carrosserie simple
+task.spawn(function()
+	if A.attendre("camion", 300) then
+		for joueur in table.clone(donnees) do
+			garerCamion(joueur)
+		end
+	end
+end)
+-- Classement mondial, relu toutes les 2 minutes
+task.spawn(function()
+	while okRang do
+		local ok, page = pcall(function()
+			return rangs:GetSortedAsync(false, 10):GetCurrentPage()
+		end)
+		if ok then
+			mondial = {}
+			for _, l in page do
+				local id = tonumber(l.key)
+				if id and not noms[id] then
+					local trouve, nom = pcall(function()
+						return Players:GetNameFromUserIdAsync(id)
+					end)
+					noms[id] = if trouve then nom else nil
+				end
+				table.insert(mondial, { id = id, gagne = l.value })
+			end
+			afficherClassement()
+		end
+		task.wait(120)
 	end
 end)
 task.spawn(function()

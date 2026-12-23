@@ -8,7 +8,7 @@ Tu laves les voitures des particuliers, chez eux. Plus la voiture est propre, me
 2. **Double-clique** dessus : Roblox Studio l'ouvre.
 3. Clique sur **Play** ▶️.
 
-Au premier lancement, laisse quelques secondes : le jeu sculpte les carrosseries.
+Au lancement, les véhicules ont une forme simple. Les belles carrosseries les remplacent dès que Roblox a fini de les sculpter.
 
 ## 🎮 Commandes
 
@@ -33,6 +33,9 @@ Pour refabriquer le fichier Studio :
 | `Config.luau` | Réglages |
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
 | `Atelier.luau` | Sculpte les véhicules, roues, saleté, mousse |
+| `Objets.luau` | Le matériel en 3D à chaque niveau (atelier et boutique) |
+| `Images.luau` | Icônes et photos 3D de l'écran |
+| `Icones.luau` | Icônes, fabriquées par `outils/icones.py` |
 | `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, vieille baraque |
 | `Horizon.luau` | Prolonge le village, la ville et la mer jusqu'à l'horizon |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
@@ -50,3 +53,13 @@ Pour refabriquer le fichier Studio :
 2. **Paramètres du jeu → Sécurité** → active l'accès Studio aux services d'API (sauvegardes).
 3. **Paramètres du jeu → Places** → **8 joueurs maximum** (il y a 8 terrains).
 4. Laisse le jeu en **Privé** jusqu'à la fin des tests.
+5. **Icônes** : dans le jeu publié, elles ont besoin de l'autorisation « Mesh / Image APIs » (Paramètres du jeu → Sécurité). Sinon, importe les images du pack sur create.roblox.com et colle leurs numéros dans `C.ImagesIcones` (`Config.luau`).
+
+## 🏆 Classement et prix
+
+- Le panneau devant chaque maison classe les joueurs selon l'argent **gagné en lavant** (jamais l'argent acheté en Robux).
+- Tous les prix sont dans `C.Prix` (`Config.luau`). Réglage actuel : environ 15 heures de jeu pour le palace (estimation).
+
+## 🙏 Crédits
+
+Icônes : *Free Icon Pack* de [@gvesster](https://linktr.ee/gvesster), utilisées dans le jeu selon sa licence. Ne pas les revendre ni les redistribuer comme pack.
