@@ -10,6 +10,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
+local L = require(ReplicatedStorage:WaitForChild("Lavage"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
@@ -188,6 +189,11 @@ local function boutonIcone(y, h, icone, contenu, police, couleur, action)
 end
 local bClients = boutonIcone(262, 58, "clients", if tactile then "Clients" else "Clients  [T]", 22, VERT, function() montrer("clients") end)
 local bBoutique = boutonIcone(328, 58, "ameliorer", if tactile then "Améliorer" else "Améliorer  [B]", 22, BLEU, function() montrer("boutique") end)
+local function echelleIci()
+	son("passage", 0.25, 1.6)
+	evAction:FireServer("echelle") -- elle se pose contre la voiture, là où je me trouve
+end
+local bEchelle = boutonIcone(262, 58, "ameliorer", if tactile then "Échelle ici" else "Échelle ici  [E]", 22, rgb(224, 138, 24), echelleIci)
 local bRentrer = boutonIcone(394, 48, "maison", if tactile then "Abandonner" else "Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 ---------------------------------------------------------------
@@ -360,6 +366,11 @@ for i, nom in { "Propreté", "Payé", "Pourboire", "Expérience" } do
 	texte(l, 14, 0, 170, 40, nom, 18, DOUX, NORMAL, true)
 	rLignes[i] = texte(l, 190, 0, 174, 40, "", 22, if i == 1 then CYAN elseif i == 4 then rgb(150, 235, 180) else OR)
 end
+-- Photo « avant », en bas à gauche : la voiture propre tourne juste à côté
+local fAvant = cadre(gui, Vector2.new(0, 1), UDim2.new(0, 28, 1, -28), UDim2.fromOffset(372, 252), FOND, 18, 0.08)
+contour(fAvant, BLANC, 2.5, 0.1)
+local photoAvant = I.vitrine(fAvant, 10, 10, 352, 196, 12, rgb(208, 222, 240), rgb(176, 190, 206))
+texte(fAvant, 0, 208, 372, 38, "AVANT", 24)
 local rNouveau = texte(pResultat, 26, 402, 378, 58, "", 19, OR)
 bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 466), UDim2.fromOffset(378, 58), "Client suivant", 24, VERT, function() montrer("clients") end).Modal = true
 bouton(pResultat, HAUT, UDim2.new(0.5, 0, 0, 534), UDim2.fromOffset(378, 46), "Rentrer chez moi", 19, GRIS, function() evAction:FireServer("rentrer") end)
@@ -401,7 +412,7 @@ tTrajet.TextTransparency = 1
 local mainDossier = Instance.new("Folder")
 mainDossier.Name = "Main"
 mainDossier.Parent = camera
-local pieces, buse, particules = {}, nil, nil
+local pieces, buse, particules, liquide, tete, grandeur = {}, nil, nil, nil, nil, 1
 
 local function invisible(p)
 	p.Anchored = true
@@ -411,11 +422,11 @@ local function morceau(taille, decalage, couleur, forme, matiere)
 	local p = Instance.new("Part")
 	invisible(p)
 	if forme then p.Shape = Enum.PartType[forme] end
-	p.Size = taille
+	p.Size = taille * grandeur
 	p.Color = couleur
 	p.Material = matiere or Enum.Material.SmoothPlastic
 	p.Parent = mainDossier
-	table.insert(pieces, { part = p, decalage = decalage })
+	table.insert(pieces, { part = p, decalage = decalage.Rotation + decalage.Position * grandeur })
 	return p
 end
 local function emetteur(parent, reglages)
@@ -443,14 +454,31 @@ local brille = emetteur(impact, {
 	Texture = ETINCELLE, Lifetime = NumberRange.new(0.3, 0.7), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(80, 80), Rate = 26, LightEmission = 1,
 	Size = NumberSequence.new(0.5, 0), Rotation = NumberRange.new(0, 360), EmissionDirection = Enum.NormalId.Front,
 })
--- Filet d'eau entre la lance et la voiture
-local filet = Instance.new("Part")
-invisible(filet)
-filet.Shape = Enum.PartType.Cylinder
-filet.Material = Enum.Material.Glass
-filet.Color = rgb(215, 238, 255)
-filet.Transparency = 1
-filet.Parent = camera
+-- Petites pièces volantes réutilisées : filets d'eau, flocons de mousse, tuyau, manche du bras
+local function piece(couleur, matiere, forme)
+	local p = Instance.new("Part")
+	invisible(p)
+	p.Shape = forme
+	p.Color, p.Material, p.Transparency = couleur, matiere, 1
+	p.Parent = camera
+	return p
+end
+local AXE_X = CFrame.Angles(0, math.pi / 2, 0)
+local function tendre(p, a, b, epaisseur, transparence) -- un cylindre tendu entre deux points
+	local longueur = (b - a).Magnitude
+	if longueur < 0.02 then
+		p.Transparency = 1
+		return
+	end
+	p.Size = Vector3.new(longueur, epaisseur, epaisseur)
+	p.CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -longueur / 2) * AXE_X
+	p.Transparency = transparence
+end
+local filets, flocons, tuyau = {}, {}, {}
+for i = 1, 9 do filets[i] = piece(rgb(222, 240, 255), Enum.Material.Glass, Enum.PartType.Cylinder) end
+for i = 1, 34 do flocons[i] = { part = piece(BLANC, Enum.Material.SmoothPlastic, Enum.PartType.Ball), vie = 0 } end
+for i = 1, 14 do tuyau[i] = piece(rgb(24, 25, 28), Enum.Material.Rubber, Enum.PartType.Cylinder) end
+local manche = piece(rgb(38, 62, 104), Enum.Material.Fabric, Enum.PartType.Cylinder)
 -- Flaque sous la voiture
 local flaque = Instance.new("Part")
 invisible(flaque)
@@ -461,17 +489,18 @@ flaque.Reflectance = 0.15
 flaque.Parent = camera
 
 local outilActuel = nil
-local GANT, MANCHE = rgb(24, 25, 29), rgb(38, 62, 104)
+local GANT = rgb(24, 25, 29)
 local AXE_Z = CFrame.Angles(0, math.pi / 2, 0)
 local DEBOUT = CFrame.Angles(0, 0, math.pi / 2)
 local function montrerOutil(cle, niveau)
-	local signature = cle .. niveau
+	local couleurMousse, buseJet = C.RGB(C.CouleurMousse[etat.choix.mousse]), C.Buses[etat.choix.buse]
+	local signature = cle .. niveau .. "/" .. etat.choix.mousse .. "/" .. etat.choix.buse
 	if outilActuel == signature then return end
 	outilActuel = signature
 	mainDossier:ClearAllChildren()
-	pieces, buse, particules = {}, nil, nil
-	-- Bras : manche, poignet, main gantée avec ses doigts
-	morceau(Vector3.new(1.3, 0.5, 0.5), CFrame.new(0.14, -0.2, 1.35) * AXE_Z, MANCHE, "Cylinder", Enum.Material.Fabric)
+	pieces, buse, particules, liquide, tete = {}, nil, nil, nil, nil
+	grandeur = if cle == "gant" then 1.3 elseif cle == "serviette" then 1.45 elseif cle == "brosse" then 1.2 else 1
+	-- Poignet et main gantée avec ses doigts (la manche suit toute seule)
 	morceau(Vector3.new(0.5, 0.36, 0.36), CFrame.new(0.08, -0.12, 0.55) * AXE_Z, GANT, "Cylinder", Enum.Material.Rubber)
 	morceau(Vector3.new(0.4, 0.26, 0.42), CFrame.new(0.04, -0.06, 0.18), GANT, nil, Enum.Material.Rubber)
 	for k = 0, 3 do
@@ -486,15 +515,16 @@ local function montrerOutil(cle, niveau)
 		morceau(Vector3.new(2, 0.12, 0.12), CFrame.new(0.02, -0.55, 0.95) * CFrame.Angles(0.5, 0, 0) * AXE_Z, rgb(20, 20, 22), "Cylinder", Enum.Material.Rubber)
 		if cle == "mousse" then
 			morceau(Vector3.new(0.75, 0.46, 0.46), CFrame.new(0, -0.32, -0.62) * DEBOUT, rgb(235, 242, 248), "Cylinder", Enum.Material.Glass)
-			morceau(Vector3.new(0.5, 0.42, 0.42), CFrame.new(0, -0.42, -0.62) * DEBOUT, C.RGB(C.CouleurMousse[niveau]), "Cylinder")
+			liquide = morceau(Vector3.new(0.5, 0.42, 0.42), CFrame.new(0, -0.42, -0.62) * DEBOUT, couleurMousse, "Cylinder")
 			morceau(Vector3.new(0.14, 0.3, 0.3), CFrame.new(0, 0.08, -0.62) * DEBOUT, rgb(24, 24, 28), "Cylinder")
 			buse = morceau(Vector3.new(0.5, 0.22, 0.22), CFrame.new(0, 0.14, -0.9) * AXE_Z, teinte, "Cylinder")
 		else
 			morceau(Vector3.new(0.5, 0.2, 0.2), CFrame.new(0, 0.14, -0.75) * AXE_Z, rgb(30, 31, 36), "Cylinder")
 			buse = morceau(Vector3.new(1.5, 0.09, 0.09), CFrame.new(0, 0.14, -1.6) * AXE_Z, rgb(190, 195, 202), "Cylinder", metal)
-			morceau(Vector3.new(0.14, 0.16, 0.16), CFrame.new(0, 0.14, -2.3) * AXE_Z, teinte, "Cylinder")
+			morceau(Vector3.new(0.2, 0.19, 0.19), CFrame.new(0, 0.14, -2.38) * AXE_Z, C.RGB(buseJet.couleur), "Cylinder")
 		end
 	elseif cle == "gant" then
+		if niveau == 1 then teinte = rgb(226, 188, 84) end -- vieille éponge
 		morceau(Vector3.new(0.86, 0.26, 0.8), CFrame.new(0, -0.02, -0.28), teinte, nil, Enum.Material.Fabric)
 		for x = -2, 2 do -- mèches du gant microfibre
 			for z = -2, 2 do
@@ -504,6 +534,11 @@ local function montrerOutil(cle, niveau)
 	elseif cle == "brosse" then
 		morceau(Vector3.new(0.9, 0.14, 0.14), CFrame.new(0, 0, -0.4) * AXE_Z, rgb(28, 28, 32), "Cylinder")
 		morceau(Vector3.new(0.16, 0.24, 0.24), CFrame.new(0, 0, -0.82) * AXE_Z, teinte, "Cylinder", metal)
+		for k = 0, 11 do -- poils : on voit la tête tourner
+			local a = k * math.pi / 6
+			morceau(Vector3.new(0.4, 0.07, 0.07), CFrame.new(math.cos(a) * 0.27, math.sin(a) * 0.27, -1.1) * AXE_Z, if k % 2 == 0 then teinte else BLANC, "Cylinder", Enum.Material.Fabric)
+			pieces[#pieces].tourne = true
+		end
 		for k = 0, 2 do
 			morceau(Vector3.new(0.16, 0.5 - k * 0.06, 0.5 - k * 0.06), CFrame.new(0, 0, -0.98 - k * 0.16) * AXE_Z, teinte:Lerp(BLANC, 0.2 * k), "Cylinder", Enum.Material.Fabric)
 		end
@@ -517,14 +552,16 @@ local function montrerOutil(cle, niveau)
 		sortie.CFrame = CFrame.new(buse.Size.X / 2, 0, 0) -- bout du tube
 		sortie.Parent = buse
 		local mousse = cle == "mousse"
+		-- Brume autour du jet, en éventail comme une vraie buse
 		particules = emetteur(sortie, {
-			Texture = FUMEE, Color = ColorSequence.new(if mousse then C.RGB(C.CouleurMousse[niveau]) else rgb(225, 242, 255)),
-			Size = NumberSequence.new(0.15, if mousse then 1.7 else 0.9), Transparency = NumberSequence.new(if mousse then 0.05 else 0.35, 1),
-			Lifetime = NumberRange.new(0.25, 0.4), Speed = NumberRange.new(36, 46), Rate = 110,
-			SpreadAngle = if mousse then Vector2.new(9, 9) else Vector2.new(3, 3), EmissionDirection = Enum.NormalId.Right, Rotation = NumberRange.new(0, 360),
+			Texture = FUMEE, Color = ColorSequence.new(if mousse then couleurMousse:Lerp(BLANC, 0.35) else rgb(232, 244, 255)),
+			Size = NumberSequence.new(0.12, if mousse then 1.5 else 0.8 * buseJet.large), Transparency = NumberSequence.new(if mousse then 0.2 else 0.55, 1),
+			Lifetime = NumberRange.new(0.2, 0.32), Speed = NumberRange.new(38, 48), Rate = if mousse then 120 else 80, Drag = 1.5,
+			Acceleration = Vector3.new(0, -16, 0), SpreadAngle = if mousse then Vector2.new(5, 11) else Vector2.new(1, 6 * buseJet.large),
+			EmissionDirection = Enum.NormalId.Right, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120),
 		})
 	end
-	eclats.Color = ColorSequence.new(if cle == "mousse" or cle == "gant" then C.RGB(C.CouleurMousse[etat.niveaux.mousse]) elseif cle == "brosse" then rgb(190, 110, 210) else rgb(225, 242, 255))
+	eclats.Color = ColorSequence.new(if cle == "mousse" or cle == "gant" then couleurMousse elseif cle == "brosse" then rgb(190, 110, 210) else rgb(225, 242, 255))
 end
 
 ---------------------------------------------------------------
@@ -544,18 +581,9 @@ local function photographier(photo, q, v, salete)
 			A.bloc(m, Vector3.new(16, 16, 16), CFrame.new(x, 9, -34), rgb(74, 116, 56), Enum.Material.LeafyGrass, "Ball")
 		end
 		local sol = CFrame.new(0, 0.2, 0)
-		local _, forme, roues, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
+		local _, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
 		A.briller(peinture, C.RGB(v.couleur), 0.75 - salete * 0.25, 1)
-		local taches = A.salete(m, sol, forme, roues)
-		local hauteur = forme.H * (0.3 + salete * 0.17) -- la boue monte plus haut quand la voiture est très sale
-		for i, p in taches do
-			if p.position.Y < hauteur or i % 9 < salete then
-				A.peindre(p, 0)
-				p.part.Transparency = 0.5 + (i * 7) % 5 * 0.07
-			else
-				p.part:Destroy()
-			end
-		end
+		L.salir(m, v.style, sol, salete)
 	end) then return end
 	local f = CFrame.lookAt(Vector3.new(-13.5, 6, 20), Vector3.new(0.9, 2.7, 0))
 	photo.camera.FieldOfView = 34
@@ -594,7 +622,7 @@ local function photographierArticle(photo, cle, niveau, angle)
 		elseif cle == "camion" then
 			local futur = table.clone(etat.niveaux)
 			futur.camion = niveau
-			D.camion(m, CFrame.identity, futur, joueur.DisplayName)
+			D.camion(m, CFrame.identity, futur, joueur.DisplayName, { mousse = futur.mousse, buse = etat.choix.buse, peinture = etat.choix.peinture })
 		else
 			O.creer(m, cle, niveau, CFrame.identity)
 		end
@@ -649,11 +677,13 @@ local function rafraichir()
 	hud.Visible = etat.phase ~= "trajet" and not visite
 	bClients.Visible = calme
 	bRentrer.Visible = travail
+	bEchelle.Visible = travail
 	travailUI.Visible = libre
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
 	pResultat.Visible = etat.phase == "resultat" and not ouvert
+	fAvant.Visible = pResultat.Visible
 	for nom, p in PANNEAUX do
 		p[1].Visible = ouvert == nom
 	end
@@ -722,9 +752,88 @@ local function voitureActuelle()
 	return lavable, lavable and lavable:FindFirstChild("Vehicule")
 end
 
+-- Chaque voiture de la rue est dessinée ici : boue, mousse, eau
+local rendus = {}
+local function suivre(dossier)
+	local lavable = dossier:WaitForChild("Lavable", 10)
+	if not lavable or rendus[lavable] or not lavable:GetAttribute("style") then return end
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]))
+	rendus[lavable] = v
+	local function lire(nom)
+		local valeur, t = lavable:GetAttribute(nom), os.clock()
+		if nom == "roues" then
+			v:recevoirRoues(valeur, t)
+		elseif nom == "mousse" then
+			v.couleur = C.RGB(C.CouleurMousse[valeur])
+		elseif string.sub(nom, 1, 1) == "e" then
+			v:recevoir(tonumber(string.sub(nom, 2)), valeur, t)
+		end
+	end
+	lavable.AttributeChanged:Connect(lire)
+	for nom in lavable:GetAttributes() do lire(nom) end
+end
+
+-- Objets à prendre dans le camion : on les vise, ils s'illuminent, on clique
+local survol, tSurvol = nil, texte(gui, 0, 0, 640, 60, "", 23)
+tSurvol.AnchorPoint, tSurvol.Position = CENTRE, UDim2.fromScale(0.5, 0.62)
+contour(tSurvol, FOND, 3, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+local lueur = Instance.new("Highlight")
+lueur.FillColor, lueur.FillTransparency, lueur.OutlineColor, lueur.Enabled = CYAN, 0.75, BLANC, false
+lueur.Parent = gui
+local function viser(objet)
+	survol = objet
+	lueur.Enabled, lueur.Adornee = objet ~= nil, objet
+	if not objet then
+		tSurvol.Text = ""
+		return
+	end
+	local action = if objet:GetAttribute("choisi") then "déjà en place" elseif not objet:GetAttribute("ouvert") then "pas encore débloqué : clique pour voir le prix" else "clique pour prendre"
+	if objet:GetAttribute("cle") == "boutique" then action = "clique pour ouvrir" end
+	tSurvol.Text = objet:GetAttribute("nom") .. "  •  " .. objet:GetAttribute("detail") .. "\n" .. action
+end
+local function ecouterObjet(clic)
+	if not clic:IsA("ClickDetector") then return end
+	task.defer(function() -- le temps que le camion porte le nom de son propriétaire
+		local objet = clic.Parent
+		if not objet or not clic:FindFirstAncestor("Camion" .. joueur.UserId) then return end
+		clic.MouseHoverEnter:Connect(function() viser(objet) end)
+		clic.MouseHoverLeave:Connect(function() if survol == objet then viser(nil) end end)
+		clic.MouseClick:Connect(function()
+			local cle = objet:GetAttribute("cle")
+			appuie = false
+			if cle == "boutique" or not objet:GetAttribute("ouvert") then
+				choisi = if cle == "buse" then "jet" elseif cle == "peinture" then "camion" else "mousse"
+				if ouvert ~= "boutique" then montrer("boutique") end
+			elseif not objet:GetAttribute("choisi") then
+				son("etape", 0.45, 1.3)
+				annoncer(objet:GetAttribute("nom") .. " !", CYAN, 0.9)
+			end
+		end)
+	end)
+end
+task.spawn(function()
+	local dossier = workspace:WaitForChild("Bases")
+	dossier.DescendantAdded:Connect(ecouterObjet)
+	for _, d in dossier:GetDescendants() do ecouterObjet(d) end
+end)
+
+-- Fin d'étape : un éclat parcourt la carrosserie
+local eclair = Instance.new("Highlight")
+eclair.FillColor, eclair.FillTransparency, eclair.OutlineTransparency, eclair.Enabled = BLANC, 1, 1, false
+eclair.Parent = gui
+local function briller()
+	local _, vehicule = voitureActuelle()
+	if not vehicule then return end
+	eclair.Adornee, eclair.Enabled, eclair.FillTransparency = vehicule, true, 0.35
+	animer(eclair, 0.7, { FillTransparency = 1 })
+	task.delay(0.75, function() eclair.Enabled = false end)
+end
+
 local function finDeVoiture(r)
 	eResultat.Scale = 0.85
 	animer(eResultat, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	local av = r.avant
+	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], av.salete)
 	rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
 	rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	rLignes[2].Text = nombre(r.paye) .. " $"
@@ -784,6 +893,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		if etat.etape ~= avant.etape then
 			annoncer(C.Etapes[avant.etape].titre .. " : TERMINÉ", VERT, 0.9)
 			son("etape", 0.5)
+			briller()
 		elseif etat.progression > avant.progression and os.clock() - dernierTic > 0.09 then
 			dernierTic = os.clock() -- petit « pop » qui monte avec la progression
 			son("bulle", 0.35, 0.9 + etat.progression * 0.9)
@@ -821,6 +931,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		end)
 	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
+		briller()
 		finDeVoiture(etat.resultat)
 	end
 	rafraichir()
@@ -847,6 +958,8 @@ UserInputService.InputBegan:Connect(function(i, dejaUtilise)
 		montrer("boutique")
 	elseif k == Enum.KeyCode.T or k == Enum.KeyCode.DPadUp then
 		montrer("clients")
+	elseif (k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX) and etat and etat.phase == "travail" then
+		echelleIci()
 	elseif k == Enum.KeyCode.R and etat and etat.phase == "travail" then
 		evAction:FireServer("rentrer")
 	elseif k == Enum.KeyCode.G and RunService:IsStudio() then
@@ -867,10 +980,50 @@ end)
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 local dernierEnvoi, dernierFrottement, debutTour, recul = 0, 0, nil, 0
+local contact, melange, poids, tourTete, prochainFlocon = nil, 0, CFrame.identity, 0, 0
+local GRAVITE = Vector3.new(0, -34, 0)
+
+-- Le tuyau part de la lance, traîne par terre et rejoint le camion
+local function poserTuyau(visible, depart)
+	local camion = visible and workspace.Bases:FindFirstChild("Camion" .. joueur.UserId)
+	local vehicule = camion and camion:FindFirstChild("Vehicule")
+	if not vehicule then
+		for _, p in tuyau do p.Transparency = 1 end
+		return
+	end
+	local fin = (vehicule:GetPivot() * CFrame.new(2.2, 2.4, -9.6)).Position
+	local solY = vehicule:GetPivot().Position.Y + 0.1
+	local milieu = depart:Lerp(fin, 0.4)
+	milieu = Vector3.new(milieu.X, solY - 5, milieu.Z)
+	local avantPoint = depart
+	for i, p in tuyau do
+		local a = i / #tuyau
+		local point = depart:Lerp(milieu, a):Lerp(milieu:Lerp(fin, a), a)
+		local ondule = math.sin(a * 9) * 0.8 * a * (1 - a) * 4
+		point = Vector3.new(point.X + ondule, math.max(solY, point.Y), point.Z + ondule)
+		tendre(p, avantPoint, point, 0.17, 0)
+		avantPoint = point
+	end
+end
+
+-- Flocons de mousse : vraie trajectoire en cloche, de la buse au point visé
+local function lancerFlocon(depart, arrivee, couleur)
+	for _, f in flocons do
+		if f.vie <= 0 then
+			local duree = math.max(0.12, (arrivee - depart).Magnitude / 38)
+			f.vie, f.duree, f.pos = duree, duree, depart
+			f.vitesse = (arrivee - depart) / duree - GRAVITE * duree / 2
+			f.taille = 0.22 + math.random() * 0.3
+			f.part.Color = couleur:Lerp(BLANC, math.random() * 0.5)
+			return
+		end
+	end
+end
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	local travail = etat ~= nil and etat.phase == "travail" and not ouvert
-	local actif = travail and appuie
+	if survol and not survol:IsDescendantOf(workspace) then viser(nil) end -- le camion vient d'être refait
+	local actif = travail and appuie and not survol
 
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
 	if etat and etat.phase == "resultat" then
@@ -912,23 +1065,10 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 
-	-- La main frotte, vibre, et suit les pas
-	recul += ((if actif then 1 else 0) - recul) * math.min(1, dt * 12)
-	local bouge = CFrame.new(math.sin(t * 1.6) * 0.015, math.sin(t * 2.3) * 0.02, 0)
-	if buse then
-		bouge *= CFrame.new(math.random() * 0.015 * recul, math.random() * 0.015 * recul, 0.1 * recul)
-	else
-		bouge *= CFrame.new((math.sin(t * 15) * 0.3 - 0.3) * recul, (math.cos(t * 15) * 0.14 + 0.1) * recul, -0.5 * recul)
-	end
-	local base = camera.CFrame * CFrame.new(0.95, -0.8, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
-	for _, p in pieces do
-		p.part.CFrame = base * p.decalage
-		p.part.Transparency = if not travail then 1 elseif p.part.Material == Enum.Material.Glass then 0.4 else 0
-	end
-
 	-- Viser la voiture au centre de l'écran
-	local touche, etape = nil, travail and C.Etapes[etat.etape]
-	local lavable = travail and voitureActuelle()
+	local touche, etape = nil, if travail then C.Etapes[etat.etape] else nil
+	local lavable = nil
+	if travail then lavable = voitureActuelle() end
 	if lavable then
 		local filtre = RaycastParams.new()
 		filtre.FilterType = Enum.RaycastFilterType.Include
@@ -937,25 +1077,105 @@ RunService.RenderStepped:Connect(function(dt)
 		local teinte = if touche then CYAN else BLANC
 		traitViseur.Color, point.BackgroundColor3 = teinte, teinte
 	end
+	viseur.Visible = travail and not survol
 	local lave = actif and touche ~= nil
+	local rendu = lavable and rendus[lavable]
+	local regard, haut = camera.CFrame.LookVector, camera.CFrame.UpVector
+	local axe = Vector3.yAxis -- sens de l'éventail, posé à plat sur la carrosserie
 	if touche then
-		impact.CFrame = CFrame.lookAt(touche.Position, touche.Position + touche.Normal)
+		local normale = touche.Normal
+		impact.CFrame = CFrame.lookAt(touche.Position, touche.Position + normale)
+		local a = haut - normale * haut:Dot(normale)
+		if a.Magnitude > 0.05 then axe = a.Unit end
 	end
 
-	-- Effets
+	-- LA MAIN. Au repos elle suit la caméra ; en frottant elle se pose vraiment sur la carrosserie.
+	recul += ((if actif then 1 else 0) - recul) * math.min(1, dt * 12)
+	local bouge = CFrame.new(math.sin(t * 1.6) * 0.015, math.sin(t * 2.3) * 0.02, 0)
+	if buse then -- la lance pousse vers l'arrière et vibre
+		bouge *= CFrame.new(math.random() * 0.014 * recul, math.random() * 0.014 * recul, 0.16 * recul) * CFrame.Angles(0.03 * recul, 0, 0)
+	end
+	-- L'outil a du poids : il arrive un peu en retard quand on tourne la tête
+	local orientation = camera.CFrame.Rotation
+	poids = poids:Lerp(orientation, 1 - math.exp(-16 * dt))
+	local base = CFrame.new(camera.CFrame.Position) * orientation:Lerp(poids, 0.6) * CFrame.new(0.95, -0.8, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
+	local pose = lave and buse == nil
+	if pose then
+		local n = touche.Normal
+		local cible
+		if etape.cle == "brosse" then
+			local vers = touche.Position + n * 1.35 + axe * math.sin(t * 9) * 0.25
+			cible = CFrame.lookAt(vers, vers - n)
+		else
+			local avantMain = regard - n * regard:Dot(n)
+			avantMain = if avantMain.Magnitude > 0.15 then avantMain.Unit else axe
+			local droite = avantMain:Cross(n).Unit
+			-- le gant tourne en ronds, la serviette glisse en grands traits droits
+			local decale = if etape.cle == "gant" then droite * math.cos(t * 11) * 0.5 + avantMain * math.sin(t * 11) * 0.42 else droite * math.sin(t * 5.5) * 1.1
+			cible = CFrame.fromMatrix(touche.Position + n * 0.3 + decale, droite, n)
+		end
+		contact = if contact and melange > 0.05 then contact:Lerp(cible, 1 - math.exp(-22 * dt)) else cible
+	end
+	melange += ((if pose then 1 else 0) - melange) * (1 - math.exp(-14 * dt))
+	if contact and melange > 0.01 then base = base:Lerp(contact, melange) end
+	tourTete += if lave then dt * 16 else 0
+	for _, p in pieces do
+		p.part.CFrame = base * (if p.tourne then CFrame.Angles(0, 0, tourTete) * p.decalage else p.decalage)
+		p.part.Transparency = if not travail then 1 elseif p.part.Material == Enum.Material.Glass then 0.4 else 0
+	end
+	if travail then
+		tendre(manche, (base * CFrame.new(0.1 * grandeur, -0.15 * grandeur, 0.72 * grandeur)).Position, (camera.CFrame * CFrame.new(1.3, -1.6, 0.3)).Position, 0.36, 0)
+		if liquide then -- le flacon se vide pendant qu'on mousse
+			liquide.Size = Vector3.new(0.5 * (1 - 0.85 * etat.progression), 0.42, 0.42)
+			liquide.CFrame *= CFrame.new(-0.2125 * etat.progression, 0, 0)
+		end
+	else
+		manche.Transparency = 1
+	end
+	poserTuyau(travail and buse ~= nil, (base * CFrame.new(0.02, -0.5, 0.35)).Position)
+
+	-- LE JET
 	local jet = travail and etape.cle == "jet"
 	eclats.Enabled = lave and etape.cle ~= "serviette"
 	brille.Enabled = lave and etape.cle == "serviette"
 	if particules then particules.Enabled = actif end
-	if actif and jet then
-		local depart = (buse.CFrame * CFrame.new(buse.Size.X / 2, 0, 0)).Position
-		local fin = if touche then touche.Position else camera.CFrame.Position + camera.CFrame.LookVector * etape.portee
-		local longueur = (fin - depart).Magnitude
-		filet.Size = Vector3.new(longueur, 0.12, 0.12)
-		filet.CFrame = CFrame.lookAt(depart, fin) * CFrame.new(0, 0, -longueur / 2) * AXE_Z
-		filet.Transparency = 0.45
-	else
-		filet.Transparency = 1
+	local sortieBuse = buse and (buse.CFrame * CFrame.new(buse.Size.X / 2, 0, 0)).Position
+	local arriveeJet = if touche then touche.Position elseif travail then camera.CFrame.Position + regard * etape.portee else nil
+	local reglage = if travail and etat.etape ~= 3 then L.reglage(etat.etape, etat.niveaux, etat.choix.buse, if lavable then lavable:GetAttribute("salete") or 1 else 1) else nil
+	for i, f in filets do
+		if actif and jet and sortieBuse then -- éventail de filets d'eau qui tremblent
+			local ouverture = (i - (#filets + 1) / 2) / (#filets / 2)
+			local bout = arriveeJet + axe * ouverture * reglage.rayon * reglage.long * 0.95 + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.18
+			tendre(f, sortieBuse, bout, 0.05 + math.random() * 0.05, 0.45 + math.random() * 0.25)
+		else
+			f.Transparency = 1
+		end
+	end
+	if actif and etape.cle == "mousse" and sortieBuse and t > prochainFlocon then
+		prochainFlocon = t + 0.018
+		local r = reglage.rayon * 0.75
+		local hasard = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * r
+		lancerFlocon(sortieBuse, arriveeJet + hasard, C.RGB(C.CouleurMousse[etat.choix.mousse]))
+	end
+	for _, f in flocons do
+		if f.vie > 0 then
+			f.vie -= dt
+			f.vitesse += GRAVITE * dt
+			f.pos += f.vitesse * dt
+			local d = f.taille * (0.5 + 1.1 * (1 - math.max(0, f.vie) / f.duree)) -- la mousse gonfle en vol
+			f.part.Size = Vector3.new(d, d, d)
+			f.part.CFrame = CFrame.new(f.pos)
+			f.part.Transparency = if f.vie <= 0 then 1 else 0.05
+		end
+	end
+
+	-- LA MATIÈRE
+	for l, v in rendus do
+		if not l.Parent or not l:IsDescendantOf(workspace) then
+			rendus[l] = nil
+		else
+			v:avancer(dt, t)
+		end
 	end
 	if travail and lavable then -- la flaque grandit pendant le lavage
 		local taille = math.clamp((etat.etape - 1 + etat.progression) * 4.5, 0.5, 20)
@@ -964,8 +1184,8 @@ RunService.RenderStepped:Connect(function(dt)
 		if v then
 			flaque.CFrame = CFrame.new(v:GetPivot().Position + Vector3.new(0, 0.03, 0)) * DEBOUT
 		end
-		flaque.Color = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.niveaux.mousse]) else rgb(150, 200, 235)
-		flaque.Transparency = 0.6
+		flaque.Color = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(96, 104, 114), 0.7) else rgb(84, 94, 106)
+		flaque.Transparency = 0.68 -- sol mouillé
 	elseif not (etat and etat.phase == "travail") then
 		flaque.Transparency = 1
 	end
@@ -984,7 +1204,14 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if lave and t - dernierEnvoi >= 0.075 then
 		dernierEnvoi = t
-		evOutil:FireServer(touche.Position)
+		if rendu then -- réponse immédiate, le serveur confirmera juste après
+			if etat.etape == 3 then
+				rendu:frapperRoue(touche.Position, C.ForceBrosse[etat.niveaux.brosse], t)
+			else
+				rendu:frapper(etat.etape, touche.Position, axe, reglage, t)
+			end
+		end
+		evOutil:FireServer(touche.Position, axe)
 	end
 end)
 
@@ -992,5 +1219,7 @@ end)
 A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
-workspace:WaitForChild("Chantiers")
+local rueDesClients = workspace:WaitForChild("Chantiers")
+rueDesClients.ChildAdded:Connect(suivre)
+for _, dossier in rueDesClients:GetChildren() do task.spawn(suivre, dossier) end
 evAction:FireServer("pret")

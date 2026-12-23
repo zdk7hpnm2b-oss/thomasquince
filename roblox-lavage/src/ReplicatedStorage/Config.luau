@@ -5,10 +5,10 @@ C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par ser
 
 -- LES 5 ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
 C.Etapes = {
-	{ cle = "mousse", titre = "MOUSSE", consigne = "Recouvre toute la voiture de mousse", portee = 24 },
+	{ cle = "mousse", titre = "MOUSSE", consigne = "Recouvre tout de mousse  •  change de mousse au camion", portee = 24 },
 	{ cle = "gant", titre = "GANT", consigne = "Frotte pour décoller la saleté", portee = 13 },
 	{ cle = "brosse", titre = "JANTES", consigne = "Brosse les 4 jantes", portee = 12 },
-	{ cle = "jet", titre = "RINÇAGE", consigne = "Rince tout au jet haute pression", portee = 26 },
+	{ cle = "jet", titre = "RINÇAGE", consigne = "Chasse la mousse au jet  •  change de buse au camion", portee = 26 },
 	{ cle = "serviette", titre = "SÉCHAGE", consigne = "Essuie les gouttes pour faire briller", portee = 13 },
 }
 C.PASSER_DES = 0.6     -- on peut passer à l'étape suivante à partir de 60 %
@@ -42,6 +42,28 @@ C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
 C.Pourboire = { 0, 0.15, 0.3, 0.5, 0.8 }        -- avec une note de 5 étoiles
 C.CouleurMousse = { { 245, 248, 255 }, { 255, 130, 200 }, { 110, 195, 255 }, { 140, 235, 150 }, { 255, 210, 90 } }
+-- À CHOISIR EN CLIQUANT DANS LE CAMION ---------------------------------
+-- Buses du nettoyeur (comme les vraies) : large = taille du jet, force = puissance, jet = niveau de haute pression nécessaire
+C.Buses = {
+	{ nom = "Buse rouge 15°", effet = "jet fin et très puissant", couleur = { 214, 40, 36 }, large = 0.6, force = 2.5, jet = 1 },
+	{ nom = "Buse jaune 25°", effet = "jet puissant", couleur = { 246, 200, 40 }, large = 0.85, force = 1.5, jet = 1 },
+	{ nom = "Buse verte 40°", effet = "jet équilibré", couleur = { 40, 170, 84 }, large = 1.1, force = 1, jet = 1 },
+	{ nom = "Buse blanche 65°", effet = "jet très large, plus doux", couleur = { 244, 246, 250 }, large = 1.6, force = 0.55, jet = 1 },
+	{ nom = "Buse turbo", effet = "large ET puissante", couleur = { 60, 66, 78 }, large = 1.5, force = 1.8, jet = 3 },
+}
+C.BUSE_DEPART = 3
+-- Peintures du camion : 2 de plus à chaque niveau du camion
+C.Peintures = {
+	{ nom = "Peinture d'origine" }, { nom = "Rouge vif", couleur = { 190, 28, 32 } },
+	{ nom = "Bleu nuit", couleur = { 22, 40, 84 } }, { nom = "Vert sapin", couleur = { 24, 78, 56 } },
+	{ nom = "Rose bonbon", couleur = { 240, 120, 180 } }, { nom = "Orange", couleur = { 240, 112, 26 } },
+	{ nom = "Turquoise", couleur = { 28, 170, 176 } }, { nom = "Violet", couleur = { 104, 52, 176 } },
+	{ nom = "Gris mat", couleur = { 92, 96, 104 } }, { nom = "Or", couleur = { 214, 166, 60 } },
+}
+function C.PeinturesOuvertes(niveauCamion)
+	return niveauCamion * 2
+end
+
 C.CouleurCamion = { { 236, 238, 240 }, { 244, 247, 250 }, { 40, 105, 200 }, { 28, 30, 36 }, { 24, 22, 24 } }
 C.CouleurBande = { { 120, 130, 140 }, { 30, 150, 235 }, { 255, 255, 255 }, { 0, 200, 255 }, { 240, 185, 60 } }
 

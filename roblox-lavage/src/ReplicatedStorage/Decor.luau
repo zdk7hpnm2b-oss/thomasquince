@@ -70,11 +70,59 @@ end
 ---------------------------------------------------------------
 -- LE CAMION. L'arrière (−Z) est ouvert et montre tout le matériel acheté.
 ---------------------------------------------------------------
-function D.camion(parent, cf, niveaux, nomJoueur)
+-- L'ÉCHELLE : plateforme de laveur. cf = au sol, sous la plateforme ; la voiture est vers −X, on grimpe par +X.
+D.HAUT_ECHELLE = 4
+function D.echelle(parent, cf)
+	local m = Instance.new("Model")
+	m.Name = "Echelle"
+	local p, h = poseur(m, cf), D.HAUT_ECHELLE
+	p(2.4, 0.2, 3.6, 0, h - 0.1, 0, rgb(120, 126, 134), M.DiamondPlate)
+	for _, z in { -1.8, 1.8 } do
+		p(2.5, 0.26, 0.12, 0, h - 0.12, z, rgb(250, 176, 32), M.Metal)
+		for _, x in { -1.1, 1.1 } do
+			p(0.18, h, 0.18, x, h / 2, z * 0.94, ACIER, M.Metal)
+			p(0.34, 0.2, 0.34, x, 0.1, z * 0.94, NOIR, M.Rubber)
+		end
+		p(2.2, 0.12, 0.12, 0, 1.1, z * 0.94, ACIER, M.Metal)
+		-- Garde-corps sur les côtés, ouvert vers la voiture
+		for _, x in { -1.1, 1.1 } do p(0.12, 2, 0.12, x, h + 1, z, rgb(250, 176, 32), M.Metal) end
+		p(2.3, 0.14, 0.14, 0, h + 2, z, rgb(250, 176, 32), M.Metal)
+	end
+	-- L'échelle : montants, barreaux, et la partie invisible où le personnage grimpe
+	for _, z in { -0.85, 0.85 } do p(0.16, h, 0.16, 2.1, h / 2, z, ACIER, M.Metal).CanCollide = false end
+	for y = 0.5, h - 0.3, 0.7 do p(0.14, 0.14, 1.7, 2.1, y, 0, rgb(250, 176, 32), M.Metal).CanCollide = false end
+	local barreaux = Instance.new("TrussPart")
+	barreaux.Anchored, barreaux.Transparency = true, 1
+	barreaux.Size = Vector3.new(2, h, 2)
+	barreaux.CFrame = cf * CFrame.new(2.2, h / 2, 0)
+	barreaux.Parent = m
+	m.Parent = parent
+	return m
+end
+
+-- Un objet du camion sur lequel le joueur clique pour le prendre
+local function aPrendre(parent, cle, valeur, nom, detail, ouvert, choisi)
+	local m = Instance.new("Model")
+	m.Name = "Choix"
+	m:SetAttribute("cle", cle)
+	m:SetAttribute("valeur", valeur)
+	m:SetAttribute("nom", nom)
+	m:SetAttribute("detail", detail)
+	m:SetAttribute("ouvert", ouvert)
+	m:SetAttribute("choisi", choisi)
+	local clic = Instance.new("ClickDetector")
+	clic.MaxActivationDistance = 15
+	clic.Parent = m
+	m.Parent = parent
+	return m
+end
+
+function D.camion(parent, cf, niveaux, nomJoueur, choix)
+	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
 	local dossier = Instance.new("Folder")
 	dossier.Name = "Camion"
 	local n = niveaux.camion
-	local corps, bande = C.RGB(C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
+	local corps, bande = C.RGB(C.Peintures[choix.peinture].couleur or C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
 	A.vehicule(dossier, "camion", corps, cf, n >= 4)
 	local p = poseur(dossier, cf)
 
@@ -95,10 +143,52 @@ function D.camion(parent, cf, niveaux, nomJoueur)
 		for k = 0, 1 do
 			q(0.55, 0.12, 2.3, -cote * 0.4, 3 + k * 1.7, -1.6, ACIER, M.Metal)
 			q(0.08, 0.4, 2.3, -cote * 0.66, 3.25 + k * 1.7, -1.6, ACIER, M.Metal)
-			for i = 0, 2 do
+			for i = 0, if cote == -1 or k == 1 then -1 else 2 do
 				flacon(dossier, charniere * CFrame.new(-cote * 0.38, 3.06 + k * 1.7, -0.9 - i * 0.7), Color3.fromHSV((i * 0.17 + k * 0.4 + (cote + 1) * 0.12) % 1, 0.75, 0.95), true)
 			end
 		end
+		if cote == -1 then
+			-- Porte gauche : les bombes de peinture du camion
+			for i, peinture in C.Peintures do
+				local ouvert = i <= C.PeinturesOuvertes(n)
+				local teinte = C.RGB(peinture.couleur or C.CouleurCamion[n])
+				local m = aPrendre(dossier, "peinture", i, peinture.nom, "couleur du camion", ouvert, choix.peinture == i)
+				local place = charniere * CFrame.new(0.4, 3.06 + (i - 1) // 5 * 1.7, -0.68 - (i - 1) % 5 * 0.46)
+				colonne(m, 0.4, 0.72, place * CFrame.new(0, 0.36, 0), if ouvert then teinte else teinte:Lerp(rgb(70, 72, 78), 0.8), M.Metal)
+				colonne(m, 0.3, 0.12, place * CFrame.new(0, 0.77, 0), if choix.peinture == i then rgb(90, 240, 130) else ACIER, if choix.peinture == i then M.Neon else M.Metal)
+				colonne(m, 0.14, 0.14, place * CFrame.new(0, 0.9, 0), if ouvert then BLANC else NOIR)
+			end
+		else
+			-- Porte droite : la tablette pour acheter du matériel
+			local m = aPrendre(dossier, "boutique", 0, "Tablette", "acheter du matériel", true, false)
+			local ecran = bloc(m, Vector3.new(0.1, 1.5, 2.2), charniere * CFrame.new(-0.24, 5.75, -1.6), rgb(28, 110, 220), M.Neon)
+			bloc(m, Vector3.new(0.08, 1.7, 2.4), charniere * CFrame.new(-0.2, 5.75, -1.6), NOIR)
+			ecriteau(ecran, Enum.NormalId.Left, "BOUTIQUE\n<font size=\"26\">clique ici</font>", BLANC)
+		end
+	end
+
+	-- Le tiroir coulissant à l'arrière : mousses et buses à portée de main
+	p(6, 0.14, 2.5, 0, 2.2, -10.9, rgb(58, 62, 70), M.DiamondPlate)
+	for _, x in { -3, 3 } do p(0.1, 0.4, 2.7, x, 2.3, -10.85, ACIER, M.Metal) end
+	ecriteau(p(6.1, 0.62, 0.12, 0, 2.05, -12.2, NOIR), Enum.NormalId.Front, "CLIQUE POUR CHANGER : MOUSSE ET BUSE", rgb(255, 214, 90))
+	for i, nom in C.Boutique[3].niveaux do
+		local ouvert, choisi = i <= niveaux.mousse, choix.mousse == i
+		local teinte = C.RGB(C.CouleurMousse[i])
+		local m = aPrendre(dossier, "mousse", i, nom, "couleur de ta mousse", ouvert, choisi)
+		local place = cf * CFrame.new((3 - i) * 1.15, 2.27, -10.35)
+		colonne(m, 1.02, 0.06, place * CFrame.new(0, 0.03, 0), if choisi then rgb(90, 240, 130) else NOIR, if choisi then M.Neon else nil)
+		O.bidon(m, place * CFrame.new(0, 0.06, 0) * CFrame.Angles(0, math.pi, 0), if ouvert then teinte else teinte:Lerp(rgb(70, 72, 78), 0.85), 0.72)
+	end
+	p(5.7, 0.3, 0.7, 0, 2.4, -11.6, rgb(36, 38, 44))
+	for i, buse in C.Buses do
+		local ouvert, choisi = buse.jet <= niveaux.jet, choix.buse == i
+		local teinte = C.RGB(buse.couleur)
+		local m = aPrendre(dossier, "buse", i, buse.nom, buse.effet, ouvert, choisi)
+		local place = cf * CFrame.new((3 - i) * 1.15, 2.55, -11.6)
+		colonne(m, 0.56, 0.06, place * CFrame.new(0, 0.03, 0), if choisi then rgb(90, 240, 130) else ACIER, if choisi then M.Neon else M.Metal)
+		colonne(m, 0.22, 0.34, place * CFrame.new(0, 0.2, 0), rgb(206, 164, 82), M.Metal)
+		colonne(m, 0.44, 0.34, place * CFrame.new(0, 0.5, 0), if ouvert then teinte else teinte:Lerp(rgb(70, 72, 78), 0.85))
+		bloc(m, Vector3.new(0.3, 0.14, 0.12), place * CFrame.new(0, 0.72, 0), NOIR)
 	end
 
 	-- Intérieur : sol antidérapant, parois, éclairage

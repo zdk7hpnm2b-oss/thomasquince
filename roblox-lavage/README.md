@@ -17,6 +17,8 @@ Au lancement, les véhicules ont une forme simple. Les belles carrosseries les r
 | Choisir un client | T (ou l'ordinateur de l'atelier) | bouton vert | flèche haut |
 | Maison, camion et matériel | B (ou l'établi, la borne, le panneau de la maison) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
+| Poser l'échelle là où je suis | E | bouton orange | X |
+| Prendre un objet du camion | viser et cliquer | toucher | viser et R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
 | +100 000 $ (test, Studio seulement) | G | | |
 | Abandonner et rentrer | R | bouton gris | |
@@ -32,7 +34,8 @@ Pour refabriquer le fichier Studio :
 |---|---|
 | `Config.luau` | Réglages |
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
-| `Atelier.luau` | Sculpte les véhicules, roues, saleté, mousse |
+| `Atelier.luau` | Sculpte les véhicules et leurs roues |
+| `Lavage.luau` | Physique du lavage : boue, mousse qui coule, eau, force des outils |
 | `Objets.luau` | Le matériel en 3D à chaque niveau (atelier et boutique) |
 | `Images.luau` | Icônes et photos 3D de l'écran |
 | `Icones.luau` | Icônes, fabriquées par `outils/icones.py` |
@@ -54,6 +57,10 @@ Pour refabriquer le fichier Studio :
 3. **Paramètres du jeu → Places** → **8 joueurs maximum** (il y a 8 terrains).
 4. Laisse le jeu en **Privé** jusqu'à la fin des tests.
 5. **Icônes** : dans le jeu publié, elles ont besoin de l'autorisation « Mesh / Image APIs » (Paramètres du jeu → Sécurité). Sinon, importe les images du pack sur create.roblox.com et colle leurs numéros dans `C.ImagesIcones` (`Config.luau`).
+
+## 🚚 À l'arrière du camion
+
+Chaque joueur clique sur les objets de **son** camion : 5 mousses, 5 buses, 10 peintures et une tablette pour la boutique. Réglages : `C.Buses` et `C.Peintures` (`Config.luau`).
 
 ## 🏆 Classement et prix
 

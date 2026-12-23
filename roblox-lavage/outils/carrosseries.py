@@ -189,7 +189,7 @@ def main():
         # Points de saleté répartis sur la surface visible
         t = nettoie(v["S"]); pts = []
         if nom != "camion":
-            sp, fi = repartis(t, 0.8)
+            sp, fi = repartis(t, 0.55)
             for p, n in zip(sp, t.face_normals[fi]):
                 if n[1] < -0.25 or p[1] < v["bas"] * .8: continue
                 dans = any(np.hypot(p[1] - (v["roue"]["d"] / 2 + .03), p[2] - z) < (v["roue"]["d"] + .42) / 2 + .03 for z in v["roue"]["z"]) and abs(p[0]) < v["l"] / 2 - .2 and p[1] < v["roue"]["d"] + .3

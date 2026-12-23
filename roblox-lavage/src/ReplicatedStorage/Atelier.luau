@@ -1,4 +1,4 @@
---[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues et la saleté.
+--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -261,7 +261,7 @@ function A.vehicule(parent, style, couleur, cf, chrome)
 	end
 
 	-- Roues : pneu, disque de frein, jante à branches, écrou central
-	local r, jantes = f.roue, {}
+	local r = f.roue
 	local metal = if chrome then Color3.fromRGB(236, 240, 246) else Color3.fromRGB(172, 178, 188)
 	for _, cote in { -1, 1 } do
 		for _, z in { r.av, r.ar } do
@@ -277,80 +277,15 @@ function A.vehicule(parent, style, couleur, cf, chrome)
 				piece(Vector3.new(0.12, r.d * 0.33, r.d * 0.1), centre * face * CFrame.new(cote * 0.07, 0, 0) * tour * CFrame.new(0, r.d * 0.17, 0), metal, Enum.Material.Metal)
 			end
 			piece(Vector3.new(0.16, r.d * 0.15, r.d * 0.15), centre * face * CFrame.new(cote * 0.08, 0, 0), metal, Enum.Material.Metal, "Cylinder")
-			table.insert(jantes, { cf = cf * centre * face * CFrame.new(cote * 0.18, 0, 0), d = r.d * 0.76 })
 		end
 	end
 	m.Parent = parent
-	return m, f, jantes, peinture
+	return m, peinture
 end
 
 ---------------------------------------------------------------
--- SALETÉ : une goutte / tache / boule de mousse par point de la carrosserie
+-- PEINTURE (la saleté, la mousse et l'eau sont dans Lavage.luau)
 ---------------------------------------------------------------
-function A.salete(parent, cf, f, roues)
-	local plaques, jantes = {}, {}
-	for i = 1, #f.points, 6 do
-		local pos = Vector3.new(f.points[i], f.points[i + 1], f.points[i + 2])
-		local n = Vector3.new(f.points[i + 3], f.points[i + 4], f.points[i + 5]).Unit
-		local aide = if math.abs(n.Y) > 0.9 then Vector3.zAxis else Vector3.yAxis
-		local z = n:Cross(aide).Unit
-		local p = bloc(parent, Vector3.one, cf * CFrame.fromMatrix(pos, n, z:Cross(n), z) * CFrame.Angles(math.random() * 6, 0, 0), BLANC)
-		p.Name = "Tache"
-		p.CanCollide = false
-		p.CanTouch = false
-		p.CastShadow = false
-		table.insert(plaques, { part = p, base = p.CFrame, position = p.Position, etat = 0, pv = 1, taille = 0.8 + math.random() * 0.4 })
-	end
-	for _, r in roues do
-		local p = bloc(parent, Vector3.new(0.16, r.d, r.d), r.cf, Color3.fromRGB(74, 54, 38), Enum.Material.Mud, "Cylinder")
-		p.Name = "Jante"
-		p.CanCollide = false
-		p.CastShadow = false
-		table.insert(jantes, { part = p, pv = 1 })
-	end
-	return plaques, jantes
-end
-
--- 0 sale, 1 mousse, 2 frotté, 3 gouttes d'eau, 4 propre
-function A.peindre(p, etat, niveauMousse)
-	local part, t = p.part, p.taille
-	p.etat = etat
-	part.Transparency = 0
-	if etat == 0 then
-		local n = math.random(-12, 12)
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(0.05, 1.08 * t, (0.9 + math.random() * 0.3) * t)
-		part.CFrame = p.base
-		part.Color = Color3.fromRGB(112 + n, 86 + n, 58 + n)
-		part.Material = Enum.Material.Mud
-		part.Transparency = 0.05 + math.random() * 0.35
-	elseif etat == 1 then
-		local d = 1.5 * t
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.new(d, d, d)
-		part.CFrame = p.base * CFrame.new(-0.12 - math.random() * 0.15, 0, 0)
-		part.Color = C.RGB(C.CouleurMousse[niveauMousse]):Lerp(BLANC, math.random() * 0.5)
-		part.Material = Enum.Material.Snow
-	elseif etat == 2 then
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(0.05, t, t)
-		part.CFrame = p.base
-		part.Color = Color3.fromRGB(240, 246, 252)
-		part.Material = Enum.Material.SmoothPlastic
-		part.Transparency = 0.6
-	elseif etat == 3 then
-		local d = 0.5 * t
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.new(d, d, d)
-		part.CFrame = p.base * CFrame.new(-0.08, 0, 0)
-		part.Color = Color3.fromRGB(190, 225, 250)
-		part.Material = Enum.Material.Glass
-		part.Transparency = 0.25
-	else
-		part.Transparency = 1
-	end
-end
-
 -- La peinture passe de terne à brillante. propre : 0 → 1
 function A.briller(peinture, couleur, propre, cire)
 	local boue = Color3.fromRGB(116, 100, 78)

@@ -8,6 +8,8 @@ local RunService = game:GetService("RunService")
 
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
+local L = require(ReplicatedStorage:WaitForChild("Lavage"))
+local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
@@ -123,12 +125,30 @@ local function moyenne(d)
 	return if d.lavages > 0 then d.totalEtoiles / d.lavages else 0
 end
 
+-- L'état de la voiture, visible par tous. Seuls les paquets qui ont changé sont envoyés.
+local function publier(ch)
+	for k = 1, math.ceil(#ch.plaques / L.PAQUET) do
+		local texte = L.coder(ch.plaques, k)
+		if ch.publie[k] ~= texte then
+			ch.publie[k] = texte
+			ch.lavable:SetAttribute("e" .. k, texte)
+		end
+	end
+	local texte = L.coderRoues(ch.jantes)
+	if ch.publie.roues ~= texte then
+		ch.publie.roues = texte
+		ch.lavable:SetAttribute("roues", texte)
+	end
+end
+
 local function envoyer(joueur)
 	local d = donnees[joueur]
 	if not d then return end
 	d.aEnvoyer = false
 	local ch = d.chantier
+	if ch then publier(ch) end
 	evEtat:FireClient(joueur, {
+		choix = d.choix,
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
 		etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
@@ -142,13 +162,24 @@ local function afficherCarriere(d)
 	end
 end
 
+local choisir
 -- Reconstruit le camion, là où il est garé, avec le matériel du joueur. Immédiat : il n'attend jamais la sculpture.
 local function garerCamion(joueur)
 	local d = donnees[joueur]
 	if not d then return end
 	local place = if d.lieu == "base" then d.placeCamion else d.terrain.sol * CFrame.new(-13, 0.2, 23) * CFrame.Angles(0, math.rad(-30), 0)
 	local ancien = d.camion
-	d.camion = D.camion(bases, place, d.niveaux, joueur.DisplayName)
+	d.camion = D.camion(nil, place, d.niveaux, joueur.DisplayName, d.choix)
+	d.camion.Name = "Camion" .. joueur.UserId
+	d.camion.Parent = bases
+	for _, clic in d.camion:GetDescendants() do -- les objets à prendre dans le camion
+		if clic:IsA("ClickDetector") then
+			local objet = clic.Parent
+			clic.MouseClick:Connect(function(qui)
+				if qui == joueur then choisir(joueur, objet:GetAttribute("cle"), objet:GetAttribute("valeur")) end
+			end)
+		end
+	end
 	if ancien then ancien:Destroy() end
 end
 
@@ -214,12 +245,12 @@ end
 ---------------------------------------------------------------
 -- UN CHANTIER (une voiture chez un client)
 ---------------------------------------------------------------
-local AVANT, APRES = { 0, 1, nil, 2, 3 }, { 1, 2, nil, 3, 4 } -- état des taches avant / après chaque étape
+local AVANT, APRES = L.AVANT, L.APRES
 
 local function proprete(ch)
 	local propres, jantes = 0, 0
 	for _, p in ch.plaques do
-		if p.etat == 4 then propres += 1 end
+		if p.e == 4 then propres += 1 end
 	end
 	for _, j in ch.jantes do
 		jantes += 1 - j.pv
@@ -237,7 +268,7 @@ local function calculer(ch)
 	else
 		for _, p in ch.aFaire do
 			total += 1
-			if p.etat == APRES[ch.etape] then fait += 1 end
+			fait += if p.e == APRES[ch.etape] then 1 else p.q
 		end
 	end
 	ch.progression = if total == 0 then 1 else fait / total
@@ -252,11 +283,9 @@ local function preparerEtape(ch, etape)
 	if etape ~= 3 then
 		for _, p in ch.plaques do
 			-- Au rinçage, la mousse jamais frottée s'en va : la saleté était encore dessous.
-			if etape == 4 and p.etat == 1 then
-				A.peindre(p, 0)
-			end
-			if p.etat == AVANT[etape] then
-				p.pv = if etape == 2 then ch.salete else 1
+			if etape == 4 and p.e == 1 then p.e = 0 end
+			p.q = 0
+			if p.e == AVANT[etape] then
 				table.insert(ch.aFaire, p)
 			end
 		end
@@ -294,6 +323,25 @@ local function viderChantier(d)
 	d.chantier, d.resultat = nil, nil
 end
 
+-- Pose l'échelle contre la voiture, du côté où se trouve « ici » (position vue depuis la voiture).
+-- Renvoie l'endroit où se tenir, au pied des barreaux.
+local function poserEchelle(d, ici)
+	local ch = d.chantier
+	local f = ch.forme
+	local demiL, demil = f.L / 2, f.l / 2
+	local place
+	if math.abs(ici.Z) - demiL > math.abs(ici.X) - demil then -- devant ou derrière
+		local sens = if ici.Z > 0 then 1 else -1
+		place = CFrame.new(math.clamp(ici.X, -demil + 1, demil - 1), 0, sens * (demiL + 1.7)) * CFrame.Angles(0, -sens * math.pi / 2, 0)
+	else
+		local sens = if ici.X > 0 then 1 else -1
+		place = CFrame.new(sens * (demil + 2), 0, math.clamp(ici.Z, -demiL + 1, demiL - 1)) * CFrame.Angles(0, if sens > 0 then 0 else math.pi, 0)
+	end
+	if ch.echelle then ch.echelle:Destroy() end
+	ch.echelle = D.echelle(d.dossier, ch.sol * place)
+	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
 local function commencer(joueur, offre)
 	local d = donnees[joueur]
 	local q = C.Quartiers[offre.quartier]
@@ -313,11 +361,13 @@ local function commencer(joueur, offre)
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
 	local sol = d.terrain.sol * CFrame.new(0, 0.2, 0)
-	local _, formes, roues, peinture = A.vehicule(lavable, v.style, C.RGB(v.couleur), sol, offre.quartier >= 4)
-	local plaques, jantes = A.salete(lavable, sol, formes, roues)
-	for _, p in plaques do
-		A.peindre(p, 0)
-	end
+	local _, peinture = A.vehicule(lavable, v.style, C.RGB(v.couleur), sol, offre.quartier >= 4)
+	-- Chaque écran dessine lui-même la boue, la mousse et l'eau (Lavage.luau) à partir de ces informations
+	lavable:SetAttribute("style", v.style)
+	lavable:SetAttribute("sol", sol)
+	lavable:SetAttribute("salete", offre.salete)
+	lavable:SetAttribute("mousse", d.choix.mousse)
+	lavable:SetAttribute("joueur", joueur.UserId)
 	if donnees[joueur] ~= d then -- parti pendant le trajet
 		dossier:Destroy()
 		return
@@ -329,10 +379,12 @@ local function commencer(joueur, offre)
 	d.lieu = "client"
 	d.offres, d.resultat = nil, nil
 	d.chantier = {
-		offre = offre, voiture = v, salete = offre.salete, plaques = plaques, jantes = jantes, bulle = bulle,
-		jouer = jouer, peinture = peinture, cire = d.niveaux.cire,
+		offre = offre, voiture = v, salete = offre.salete, plaques = L.points(v.style, sol), jantes = L.roues(v.style, sol), lavable = lavable, publie = {}, bulle = bulle,
+		forme = Formes[v.style], sol = sol, jouer = jouer, peinture = peinture, cire = d.niveaux.cire,
 	}
 	preparerEtape(d.chantier, 1)
+	publier(d.chantier)
+	poserEchelle(d, Vector3.new(20, 0, 0))
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
 	task.wait(math.max(0, arrivee - os.clock()))
@@ -387,6 +439,7 @@ local function terminer(joueur)
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = C.Reactions[etoiles], client = ch.offre.client,
+		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
 	}
@@ -408,8 +461,7 @@ local function etapeSuivante(joueur)
 end
 
 -- Le joueur utilise son outil à un endroit de la voiture
-local VIOLET = Color3.fromRGB(150, 60, 170)
-local function utiliser(joueur, position)
+local function utiliser(joueur, position, axe)
 	local d = donnees[joueur]
 	if not d or d.phase ~= "travail" or typeof(position) ~= "Vector3" or position ~= position then return end
 	local ch = d.chantier
@@ -422,41 +474,20 @@ local function utiliser(joueur, position)
 	local perso = joueur.Character
 	if not perso or (perso:GetPivot().Position - position).Magnitude > infos.portee + 6 then return end
 
-	local niveau = d.niveaux[infos.cle]
+	if typeof(axe) ~= "Vector3" or axe ~= axe or math.abs(axe.Magnitude - 1) > 0.1 then axe = Vector3.yAxis end
 	if ch.etape == 3 then
-		for _, j in ch.jantes do
-			if j.pv > 0 and (j.part.Position - position).Magnitude < 2.2 then
-				j.pv = math.max(0, j.pv - 0.075 * C.ForceBrosse[niveau])
-				j.part.Color = j.part.Color:Lerp(VIOLET, 0.25) -- le produit à jantes devient violet
-				j.part.Transparency = if j.pv <= 0 then 1 else (1 - j.pv) * 0.75
-			end
-		end
+		L.frapperRoue(ch.jantes, position, C.ForceBrosse[d.niveaux.brosse])
 	else
-		local rayon = C.Rayon[niveau]
-		for _, p in ch.aFaire do
-			if p.etat == AVANT[ch.etape] and (p.position - position).Magnitude <= rayon then
-				p.pv -= 1
-				if p.pv <= 0 then
-					A.peindre(p, APRES[ch.etape], d.niveaux.mousse)
-				elseif ch.etape == 2 then
-					p.part.Size *= 0.78 -- la mousse s'écrase un peu à chaque passage
-				end
-			end
-		end
+		L.frapper(ch.plaques, ch.etape, position, axe, L.reglage(ch.etape, d.niveaux, d.choix.buse, ch.salete))
 	end
 
 	calculer(ch)
 	if ch.progression >= C.FINIR_SEUL then
 		if ch.etape == 3 then
-			for _, j in ch.jantes do
-				j.pv = 0
-				j.part.Transparency = 1
-			end
+			for _, j in ch.jantes do j.pv = 0 end
 		end
 		for _, p in ch.aFaire do
-			if p.etat == AVANT[ch.etape] then
-				A.peindre(p, APRES[ch.etape], d.niveaux.mousse)
-			end
+			if p.e == AVANT[ch.etape] then p.e, p.q = APRES[ch.etape], 0 end
 		end
 		calculer(ch)
 		etapeSuivante(joueur)
@@ -469,6 +500,20 @@ evOutil.OnServerEvent:Connect(utiliser)
 ---------------------------------------------------------------
 -- BOUTONS
 ---------------------------------------------------------------
+-- Le joueur a cliqué sur un objet de son camion : mousse, buse ou peinture
+function choisir(joueur, cle, valeur)
+	local d = donnees[joueur]
+	if not d or d.phase == "trajet" or type(valeur) ~= "number" then return end
+	local permis = if cle == "mousse" then valeur <= d.niveaux.mousse
+		elseif cle == "buse" then C.Buses[valeur] ~= nil and C.Buses[valeur].jet <= d.niveaux.jet
+		elseif cle == "peinture" then valeur <= C.PeinturesOuvertes(d.niveaux.camion) else false
+	if not permis or d.choix[cle] == valeur then return end
+	d.choix[cle] = valeur
+	if cle == "mousse" and d.chantier then d.chantier.lavable:SetAttribute("mousse", valeur) end
+	garerCamion(joueur)
+	envoyer(joueur)
+end
+
 local niveauMax = {}
 for _, article in C.Boutique do
 	niveauMax[article.cle] = #article.niveaux
@@ -486,6 +531,15 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 		if d.lieu == "client" and (disponible or d.phase == "travail") then
 			rentrer(joueur)
 		end
+	elseif action == "echelle" then
+		local perso, maintenant = joueur.Character, os.clock()
+		if d.phase == "travail" and perso and maintenant - (d.derniereEchelle or 0) > 0.6 then
+			local ici = d.chantier.sol:PointToObjectSpace(perso:GetPivot().Position)
+			if ici.Magnitude < 40 then
+				d.derniereEchelle = maintenant
+				deplacer(joueur, poserEchelle(d, ici))
+			end
+		end
 	elseif action == "accepter" then
 		local offre = disponible and type(valeur) == "number" and d.offres and d.offres[valeur]
 		if offre then
@@ -498,6 +552,10 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
 			d.niveaux[valeur] = niveau + 1
+			if valeur == "mousse" then -- on essaie tout de suite la nouvelle mousse
+				d.choix.mousse = niveau + 1
+				if d.chantier then d.chantier.lavable:SetAttribute("mousse", niveau + 1) end
+			end
 			construireBase(joueur) -- le nouveau matériel est exposé tout de suite dans l'atelier
 			if valeur == "maison" and d.lieu == "base" and d.phase ~= "trajet" then
 				deplacer(joueur, d.placeBase)
@@ -531,7 +589,7 @@ local function sauver(joueur)
 	end
 	return (pcall(function()
 		magasin:SetAsync("j_" .. joueur.UserId, {
-			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
+			argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
 			lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus,
 		})
 	end))
@@ -599,7 +657,14 @@ local function arrivee(joueur)
 	for _, article in C.Boutique do
 		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, #article.niveaux)
 	end
+	local c = s.choix or {}
+	local choix = {
+		mousse = math.clamp(c.mousse or niveaux.mousse, 1, niveaux.mousse),
+		buse = if C.Buses[c.buse] and C.Buses[c.buse].jet <= niveaux.jet then c.buse else C.BUSE_DEPART,
+		peinture = math.clamp(c.peinture or 1, 1, math.min(#C.Peintures, C.PeinturesOuvertes(niveaux.camion))),
+	}
 	local d = {
+		choix = choix,
 		terrain = terrain, argentStat = argentStat, gagneStat = gagneStat, niveauStat = niveauStat, niveaux = niveaux,
 		argent = s.argent or 0, gagne = s.gagne or 0, niveau = s.niveau or 1, xp = s.xp or 0, recus = s.recus or {},
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
