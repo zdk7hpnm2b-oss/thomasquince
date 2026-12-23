@@ -1009,9 +1009,7 @@ end)
 ---------------------------------------------------------------
 -- ARRIVÉE, DÉPART, SAUVEGARDE
 ---------------------------------------------------------------
-local function sauver(joueur)
-	local d = donnees[joueur]
-	if not (d and d.peutSauver) then return false end
+local function ecrire(joueur, d)
 	if okRang then
 		pcall(function()
 			rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
@@ -1038,6 +1036,19 @@ local function sauver(joueur)
 		envoyer(joueur)
 	end
 	return false
+end
+-- Une seule écriture à la fois par joueur. dernier = il s'en va : après celle-là, plus rien n'est écrit.
+local function sauver(joueur, dernier)
+	local d = donnees[joueur]
+	if not (d and d.peutSauver) then return false end
+	while d.ecrit do task.wait(0.1) end
+	if d.parti then return dernier == true end
+	d.ecrit = true
+	local sansErreur, ok = pcall(ecrire, joueur, d)
+	d.ecrit = nil
+	ok = sansErreur and ok
+	d.parti = dernier and ok
+	return ok
 end
 
 -- Packs de pièces achetés en Robux : jamais donnés deux fois, jamais perdus
@@ -1167,7 +1178,7 @@ local function arrivee(joueur)
 end
 
 local function depart(joueur)
-	sauver(joueur)
+	sauver(joueur, true)
 	local d = donnees[joueur]
 	donnees[joueur] = nil
 	if not d then return end
@@ -1238,7 +1249,7 @@ game:BindToClose(function()
 	for joueur in table.clone(donnees) do
 		restants += 1
 		task.spawn(function()
-			sauver(joueur)
+			sauver(joueur, true)
 			restants -= 1
 		end)
 	end

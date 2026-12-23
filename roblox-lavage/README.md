@@ -103,7 +103,7 @@ Les bruits de main (gant, tissu) suivent le geste, et `aigu` retire du souffle.
 2. **Paramètres du jeu → Sécurité** → active l'accès Studio aux services d'API (sauvegardes).
 3. **Paramètres du jeu → Places** → **8 joueurs maximum** (il y a 8 terrains).
 4. Laisse le jeu en **Privé** jusqu'à la fin des tests.
-5. **Icônes** : dans le jeu publié, elles ont besoin de l'autorisation « Mesh / Image APIs » (Paramètres du jeu → Sécurité). Sinon, importe les images du pack sur create.roblox.com et colle leurs numéros dans `C.ImagesIcones` (`Config.luau`).
+5. **Icônes** : dans le jeu publié, elles ont besoin de l'autorisation « Mesh / Image APIs » (Paramètres du jeu → Sécurité). Sans elle, le jeu affiche des emojis à la place. Autre solution : importe les images du pack sur create.roblox.com et colle leurs numéros dans `C.ImagesIcones` (`Config.luau`).
 
 ## 🚚 À l'arrière du camion
 

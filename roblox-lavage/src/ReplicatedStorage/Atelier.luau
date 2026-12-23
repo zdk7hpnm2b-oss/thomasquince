@@ -155,8 +155,7 @@ local function finir(modele)
 		p.Color, p.Material, p.Reflectance = a[1], a[2], a[3]
 		p.Anchored = true
 		if p:IsA("PartOperation") then
-			p.UsePartColor = true
-			p.SmoothingAngle = 32
+			p.UsePartColor = true -- (SmoothingAngle est interdit pendant le jeu : seul Studio peut le changer)
 		end
 		if p.Name ~= "peinture" and p.Name ~= "verre" then
 			p.CanCollide = false

@@ -155,8 +155,7 @@ local function finir(modele)
 		p.Color, p.Material, p.Reflectance = a[1], a[2], a[3]
 		p.Anchored = true
 		if p:IsA("PartOperation") then
-			p.UsePartColor = true
-			p.SmoothingAngle = 32
+			p.UsePartColor = true -- (SmoothingAngle est interdit pendant le jeu : seul Studio peut le changer)
 		end
 		if p.Name ~= "peinture" and p.Name ~= "verre" then
 			p.CanCollide = false
@@ -2811,12 +2810,22 @@ local I = {}
 ---------------------------------------------------------------
 -- ICÔNES : dessinées au lancement à partir de Icones.luau
 ---------------------------------------------------------------
-local dessins = {}
+-- Si l'autorisation « Mesh / Image APIs » est désactivée, Roblox refuse le dessin : un emoji prend la place.
+local SECOURS = {
+	argent = "💵", clients = "👥", ameliorer = "🔧", maison = "🏠", trophee = "🏆", cadenas = "🔒", lieu = "📍", etoile = "⭐",
+	medaille_or = "🥇", medaille_argent = "🥈", medaille_bronze = "🥉", eclair = "⚡", coche = "✅", fermer = "❌", suivant = "➡️",
+	couronne = "👑", stats = "📊",
+}
+local dessins, refuse = {}, false
 local function dessiner(nom)
 	if dessins[nom] ~= nil then return dessins[nom] end
+	if refuse then return false end
 	dessins[nom] = false
 	local ok, erreur = pcall(function()
 		local n, source = Icones.taille, Icones.images[nom]
+		refuse = true -- redevient faux si Roblox accepte : une seule erreur au lieu d'une par icône
+		local image = assert(AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }), "dessin refusé")
+		refuse = false
 		local couleurs = {}
 		for i = 1, #Icones.lettres do
 			local hex = string.sub(source[1], i * 8 - 7, i * 8)
@@ -2832,7 +2841,6 @@ local function dessiner(nom)
 				place += 4
 			end
 		end
-		local image = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
 		image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
 		dessins[nom] = Content.fromObject(image)
 	end)
@@ -2861,6 +2869,21 @@ function I.changer(label, nom)
 	local dessin = dessiner(nom)
 	if dessin then
 		label.ImageContent = dessin
+	else
+		local t = label:FindFirstChild("secours")
+		if not t then
+			t = Instance.new("TextLabel")
+			t.Name = "secours"
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.TextScaled = true
+			t.ZIndex = label.ZIndex
+			t.Parent = label
+			label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
+				t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
+			end)
+		end
+		t.Text = SECOURS[nom] or "•"
 	end
 end
 
@@ -6645,9 +6668,7 @@ end)
 ---------------------------------------------------------------
 -- ARRIVÉE, DÉPART, SAUVEGARDE
 ---------------------------------------------------------------
-local function sauver(joueur)
-	local d = donnees[joueur]
-	if not (d and d.peutSauver) then return false end
+local function ecrire(joueur, d)
 	if okRang then
 		pcall(function()
 			rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
@@ -6674,6 +6695,19 @@ local function sauver(joueur)
 		envoyer(joueur)
 	end
 	return false
+end
+-- Une seule écriture à la fois par joueur. dernier = il s'en va : après celle-là, plus rien n'est écrit.
+local function sauver(joueur, dernier)
+	local d = donnees[joueur]
+	if not (d and d.peutSauver) then return false end
+	while d.ecrit do task.wait(0.1) end
+	if d.parti then return dernier == true end
+	d.ecrit = true
+	local sansErreur, ok = pcall(ecrire, joueur, d)
+	d.ecrit = nil
+	ok = sansErreur and ok
+	d.parti = dernier and ok
+	return ok
 end
 
 -- Packs de pièces achetés en Robux : jamais donnés deux fois, jamais perdus
@@ -6803,7 +6837,7 @@ local function arrivee(joueur)
 end
 
 local function depart(joueur)
-	sauver(joueur)
+	sauver(joueur, true)
 	local d = donnees[joueur]
 	donnees[joueur] = nil
 	if not d then return end
@@ -6874,7 +6908,7 @@ game:BindToClose(function()
 	for joueur in table.clone(donnees) do
 		restants += 1
 		task.spawn(function()
-			sauver(joueur)
+			sauver(joueur, true)
 			restants -= 1
 		end)
 	end

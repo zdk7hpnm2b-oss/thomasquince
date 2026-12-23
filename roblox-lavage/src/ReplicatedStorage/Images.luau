@@ -7,12 +7,22 @@ local I = {}
 ---------------------------------------------------------------
 -- ICÔNES : dessinées au lancement à partir de Icones.luau
 ---------------------------------------------------------------
-local dessins = {}
+-- Si l'autorisation « Mesh / Image APIs » est désactivée, Roblox refuse le dessin : un emoji prend la place.
+local SECOURS = {
+	argent = "💵", clients = "👥", ameliorer = "🔧", maison = "🏠", trophee = "🏆", cadenas = "🔒", lieu = "📍", etoile = "⭐",
+	medaille_or = "🥇", medaille_argent = "🥈", medaille_bronze = "🥉", eclair = "⚡", coche = "✅", fermer = "❌", suivant = "➡️",
+	couronne = "👑", stats = "📊",
+}
+local dessins, refuse = {}, false
 local function dessiner(nom)
 	if dessins[nom] ~= nil then return dessins[nom] end
+	if refuse then return false end
 	dessins[nom] = false
 	local ok, erreur = pcall(function()
 		local n, source = Icones.taille, Icones.images[nom]
+		refuse = true -- redevient faux si Roblox accepte : une seule erreur au lieu d'une par icône
+		local image = assert(AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }), "dessin refusé")
+		refuse = false
 		local couleurs = {}
 		for i = 1, #Icones.lettres do
 			local hex = string.sub(source[1], i * 8 - 7, i * 8)
@@ -28,7 +38,6 @@ local function dessiner(nom)
 				place += 4
 			end
 		end
-		local image = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
 		image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
 		dessins[nom] = Content.fromObject(image)
 	end)
@@ -57,6 +66,21 @@ function I.changer(label, nom)
 	local dessin = dessiner(nom)
 	if dessin then
 		label.ImageContent = dessin
+	else
+		local t = label:FindFirstChild("secours")
+		if not t then
+			t = Instance.new("TextLabel")
+			t.Name = "secours"
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.TextScaled = true
+			t.ZIndex = label.ZIndex
+			t.Parent = label
+			label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
+				t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
+			end)
+		end
+		t.Text = SECOURS[nom] or "•"
 	end
 end
 
