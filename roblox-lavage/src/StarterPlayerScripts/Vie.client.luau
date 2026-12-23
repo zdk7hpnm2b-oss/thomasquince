@@ -19,11 +19,18 @@ local VOITURES = if tactile then 2 else C.VIE.voitures
 local VUE = if tactile then 90 else 150          -- les scènes plus loin que ça ne sont pas animées
 local TOUR = if tactile then 110 else 170        -- un passant qui sort de cette zone revient de l'autre côté
 local MARCHE, REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507777826, 507766388, 507770239, 507770818, 507770453, 507770677, 2506281703
--- Les deux rues : les clients (z = 0) et le bord de mer (z = 12000)
+-- Les rues : le bord de mer (z = 12000), et celle de chaque lieu où habitent des clients
 local RUES = {
-	{ z = 0, trottoirs = { 41, 75.2 }, voies = { 49, 57.4 }, demi = 660 },
-	{ z = 12000, trottoirs = { 41, 71 }, voies = { 50.5, 61.5 }, demi = 940 },
+	{ z = 12000, trottoirs = { 41, 71 }, voies = { 50.5, 61.5 }, demi = 940, base = true },
 }
+for _, l in C.Lieux do table.insert(RUES, { z = l.z, trottoirs = l.trottoirs, voies = l.voies, demi = 660 }) end
+local function rueIci(z) -- la rue la plus proche
+	local choix = RUES[1]
+	for _, r in RUES do
+		if math.abs(r.z - z) < math.abs(choix.z - z) then choix = r end
+	end
+	return choix
+end
 
 local vie = Instance.new("Folder")
 vie.Name = "Vie"
@@ -198,7 +205,7 @@ local function avancerPassant(h, dt, t, rue, ici)
 				end
 			end
 			-- Un lavage de l'autre côté du trottoir : on s'arrête pour admirer
-			if h.trottoir == 1 and rue.z == 0 and t > h.pause then
+			if h.trottoir == 1 and not rue.base and t > h.pause then
 				for _, l in laves do
 					if math.abs(l.X + h.envie - h.x) < 0.6 then
 						h.pause, h.arret = t + 45, t + math.random(5, 10)
@@ -465,7 +472,7 @@ local prochaineVerif, premier = 0, os.clock()
 RunService.Heartbeat:Connect(function(dt)
 	dt = math.min(dt, 0.1)
 	local t, ici = os.clock(), camera.CFrame.Position
-	local rue = if ici.Z > 6000 then RUES[2] else RUES[1]
+	local rue = rueIci(ici.Z)
 	if t > prochaineVerif then -- deux fois par seconde : qui faut-il montrer ?
 		prochaineVerif = t + 0.5
 		relireLavages()
@@ -500,7 +507,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
-	if ici.Z > 6000 then tournerVitrines(t) end
+	if rue.base then tournerVitrines(t) end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end
 	end

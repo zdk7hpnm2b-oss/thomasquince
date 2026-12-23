@@ -5,6 +5,7 @@ local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
 local O = require(script.Parent:WaitForChild("Objets"))
 local P = require(script.Parent:WaitForChild("Personnages"))
+local X = require(script.Parent:WaitForChild("Lieux"))
 local D = {}
 local bloc = A.bloc
 local M = Enum.Material
@@ -313,6 +314,7 @@ local function boule(parent, d, cf, couleur, matiere)
 end
 local function plante(parent, cf, genre, h)
 	if genre == "palmier" then return Q.palmier(parent, cf, 17) end
+	if genre == "sapin" then return X.sapin(parent, cf, (h or 9) * 2.2, true) end
 	local a = Random.new(math.floor(math.abs(cf.Position.X * 7 + cf.Position.Z * 3)))
 	h = h or 9
 	local graine = a:NextInteger(1, 900)
@@ -387,6 +389,9 @@ function D.maison(parent, h, cf)
 			local pente = math.atan2(ht, demi)
 			bloc(parent, Vector3.new(h.l + 3, 0.55, math.sqrt(ht * ht + demi * demi) + 2), cf * CFrame.new(0, h.h + ht / 2 + 0.05, -demi + s * demi / 2) * CFrame.Angles(s * pente, 0, 0) * CFrame.new(0, 0.25, s * 0.8), toit, matToit)
 			p(h.l + 3.2, 0.4, 0.45, 0, h.h - 0.85, -demi + s * (demi + 1.35), rgb(232, 230, 226))
+			if h.neige then -- une bonne couche de neige sur le toit
+				bloc(parent, Vector3.new(h.l + 3.4, 0.9, math.sqrt(ht * ht + demi * demi) + 1.6), cf * CFrame.new(0, h.h + ht / 2 + 0.05, -demi + s * demi / 2) * CFrame.Angles(s * pente, 0, 0) * CFrame.new(0, 0.95, s * 0.9), rgb(240, 245, 252), M.Snow)
+			end
 		end
 		p(2.4, 7, 2.4, h.l * 0.3, h.h + 7, -demi - 3, rgb(150, 92, 74), M.Brick)
 		p(2.9, 0.4, 2.9, h.l * 0.3, h.h + 10.6, -demi - 3, rgb(120, 116, 110), M.Concrete)
@@ -455,7 +460,11 @@ function D.maison(parent, h, cf)
 	-- Buissons fleuris au pied du mur
 	local fleurs = { rgb(235, 90, 130), rgb(250, 205, 70), rgb(180, 120, 230) }
 	for x = milieu + 2, xp - 5, 3.4 do
-		buisson(parent, cf * CFrame.new(x, 0, 2), fleurs[math.floor(x) % 3 + 1])
+		if h.neige then
+			bloc(parent, Vector3.new(3.8, 1.8, 2.6), cf * CFrame.new(x, 0.2, 2), rgb(240, 245, 252), M.Snow, "Ball")
+		else
+			buisson(parent, cf * CFrame.new(x, 0, 2), fleurs[math.floor(x) % 3 + 1])
+		end
 	end
 end
 
@@ -474,9 +483,11 @@ end
 ---------------------------------------------------------------
 -- CHEZ LE CLIENT : la voiture est au milieu (0, 0, 0)
 ---------------------------------------------------------------
-function D.chezClient(parent, q, sol)
+function D.chezClient(parent, q, sol, lieu, graine)
 	local p = poseur(parent, sol)
-	local h = q.maison
+	local h, cle = X.maison(lieu, q, graine), lieu -- une maison différente à chaque fois
+	local style = X.STYLE[lieu] or { sol = q.sol, matiereSol = q.matiereSol, arbre = q.arbre, herbe = true }
+	q = setmetatable({ sol = style.sol, matiereSol = style.matiereSol, arbre = style.arbre }, { __index = q })
 	-- Allée, bordures, chemin vers la porte
 	p(34, 0.2, 58, 0, 0.1, 9, C.RGB(q.sol), M[q.matiereSol])
 	for _, x in { -17.3, 17.3 } do
@@ -494,21 +505,23 @@ function D.chezClient(parent, q, sol)
 		local tache = colonne(parent, d, 0.02, sol * CFrame.new(hasard:NextNumber(-14, 14), 0.212 + k * 0.001, hasard:NextNumber(-15, 33)), ombre, M.Concrete)
 		tache.Transparency, tache.CanCollide = hasard:NextNumber(0.88, 0.95), false
 	end
-	for k = 1, 26 do
+	for k = 1, if style.herbe then 26 else 0 do
 		A.touffe(parent, sol * CFrame.new((if k % 2 == 0 then 1 else -1) * hasard:NextNumber(17.8, 18.6), 0, hasard:NextNumber(-18, 36)), k)
 	end
-	for k = 1, 16 do A.touffe(parent, sol * CFrame.new(hasard:NextNumber(20, 57), 0, hasard:NextNumber(-12, 31)), 40 + k) end
-	D.maison(parent, h, sol * CFrame.new(h.l / 2 - 15, 0, -20))
+	for k = 1, if style.herbe then 16 else 0 do A.touffe(parent, sol * CFrame.new(hasard:NextNumber(20, 57), 0, hasard:NextNumber(-12, 31)), 40 + k) end
+	if h.villa then Q.villa(parent, sol * CFrame.new(h.l / 2 - 15, 0, -20), h.villa) else D.maison(parent, h, sol * CFrame.new(h.l / 2 - 15, 0, -20)) end
+	X.jardin(parent, cle, sol, graine, h.piscine or h.fontaine)
 	p(h.l - 32, 0.16, 5, h.l / 2 + 2, 0.08, -15, rgb(196, 192, 184), M.Concrete)
 
 	-- Jardin
 	plante(parent, sol * CFrame.new(52, 0, -24), q.arbre, 10)
 	plante(parent, sol * CFrame.new(50, 0, 23), q.arbre, 8)
-	local haut = if q.arbre == "arbre" then 2.6 else 5
+	local bois = q.arbre == "arbre" or q.arbre == "sapin"
+	local haut = if bois then 2.6 else 5
 	do
-		p(2.6, haut, 70, 60, haut / 2, -2, VERTS[1], M.LeafyGrass)
+		p(2.6, haut, 70, 60, haut / 2, -2, if style.bord then C.RGB(style.bord) else VERTS[1], if style.neige then M.Snow elseif style.bord then M.Limestone else M.LeafyGrass)
 	end
-	if q.arbre == "arbre" then
+	if bois then
 		for x = 20, 56, 2 do -- clôture en bois
 			p(0.9, 2.6, 0.2, x, 1.3, 33, BLANC, M.WoodPlanks)
 		end

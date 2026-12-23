@@ -835,7 +835,7 @@ local function montrerOffres()
 		local duree = C.Durees[mission.duree]
 		local sale = if mission.depart == 0 then o.salete else 0 -- une mission sans carrosserie montre une voiture propre
 		photographier(c.photo, q, v, sale)
-		c.quartier.Text = q.nom
+		c.quartier.Text = C.Lieux[C.LIEU[o.lieu]].nom .. "  •  " .. q.nom
 		c.voiture.Text = v.nom
 		local car = C.Caracteres[o.caractere]
 		c.pastille.BackgroundColor3, c.caractere.Text = C.RGB(car.couleur), car.nom

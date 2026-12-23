@@ -374,6 +374,7 @@ function V.maisonVide(sol, i)
 end
 
 -- Voitures des habitants, garées devant les commerces
+V.scene = scene
 function V.garer(parent, n)
 	local choix = { { "citadine", rgb(70, 130, 170) }, { "break", rgb(200, 200, 196) }, { "compacte", rgb(170, 50, 44) }, { "fourgonnette", rgb(236, 232, 220) }, { "suv", rgb(60, 72, 62) } }
 	for i = 1, n do

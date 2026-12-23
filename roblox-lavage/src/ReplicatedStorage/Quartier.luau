@@ -346,6 +346,7 @@ local function tour(parent, cf, genre, h, k)
 	end
 end
 
+Q.tour = tour
 local function yacht(parent, cf)
 	local p = poseur(parent, cf)
 	p(11, 5, 40, 0, 0.6, 0, BLANC)

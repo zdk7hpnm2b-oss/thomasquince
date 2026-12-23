@@ -242,6 +242,18 @@ C.SonFontaine, C.SonPigeons, C.SonVoiture = 9120557577, 9113444620, 9112886237
 
 -- LES QUARTIERS : du moins riche au plus riche (niveau = niveau du joueur nécessaire)
 -- style = carrosserie dessinée dans outils/carrosseries.py
+-- Les lieux où habitent les clients : un décor différent à chaque trajet. z = où il se trouve dans le monde (jamais deux au même endroit)
+-- luxe : plus il est haut, plus la voiture à laver est belle. des / jusqua = premiers et derniers quartiers (1 à 6) où l'on y va
+C.Lieux = {
+	{ cle = "village", luxe = 2, nom = "Village", z = 0, trottoirs = { 41, 75.2 }, voies = { 49, 57.4 } },
+	{ cle = "dubai", luxe = 5, des = 3, nom = "Dubaï", z = 23000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 17.1, teinte = { 255, 238, 212 }, brume = { 240, 218, 184 }, densite = 0.3 },
+	{ cle = "campagne", luxe = 1, jusqua = 3, nom = "Campagne", z = -11000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 10.4, teinte = { 255, 252, 238 }, brume = { 206, 224, 236 }, densite = 0.28 },
+	{ cle = "ville", luxe = 3, nom = "Grande ville", z = -22000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 14, teinte = { 248, 248, 252 }, brume = { 196, 208, 222 }, densite = 0.36 },
+	{ cle = "montagne", luxe = 4, nom = "Montagne", z = -33000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 11.2, teinte = { 240, 246, 255 }, brume = { 214, 228, 246 }, densite = 0.3, neige = true },
+}
+C.LIEU = {}
+for i, l in C.Lieux do C.LIEU[l.cle] = i end
+
 C.Quartiers = {
 	{ nom = "Petite rue", niveau = 1, paye = 45, xp = 40, sol = { 128, 124, 118 }, matiereSol = "Concrete", arbre = "arbre",
 		maison = { l = 34, h = 11, mur = { 214, 196, 168 }, matMur = "Brick", toit = { 158, 88, 64 }, matToit = "ClayRoofTiles", garages = 1, volets = { 92, 116, 92 } },

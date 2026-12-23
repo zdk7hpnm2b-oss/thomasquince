@@ -14,6 +14,7 @@ local N = require(ReplicatedStorage:WaitForChild("Cabine"))
 local Formes = require(ReplicatedStorage:WaitForChild("Carrosseries"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
+local X = require(ReplicatedStorage:WaitForChild("Lieux"))
 local V = require(ReplicatedStorage:WaitForChild("Village"))
 local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
@@ -33,6 +34,7 @@ local evAction = evenement("Action")   -- joueur → serveur : boutons
 ---------------------------------------------------------------
 local function effet(classe, parent, reglages)
 	local e = Instance.new(classe)
+	e.Name = classe
 	for nom, valeur in reglages do
 		e[nom] = valeur
 	end
@@ -124,6 +126,31 @@ end
 Q.paysage(rue, LOIN, centres, ECART_BASES, socle)
 H.village(socle, largeur / 2)
 V.scenesPlage(LOIN, centres)
+-- Les autres lieux : chacun son monde. L'horizon n'est envoyé qu'aux joueurs qui s'y trouvent.
+local horizons = {}
+for k = 2, #C.Lieux do
+	local lieu = C.Lieux[k]
+	local m = X.construire(lieu.cle, rue, socle, D, V.scene)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	m.Parent = workspace
+	horizons[lieu.cle] = m
+end
+for i, t in terrains do
+	t.sols, t.vides = { village = t.sol }, { village = t.vide }
+	for k = 2, #C.Lieux do
+		local lieu = C.Lieux[k]
+		t.sols[lieu.cle] = CFrame.new(t.sol.Position.X, 0, lieu.z)
+		t.vides[lieu.cle] = X.maisonVide(lieu.cle, D, t.sols[lieu.cle], i)
+		t.vides[lieu.cle].Parent = rue
+	end
+end
+-- Change de lieu : montre le bon horizon à ce joueur, et cache l'ancien
+local function allerA(joueur, d, cle)
+	if horizons[d.decor] then horizons[d.decor]:RemovePersistentPlayer(joueur) end
+	d.decor = cle
+	if cle then d.terrain.sol, d.terrain.vide = d.terrain.sols[cle], d.terrain.vides[cle] end
+	if horizons[cle] then horizons[cle]:AddPersistentPlayer(joueur) end
+end
 V.publier(ReplicatedStorage)
 P.preparer() -- les habitants : chaque joueur les anime sur son écran (Habitants.luau)
 H.bordDeMer(socle, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
@@ -252,7 +279,7 @@ local function envoyer(joueur)
 		assis = ch and ch.assis, kit = ch and ch.kit,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
 			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
-		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
+		phase = d.phase, lieu = d.lieu, decor = if d.lieu == "client" then d.decor else nil, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
 		etapes = ch and ch.etapes, rang = ch and ch.rang, etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom, mission = ch and ch.offre.mission,
 	})
@@ -463,6 +490,10 @@ end
 local function proposer(d)
 	local missions = tirerMissions(d)
 	local max = C.QuartierDebloque(d.niveau)
+	local lieux = {} -- trois lieux différents, et jamais celui d'où l'on revient
+	for _, l in C.Lieux do
+		if l.cle ~= d.dernierLieu and max >= (l.des or 1) and max <= (l.jusqua or 6) then table.insert(lieux, math.random(1, #lieux + 1), l) end
+	end
 	d.offres = {}
 	local vues = {}
 	for i, quartier in { max, max, math.max(1, max - 1) } do
@@ -479,6 +510,7 @@ local function proposer(d)
 		local prix = q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)
 		local xp = q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))
 		d.offres[i] = {
+			graine = math.random(1, 1e6),
 			quartier = quartier, modele = modele, salete = salete, mission = missions[i], prix = prix, xpBase = xp,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
 			-- La toute première cliente est toujours facile à satisfaire
@@ -492,6 +524,15 @@ local function proposer(d)
 			o.paye *= C.VIP.paye
 		end
 	end
+	-- Plus le lieu est luxueux, plus la voiture est luxueuse
+	lieux = { lieux[1], lieux[2], lieux[3] }
+	table.sort(lieux, function(a, b) return a.luxe > b.luxe end)
+	local rang = { 1, 2, 3 }
+	table.sort(rang, function(a, b)
+		local x, y = d.offres[a], d.offres[b]
+		return x.quartier * 10 + x.modele > y.quartier * 10 + y.modele
+	end)
+	for k, i in rang do d.offres[i].lieu = lieux[k].cle end
 end
 
 -- Tire au sort ce que veut le client, selon son caractère
@@ -599,18 +640,20 @@ local function commencer(joueur, offre, formule)
 	if offre.formule > 1 then table.insert(etapes, #C.Etapes) end -- le lustrage
 	local q = C.Quartiers[offre.quartier]
 	local v = q.voitures[offre.modele]
-	d.phase, d.destination = "trajet", q.nom
+	d.phase, d.destination = "trajet", C.Lieux[C.LIEU[offre.lieu]].nom
+	d.dernierLieu = offre.lieu
 	envoyer(joueur)
-	precharger(joueur, d.terrain.sol.Position)
+	precharger(joueur, d.terrain.sols[offre.lieu].Position)
 	local arrivee = os.clock() + 1.8
 	task.wait(0.5) -- l'écran devient noir
 	A.attendre(v.style, 8)
 	if donnees[joueur] ~= d then return end
+	viderChantier(d) -- l'ancien terrain reprend sa maison habitée
+	allerA(joueur, d, offre.lieu)
 
-	local ancien = d.dossier
 	local dossier = dossierDe(joueur, Instance.new("Model"))
 	dossier.Name = tostring(joueur.UserId)
-	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol)
+	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol, offre.lieu, offre.graine)
 	local lavable = Instance.new("Folder")
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
@@ -630,7 +673,6 @@ local function commencer(joueur, offre, formule)
 		dossier:Destroy()
 		return
 	end
-	if ancien then ancien:Destroy() end
 	d.dossier = dossier
 	d.terrain.vide.Parent = nil
 	dossier.Parent = chantiers
@@ -689,6 +731,7 @@ local function rentrer(joueur)
 	task.wait(0.5)
 	if donnees[joueur] ~= d then return end
 	viderChantier(d)
+	allerA(joueur, d, nil)
 	d.lieu = "base"
 	if d.vitrine ~= C.QuartierDebloque(d.niveau) then construireBase(joueur) end -- une nouvelle voiture sur le podium
 	garerCamion(joueur)

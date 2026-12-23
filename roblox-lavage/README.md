@@ -38,7 +38,9 @@ Pour refabriquer le fichier Studio :
 | `Config.luau` | Réglages |
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
 | `Atelier.luau` | Sculpte les véhicules et leurs roues |
-| `Village.luau` | La rue des clients : maisons, commerces, placettes, mobilier |
+| `Village.luau` | Le village : maisons, commerces, placettes, mobilier |
+| `Lieux.luau` | Dubaï, la campagne, la grande ville, la montagne, et la maison de chaque client tirée au hasard |
+| `Ambiance.client.luau` | La lumière, la brume et la neige selon le lieu |
 | `Personnages.luau` | Fabrique les clients et les habitants |
 | `Vie.client.luau` | Anime passants, chiens, voitures et discussions autour du joueur |
 | `Lavage.luau` | Physique du lavage : boue, mousse qui coule, eau, force des outils |
@@ -63,6 +65,10 @@ Pour refabriquer le fichier Studio :
 ## 🎲 Les missions
 
 Chaque client demande autre chose, tiré au hasard : jantes seulement, coup d'aspirateur, taches sur les sièges, séchage après la pluie, rinçage et séchage (rapides) ; lavage express, intérieur seul, extérieur complet (moyens) ; extérieur + intérieur (long). Le joueur a toujours le choix entre trois missions différentes, dont une rapide et une plus longue. Réglages : `C.Missions` (`Config.luau`).
+
+## 🗺️ Les lieux
+
+Les trois clients proposés habitent trois lieux différents, et jamais celui d'où l'on revient : campagne, village, grande ville, montagne, Dubaï (à partir du niveau 6). Plus le lieu est luxueux, plus la voiture l'est. La maison (murs, toit, volets, taille) et le jardin sont tirés au hasard à chaque client. Tout se règle dans `C.Lieux` (`Config.luau`) : `luxe`, `des` et `jusqua` (premier et dernier quartier, de 1 à 6), heure, couleurs.
 
 ## 👋 Les premières minutes et la sauvegarde
 
