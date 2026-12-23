@@ -112,7 +112,7 @@ L.MOTS = {
 	["OFFRES"] = "OFFERS", ["Argent x2"] = "2x Cash", ["Chaque lavage rapporte le double, pour toujours"] = "Every wash pays double, forever", ["Pack de départ"] = "Starter Pack", ["Acheter"] = "Buy", ["Activé"] = "Active",
 	["Bientôt en vente"] = "Coming soon", ["Ce code n'existe pas"] = "This code doesn't exist", ["Ce code est terminé"] = "This code has expired", ["Code déjà utilisé"] = "Code already used", ["Code accepté !"] = "Code redeemed!", ["Bonus"] = "Bonus",
 	-- entrer et sortir de la voiture
-	["Sortir de la voiture"] = "Exit the car", ["Entrer dans la voiture"] = "Enter the car", ["Prendre le kit"] = "Take the kit", ["Changer de place"] = "Switch seats",
+	["Sortir de la voiture"] = "Exit the car", ["Entrer dans la voiture"] = "Enter the car", ["Prendre le kit"] = "Take the kit", ["Changer de place"] = "Switch seats", ["[C] changer de place"] = "[C] switch seats",
 	["Va parler à ton client : il a les clés de la voiture"] = "Go talk to your client: they have the car keys", ["Prends le kit intérieur, posé derrière ton camion"] = "Grab the interior kit behind your truck", ["Tu as le kit : va à la voiture et entre dedans"] = "You have the kit: go to the car and get in",
 	["Le client a les clés : va lui parler"] = "The client has the keys: go talk to them", ["Prends le kit intérieur derrière ton camion"] = "Grab the interior kit behind your truck", ["Entre dans la voiture"] = "Get in the car",
 	["Parle d'abord au client : il a les clés !"] = "Talk to the client first: they have the keys!", ["Le kit est derrière ton camion"] = "The kit is behind your truck", ["Approche-toi de la voiture"] = "Get closer to the car",
