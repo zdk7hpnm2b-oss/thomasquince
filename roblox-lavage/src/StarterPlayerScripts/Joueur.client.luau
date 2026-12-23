@@ -1025,7 +1025,7 @@ function rafraichir()
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
 	local menu = ouvert ~= nil or Ecran.menu(joueur)
-	hud.Visible = etat.phase ~= "trajet" and not visite and not (Ecran.tel and menu)
+	hud.Visible = etat.phase ~= "trajet" and not visite and not (Ecran.tel and menu) and not Ecran.final.en
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
@@ -1133,7 +1133,7 @@ function rafraichir()
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
-	joueur:SetAttribute("Panneau", if not calme or visite then "cache" else ouvert or "") -- pour l'écran « Bonus »
+	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
 for _, nom in { "Bonus", "Album" } do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
@@ -1575,6 +1575,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 				finDeVoiture(r)
 				rafraichir()
 			end)
+			rafraichir() -- pendant le final, tous les boutons disparaissent
 		else
 			finDeVoiture(r)
 		end

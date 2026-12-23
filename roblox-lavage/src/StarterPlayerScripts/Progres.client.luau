@@ -429,6 +429,7 @@ end
 local PAGES = { album = montrerAlbum, semaine = montrerSemaine, style = montrerStyle, aide = montrerAide, options = montrerOptions }
 function afficher()
 	acces.Visible = permis and P ~= nil and not ouvert and not joueur:GetAttribute("Bonus") and (joueur:GetAttribute("Panneau") or "") == ""
+	if Ecran.tel and etat and etat.phase == "resultat" then acces.Visible = false end -- la place est prise par la note
 	retour.Visible = acces.Visible and etat ~= nil and etat.phase == "libre" and etat.lieu == "client"
 	p.Visible = ouvert and permis and P ~= nil
 	if not p.Visible then return end

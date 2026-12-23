@@ -31,22 +31,43 @@ local function lumiere(part, couleur, force, portee)
 	l.Color, l.Brightness, l.Range = couleur, force, portee
 	l.Parent = part
 end
-local function ecriteau(part, face, texte, couleur, police)
+-- Une surface où écrire. Roblox limite un texte à 100 pixels de haut : on choisit la finesse selon la taille des lignes.
+local function surface(part, face, ligne)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 50
+	local largeur = if face == Enum.NormalId.Left or face == Enum.NormalId.Right then part.Size.Z else part.Size.X
+	g.PixelsPerStud = if ligne then math.clamp(math.min(96 / ligne, 1900 / largeur), 10, 150) else 50
 	g.Parent = part
+	return g
+end
+local function etiquette(parent, x, y, l, h, texte, couleur, police)
 	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
+	t.Position, t.Size = UDim2.fromScale(x, y), UDim2.fromScale(l, h)
 	t.BackgroundTransparency = 1
 	t.TextScaled = true
 	t.RichText = true
 	t.Font = police or Enum.Font.BuilderSansExtraBold
 	t.TextColor3 = couleur
 	t.Text = texte
-	t.Parent = g
+	t.Parent = parent
 	return t
+end
+-- Une ligne écrite <font size=...>comme ceci</font> est plus petite que les autres. Chaque ligne a sa propre étiquette :
+-- une taille fixe au milieu d'un texte qui s'adapte donnait des écritures déformées.
+local function ecriteau(part, face, texte, couleur, police)
+	local lignes = string.split(texte, "\n")
+	local petites = string.find(texte, "<font size=", 1, true) ~= nil
+	local g = surface(part, face, if texte == "" then nil else part.Size.Y / #lignes)
+	if not petites then return etiquette(g, 0.03, 0.04, 0.94, 0.92, texte, couleur, police) end
+	local total, premiere, y = 0, nil, 0.06
+	for _, l in lignes do total += if string.find(l, "<font size=", 1, true) then 0.62 else 1 end
+	for _, l in lignes do
+		local h = (if string.find(l, "<font size=", 1, true) then 0.62 else 1) / total * 0.88
+		local t = etiquette(g, 0.05, y, 0.9, h * 0.94, (string.gsub(l, "<[^>]+>", "")), couleur, police)
+		premiere, y = premiere or t, y + h
+	end
+	return premiere
 end
 D.ecriteau = ecriteau
 
@@ -119,6 +140,39 @@ local function aPrendre(parent, cle, valeur, nom, detail, ouvert, choisi)
 	return m
 end
 
+-- LA DÉCORATION DU CAMION : posée sur une plaque invisible, elle a l'air peinte sur la carrosserie
+local function clarte(c) return c.R * 0.3 + c.G * 0.59 + c.B * 0.11 end
+local function rond(parent, x, y, l, h, couleur, rayon)
+	local f = Instance.new("Frame")
+	f.Position, f.Size, f.BackgroundColor3, f.BorderSizePixel = UDim2.fromScale(x, y), UDim2.fromScale(l, h), couleur, 0
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(rayon or 0.5, 0)
+	c.Parent = f
+	f.Parent = parent
+	return f
+end
+-- Le logo : une éponge dans un rond, cote = largeur du rond (en part de la plaque), l et h = taille de la plaque
+local function logo(g, x, y, diametre, l, h, encre, accent)
+	local dl, dh = diametre / l, diametre / h
+	local clair = clarte(accent) > 0.55 -- l'éponge est jaune : sur une décoration claire, elle va sur un fond sombre
+	rond(g, x, y, dl, dh, if clair then accent else encre)
+	rond(g, x + dl * 0.05, y + dh * 0.05, dl * 0.9, dh * 0.9, if clair then rgb(22, 34, 62) else accent)
+	etiquette(g, x + dl * 0.2, y + dh * 0.2, dl * 0.6, dh * 0.6, "🧽", BLANC)
+end
+local function livree(plaque, face, nom, corps, accent)
+	local l, h = plaque.Size.Z, plaque.Size.Y
+	plaque.Transparency, plaque.CastShadow = 1, false
+	local encre = if clarte(corps) > 0.45 then rgb(22, 34, 62) else BLANC
+	if math.abs(clarte(accent) - clarte(corps)) < 0.12 then accent = if clarte(corps) > 0.45 then rgb(24, 120, 220) else rgb(255, 202, 66) end
+	local g = surface(plaque, face, 1.2)
+	logo(g, 0.01, 0.04, h * 0.92, l, h, encre, accent)
+	local x = h / l + 0.02
+	etiquette(g, x, 0.02, 0.99 - x, 0.5, "LAVAGE PREMIUM", encre)
+	rond(g, x, 0.58, 0.99 - x, 0.37, accent, 0.5)
+	etiquette(g, x + 0.03, 0.62, 0.93 - x, 0.29, nom .. " • à domicile", if clarte(accent) > 0.55 then rgb(22, 34, 62) else BLANC)
+	return encre, accent
+end
+
 D.PLACE_KIT = CFrame.new(1.2, 0, -14.4) -- par terre, derrière le camion
 function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
@@ -126,23 +180,31 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	dossier.Name = "Camion"
 	local n = niveaux.camion
 	local corps, bande = C.RGB(C.Peintures[choix.peinture].couleur or C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
+	if n == 1 then bande = rgb(24, 120, 220) end -- le premier camion : blanc et bleu
 	A.vehicule(dossier, "camion", corps, cf, n >= 4)
 	local p = poseur(dossier, cf)
 
 	-- Habillage extérieur : bandes et logo des deux côtés
 	for _, cote in { -1, 1 } do
-		p(0.06, 0.35, 11.6, cote * 3.92, 2.1, -3.6, bande)
-		if n >= 2 then
-			p(0.06, 0.16, 11.6, cote * 3.92, 2.55, -3.6, bande)
+		for _, z in { { 1.5, -8.35 }, { 8.1, 0.4 } } do -- les bandes s'arrêtent aux passages de roue
+			p(0.06, 0.35, z[1], cote * 3.92, 2.1, z[2], bande)
+			if n >= 2 then p(0.06, 0.16, z[1], cote * 3.92, 2.55, z[2], bande) end
 		end
-		local plaque = p(0.05, 2, 9.4, cote * 3.92, 3.75, -4.6, corps)
-		ecriteau(plaque, if cote == 1 then Enum.NormalId.Right else Enum.NormalId.Left,
-			"LAVAGE PREMIUM\n<font size=\"38\">" .. nomJoueur .. " • à domicile</font>", if n == 1 then rgb(60, 80, 110) else bande)
+		local face = if cote == 1 then Enum.NormalId.Right else Enum.NormalId.Left
+		local encre, accent = livree(p(0.05, 2.5, 10.2, cote * 3.93, 4.85, -3.7, corps), face, nomJoueur, corps, bande)
 		-- Portes arrière ouvertes, avec rangement
 		local charniere = cf * CFrame.new(cote * 3.75, 0, -9.45) * CFrame.Angles(0, cote * math.rad(-18), 0)
 		local q = poseur(dossier, charniere)
 		q(0.22, 6.5, 3.2, 0, 4.95, -1.6, corps)
 		q(0.06, 5.6, 2.7, -cote * 0.13, 4.95, -1.6, rgb(52, 55, 62))
+		-- Dehors : le logo, une vitre sombre, la poignée et les charnières
+		q(0.06, 1.7, 2.3, cote * 0.12, 6.95, -1.6, rgb(26, 30, 38), M.Glass)
+		q(0.12, 0.9, 0.2, cote * 0.16, 4.1, -2.85, NOIR, M.Metal)
+		for _, y in { 2.6, 7.4 } do q(0.14, 0.5, 0.3, cote * 0.14, y, -0.15, ACIER, M.Metal) end
+		q(0.06, 0.35, 3.2, cote * 0.12, 2.1, -1.6, bande)
+		local blason = q(0.05, 2, 2, cote * 0.14, 4.7, -1.5, corps)
+		blason.Transparency, blason.CastShadow = 1, false
+		logo(surface(blason, face, 1.2), 0, 0, 2, 2, 2, encre, accent)
 		for k = 0, 1 do
 			q(0.55, 0.12, 2.3, -cote * 0.4, 3 + k * 1.7, -1.6, ACIER, M.Metal)
 			q(0.08, 0.4, 2.3, -cote * 0.66, 3.25 + k * 1.7, -1.6, ACIER, M.Metal)
@@ -164,8 +226,8 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 		else
 			-- Porte droite : la tablette pour acheter du matériel
 			local m = aPrendre(dossier, "boutique", 0, "Tablette", "acheter du matériel", true, false)
-			local ecran = bloc(m, Vector3.new(0.1, 1.5, 2.2), charniere * CFrame.new(-0.24, 5.75, -1.6), rgb(28, 110, 220), M.Neon)
-			bloc(m, Vector3.new(0.08, 1.7, 2.4), charniere * CFrame.new(-0.2, 5.75, -1.6), NOIR)
+			local ecran = bloc(m, Vector3.new(0.1, 1.5, 2.2), charniere * CFrame.new(-0.24, 6.2, -1.6), rgb(28, 110, 220), M.Neon)
+			bloc(m, Vector3.new(0.08, 1.7, 2.4), charniere * CFrame.new(-0.2, 6.2, -1.6), NOIR)
 			ecriteau(ecran, Enum.NormalId.Left, "BOUTIQUE\n<font size=\"26\">clique ici</font>", BLANC)
 		end
 	end
@@ -173,7 +235,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	-- Le tiroir coulissant à l'arrière : mousses et buses à portée de main
 	p(6, 0.14, 2.5, 0, 2.2, -10.9, rgb(58, 62, 70), M.DiamondPlate)
 	for _, x in { -3, 3 } do p(0.1, 0.4, 2.7, x, 2.3, -10.85, ACIER, M.Metal) end
-	ecriteau(p(6.1, 0.62, 0.12, 0, 2.05, -12.2, NOIR), Enum.NormalId.Front, "CLIQUE POUR CHANGER : MOUSSE ET BUSE", rgb(255, 214, 90))
+	ecriteau(p(6.1, 0.8, 0.12, 0, 2, -12.2, NOIR), Enum.NormalId.Front, "MOUSSES ET BUSES", rgb(255, 214, 90))
 	for i, nom in C.Boutique[3].niveaux do
 		local ouvert, choisi = i <= niveaux.mousse, choix.mousse == i
 		local teinte = C.RGB(C.CouleurMousse[i])
@@ -281,8 +343,10 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	local collant, neon = C.STYLE_PAR_CLE[style.autocollant], C.STYLE_PAR_CLE[style.neon]
 	if collant then
 		for _, cote in { -1, 1 } do
-			local plaque = p(0.05, 1.5, 9.4, cote * 3.92, 5.75, -4.6, corps)
-			ecriteau(plaque, if cote == 1 then Enum.NormalId.Right else Enum.NormalId.Left, string.rep(collant.motif, 6, " "), BLANC)
+			local plaque = p(0.05, 1, 10.2, cote * 3.93, 6.75, -3.7, corps)
+			plaque.Transparency, plaque.CastShadow = 1, false
+			local g = surface(plaque, if cote == 1 then Enum.NormalId.Right else Enum.NormalId.Left, 1)
+			for k = 0, 6 do etiquette(g, 0.02 + k * 0.14, 0, 0.12, 1, collant.motif, BLANC) end
 		end
 	end
 	if neon then

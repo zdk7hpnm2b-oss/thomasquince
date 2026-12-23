@@ -111,7 +111,7 @@ L.MOTS = {
 	["Premier client !"] = "First client!", ["Va lui parler !"] = "Go talk to them!", ["Pari tenu !"] = "Deal!", ["demande respectée"] = "request fulfilled", ["pas parlé !"] = "didn't talk!", ["1 x 5 étoiles"] = "1 x 5 stars", ["à refaire !"] = "lost!", ["En route..."] = "On the way...",
 	["changer de place"] = "switch seats", ["Ma base"] = "My base", ["LES PLUS GROS LAVEURS"] = "TOP CAR WASHERS", ["Débloquée !"] = "Unlocked!",
 	["Bonjour ! Venez me voir une minute."] = "Hello! Come talk to me for a minute.", ["Merci de m'écouter !"] = "Thanks for listening!",
-	["LAVAGE PREMIUM"] = "PREMIUM WASH", ["BOUTIQUE"] = "SHOP", ["clique ici"] = "click here", ["CLIQUE POUR CHANGER : MOUSSE ET BUSE"] = "CLICK TO SWITCH: FOAM AND NOZZLE", ["LAVAGE AUTO"] = "CAR WASH",
+	["LAVAGE PREMIUM"] = "PREMIUM WASH", ["BOUTIQUE"] = "SHOP", ["clique ici"] = "click here", ["MOUSSES ET BUSES"] = "FOAMS & NOZZLES", ["LAVAGE AUTO"] = "CAR WASH",
 	["Améliorer mon matériel"] = "Upgrade my gear", ["Établi"] = "Workbench", ["Choisir un client"] = "Choose a client", ["Ordinateur"] = "Computer", ["CLIENTS"] = "CLIENTS", ["3 demandes"] = "3 requests",
 	["MA\nMAISON"] = "MY\nHOUSE", ["Agrandir ma maison"] = "Upgrade my house", ["Maison"] = "House", ["MON\nCAMION"] = "MY\nTRUCK", ["Améliorer mon camion"] = "Upgrade my truck", ["Parler"] = "Talk", ["Client"] = "Client",
 	-- le guide des premières minutes et la sauvegarde
