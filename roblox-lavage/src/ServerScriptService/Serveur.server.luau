@@ -10,6 +10,7 @@ local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
 local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
+local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -40,7 +41,9 @@ Lighting.EnvironmentDiffuseScale = 1
 Lighting.EnvironmentSpecularScale = 1
 Lighting.ShadowSoftness = 0.15
 Lighting.ExposureCompensation = 0.1
-effet("Atmosphere", Lighting, { Density = 0.27, Offset = 0.2, Color = Color3.fromRGB(206, 218, 232), Decay = Color3.fromRGB(120, 140, 170), Glare = 0.25, Haze = 1.2 })
+-- Offset = 0 : le décor lointain se fond dans le ciel, on ne voit jamais le bout du monde
+effet("Sky", Lighting, { SunAngularSize = 14, StarCount = 0 })
+effet("Atmosphere", Lighting, { Density = 0.32, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0.2, Haze = 2 })
 effet("BloomEffect", Lighting, { Intensity = 0.35, Size = 22, Threshold = 1.6 })
 effet("SunRaysEffect", Lighting, { Intensity = 0.06, Spread = 0.6 })
 effet("ColorCorrectionEffect", Lighting, { Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(255, 250, 243) })
@@ -66,7 +69,7 @@ local bases = Instance.new("Folder")
 bases.Name = "Bases"
 bases.Parent = workspace
 
-local ECART, ECART_BASES, LOIN = 150, 220, 1200
+local ECART, ECART_BASES, LOIN = 150, 220, 12000
 local largeur = C.NOMBRE_TERRAINS * ECART + 160
 do
 	local z0 = 0
@@ -98,6 +101,8 @@ for i = 1, C.NOMBRE_TERRAINS do
 	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
 Q.paysage(rue, LOIN, centres, ECART_BASES)
+H.village(rue, largeur / 2)
+H.bordDeMer(rue, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
 task.spawn(function()
 	A.preparer()
 	Q.voitures(rue, LOIN, centres, ECART_BASES)

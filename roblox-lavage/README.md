@@ -34,6 +34,7 @@ Pour refabriquer le fichier Studio :
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
 | `Atelier.luau` | Sculpte les véhicules, roues, saleté, mousse |
 | `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, vieille baraque |
+| `Horizon.luau` | Prolonge le village, la ville et la mer jusqu'à l'horizon |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |

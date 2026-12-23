@@ -20,8 +20,8 @@ cli = [script("LocalScript", p) for p in sorted(glob.glob(os.path.join(src, "Sta
 data = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
         'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">'
         # Éclairage « Future » (ombres et reflets réalistes) : ne se règle pas par script
-        + ('<Item class="Lighting" referent="%s"><Properties><string name="Name">Lighting</string>'
-           '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item>') % r()
+        + ('<Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="%s"><Properties><string name="Name">Lighting</string>'
+           '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item>') % r()
         + item("ReplicatedStorage", mods) + item("ServerScriptService", srv)
         + item("StarterPlayer", [item("StarterPlayerScripts", cli)]) + '</roblox>')
 xml.dom.minidom.parseString(data.encode("utf-8"))
