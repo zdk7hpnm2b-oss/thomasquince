@@ -19,6 +19,7 @@ local tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnab
 local etat, avant = nil, nil
 local ouvert = nil     -- panneau ouvert : "clients", "boutique" ou nil
 local appuie = false
+local visite = nil     -- heure de début de la visite de la nouvelle maison
 local rgb = Color3.fromRGB
 
 ---------------------------------------------------------------
@@ -173,7 +174,7 @@ local barreXp = cadre(fondXp, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScal
 local tNote = texte(fiche, 80, 48, 160, 22, "", 16, OR, NORMAL, true)
 
 local bClients = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 216), UDim2.fromOffset(250, 54), if tactile then "📅  Clients" else "📅  Clients  [T]", 21, VERT, function() montrer("clients") end)
-local bBoutique = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 278), UDim2.fromOffset(250, 54), if tactile then "🚐  Camion" else "🚐  Camion  [B]", 21, BLEU, function() montrer("boutique") end)
+local bBoutique = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 278), UDim2.fromOffset(250, 54), if tactile then "🛒  Améliorer" else "🛒  Améliorer  [B]", 21, BLEU, function() montrer("boutique") end)
 local bRentrer = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 340), UDim2.fromOffset(250, 46), if tactile then "🏠  Abandonner" else "🏠  Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 ---------------------------------------------------------------
@@ -251,7 +252,7 @@ end
 local tProchain = texte(pClients, 30, 470, 920, 68, "", 20, DOUX, NORMAL)
 
 -- Camion et matériel
-local pBoutique, eBoutique = panneau(1020, 668, "🚐  Camion et matériel")
+local pBoutique, eBoutique = panneau(1020, 668, "🛒  Maison, camion et matériel")
 local tBourse = texte(pBoutique, 640, 18, 290, 44, "", 28, OR)
 local lignes = {}
 local packs = {}
@@ -259,24 +260,24 @@ for _, pack in C.Packs do
 	if pack.id > 0 then table.insert(packs, pack) end
 end
 for i, article in C.Boutique do
-	local grand = article.cle == "camion"
-	local rang = if grand then 0 else i
+	local grand = i <= 2 -- la maison et le camion, en grand
+	local rang = i - 2
 	local l = cadre(pBoutique, HAUT_GAUCHE,
-		if grand then UDim2.fromOffset(30, 80) else UDim2.fromOffset(30 + ((rang - 1) % 3) * 324, 212 + math.floor((rang - 1) / 3) * 220),
-		if grand then UDim2.fromOffset(960, 118) else UDim2.fromOffset(312, 206), CARTE, 20)
+		if grand then UDim2.fromOffset(30 + (i - 1) * 486, 80) else UDim2.fromOffset(30 + ((rang - 1) % 3) * 324, 212 + math.floor((rang - 1) / 3) * 220),
+		if grand then UDim2.fromOffset(474, 118) else UDim2.fromOffset(312, 206), CARTE, 20)
 	contour(l, if grand then OR else TRAIT, 1.5, 0.45)
 	local rond = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(16, 16), if grand then UDim2.fromOffset(86, 86) else UDim2.fromOffset(60, 60), BLANC, 18)
 	degrade(rond, rgb(70, 96, 150), rgb(40, 52, 82), 60)
 	texte(rond, 0, 0, if grand then 86 else 60, if grand then 86 else 60, article.icone, if grand then 50 else 34)
 	local x = if grand then 118 else 88
-	texte(l, x, 14, if grand then 460 else 214, 28, article.titre, if grand then 25 else 19, BLANC, GRAS, true)
-	texte(l, x, 42, if grand then 460 else 214, if grand then 22 else 36, article.effet, 15, DOUX, NORMAL, true)
-	local detail = texte(l, if grand then 118 else 16, if grand then 66 else 84, if grand then 500 else 280, 22, "", 16, CYAN, NORMAL, true)
+	texte(l, x, 14, if grand then 190 else 214, 28, article.titre, if grand then 24 else 19, BLANC, GRAS, true)
+	texte(l, x, 42, if grand then 190 else 214, if grand then 22 else 36, article.effet, 15, DOUX, NORMAL, true)
+	local detail = texte(l, if grand then 118 else 16, if grand then 66 else 84, if grand then 344 else 280, 22, "", 16, CYAN, NORMAL, true)
 	local points = {}
-	for k = 1, C.NIVEAU_MAX do
+	for k = 1, #article.niveaux do
 		points[k] = cadre(l, HAUT_GAUCHE, UDim2.fromOffset((if grand then 118 else 16) + (k - 1) * 57, if grand then 94 else 114), UDim2.fromOffset(51, 9), GRIS, 5)
 	end
-	local achat = bouton(l, HAUT_GAUCHE, if grand then UDim2.fromOffset(690, 30) else UDim2.fromOffset(16, 138), if grand then UDim2.fromOffset(250, 58) else UDim2.fromOffset(280, 52), "", 22, VERT, function()
+	local achat = bouton(l, HAUT_GAUCHE, if grand then UDim2.fromOffset(312, 14) else UDim2.fromOffset(16, 138), if grand then UDim2.fromOffset(148, 50) else UDim2.fromOffset(280, 52), "", 22, VERT, function()
 		evAction:FireServer("acheter", article.cle)
 	end)
 	lignes[article.cle] = { detail = detail, points = points, achat = achat }
@@ -487,7 +488,7 @@ local function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	hud.Visible = etat.phase ~= "trajet"
+	hud.Visible = etat.phase ~= "trajet" and not visite
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	travailUI.Visible = libre
@@ -548,7 +549,7 @@ local function rafraichir()
 		for k, p in l.points do
 			p.BackgroundColor3 = if k <= n then CYAN else GRIS
 		end
-		if n >= C.NIVEAU_MAX then
+		if n >= #article.niveaux then
 			l.detail.Text = article.niveaux[n]
 			l.achat.Text, l.achat.BackgroundColor3 = "MAXIMUM", GRIS
 		else
@@ -651,6 +652,24 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if avant and etat.argent < avant.argent then
 		son("argent", 0.5)
 	end
+	if etat.phase == "trajet" then visite = nil end
+	if avant and etat.niveaux.maison > avant.niveaux.maison then
+		annoncer("🏠 " .. C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
+		son("bravo", 0.4)
+		if etat.lieu == "base" and etat.phase == "libre" then
+			ouvert, visite = nil, os.clock()
+			local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
+			local vue = base and base:FindFirstChild("Vue")
+			if vue then -- nuage de poussière du chantier
+				local poussiere = emetteur(vue, {
+					Texture = FUMEE, Color = ColorSequence.new(rgb(226, 210, 182)), Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(2, 7), Rate = 260,
+					Size = NumberSequence.new(7, 16), Transparency = NumberSequence.new(0.25, 1), SpreadAngle = Vector2.new(180, 180), Shape = Enum.ParticleEmitterShape.Box,
+				})
+				poussiere.Enabled = true
+				task.delay(0.8, function() poussiere.Enabled = false end)
+			end
+		end
+	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
 		finDeVoiture(etat.resultat)
 	end
@@ -660,7 +679,7 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(invite)
 	if invite.Name == "Clients" then
 		montrer("clients")
-	elseif invite.Name == "Boutique" or invite.Name == "Camion" then
+	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
 		montrer("boutique")
 	end
 end)
@@ -711,6 +730,20 @@ RunService.RenderStepped:Connect(function(dt)
 			local oeil = centre + Vector3.new(math.sin(a) * 17, 5 + math.sin(a * 0.7) * 1.5, math.cos(a) * 17)
 			local vue = CFrame.lookAt(oeil, centre)
 			camera.CFrame = vue * CFrame.new(3.4, 0, 0) -- la voiture à gauche, la note à droite
+		end
+	elseif visite then
+		-- La caméra fait le tour de la nouvelle maison
+		debutTour = debutTour or t
+		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
+		local vue = base and base:FindFirstChild("Vue")
+		local a = (t - visite) / 7
+		if vue then
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
+		end
+		if a >= 1 then
+			visite = nil
+			rafraichir()
 		end
 	elseif debutTour then
 		debutTour = nil

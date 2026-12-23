@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX7"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX8"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues et la saleté.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX8"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX9"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues et la saleté.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -400,17 +400,19 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
+	{ cle = "maison", icone = "🏠", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Vieille baraque", "Petite maison rénovée", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
+	{ cle = "camion", icone = "🚐", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", icone = "🫧", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
 	{ cle = "gant", icone = "🧤", titre = "Gant de lavage", effet = "Frotte une plus grande zone", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
 	{ cle = "brosse", icone = "🛞", titre = "Brosse à jantes", effet = "Jantes propres plus vite", niveaux = { "Petite brosse", "Brosse dure", "Brosse pro", "Brosse électrique", "Brosse turbo" } },
 	{ cle = "jet", icone = "💦", titre = "Nettoyeur haute pression", effet = "Jet plus large", niveaux = { "Petit nettoyeur", "90 bars", "130 bars", "180 bars", "250 bars pro" } },
 	{ cle = "serviette", icone = "🧻", titre = "Séchage", effet = "Essuie une plus grande zone", niveaux = { "Vieux chiffon", "Microfibre", "Grande microfibre", "Microfibre pro", "Microfibre XXL" } },
 	{ cle = "cire", icone = "🧴", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
-	{ cle = "camion", icone = "🚐", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 }
-C.NIVEAU_MAX = 5
 C.Prix = { 120, 650, 3000, 13000 }              -- outils : pour passer au niveau 2, 3, 4, 5
 C.PrixCamion = { 400, 2500, 12000, 50000 }
+C.PrixMaison = { 300, 2500, 15000, 80000, 400000 }
+C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
 C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
@@ -420,7 +422,7 @@ C.CouleurCamion = { { 236, 238, 240 }, { 244, 247, 250 }, { 40, 105, 200 }, { 28
 C.CouleurBande = { { 120, 130, 140 }, { 30, 150, 235 }, { 255, 255, 255 }, { 0, 200, 255 }, { 240, 185, 60 } }
 
 function C.PrixDe(cle, niveau)
-	return (if cle == "camion" then C.PrixCamion else C.Prix)[niveau]
+	return (if cle == "camion" then C.PrixCamion elseif cle == "maison" then C.PrixMaison else C.Prix)[niveau]
 end
 
 -- NIVEAU DU JOUEUR : plus la note est bonne, plus on gagne d'expérience (XP)
@@ -521,6 +523,7 @@ return C
 local Players = game:GetService("Players")
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
+local Q = require(script.Parent:WaitForChild("Quartier"))
 local D = {}
 local bloc = A.bloc
 local M = Enum.Material
@@ -726,24 +729,13 @@ local function boule(parent, d, cf, couleur, matiere)
 	return b
 end
 local function plante(parent, cf, genre, h)
+	if genre == "palmier" then return Q.palmier(parent, cf, 17) end
 	local a = Random.new(math.floor(math.abs(cf.Position.X * 7 + cf.Position.Z * 3)))
-	if genre == "palmier" then
-		for k = 0, 7 do
-			colonne(parent, 1.5 - k * 0.08, 2.1, cf * CFrame.new(math.sin(k * 0.22) * 1.2, k * 2 + 1, 0), rgb(146, 116, 84), M.Wood)
-		end
-		for k = 0, 8 do
-			local base = cf * CFrame.new(1.2, 16.6, 0) * CFrame.Angles(0, k * math.pi * 2 / 9, 0)
-			for s = 0, 2 do
-				bloc(parent, Vector3.new(1.5 - s * 0.35, 0.12, 3.1), base * CFrame.Angles(math.rad(-16), 0, 0) * CFrame.new(0, 0, 1.5) * CFrame.new(0, -s * s * 0.55, s * 2.6) * CFrame.Angles(math.rad(s * 22), 0, 0), VERTS[k % 3 + 1], M.LeafyGrass).CanCollide = false
-			end
-		end
-	else
-		h = h or 9
-		colonne(parent, 1.5, h, cf * CFrame.new(0, h / 2, 0), rgb(96, 70, 50), M.Wood)
-		for k = 1, 9 do
-			local t = k * 2.4
-			boule(parent, a:NextNumber(4.5, 7), cf * CFrame.new(math.cos(t) * a:NextNumber(1, 3), h + a:NextNumber(-0.5, 5), math.sin(t) * a:NextNumber(1, 3)), VERTS[k % 3 + 1], M.LeafyGrass).CanCollide = false
-		end
+	h = h or 9
+	colonne(parent, 1.5, h, cf * CFrame.new(0, h / 2, 0), rgb(96, 70, 50), M.Wood)
+	for k = 1, 9 do
+		local t = k * 2.4
+		boule(parent, a:NextNumber(4.5, 7), cf * CFrame.new(math.cos(t) * a:NextNumber(1, 3), h + a:NextNumber(-0.5, 5), math.sin(t) * a:NextNumber(1, 3)), VERTS[k % 3 + 1], M.LeafyGrass).CanCollide = false
 	end
 end
 local function buisson(parent, cf, fleur)
@@ -1010,7 +1002,7 @@ function D.chezClient(parent, q, sol)
 end
 
 ---------------------------------------------------------------
--- LA BASE DU LAVEUR (le lobby) : maison, atelier ouvert, bureau, camion garé
+-- LA BASE DU LAVEUR (le lobby) : maison (6 niveaux), atelier ouvert, bureau, camion garé
 ---------------------------------------------------------------
 local function invite(part, action, objet, nom)
 	local i = Instance.new("ProximityPrompt")
@@ -1022,9 +1014,75 @@ local function invite(part, action, objet, nom)
 	i.Parent = part
 end
 
-function D.base(parent, sol, nomJoueur)
+-- Sol de la cour, murs et toit de l'atelier selon le niveau de la maison
+local BASES = {
+	{ cour = rgb(128, 112, 88), matCour = M.Ground, mur = rgb(136, 104, 82), matMur = M.CorrodedMetal, toit = rgb(122, 84, 62), matToit = M.CorrodedMetal },
+	{ cour = rgb(150, 146, 138), matCour = M.Concrete, mur = rgb(196, 188, 172), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
+	{ cour = rgb(104, 104, 108), matCour = M.Asphalt, mur = rgb(212, 206, 194), matMur = M.Brick, toit = rgb(52, 56, 64), matToit = M.Metal },
+	{ cour = rgb(168, 160, 148), matCour = M.Cobblestone, mur = rgb(240, 240, 238), matMur = M.Plaster, toit = rgb(44, 46, 52), matToit = M.Metal },
+	{ cour = rgb(214, 204, 186), matCour = M.Pavement, mur = rgb(250, 248, 243), matMur = M.Plaster, toit = rgb(250, 249, 245), matToit = M.Plaster },
+	{ cour = rgb(236, 226, 206), matCour = M.Limestone, mur = rgb(250, 248, 243), matMur = M.Limestone, toit = rgb(250, 249, 245), matToit = M.Marble },
+}
+local VILLA5 = { l = 40, etages = 2, style = "moderne", mur = { 250, 248, 243 }, accent = { 190, 160, 126 }, garage = true }
+local VILLA6 = { l = 40, etages = 3, style = "moderne", mur = { 252, 250, 246 }, accent = { 222, 204, 172 }, garage = true }
+
+function D.base(parent, sol, nomJoueur, niveau)
 	local p = poseur(parent, sol)
-	p(62, 0.2, 48, 4, 0.1, 10, rgb(104, 104, 108), M.Asphalt)
+	local b = BASES[niveau]
+	local vue = p(80, 1, 40, -8, 6, -22, BLANC) -- repère de la caméra quand la maison s'agrandit
+	vue.Name, vue.Transparency, vue.CanCollide, vue.CanQuery = "Vue", 1, false, false
+	p(62, 0.2, 48, 4, 0.1, 10, b.cour, b.matCour)
+
+	-- LA MAISON
+	local place = sol * CFrame.new(-34, 0, -16)
+	if niveau == 1 then
+		Q.baraque(parent, place)
+		p(30, 0.14, 48, -42, 0.07, 10, rgb(140, 126, 82), M.Ground)
+	elseif niveau == 2 then
+		D.maison(parent, { l = 32, h = 11, mur = { 226, 216, 196 }, matMur = "Plaster", toit = { 150, 88, 66 }, matToit = "ClayRoofTiles", garages = 1 }, place)
+	elseif niveau == 3 then
+		D.maison(parent, { l = 36, h = 18, mur = { 242, 234, 218 }, matMur = "Plaster", toit = { 170, 92, 66 }, matToit = "ClayRoofTiles", garages = 1, volets = { 48, 92, 128 } }, place)
+	elseif niveau == 4 then
+		D.maison(parent, { l = 38, h = 20, mur = { 246, 245, 242 }, matMur = "Plaster", toit = { 48, 50, 56 }, matToit = "Concrete", plat = true, garages = 1, accent = "WoodPlanks", balcon = true }, place)
+	else
+		Q.villa(parent, place, if niveau == 5 then VILLA5 else VILLA6)
+	end
+	if niveau >= 5 then
+		-- L'atelier est relié à la villa et gagne un étage : tout devient une seule grande maison
+		local h = if niveau == 5 then 19 else 28.5
+		p(15, h, 20, -7, h / 2, -28, C.RGB(VILLA6.accent), M.Limestone)
+		p(11, h - 5, 0.3, -7, h / 2 + 1, -17.9, rgb(74, 112, 134), M.Glass).Reflectance = 0.3
+		for k = 1, 3 do
+			p(11.4, 0.3, 0.4, -7, (h - 5) * k / 4 + 3.5, -17.8, NOIR, M.Metal)
+		end
+		for e = 0, niveau - 5 do
+			local y, recule = 15.4 + e * 9.5, e * 4
+			p(32, 9, 23 - recule, 16, y + 4.5, -27.5 - recule / 2, b.mur, M.Plaster)
+			p(34, 0.8, 27 - recule, 16, y + 9.4, -26.5 - recule / 2, BLANC, M.Plaster)
+			p(34, 0.14, 0.3, 16, y + 8.95, -13.1 - recule, rgb(255, 214, 150), M.Neon)
+			for k = -1, 1 do
+				p(9.4, 7, 0.3, 16 + k * 10.4, y + 4.6, -15.9 - recule, NOIR, M.Metal)
+				p(8.9, 6.6, 0.3, 16 + k * 10.4, y + 4.6, -15.8 - recule, rgb(74, 112, 134), M.Glass).Reflectance = 0.3
+			end
+			p(32, 2.2, 0.15, 16, y + 0.8, -12.4 - recule, rgb(178, 212, 224), M.Glass).Transparency = 0.55
+		end
+	end
+	if niveau >= 5 then
+		Q.piscine(parent, sol * CFrame.new(-42, 0, 16), if niveau == 5 then 15 else 20, if niveau == 5 then 10 else 16)
+	end
+	if niveau == 6 then
+		local f = sol * CFrame.new(-10, 0, 18)
+		local pierre = rgb(248, 242, 228)
+		colonne(parent, 11, 1.5, f * CFrame.new(0, 0.75, 0), pierre, M.Marble)
+		colonne(parent, 9.8, 0.3, f * CFrame.new(0, 1.45, 0), rgb(52, 178, 214), M.Glass)
+		colonne(parent, 4.4, 0.5, f * CFrame.new(0, 4.2, 0), rgb(214, 170, 84), M.Metal)
+		colonne(parent, 1, 7, f * CFrame.new(0, 3.5, 0), pierre, M.Marble)
+	end
+	-- Panneau « ma maison »
+	local panneau = p(3, 2.4, 0.3, -12.5, 3, 3, if niveau == 1 then rgb(140, 108, 74) else rgb(28, 32, 42), if niveau == 1 then M.WoodPlanks else M.Metal)
+	p(0.4, 2, 0.3, -12.5, 1, 3, rgb(90, 70, 52), M.Wood)
+	ecriteau(panneau, Enum.NormalId.Back, "🏠", BLANC)
+	invite(panneau, "Agrandir ma maison", "Maison", "Maison")
 	-- Bordures, place du camion peinte au sol, bacs à fleurs
 	for _, x in { -27.4, 35.4 } do
 		p(0.8, 0.5, 48, x, 0.25, 10, rgb(196, 192, 184), M.Concrete)
@@ -1033,31 +1091,33 @@ function D.base(parent, sol, nomJoueur)
 		p(0.35, 0.06, 23, x, 0.22, 13, rgb(240, 240, 236))
 	end
 	p(11.1, 0.06, 0.35, 23, 0.22, 24.4, rgb(240, 240, 236))
-	for _, x in { -22, -12, -2 } do
-		p(6, 1.3, 2, x, 0.85, 31, rgb(70, 74, 82), M.Concrete)
-		buisson(parent, sol * CFrame.new(x - 1.2, 1.2, 31), rgb(235, 90, 130))
-		buisson(parent, sol * CFrame.new(x + 1.2, 1.2, 31), rgb(250, 205, 70))
+	if niveau >= 2 then
+		for _, x in { -22, -12, -2 } do
+			p(6, 1.3, 2, x, 0.85, 31, rgb(70, 74, 82), M.Concrete)
+			buisson(parent, sol * CFrame.new(x - 1.2, 1.2, 31), rgb(235, 90, 130))
+			buisson(parent, sol * CFrame.new(x + 1.2, 1.2, 31), rgb(250, 205, 70))
+		end
 	end
-	D.maison(parent, { l = 36, h = 12, mur = { 236, 228, 210 }, matMur = "Plaster", toit = { 92, 74, 66 }, matToit = "RoofShingles", garages = 1, volets = { 48, 92, 128 } }, sol * CFrame.new(-34, 0, -16))
 
 	-- ATELIER : 30 × 24, ouvert vers l'avant
 	local a = sol * CFrame.new(16, 0, -26)
 	local q = poseur(parent, a)
-	local mur = rgb(206, 208, 212)
 	q(32, 0.3, 26, 0, 0.15, 0, rgb(142, 144, 150), M.Concrete)
-	for x = -12, 12, 8 do -- damier du sol
-		for z = -8, 8, 8 do
-			q(4, 0.32, 4, x, 0.15, z, rgb(66, 70, 78), M.CeramicTiles)
-			q(4, 0.32, 4, x + 4 - (if x == 12 then 8 else 0), 0.15, z + 4 - (if z == 8 then 8 else 0), rgb(66, 70, 78), M.CeramicTiles)
+	if niveau >= 3 then
+		for x = -12, 12, 8 do -- damier du sol
+			for z = -8, 8, 8 do
+				q(4, 0.32, 4, x, 0.15, z, rgb(66, 70, 78), M.CeramicTiles)
+				q(4, 0.32, 4, x + 4 - (if x == 12 then 8 else 0), 0.15, z + 4 - (if z == 8 then 8 else 0), rgb(66, 70, 78), M.CeramicTiles)
+			end
 		end
 	end
-	q(32, 13, 0.8, 0, 6.5, -12.6, mur, M.Brick)
-	q(0.8, 13, 26, -15.6, 6.5, 0, mur, M.Brick)
-	q(0.8, 13, 26, 15.6, 6.5, 0, mur, M.Brick)
-	q(34, 0.9, 29, 0, 13.4, 0.6, rgb(52, 56, 64), M.Metal)
+	q(32, 13, 0.8, 0, 6.5, -12.6, b.mur, b.matMur)
+	q(0.8, 13, 26, -15.6, 6.5, 0, b.mur, b.matMur)
+	q(0.8, 13, 26, 15.6, 6.5, 0, b.mur, b.matMur)
+	q(34, 0.9, 29, 0, 13.4, 0.6, b.toit, b.matToit)
 	q(33, 2.6, 0.8, 0, 14, 13.4, rgb(28, 32, 42), M.Metal)
 	ecriteau(q(30, 2.2, 0.1, 0, 14, 13.86, rgb(28, 32, 42)), Enum.NormalId.Back, "LAVAGE PREMIUM  •  " .. nomJoueur, rgb(90, 205, 255))
-	for _, x in { -9, 0, 9 } do
+	for _, x in if niveau == 1 then { 0 } else { -9, 0, 9 } do
 		lumiere(q(0.5, 0.2, 18, x, 12.8, 0, rgb(255, 252, 244), M.Neon), rgb(255, 246, 232), 1.4, 22)
 	end
 
@@ -1115,11 +1175,17 @@ function D.base(parent, sol, nomJoueur)
 		end
 	end
 	-- Jardin
-	plante(parent, sol * CFrame.new(-60, 0, 8), "arbre", 10)
-	plante(parent, sol * CFrame.new(46, 0, -20), "arbre", 11)
-	plante(parent, sol * CFrame.new(50, 0, 14), "arbre", 8)
-	for x = -48, -30, 4 do
-		buisson(parent, sol * CFrame.new(x, 0, 32), rgb(250, 205, 70))
+	if niveau >= 2 then
+		for x = -48, -30, 4 do
+			buisson(parent, sol * CFrame.new(x, 0, 32), rgb(250, 205, 70))
+		end
+	end
+	if niveau >= 4 then
+		for _, pos in { { 39, 27, 15 }, { -55, 29, 15 }, { -17, -9, 12 } } do
+			Q.palmier(parent, sol * CFrame.new(pos[1], 0, pos[2]), pos[3])
+		end
+	elseif niveau >= 2 then
+		plante(parent, sol * CFrame.new(-50, 0, 18), "arbre", 7)
 	end
 
 	-- Panneau du camion
@@ -1130,7 +1196,420 @@ function D.base(parent, sol, nomJoueur)
 end
 
 return D
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX9"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX5"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX5"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+local C = require(script.Parent:WaitForChild("Config"))
+local A = require(script.Parent:WaitForChild("Atelier"))
+local Q = {}
+local bloc = A.bloc
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local BLANC, NOIR = rgb(250, 249, 245), rgb(30, 31, 36)
+local BRONZE, OR, LED = rgb(134, 98, 62), rgb(214, 170, 84), rgb(255, 214, 150)
+local VITRE, VERT = rgb(74, 112, 134), rgb(72, 122, 54)
+local COUCHE = CFrame.Angles(0, 0, math.pi / 2)  -- cylindre debout
+local FACE = CFrame.Angles(0, math.pi / 2, 0)    -- disque tourné vers l'avant
+local ETAGE = 9.5
+
+local function poseur(parent, repere)
+	return function(x, y, z, dx, dy, dz, couleur, matiere, forme, angle)
+		local cf = repere * CFrame.new(dx, dy, dz)
+		if angle then cf *= angle end
+		return bloc(parent, Vector3.new(x, y, z), cf, couleur, matiere, forme)
+	end
+end
+local function colonne(parent, d, h, cf, couleur, matiere)
+	return bloc(parent, Vector3.new(h, d, d), cf * COUCHE, couleur, matiere, "Cylinder")
+end
+
+---------------------------------------------------------------
+-- PALMIER, PARASOL
+---------------------------------------------------------------
+function Q.palmier(parent, cf, h)
+	h = h or 17
+	for k = 0, 3 do
+		colonne(parent, 1.4 - k * 0.14, h / 4 + 0.4, cf * CFrame.new(math.sin(k * 0.5) * 0.9, h / 4 * (k + 0.5), 0), rgb(150, 122, 90), M.Wood)
+	end
+	local tete = cf * CFrame.new(0.95, h, 0)
+	for k = 0, 7 do
+		local tour = tete * CFrame.Angles(0, k * math.pi / 4 + h, 0)
+		local couleur = if k % 2 == 0 then VERT else rgb(92, 142, 62)
+		for s = 0, 1 do
+			local feuille = bloc(parent, Vector3.new(1.7 - s * 0.6, 0.14, 4), tour * CFrame.new(0, 0.5 - s * 0.75, 1.8 + s * 3.3) * CFrame.Angles(math.rad(-8 + s * 34), 0, 0), couleur, M.LeafyGrass)
+			feuille.CanCollide = false
+		end
+	end
+	bloc(parent, Vector3.new(1.6, 1.6, 1.6), tete, rgb(120, 92, 60), M.Wood, "Ball")
+end
+local palmier = Q.palmier
+
+local function transat(parent, cf)
+	local p = poseur(parent, cf)
+	p(2.2, 0.4, 5, 0, 0.9, 0, BLANC, M.Fabric)
+	p(2.2, 0.35, 2.4, 0, 1.6, -3.2, BLANC, M.Fabric, nil, CFrame.Angles(math.rad(40), 0, 0))
+	p(1.9, 0.6, 0.3, 0, 0.4, 1.8, BRONZE, M.Wood)
+	p(1.9, 0.6, 0.3, 0, 0.4, -1.8, BRONZE, M.Wood)
+end
+local function parasol(parent, cf, couleur)
+	colonne(parent, 0.3, 7, cf * CFrame.new(0, 3.5, 0), BLANC, M.Metal)
+	for k = 0, 2 do
+		colonne(parent, 8 - k * 2.6, 0.35, cf * CFrame.new(0, 6.6 + k * 0.33, 0), couleur, M.Fabric)
+	end
+end
+
+---------------------------------------------------------------
+-- VILLA DE LUXE. Façade vers +Z, cf = milieu du bas de la façade.
+-- o : l largeur, etages, style "moderne" ou "arabe", mur, accent, garage
+---------------------------------------------------------------
+local function baie(p, x, y, z, l, h)
+	p(l + 0.5, h + 0.5, 0.3, x, y, z, NOIR, M.Metal)
+	p(l, h, 0.3, x, y, z + 0.08, VITRE, M.Glass).Reflectance = 0.3
+	p(0.18, h, 0.35, x, y, z + 0.1, NOIR, M.Metal)
+	p(l, 1.1, 0.12, x, y + h / 2 - 0.55, z + 0.22, LED, M.Neon).Transparency = 0.35 -- lumière chaude du salon
+end
+local function arche(p, x, y, z, l, h, contour)
+	local bas = h - l / 2
+	p(l + 0.9, bas, 0.4, x, y + bas / 2, z, contour, M.Limestone)
+	p(0.4, l + 0.9, l + 0.9, x, y + bas, z, contour, M.Limestone, "Cylinder", FACE)
+	p(l, bas, 0.4, x, y + bas / 2, z + 0.1, VITRE, M.Glass).Reflectance = 0.25
+	p(0.4, l, l, x, y + bas, z + 0.1, VITRE, M.Glass, "Cylinder", FACE).Reflectance = 0.25
+	p(0.2, h - 0.5, 0.45, x, y + h / 2 - 0.2, z + 0.12, BRONZE, M.Metal)
+end
+local function porteDeGarage(p, x, l)
+	p(l + 0.8, 8.4, 0.3, x, 4.2, 0.1, NOIR, M.Metal)
+	for k = 0, 4 do
+		p(l, 1.45, 0.3, x, 0.95 + k * 1.58, 0.22, rgb(150, 112, 74), M.WoodPlanks)
+	end
+end
+
+function Q.villa(parent, cf, o)
+	local p = poseur(parent, cf)
+	local l, n, mur, accent = o.l, o.etages, C.RGB(o.mur), C.RGB(o.accent)
+	local prof, H = 27, n * ETAGE
+	p(l + 0.4, 0.8, prof + 0.4, 0, 0.4, -prof / 2, rgb(168, 160, 148), M.Slate)
+
+	if o.style == "arabe" then
+		-- Palais oriental : arcades, moucharabieh, dômes, tour à vent
+		p(l, H, prof, 0, H / 2, -prof / 2, mur, M.Sandstone)
+		for k = 1, n do
+			p(l + 0.9, 0.7, prof + 0.9, 0, k * ETAGE - 0.2, -prof / 2, accent, M.Limestone)
+		end
+		for x = -l / 2 + 1.5, l / 2 - 1, 3.4 do -- créneaux
+			p(1.7, 1.5, 1, x, H + 0.8, -0.4, mur, M.Sandstone)
+		end
+		local pas = l / 5
+		for k = 0, 4 do
+			local x = -l / 2 + pas * (k + 0.5)
+			if k ~= 2 then
+				if o.garage and k == 0 then
+					arche(p, x, 0.6, 0.15, pas - 2.2, 7.8, accent)
+				else
+					arche(p, x, 1.2, 0.15, pas - 3, 7, accent)
+				end
+			end
+			for e = 1, n - 1 do
+				if k ~= 2 then
+					arche(p, x, e * ETAGE + 1.4, 0.15, pas - 3.8, 6.4, accent)
+				end
+			end
+		end
+		-- Grand portail central
+		p(pas + 3.4, H - 2, 2.6, 0, (H - 2) / 2, 1, accent, M.Limestone)
+		arche(p, 0, 0.6, 2.35, pas - 1, 11, BRONZE)
+		p(pas - 1.6, 5.2, 1.4, 0, 14.4, 2.6, rgb(116, 78, 48), M.WoodPlanks) -- moucharabieh
+		for k = -2, 2 do
+			p(0.16, 5, 0.2, k * 1.15, 14.4, 3.35, OR, M.Metal)
+		end
+		colonne(parent, 9, 1.4, cf * CFrame.new(0, H - 0.6, -6), mur, M.Sandstone)
+		p(8.6, 8.6, 8.6, 0, H + 1.4, -6, OR, M.Metal, "Ball").Reflectance = 0.15
+		colonne(parent, 0.35, 3.4, cf * CFrame.new(0, H + 7, -6), OR, M.Metal)
+		-- Tour à vent
+		local xt = l / 2 - 4
+		p(6, 11, 6, xt, H + 5.4, -9, mur, M.Sandstone)
+		p(6.8, 0.8, 6.8, xt, H + 11.2, -9, accent, M.Limestone)
+		for k = -1, 1 do
+			p(1, 6, 0.3, xt + k * 1.7, H + 6.6, -5.95, rgb(84, 62, 44), M.Wood)
+		end
+	else
+		-- Villa moderne : grandes baies, dalles en porte-à-faux, terrasses, bronze et pierre
+		p(l, ETAGE, prof, 0, ETAGE / 2, -prof / 2, mur, M.Plaster)
+		p(l, ETAGE * (n - 1), prof - 5, 0, ETAGE + ETAGE * (n - 1) / 2, -prof / 2 - 2.5, mur, M.Plaster)
+		p(l + 0.6, 0.8, 8, 0, ETAGE, 0.5, BLANC, M.Plaster)
+		p(l, 0.12, 0.25, 0, ETAGE - 0.45, 4.2, LED, M.Neon)
+		-- Bloc en avancée au premier étage
+		local lb = l * 0.46
+		local xb = -l / 2 + lb / 2
+		p(lb, H - ETAGE - 0.4, 9, xb, ETAGE + (H - ETAGE) / 2 + 0.2, -0.5, accent, M.Limestone)
+		for e = 1, n - 1 do
+			baie(p, xb, e * ETAGE + 5, 4.05, lb - 3, 6.4)
+			-- Terrasses vitrées à côté
+			local lt = l - lb - 1
+			local xt = l / 2 - lt / 2 - 0.5
+			for k = 0, 1 do
+				baie(p, xt + (k - 0.5) * lt / 2, e * ETAGE + 4.6, -4.9, lt / 2 - 1.4, 7)
+			end
+			if e > 1 then
+				p(lt + 1, 0.7, 7.5, xt, e * ETAGE, -2, BLANC, M.Plaster)
+				p(lt + 1, 0.12, 0.25, xt, e * ETAGE - 0.4, 1.5, LED, M.Neon)
+			end
+			local g = p(lt, 2.4, 0.15, xt, e * ETAGE + 1.6, if e == 1 then 4.1 else 1.5, rgb(178, 212, 224), M.Glass)
+			g.Transparency = 0.55
+			p(lt, 0.14, 0.24, xt, e * ETAGE + 2.85, if e == 1 then 4.1 else 1.5, BRONZE, M.Metal)
+		end
+		-- Rez-de-chaussée : garage, entrée double hauteur, salon vitré
+		if o.garage then
+			porteDeGarage(p, -l / 2 + 7.5, 11)
+		else
+			baie(p, -l / 2 + 7.5, 4.8, 0.1, 11, 7.2)
+		end
+		baie(p, l / 2 - 6, 4.8, 0.1, 9.5, 7.2)
+		p(8.4, 9.2, 1, 1, 4.6, 0.3, accent, M.Limestone)
+		p(5, 8, 0.5, 1, 4, 0.75, BRONZE, M.WoodPlanks)
+		p(0.2, 5, 0.3, 1.9, 4, 1.1, OR, M.Metal)
+		for k = 0, 6 do -- lames de bronze
+			p(0.3, H - ETAGE - 1, 0.8, -l / 2 + lb + 0.7 + k * 0.85, ETAGE + (H - ETAGE) / 2, -4.4, BRONZE, M.Metal)
+		end
+		-- Toit terrasse avec pergola
+		p(l + 1.6, 0.9, prof - 2, 0, H + 0.4, -prof / 2 - 1.6, BLANC, M.Plaster)
+		p(l + 1.7, 0.14, 0.3, 0, H - 0.1, -2.3, LED, M.Neon)
+		for _, x in { 2, l / 2 - 2 } do
+			for _, z in { -5, -14 } do
+				p(0.5, 6.5, 0.5, x, H + 4, z, BRONZE, M.Metal)
+			end
+		end
+		for k = 0, 6 do
+			p(l / 2 + 1, 0.4, 0.4, l / 4, H + 7.3, -4 - k * 1.8, BRONZE, M.Metal)
+		end
+		for k = 0, 1 do
+			bloc(parent, Vector3.new(3, 3, 3), cf * CFrame.new(-l / 2 + 4 + k * 6, H + 1.6, -5), VERT, M.LeafyGrass, "Ball")
+		end
+	end
+end
+
+-- Les couleurs des villas voisines (elles se suivent, collées, jamais deux pareilles côte à côte)
+local VOISINES = {
+	{ l = 40, etages = 3, style = "moderne", mur = { 250, 248, 243 }, accent = { 206, 188, 160 }, garage = true },
+	{ l = 40, etages = 2, style = "arabe", mur = { 226, 202, 164 }, accent = { 246, 236, 216 } },
+	{ l = 40, etages = 3, style = "moderne", mur = { 236, 226, 208 }, accent = { 122, 116, 110 }, garage = true },
+	{ l = 40, etages = 3, style = "arabe", mur = { 240, 226, 200 }, accent = { 252, 246, 232 } },
+	{ l = 40, etages = 2, style = "moderne", mur = { 252, 252, 250 }, accent = { 168, 128, 92 }, garage = true },
+}
+
+-- Trois villas mitoyennes avec leurs jardins. cf = milieu, façades vers +Z
+function Q.rangee(parent, cf, depart)
+	for k = 0, 2 do
+		local v = VOISINES[(depart + k) % #VOISINES + 1]
+		local place = cf * CFrame.new((k - 1) * 40, 0, if k == 1 then 3 else 0)
+		Q.villa(parent, place, v)
+		local p = poseur(parent, place)
+		p(39.6, 0.24, 36, 0, 0.12, 18, rgb(228, 216, 194), M.Limestone)
+		p(13, 0.28, 24, 9, 0.16, 20, rgb(104, 150, 66), M.Grass)
+		-- Bassin étroit devant chaque villa, muret, plantes
+		p(6, 0.5, 20, -3, 0.2, 20, BLANC, M.Marble)
+		p(5, 0.54, 19, -3, 0.22, 20, rgb(52, 178, 214), M.Glass).Reflectance = 0.2
+		p(20, 2.2, 1, 9, 1.1, 35, C.RGB(v.mur), M.Limestone)
+		p(20, 0.16, 0.2, 9, 1.9, 35.6, LED, M.Neon)
+		palmier(parent, place * CFrame.new(12, 0, 24), 15 + k * 2)
+		for s = 0, 2 do
+			bloc(parent, Vector3.new(2.6, 2.6, 2.6), place * CFrame.new(5 + s * 4.6, 1, 32.4), VERT, M.LeafyGrass, "Ball")
+		end
+	end
+end
+
+---------------------------------------------------------------
+-- LA VIEILLE BARAQUE (niveau 1)
+---------------------------------------------------------------
+function Q.baraque(parent, cf)
+	local p = poseur(parent, cf)
+	local sale, brique, rouille = rgb(158, 146, 122), rgb(142, 84, 64), rgb(132, 86, 60)
+	p(28, 9, 20, 0, 4.5, -10, sale, M.Concrete)
+	p(28.3, 1.4, 20.3, 0, 0.7, -10, rgb(98, 92, 78), M.Mud)
+	-- Enduit tombé, fissures
+	for _, t in { { 5, 3, -9, 2.8 }, { 3.4, 4.4, 4.4, 6 }, { 4.6, 2, 11, 1.8 }, { 2.4, 2.6, -12.4, 7 } } do
+		p(t[1], t[2], 0.2, t[3], t[4], 0.02, brique, M.Brick)
+	end
+	for k = 0, 3 do
+		p(0.12, 2.4, 0.2, -4 + k * 0.5 * (-1) ^ k, 2.4 + k * 1.7, 0.03, rgb(58, 54, 48), M.Slate, nil, CFrame.Angles(0, 0, 0.35 * (-1) ^ k))
+	end
+	-- Toit en tôle rouillée, de travers, avec une bâche
+	for k = 0, 6 do
+		p(4.5, 0.25, 23, -13 + k * 4.35, 9.5 + (k % 3) * 0.16, -9.6, if k % 2 == 0 then rouille else rgb(120, 112, 104), M.CorrodedMetal, nil, CFrame.Angles(math.rad(5), 0, math.rad((k % 3 - 1) * 2.4)))
+	end
+	p(8, 0.2, 9, 5, 10.35, -5, rgb(46, 96, 168), M.Fabric, nil, CFrame.Angles(math.rad(6), 0.2, 0.03))
+	for _, x in { 2.5, 7.5 } do
+		p(1.5, 1.5, 1.5, x, 11, -3.4, NOIR, M.Rubber, "Ball")
+	end
+	-- Fenêtre condamnée, fenêtre cassée, porte de travers
+	p(5, 4, 0.3, -8.6, 5.2, 0.1, rgb(40, 40, 44))
+	for k = 0, 2 do
+		p(6, 0.8, 0.2, -8.6, 4 + k * 1.3, 0.35, rgb(140, 108, 74), M.WoodPlanks, nil, CFrame.Angles(0, 0, (k - 1) * 0.16))
+	end
+	p(4.4, 4, 0.3, 9, 5.2, 0.1, rgb(52, 58, 62), M.Glass)
+	p(0.2, 4.2, 0.4, 9.5, 5.2, 0.2, BLANC, nil, nil, CFrame.Angles(0, 0, 0.12))
+	p(4.2, 7.4, 0.3, 1.2, 3.8, 0.1, rgb(46, 40, 36))
+	p(3.7, 7, 0.25, 1.5, 3.6, 0.6, rgb(104, 82, 62), M.WoodPlanks, nil, CFrame.Angles(0, math.rad(-14), math.rad(4)))
+	p(0.2, 6, 0.2, -11, 13, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
+	p(3, 0.15, 0.15, -11.8, 15.4, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
+	-- Bazar : sacs-poubelle, frigo couché, cartons, pneus, mauvaises herbes, clôture cassée
+	for k = 0, 4 do
+		p(2.3, 2.3, 2.3, -13 + k * 1.5, 0.8, 3 + (k % 2) * 1.4, NOIR, M.Fabric, "Ball")
+	end
+	p(5.4, 2.6, 2.6, 11, 1.3, 4, rgb(206, 204, 192), M.CorrodedMetal, nil, CFrame.Angles(0, 0.3, 0))
+	p(2, 1.8, 2, 6.2, 0.9, 3.4, rgb(170, 132, 90), M.Cardboard, nil, CFrame.Angles(0, 0.6, 0))
+	for k = 0, 2 do
+		colonne(parent, 2.7, 0.85, cf * CFrame.new(-6, 0.5 + k * 0.85, 9) * CFrame.new(k * 0.3, 0, 0), NOIR, M.Rubber)
+	end
+	for k = 0, 15 do
+		p(0.3, 1 + (k * 7) % 3 * 0.6, 0.3, -15 + (k * 17) % 31, 0.7, 6 + (k * 11) % 22, rgb(150, 140, 74), M.Grass, nil, CFrame.Angles(0.2, k, 0.25)).CanCollide = false
+	end
+	for k = 0, 8 do
+		if k ~= 4 and k ~= 6 then
+			p(0.9, 2.8, 0.25, -16 + k * 3.4, 1.3, 30, rgb(130, 112, 90), M.WoodPlanks, nil, CFrame.Angles(0, 0, math.rad((k * 37) % 26 - 13)))
+		end
+	end
+	-- Arbre mort
+	colonne(parent, 1.2, 9, cf * CFrame.new(-17, 4.5, 14), rgb(104, 88, 74), M.Wood)
+	for k = 0, 3 do
+		p(0.4, 5, 0.4, -17 + math.cos(k * 1.7) * 1.6, 9.5, 14 + math.sin(k * 1.7) * 1.6, rgb(104, 88, 74), M.Wood, nil, CFrame.Angles(math.sin(k * 1.7) * 0.7, 0, -math.cos(k * 1.7) * 0.7))
+	end
+end
+
+function Q.piscine(parent, cf, l, prof)
+	local p = poseur(parent, cf)
+	p(l + 5, 0.5, prof + 5, 0, 0.2, 0, rgb(238, 230, 214), M.Limestone)
+	p(l, 0.56, prof, 0, 0.21, 0, rgb(36, 176, 216), M.Glass).Reflectance = 0.25
+	for _, s in { -1, 1 } do
+		p(l, 0.1, 0.2, 0, 0.48, s * (prof / 2 + 0.2), LED, M.Neon)
+	end
+	for k = 0, 1 do
+		transat(parent, cf * CFrame.new(-3 + k * 6, 0.3, -prof / 2 - 3.6))
+	end
+	parasol(parent, cf * CFrame.new(0, 0.3, -prof / 2 - 4), BLANC)
+end
+
+---------------------------------------------------------------
+-- LE PAYSAGE : plage, mer, yachts, gratte-ciel
+---------------------------------------------------------------
+local VERRES = { rgb(132, 168, 194), rgb(164, 188, 204), rgb(102, 138, 170), rgb(196, 204, 208) }
+local function tour(parent, cf, genre, h, k)
+	local couleur = VERRES[k % #VERRES + 1]
+	local function etage(forme, l, haut, y, angle, teinte)
+		local taille = if forme then Vector3.new(haut, l, l) else Vector3.new(l, haut, l)
+		local t = bloc(parent, taille, cf * CFrame.new(0, y, 0) * (if forme then COUCHE else CFrame.Angles(0, angle or 0, 0)), teinte or couleur, M.Glass, forme)
+		t.Reflectance, t.CastShadow = 0.2, false
+	end
+	if genre == 0 then -- grande flèche en gradins
+		for s = 0, 5 do
+			etage("Cylinder", 46 - s * 7.5, h * (0.36 + s * 0.128), h * (0.36 + s * 0.128) / 2)
+		end
+		etage("Cylinder", 2.5, h * 0.3, h * 1.12, nil, rgb(226, 230, 234))
+	elseif genre == 1 then -- tour torsadée
+		for s = 0, 9 do
+			etage(nil, 32, h / 10, h / 10 * (s + 0.5), s * 0.16)
+		end
+	elseif genre == 2 then -- tour en forme de voile
+		for s = 0, 7 do
+			local prof = 44 * math.cos(s / 7.6 * math.pi / 2) + 4
+			local t = bloc(parent, Vector3.new(26, h / 8, prof), cf * CFrame.new(0, h / 8 * (s + 0.5), prof / 2), BLANC, M.SmoothPlastic)
+			t.CastShadow = false
+		end
+		bloc(parent, Vector3.new(3, h * 1.15, 3), cf * CFrame.new(0, h * 0.575, -1), rgb(210, 214, 220), M.Metal)
+	else -- tour droite avec couronne
+		etage(nil, 34, h, h / 2)
+		etage(nil, 25, h * 0.12, h * 1.05)
+		etage(nil, 35, 3, h * 0.66, nil, BLANC)
+		etage(nil, 35, 3, h * 0.33, nil, BLANC)
+	end
+end
+
+local function yacht(parent, cf)
+	local p = poseur(parent, cf)
+	p(11, 5, 40, 0, 0.6, 0, BLANC)
+	p(5, 11, 14, 0, 0.6, 27, BLANC, nil, "WedgePart", CFrame.Angles(0, math.pi, math.pi / 2))
+	p(11.2, 0.7, 40, 0, 1.4, 0, rgb(24, 44, 82))
+	p(9, 3.4, 26, 0, 4.8, -3, BLANC)
+	p(9.2, 1.5, 24, 0, 5, -2.6, NOIR, M.Glass)
+	p(7.4, 3, 15, 0, 8, -4, BLANC)
+	p(7.6, 1.3, 13, 0, 8.2, -3.6, NOIR, M.Glass)
+	p(8, 0.4, 13, 0, 11, -5, BLANC)
+	colonne(parent, 0.4, 6, cf * CFrame.new(0, 14, -7), BLANC, M.Metal)
+end
+
+-- z = position de la rue des bases ; xs = centre de chaque terrain ; ecart entre deux terrains
+function Q.paysage(parent, z, xs, ecart)
+	local largeur = #xs * ecart + 160
+	local p = poseur(parent, CFrame.new(0, 0, z))
+	-- Sol, promenade, route claire
+	p(largeur, 2, 472, 0, -1, -94, rgb(112, 152, 72), M.Grass)
+	p(largeur, 0.3, 24, 0, 0.02, 56, rgb(74, 74, 80), M.Asphalt)
+	for _, zt in { 41, 71 } do
+		p(largeur, 0.5, 6, 0, 0.05, zt, rgb(236, 226, 206), M.Limestone)
+	end
+	for x = -largeur / 2 + 10, largeur / 2 - 10, 22 do
+		p(9, 0.1, 0.5, x, 0.16, 56, BLANC)
+	end
+	for x = -largeur / 2 + 30, largeur / 2 - 30, 55 do
+		palmier(parent, CFrame.new(x, 0, z + 73.5), 17)
+	end
+	-- Derrière les villas : grande haie, puis l'avenue au pied des tours
+	p(largeur, 8, 4, 0, 4, -62, rgb(66, 112, 50), M.LeafyGrass)
+	p(largeur, 0.3, 200, 0, 0.05, -200, rgb(222, 212, 192), M.Limestone)
+	p(largeur, 0.34, 30, 0, 0.07, -120, rgb(74, 74, 80), M.Asphalt)
+	-- Plage et mer
+	p(largeur, 0.4, 68, 0, 0.05, 108, rgb(240, 220, 176), M.Sand)
+	p(largeur, 7, 34, 0, -3.3, 159, rgb(240, 220, 176), M.Sand, "WedgePart", CFrame.Angles(0, math.pi, 0))
+	p(largeur, 1, 700, 0, -7.6, 480, rgb(226, 206, 164), M.Sand)
+	local eau = workspace.Terrain
+	eau:FillBlock(CFrame.new(0, -4.6, z + 485), Vector3.new(largeur, 5.6, 680), M.Water)
+	eau.WaterColor = rgb(28, 168, 190)
+	eau.WaterTransparency, eau.WaterReflectance = 0.65, 0.6
+	eau.WaterWaveSize, eau.WaterWaveSpeed = 0.12, 8
+
+	-- Villas mitoyennes : à gauche et à droite de chaque joueur, et en face
+	for i = 0, #xs do
+		local x = (xs[i] or xs[1] - ecart) + ecart / 2 - 6
+		Q.rangee(parent, CFrame.new(x, 0, z - 16), i * 3)
+		if i > 0 and i < #xs then
+			Q.rangee(parent, CFrame.new(x, 0, z + 112) * CFrame.Angles(0, math.pi, 0), i * 3 + 1)
+		end
+	end
+	-- En face de chaque joueur : la plage, ouverte sur la mer et la ville
+	for i, x in xs do
+		local plage = CFrame.new(x, 0.25, z)
+		for k = -1, 1 do
+			local place = plage * CFrame.new(k * 24, 0, 116 + (k % 2) * 6) * CFrame.Angles(0, math.pi, 0)
+			parasol(parent, place * CFrame.new(0, 0, -4), if k == 0 then BLANC else rgb(38, 170, 190))
+			transat(parent, place * CFrame.new(-2.6, 0, 0))
+			transat(parent, place * CFrame.new(2.6, 0, 0))
+			palmier(parent, plage * CFrame.new(k * 30 + 12, 0, 92), 14 + k * 2)
+		end
+		if i % 2 == 0 then
+			yacht(parent, CFrame.new(x - 40, -1.4, z + 260) * CFrame.Angles(0, 1.1, 0))
+		end
+	end
+	-- Gratte-ciel : de l'autre côté de la mer, et derrière les villas
+	p(largeur, 6, 150, 0, -2.8, 770, rgb(232, 214, 172), M.Sand)
+	local n = 0
+	for x = -largeur / 2 + 60, largeur / 2 - 60, 74 do
+		n += 1
+		tour(parent, CFrame.new(x, 0, z + 745 + (n * 37) % 50) * CFrame.Angles(0, math.pi, 0), (n * 3) % 4, 130 + (n * 53) % 130 + (if n % 8 == 0 then 130 else 0), n)
+	end
+	for x = -largeur / 2 + 90, largeur / 2 - 90, 96 do
+		n += 1
+		tour(parent, CFrame.new(x, 0, z - 230 - (n * 31) % 60), if n % 3 == 0 then 1 else 3, 90 + (n * 47) % 110, n)
+	end
+end
+
+-- Belles voitures garées devant les villas (posées quand les carrosseries sont prêtes)
+function Q.voitures(parent, z, xs, ecart)
+	local choix = { { "supercar", rgb(250, 190, 30) }, { "suv", rgb(20, 20, 24) }, { "sport", rgb(200, 24, 30) }, { "supercar", rgb(240, 242, 245) }, { "berline", rgb(30, 40, 70) } }
+	for i, x in xs do
+		local v = choix[i % #choix + 1]
+		A.vehicule(parent, v[1], v[2], CFrame.new(x + ecart / 2 - 58, 0.3, z + 14), true)
+	end
+end
+
+return Q
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX10"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -1140,6 +1619,7 @@ local Lighting = game:GetService("Lighting")
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
+local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -1179,7 +1659,7 @@ pcall(function()
 end)
 
 ---------------------------------------------------------------
--- LA VILLE : une rangée de clients, une rangée de bases
+-- LA VILLE : la rue des clients, et plus loin le quartier de luxe où vivent les joueurs
 ---------------------------------------------------------------
 for _, objet in workspace:GetDescendants() do
 	if objet:IsA("SpawnLocation") then
@@ -1196,9 +1676,10 @@ local bases = Instance.new("Folder")
 bases.Name = "Bases"
 bases.Parent = workspace
 
-local ECART, LOIN = 150, 700
+local ECART, ECART_BASES, LOIN = 150, 220, 1200
 local largeur = C.NOMBRE_TERRAINS * ECART + 160
-for _, z0 in { 0, LOIN } do
+do
+	local z0 = 0
 	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
 	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
 	for _, z in { 41, 75 } do
@@ -1209,22 +1690,28 @@ for _, z0 in { 0, LOIN } do
 	end
 	-- Maisons d'en face
 	for i = 1, C.NOMBRE_TERRAINS do
-		local h = C.Quartiers[(i + (if z0 == 0 then 0 else 1)) % 3 + 1].maison
+		local h = C.Quartiers[i % 3 + 1].maison
 		D.maison(rue, h, CFrame.new((i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART, 0, z0 + 96) * CFrame.Angles(0, math.pi, 0))
 	end
 end
 
-local terrains = {}
+local terrains, centres = {}, {}
 for i = 1, C.NOMBRE_TERRAINS do
 	local x = (i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART
+	local xb = (i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART_BASES
+	centres[i] = xb
 	local s = Instance.new("SpawnLocation")
 	s.Size = Vector3.new(6, 0.2, 6)
-	s.CFrame = CFrame.new(x + 6, 0.15, LOIN + 12)
+	s.CFrame = CFrame.new(xb + 6, 0.15, LOIN + 12)
 	s.Anchored, s.Neutral, s.Transparency, s.CanCollide = true, true, 1, false
 	s.Parent = rue
-	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(x, 0, LOIN), depart = s }
+	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
-task.spawn(A.preparer)
+Q.paysage(rue, LOIN, centres, ECART_BASES)
+task.spawn(function()
+	A.preparer()
+	Q.voitures(rue, LOIN, centres, ECART_BASES)
+end)
 
 ---------------------------------------------------------------
 -- DONNÉES DES JOUEURS
@@ -1274,6 +1761,18 @@ local function garerCamion(joueur)
 	d.camion = camion
 	camion.Parent = bases
 	dossier:Destroy()
+end
+
+-- (Re)construit la maison et l'atelier du joueur selon le niveau acheté
+local function construireBase(joueur)
+	local d = donnees[joueur]
+	local base = Instance.new("Folder")
+	base.Name = "Base" .. joueur.UserId
+	local carriere, placeCamion, placeBase = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux.maison)
+	if d.base then d.base:Destroy() end
+	d.base, d.carriere, d.placeCamion, d.placeBase = base, carriere, placeCamion, placeBase
+	base.Parent = bases
+	afficherCarriere(d)
 end
 
 local function deplacer(joueur, cf)
@@ -1348,7 +1847,8 @@ local function proposer(d)
 		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
 		d.offres[i] = {
 			quartier = quartier, modele = math.random(1, #q.voitures), salete = salete,
-			client = C.Prenoms[math.random(1, #C.Prenoms)], xp = q.xp,
+			client = C.Prenoms[math.random(1, #C.Prenoms)],
+			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
 			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
 		}
 	end
@@ -1533,9 +2033,9 @@ evOutil.OnServerEvent:Connect(utiliser)
 ---------------------------------------------------------------
 -- BOUTONS
 ---------------------------------------------------------------
-local estCle = {}
+local niveauMax = {}
 for _, article in C.Boutique do
-	estCle[article.cle] = true
+	niveauMax[article.cle] = #article.niveaux
 end
 
 evAction.OnServerEvent:Connect(function(joueur, action, valeur)
@@ -1556,15 +2056,21 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 			commencer(joueur, offre)
 		end
 	elseif action == "acheter" then
-		if type(valeur) ~= "string" or not estCle[valeur] then return end
+		if type(valeur) ~= "string" or not niveauMax[valeur] then return end
 		local niveau = d.niveaux[valeur]
 		local prix = C.PrixDe(valeur, niveau)
-		if niveau < C.NIVEAU_MAX and d.argent >= prix then
+		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
 			d.niveaux[valeur] = niveau + 1
 			afficherCarriere(d)
+			if valeur == "maison" then
+				construireBase(joueur)
+				if d.lieu == "base" and d.phase ~= "trajet" then
+					deplacer(joueur, d.placeBase)
+				end
+			end
 			envoyer(joueur)
-			if d.phase ~= "trajet" then
+			if valeur ~= "maison" and d.phase ~= "trajet" then
 				garerCamion(joueur) -- le nouveau matériel apparaît tout de suite dans le camion
 			end
 		end
@@ -1644,24 +2150,19 @@ local function arrivee(joueur)
 
 	local niveaux = {}
 	for _, article in C.Boutique do
-		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, C.NIVEAU_MAX)
+		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, #article.niveaux)
 	end
-	local base = Instance.new("Folder")
-	base.Name = "Base" .. joueur.UserId
-	local carriere, placeCamion, placeBase = D.base(base, terrain.base, joueur.DisplayName)
-	base.Parent = bases
 	local d = {
 		terrain = terrain, argentStat = argentStat, niveauStat = niveauStat, niveaux = niveaux,
 		argent = s.argent or 0, niveau = s.niveau or 1, xp = s.xp or 0, recus = s.recus or {},
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
-		base = base, carriere = carriere, placeCamion = placeCamion, placeBase = placeBase,
 		lieu = "base", phase = "libre", dernierGeste = 0, versionCamion = 0,
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
 		peutSauver = lu,
 	}
 	donnees[joueur] = d
 	proposer(d)
-	afficherCarriere(d)
+	construireBase(joueur)
 
 	joueur.RespawnLocation = terrain.depart
 	joueur.CharacterAdded:Connect(function(perso)
@@ -1721,7 +2222,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX11"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX10"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX6"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX12"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX11"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX7"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1742,6 +2243,7 @@ local tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnab
 local etat, avant = nil, nil
 local ouvert = nil     -- panneau ouvert : "clients", "boutique" ou nil
 local appuie = false
+local visite = nil     -- heure de début de la visite de la nouvelle maison
 local rgb = Color3.fromRGB
 
 ---------------------------------------------------------------
@@ -1896,7 +2398,7 @@ local barreXp = cadre(fondXp, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScal
 local tNote = texte(fiche, 80, 48, 160, 22, "", 16, OR, NORMAL, true)
 
 local bClients = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 216), UDim2.fromOffset(250, 54), if tactile then "📅  Clients" else "📅  Clients  [T]", 21, VERT, function() montrer("clients") end)
-local bBoutique = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 278), UDim2.fromOffset(250, 54), if tactile then "🚐  Camion" else "🚐  Camion  [B]", 21, BLEU, function() montrer("boutique") end)
+local bBoutique = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 278), UDim2.fromOffset(250, 54), if tactile then "🛒  Améliorer" else "🛒  Améliorer  [B]", 21, BLEU, function() montrer("boutique") end)
 local bRentrer = bouton(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 340), UDim2.fromOffset(250, 46), if tactile then "🏠  Abandonner" else "🏠  Abandonner  [R]", 18, GRIS, function() evAction:FireServer("rentrer") end)
 
 ---------------------------------------------------------------
@@ -1974,7 +2476,7 @@ end
 local tProchain = texte(pClients, 30, 470, 920, 68, "", 20, DOUX, NORMAL)
 
 -- Camion et matériel
-local pBoutique, eBoutique = panneau(1020, 668, "🚐  Camion et matériel")
+local pBoutique, eBoutique = panneau(1020, 668, "🛒  Maison, camion et matériel")
 local tBourse = texte(pBoutique, 640, 18, 290, 44, "", 28, OR)
 local lignes = {}
 local packs = {}
@@ -1982,24 +2484,24 @@ for _, pack in C.Packs do
 	if pack.id > 0 then table.insert(packs, pack) end
 end
 for i, article in C.Boutique do
-	local grand = article.cle == "camion"
-	local rang = if grand then 0 else i
+	local grand = i <= 2 -- la maison et le camion, en grand
+	local rang = i - 2
 	local l = cadre(pBoutique, HAUT_GAUCHE,
-		if grand then UDim2.fromOffset(30, 80) else UDim2.fromOffset(30 + ((rang - 1) % 3) * 324, 212 + math.floor((rang - 1) / 3) * 220),
-		if grand then UDim2.fromOffset(960, 118) else UDim2.fromOffset(312, 206), CARTE, 20)
+		if grand then UDim2.fromOffset(30 + (i - 1) * 486, 80) else UDim2.fromOffset(30 + ((rang - 1) % 3) * 324, 212 + math.floor((rang - 1) / 3) * 220),
+		if grand then UDim2.fromOffset(474, 118) else UDim2.fromOffset(312, 206), CARTE, 20)
 	contour(l, if grand then OR else TRAIT, 1.5, 0.45)
 	local rond = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(16, 16), if grand then UDim2.fromOffset(86, 86) else UDim2.fromOffset(60, 60), BLANC, 18)
 	degrade(rond, rgb(70, 96, 150), rgb(40, 52, 82), 60)
 	texte(rond, 0, 0, if grand then 86 else 60, if grand then 86 else 60, article.icone, if grand then 50 else 34)
 	local x = if grand then 118 else 88
-	texte(l, x, 14, if grand then 460 else 214, 28, article.titre, if grand then 25 else 19, BLANC, GRAS, true)
-	texte(l, x, 42, if grand then 460 else 214, if grand then 22 else 36, article.effet, 15, DOUX, NORMAL, true)
-	local detail = texte(l, if grand then 118 else 16, if grand then 66 else 84, if grand then 500 else 280, 22, "", 16, CYAN, NORMAL, true)
+	texte(l, x, 14, if grand then 190 else 214, 28, article.titre, if grand then 24 else 19, BLANC, GRAS, true)
+	texte(l, x, 42, if grand then 190 else 214, if grand then 22 else 36, article.effet, 15, DOUX, NORMAL, true)
+	local detail = texte(l, if grand then 118 else 16, if grand then 66 else 84, if grand then 344 else 280, 22, "", 16, CYAN, NORMAL, true)
 	local points = {}
-	for k = 1, C.NIVEAU_MAX do
+	for k = 1, #article.niveaux do
 		points[k] = cadre(l, HAUT_GAUCHE, UDim2.fromOffset((if grand then 118 else 16) + (k - 1) * 57, if grand then 94 else 114), UDim2.fromOffset(51, 9), GRIS, 5)
 	end
-	local achat = bouton(l, HAUT_GAUCHE, if grand then UDim2.fromOffset(690, 30) else UDim2.fromOffset(16, 138), if grand then UDim2.fromOffset(250, 58) else UDim2.fromOffset(280, 52), "", 22, VERT, function()
+	local achat = bouton(l, HAUT_GAUCHE, if grand then UDim2.fromOffset(312, 14) else UDim2.fromOffset(16, 138), if grand then UDim2.fromOffset(148, 50) else UDim2.fromOffset(280, 52), "", 22, VERT, function()
 		evAction:FireServer("acheter", article.cle)
 	end)
 	lignes[article.cle] = { detail = detail, points = points, achat = achat }
@@ -2210,7 +2712,7 @@ local function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	hud.Visible = etat.phase ~= "trajet"
+	hud.Visible = etat.phase ~= "trajet" and not visite
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	travailUI.Visible = libre
@@ -2271,7 +2773,7 @@ local function rafraichir()
 		for k, p in l.points do
 			p.BackgroundColor3 = if k <= n then CYAN else GRIS
 		end
-		if n >= C.NIVEAU_MAX then
+		if n >= #article.niveaux then
 			l.detail.Text = article.niveaux[n]
 			l.achat.Text, l.achat.BackgroundColor3 = "MAXIMUM", GRIS
 		else
@@ -2374,6 +2876,24 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if avant and etat.argent < avant.argent then
 		son("argent", 0.5)
 	end
+	if etat.phase == "trajet" then visite = nil end
+	if avant and etat.niveaux.maison > avant.niveaux.maison then
+		annoncer("🏠 " .. C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
+		son("bravo", 0.4)
+		if etat.lieu == "base" and etat.phase == "libre" then
+			ouvert, visite = nil, os.clock()
+			local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
+			local vue = base and base:FindFirstChild("Vue")
+			if vue then -- nuage de poussière du chantier
+				local poussiere = emetteur(vue, {
+					Texture = FUMEE, Color = ColorSequence.new(rgb(226, 210, 182)), Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(2, 7), Rate = 260,
+					Size = NumberSequence.new(7, 16), Transparency = NumberSequence.new(0.25, 1), SpreadAngle = Vector2.new(180, 180), Shape = Enum.ParticleEmitterShape.Box,
+				})
+				poussiere.Enabled = true
+				task.delay(0.8, function() poussiere.Enabled = false end)
+			end
+		end
+	end
 	if etat.phase == "resultat" and phaseAvant ~= "resultat" then
 		finDeVoiture(etat.resultat)
 	end
@@ -2383,7 +2903,7 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(invite)
 	if invite.Name == "Clients" then
 		montrer("clients")
-	elseif invite.Name == "Boutique" or invite.Name == "Camion" then
+	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
 		montrer("boutique")
 	end
 end)
@@ -2434,6 +2954,20 @@ RunService.RenderStepped:Connect(function(dt)
 			local oeil = centre + Vector3.new(math.sin(a) * 17, 5 + math.sin(a * 0.7) * 1.5, math.cos(a) * 17)
 			local vue = CFrame.lookAt(oeil, centre)
 			camera.CFrame = vue * CFrame.new(3.4, 0, 0) -- la voiture à gauche, la note à droite
+		end
+	elseif visite then
+		-- La caméra fait le tour de la nouvelle maison
+		debutTour = debutTour or t
+		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
+		local vue = base and base:FindFirstChild("Vue")
+		local a = (t - visite) / 7
+		if vue then
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
+		end
+		if a >= 1 then
+			visite = nil
+			rafraichir()
 		end
 	elseif debutTour then
 		debutTour = nil

@@ -15,7 +15,7 @@ Au premier lancement, laisse quelques secondes : le jeu sculpte les carrosseries
 | Action | Ordinateur | Téléphone | Manette |
 |---|---|---|---|
 | Choisir un client | T (ou l'ordinateur de l'atelier) | bouton vert | flèche haut |
-| Camion et matériel | B (ou l'établi / la borne) | bouton bleu | Y |
+| Maison, camion et matériel | B (ou l'établi, la borne, le panneau de la maison) | bouton bleu | Y |
 | Laver | maintenir le clic gauche | bouton LAVER | R2 |
 | Étape suivante (dès 60 %) | F | bouton vert | flèche droite |
 | Abandonner et rentrer | R | bouton gris | |
@@ -32,7 +32,8 @@ Pour refabriquer le fichier Studio :
 | `Config.luau` | Réglages |
 | `Carrosseries.luau` | Formes des véhicules, fabriquées par `outils/carrosseries.py` |
 | `Atelier.luau` | Sculpte les véhicules, roues, saleté, mousse |
-| `Decor.luau` | Camion équipé, base du laveur, maisons, clients |
+| `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, vieille baraque |
+| `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
 

@@ -16,17 +16,19 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
+	{ cle = "maison", icone = "🏠", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Vieille baraque", "Petite maison rénovée", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
+	{ cle = "camion", icone = "🚐", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", icone = "🫧", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
 	{ cle = "gant", icone = "🧤", titre = "Gant de lavage", effet = "Frotte une plus grande zone", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
 	{ cle = "brosse", icone = "🛞", titre = "Brosse à jantes", effet = "Jantes propres plus vite", niveaux = { "Petite brosse", "Brosse dure", "Brosse pro", "Brosse électrique", "Brosse turbo" } },
 	{ cle = "jet", icone = "💦", titre = "Nettoyeur haute pression", effet = "Jet plus large", niveaux = { "Petit nettoyeur", "90 bars", "130 bars", "180 bars", "250 bars pro" } },
 	{ cle = "serviette", icone = "🧻", titre = "Séchage", effet = "Essuie une plus grande zone", niveaux = { "Vieux chiffon", "Microfibre", "Grande microfibre", "Microfibre pro", "Microfibre XXL" } },
 	{ cle = "cire", icone = "🧴", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
-	{ cle = "camion", icone = "🚐", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 }
-C.NIVEAU_MAX = 5
 C.Prix = { 120, 650, 3000, 13000 }              -- outils : pour passer au niveau 2, 3, 4, 5
 C.PrixCamion = { 400, 2500, 12000, 50000 }
+C.PrixMaison = { 300, 2500, 15000, 80000, 400000 }
+C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
 C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
@@ -36,7 +38,7 @@ C.CouleurCamion = { { 236, 238, 240 }, { 244, 247, 250 }, { 40, 105, 200 }, { 28
 C.CouleurBande = { { 120, 130, 140 }, { 30, 150, 235 }, { 255, 255, 255 }, { 0, 200, 255 }, { 240, 185, 60 } }
 
 function C.PrixDe(cle, niveau)
-	return (if cle == "camion" then C.PrixCamion else C.Prix)[niveau]
+	return (if cle == "camion" then C.PrixCamion elseif cle == "maison" then C.PrixMaison else C.Prix)[niveau]
 end
 
 -- NIVEAU DU JOUEUR : plus la note est bonne, plus on gagne d'expérience (XP)

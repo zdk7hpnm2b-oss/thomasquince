@@ -8,6 +8,7 @@ local Lighting = game:GetService("Lighting")
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local D = require(ReplicatedStorage:WaitForChild("Decor"))
+local Q = require(ReplicatedStorage:WaitForChild("Quartier"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -47,7 +48,7 @@ pcall(function()
 end)
 
 ---------------------------------------------------------------
--- LA VILLE : une rangée de clients, une rangée de bases
+-- LA VILLE : la rue des clients, et plus loin le quartier de luxe où vivent les joueurs
 ---------------------------------------------------------------
 for _, objet in workspace:GetDescendants() do
 	if objet:IsA("SpawnLocation") then
@@ -64,9 +65,10 @@ local bases = Instance.new("Folder")
 bases.Name = "Bases"
 bases.Parent = workspace
 
-local ECART, LOIN = 150, 700
+local ECART, ECART_BASES, LOIN = 150, 220, 1200
 local largeur = C.NOMBRE_TERRAINS * ECART + 160
-for _, z0 in { 0, LOIN } do
+do
+	local z0 = 0
 	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
 	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
 	for _, z in { 41, 75 } do
@@ -77,22 +79,28 @@ for _, z0 in { 0, LOIN } do
 	end
 	-- Maisons d'en face
 	for i = 1, C.NOMBRE_TERRAINS do
-		local h = C.Quartiers[(i + (if z0 == 0 then 0 else 1)) % 3 + 1].maison
+		local h = C.Quartiers[i % 3 + 1].maison
 		D.maison(rue, h, CFrame.new((i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART, 0, z0 + 96) * CFrame.Angles(0, math.pi, 0))
 	end
 end
 
-local terrains = {}
+local terrains, centres = {}, {}
 for i = 1, C.NOMBRE_TERRAINS do
 	local x = (i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART
+	local xb = (i - (C.NOMBRE_TERRAINS + 1) / 2) * ECART_BASES
+	centres[i] = xb
 	local s = Instance.new("SpawnLocation")
 	s.Size = Vector3.new(6, 0.2, 6)
-	s.CFrame = CFrame.new(x + 6, 0.15, LOIN + 12)
+	s.CFrame = CFrame.new(xb + 6, 0.15, LOIN + 12)
 	s.Anchored, s.Neutral, s.Transparency, s.CanCollide = true, true, 1, false
 	s.Parent = rue
-	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(x, 0, LOIN), depart = s }
+	terrains[i] = { sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
-task.spawn(A.preparer)
+Q.paysage(rue, LOIN, centres, ECART_BASES)
+task.spawn(function()
+	A.preparer()
+	Q.voitures(rue, LOIN, centres, ECART_BASES)
+end)
 
 ---------------------------------------------------------------
 -- DONNÉES DES JOUEURS
@@ -142,6 +150,18 @@ local function garerCamion(joueur)
 	d.camion = camion
 	camion.Parent = bases
 	dossier:Destroy()
+end
+
+-- (Re)construit la maison et l'atelier du joueur selon le niveau acheté
+local function construireBase(joueur)
+	local d = donnees[joueur]
+	local base = Instance.new("Folder")
+	base.Name = "Base" .. joueur.UserId
+	local carriere, placeCamion, placeBase = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux.maison)
+	if d.base then d.base:Destroy() end
+	d.base, d.carriere, d.placeCamion, d.placeBase = base, carriere, placeCamion, placeBase
+	base.Parent = bases
+	afficherCarriere(d)
 end
 
 local function deplacer(joueur, cf)
@@ -216,7 +236,8 @@ local function proposer(d)
 		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
 		d.offres[i] = {
 			quartier = quartier, modele = math.random(1, #q.voitures), salete = salete,
-			client = C.Prenoms[math.random(1, #C.Prenoms)], xp = q.xp,
+			client = C.Prenoms[math.random(1, #C.Prenoms)],
+			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
 			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
 		}
 	end
@@ -401,9 +422,9 @@ evOutil.OnServerEvent:Connect(utiliser)
 ---------------------------------------------------------------
 -- BOUTONS
 ---------------------------------------------------------------
-local estCle = {}
+local niveauMax = {}
 for _, article in C.Boutique do
-	estCle[article.cle] = true
+	niveauMax[article.cle] = #article.niveaux
 end
 
 evAction.OnServerEvent:Connect(function(joueur, action, valeur)
@@ -424,15 +445,21 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur)
 			commencer(joueur, offre)
 		end
 	elseif action == "acheter" then
-		if type(valeur) ~= "string" or not estCle[valeur] then return end
+		if type(valeur) ~= "string" or not niveauMax[valeur] then return end
 		local niveau = d.niveaux[valeur]
 		local prix = C.PrixDe(valeur, niveau)
-		if niveau < C.NIVEAU_MAX and d.argent >= prix then
+		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
 			d.niveaux[valeur] = niveau + 1
 			afficherCarriere(d)
+			if valeur == "maison" then
+				construireBase(joueur)
+				if d.lieu == "base" and d.phase ~= "trajet" then
+					deplacer(joueur, d.placeBase)
+				end
+			end
 			envoyer(joueur)
-			if d.phase ~= "trajet" then
+			if valeur ~= "maison" and d.phase ~= "trajet" then
 				garerCamion(joueur) -- le nouveau matériel apparaît tout de suite dans le camion
 			end
 		end
@@ -512,24 +539,19 @@ local function arrivee(joueur)
 
 	local niveaux = {}
 	for _, article in C.Boutique do
-		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, C.NIVEAU_MAX)
+		niveaux[article.cle] = math.clamp((s.niveaux or {})[article.cle] or 1, 1, #article.niveaux)
 	end
-	local base = Instance.new("Folder")
-	base.Name = "Base" .. joueur.UserId
-	local carriere, placeCamion, placeBase = D.base(base, terrain.base, joueur.DisplayName)
-	base.Parent = bases
 	local d = {
 		terrain = terrain, argentStat = argentStat, niveauStat = niveauStat, niveaux = niveaux,
 		argent = s.argent or 0, niveau = s.niveau or 1, xp = s.xp or 0, recus = s.recus or {},
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
-		base = base, carriere = carriere, placeCamion = placeCamion, placeBase = placeBase,
 		lieu = "base", phase = "libre", dernierGeste = 0, versionCamion = 0,
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
 		peutSauver = lu,
 	}
 	donnees[joueur] = d
 	proposer(d)
-	afficherCarriere(d)
+	construireBase(joueur)
 
 	joueur.RespawnLocation = terrain.depart
 	joueur.CharacterAdded:Connect(function(perso)
