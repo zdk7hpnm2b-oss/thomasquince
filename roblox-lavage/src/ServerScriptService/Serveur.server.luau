@@ -67,6 +67,23 @@ end
 local rue = Instance.new("Folder")
 rue.Name = "Rue"
 rue.Parent = workspace
+-- Ce qui reste toujours chargé : le sol et l'horizon. Tout le reste n'est envoyé que près du joueur (téléphones).
+local socle = Instance.new("Model")
+socle.Name = "Socle"
+socle.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+socle.Parent = workspace
+-- Le chantier, la maison et le camion d'un joueur sont toujours complets sur SON écran
+local function dossierDe(joueur, m)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	m:AddPersistentPlayer(joueur)
+	return m
+end
+-- Avant un trajet : on charge déjà l'endroit où il arrive
+local function precharger(joueur, position)
+	task.spawn(function()
+		pcall(function() joueur:RequestStreamAroundAsync(position, 6) end)
+	end)
+end
 local chantiers = Instance.new("Folder")
 chantiers.Name = "Chantiers"
 chantiers.Parent = workspace
@@ -78,15 +95,15 @@ local ECART, ECART_BASES, LOIN = 150, 220, 12000
 local largeur = C.NOMBRE_TERRAINS * ECART + 160
 do
 	local z0 = 0
-	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
-	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+	A.bloc(socle, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
+	A.bloc(socle, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
 	for _, z in { 41.5, 74.5 } do
-		A.bloc(rue, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
+		A.bloc(socle, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
 	end
 	for x = -largeur / 2 + 10, largeur / 2 - 10, 18 do
 		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 53.2), Color3.fromRGB(236, 236, 230))
 	end
-	V.construire(rue, C.NOMBRE_TERRAINS, largeur)
+	V.construire(rue, C.NOMBRE_TERRAINS, largeur, socle)
 end
 
 local terrains, centres = {}, {}
@@ -103,12 +120,12 @@ for i = 1, C.NOMBRE_TERRAINS do
 	vide.Parent = rue
 	terrains[i] = { vide = vide, sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
-Q.paysage(rue, LOIN, centres, ECART_BASES)
-H.village(rue, largeur / 2)
+Q.paysage(rue, LOIN, centres, ECART_BASES, socle)
+H.village(socle, largeur / 2)
 V.scenesPlage(LOIN, centres)
 V.publier(ReplicatedStorage)
 P.preparer() -- les habitants : chaque joueur les anime sur son écran (Habitants.luau)
-H.bordDeMer(rue, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
+H.bordDeMer(socle, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
 task.spawn(function()
 	A.preparer()
 	Q.voitures(rue, LOIN, centres, ECART_BASES)
@@ -166,8 +183,8 @@ local function bilan(ch, fini)
 			for _, p in ch.plaques do
 				if L.ZONES[cle](p) then
 					total += 1
-					part += math.min(1, (p.e + p.q) / 4)
-					if p.e >= 4 then propres += 1 end
+					part += math.min(1, (p.e + p.q) / ch.fin)
+					if p.e >= ch.fin then propres += 1 end
 				end
 			end
 			part = if total > 0 then part / total else 1
@@ -194,7 +211,7 @@ local function bilan(ch, fini)
 		elseif cle == "soin" then
 			rate = ch.saute == true
 			ok = fini and not rate
-			part = (ch.etape - 1 + ch.progression) / ch.nb
+			part = (ch.rang - 1 + ch.progression) / #ch.etapes
 		elseif cle == "vite" then
 			reste = math.max(0, ch.limite - (os.clock() - ch.debut))
 			rate = reste <= 0
@@ -222,10 +239,10 @@ local function envoyer(joueur)
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
-			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
+			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
-		nb = ch and ch.nb, etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
+		etapes = ch and ch.etapes, rang = ch and ch.rang, etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom, mission = ch and ch.offre.mission,
 	})
 end
 
@@ -245,6 +262,7 @@ local function garerCamion(joueur)
 	local ancien = d.camion
 	d.camion = D.camion(nil, place, d.niveaux, joueur.DisplayName, d.choix)
 	d.camion.Name = "Camion" .. joueur.UserId
+	dossierDe(joueur, d.camion)
 	d.camion.Parent = bases
 	for _, clic in d.camion:GetDescendants() do -- les objets à prendre dans le camion
 		if clic:IsA("ClickDetector") then
@@ -296,9 +314,10 @@ end
 -- (Re)construit la maison et l'atelier du joueur : son matériel y est exposé
 local function construireBase(joueur)
 	local d = donnees[joueur]
-	local base = Instance.new("Folder")
+	local base = dossierDe(joueur, Instance.new("Model"))
 	base.Name = "Base" .. joueur.UserId
-	local neuf = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux)
+	local neuf = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux, d.niveau)
+	d.vitrine = C.QuartierDebloque(d.niveau)
 	if d.base then d.base:Destroy() end
 	d.base, d.carriere, d.tableau, d.placeCamion, d.placeBase = base, neuf.carriere, neuf.tableau, neuf.placeCamion, neuf.placeBase
 	base.Parent = bases
@@ -321,21 +340,36 @@ end
 ---------------------------------------------------------------
 local AVANT, APRES = L.AVANT, L.APRES
 
+-- La note ne compte que ce que le client a demandé
 local function proprete(ch)
-	local propres, jantes = 0, 0
-	for _, p in ch.plaques do
-		if p.e >= 4 then propres += 1 end
+	local somme, poids = 0, 0
+	local function compter(part, p)
+		somme += part * p
+		poids += p
 	end
-	for _, j in ch.jantes do
-		jantes += 1 - j.pv
+	if ch.demande.peinture then
+		local propres = 0
+		for _, p in ch.plaques do
+			if p.e >= ch.fin then propres += 1 end
+		end
+		compter(propres / #ch.plaques, 0.85)
 	end
-	local dehors = 0.85 * propres / #ch.plaques + 0.15 * jantes / #ch.jantes
-	if not ch.interieur then return dehors end
-	local dedans = 0
-	for _, p in ch.interieur do
-		if p.e == 4 then dedans += 1 end
+	if ch.demande[3] then
+		local jantes = 0
+		for _, j in ch.jantes do jantes += 1 - j.pv end
+		compter(jantes / #ch.jantes, 0.15)
 	end
-	return 0.65 * dehors + 0.35 * dedans / #ch.interieur
+	if ch.interieur then
+		local propres, total = 0, 0
+		for _, p in ch.interieur do
+			if ch.demande[p.etape] then
+				total += 1
+				if p.e == 4 then propres += 1 end
+			end
+		end
+		compter(propres / total, 0.55)
+	end
+	return somme / poids
 end
 
 local function calculer(ch)
@@ -354,7 +388,7 @@ local function calculer(ch)
 	ch.progression = if total == 0 then 1 else fait / total
 	if C.Dedans(ch.etape) then return end
 	-- La peinture retrouve son éclat au rinçage puis au séchage
-	local eclat = if ch.etape < 4 then 0 elseif ch.etape == 4 then ch.progression * 0.6 else 0.6 + ch.progression * 0.4
+	local eclat = if ch.depart >= 4 then 1 elseif ch.etape < 4 then 0 elseif ch.etape == 4 then ch.progression * 0.6 else 0.6 + ch.progression * 0.4
 	local lustre = 0
 	if ch.etape > C.EXTERIEUR then
 		eclat, lustre = 1, ch.progression * C.Formules[ch.offre.formule].eclat
@@ -382,7 +416,37 @@ local function preparerEtape(ch, etape)
 	calculer(ch)
 end
 
+-- Trois missions différentes à chaque fois : une rapide, une plus longue, une surprise, dans le désordre
+local function tirerMissions(d)
+	if d.lavages == 0 then return { 8, 6, 1 } end -- pour découvrir : extérieur complet, express, jantes
+	local prises = {}
+	local function tirer(filtre)
+		local total = 0
+		for i, m in C.Missions do
+			if not prises[i] and i ~= d.derniereMission and filtre(m) then total += m.chance end
+		end
+		local hasard = math.random() * total
+		for i, m in C.Missions do
+			if not prises[i] and i ~= d.derniereMission and filtre(m) then
+				hasard -= m.chance
+				if hasard <= 0 then
+					prises[i] = true
+					return i
+				end
+			end
+		end
+		return 8
+	end
+	local liste = { tirer(function(m) return m.duree == 1 end), tirer(function(m) return m.duree >= 2 end), tirer(function() return true end) }
+	for i = 3, 2, -1 do
+		local k = math.random(1, i)
+		liste[i], liste[k] = liste[k], liste[i]
+	end
+	return liste
+end
+
 local function proposer(d)
+	local missions = tirerMissions(d)
 	local max = C.QuartierDebloque(d.niveau)
 	d.offres = {}
 	local vues = {}
@@ -395,39 +459,52 @@ local function proposer(d)
 		end
 		vues[q.voitures[modele].nom] = true
 		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
+		local m = C.Missions[missions[i]]
+		-- prix et XP d'un lavage extérieur normal ; la mission en donne une part
+		local prix = q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)
+		local xp = q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))
 		d.offres[i] = {
-			quartier = quartier, modele = modele, salete = salete,
+			quartier = quartier, modele = modele, salete = salete, mission = missions[i], prix = prix, xpBase = xp,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
 			-- La toute première cliente est toujours facile à satisfaire
 			caractere = if d.lavages == 0 then 1 else math.random(1, #C.Caracteres),
-			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
-			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
+			xp = math.floor(xp * m.xp), paye = math.floor(prix * m.paye),
 		}
 		local o = d.offres[i]
-		-- La toute première voiture se lave seulement dehors. Ensuite, il y a toujours un nettoyage complet au choix.
-		if d.lavages > 0 and (i == 2 or math.random() < C.INTERIEUR.chance) then
-			o.interieur = true
-			o.paye, o.xp = math.floor(o.paye * C.INTERIEUR.paye), math.floor(o.xp * C.INTERIEUR.xp)
-		end
 		if i == 1 and d.lavages >= 3 and math.random() < C.VIP.chance then
 			o.vip = true
+			o.prix *= C.VIP.paye
 			o.paye *= C.VIP.paye
 		end
 	end
 end
 
 -- Tire au sort ce que veut le client, selon son caractère
-local function inventerDemandes(d, offre)
+local BESOIN = { jantes = 3, toit = 2, capot = 2, arriere = 2, bas = 2, mousse = 1, buse = 4, tapis = 6, sieges = 7, poussiere = 8 } -- l'étape qu'il faut pour chaque demande
+local function inventerDemandes(d, offre, etapes)
 	local car = C.Caracteres[offre.caractere]
-	local reste, demandes = table.clone(car.aime), {}
-	local dedans = { "tapis", "sieges", "poussiere" }
-	local nb = math.min(3, car.nb + if offre.vip then 1 else 0)
+	local reste, demandes, dedans, principale = {}, {}, {}, nil
+	local function possible(cle)
+		if cle == "soin" then return #etapes >= 3 end
+		return BESOIN[cle] == nil or table.find(etapes, BESOIN[cle]) ~= nil
+	end
+	for i, cle in car.aime do
+		if possible(cle) then
+			table.insert(reste, cle)
+			if i == 1 and car.fixe then principale = cle end
+		end
+	end
+	for _, cle in { "tapis", "sieges", "poussiere" } do
+		if possible(cle) then table.insert(dedans, cle) end
+	end
+	if #reste + #dedans == 0 then table.insert(reste, "vite") end -- petite mission : il faut juste aller vite
+	local nb = math.min(if #etapes <= 2 then 1 else 3, car.nb + if offre.vip then 1 else 0, #reste + #dedans)
 	for i = 1, nb do
 		local cle
-		if offre.interieur and i == nb then -- la dernière demande porte sur l'intérieur
-			cle = dedans[math.random(1, #dedans)]
+		if #dedans > 0 and (i == nb or #reste == 0) then -- la dernière demande porte sur l'intérieur
+			cle = table.remove(dedans, math.random(1, #dedans))
 		else
-			cle = table.remove(reste, if i == 1 and car.fixe then 1 else math.random(1, #reste))
+			cle = table.remove(reste, if i == 1 and principale then 1 else math.random(1, #reste))
 		end
 		local dem = { cle = cle, coups = 0, bons = 0 }
 		local nom
@@ -479,25 +556,45 @@ local function poserEchelle(d, ici)
 	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
+-- Le joueur s'assoit dans la voiture pour l'intérieur, et en ressort après
+local function installer(joueur, ch)
+	local dedans = C.Dedans(ch.etape)
+	if dedans == (ch.assis == true) then return end
+	ch.assis = dedans
+	if dedans then
+		if ch.echelle then
+			ch.echelle:Destroy()
+			ch.echelle = nil
+		end
+		deplacer(joueur, ch.sol * CFrame.new(ch.forme.l / 2 + 2.6, 3, 1) * CFrame.Angles(0, math.pi / 2, 0))
+	end
+	figer(joueur, dedans)
+end
+
 local function commencer(joueur, offre, formule)
 	local d = donnees[joueur]
 	local f = type(formule) == "number" and C.Formules[formule]
 	offre.formule = if f and f.cle and d.coffrets[f.cle] > 0 then formule else 1
-	if offre.formule > 1 and not offre.interieur then -- le haut de gamme comprend toujours l'intérieur
-		offre.interieur = true
-		offre.paye, offre.xp = math.floor(offre.paye * C.INTERIEUR.paye), math.floor(offre.xp * C.INTERIEUR.xp)
+	if offre.formule > 1 then -- le haut de gamme comprend toujours tout, dehors et dedans
+		offre.mission = C.MISSION_COMPLETE
+		offre.paye, offre.xp = math.floor(offre.prix * C.Missions[offre.mission].paye), math.floor(offre.xpBase * C.Missions[offre.mission].xp)
 	end
+	local mission = C.Missions[offre.mission]
+	d.derniereMission = offre.mission
+	local etapes = table.clone(mission.etapes)
+	if offre.formule > 1 then table.insert(etapes, #C.Etapes) end -- le lustrage
 	local q = C.Quartiers[offre.quartier]
 	local v = q.voitures[offre.modele]
 	d.phase, d.destination = "trajet", q.nom
 	envoyer(joueur)
+	precharger(joueur, d.terrain.sol.Position)
 	local arrivee = os.clock() + 1.8
 	task.wait(0.5) -- l'écran devient noir
 	A.attendre(v.style, 8)
 	if donnees[joueur] ~= d then return end
 
 	local ancien = d.dossier
-	local dossier = Instance.new("Folder")
+	local dossier = dossierDe(joueur, Instance.new("Model"))
 	dossier.Name = tostring(joueur.UserId)
 	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol)
 	local lavable = Instance.new("Folder")
@@ -510,7 +607,7 @@ local function commencer(joueur, offre, formule)
 	lavable:SetAttribute("sol", sol)
 	lavable:SetAttribute("salete", offre.salete)
 	lavable:SetAttribute("mousse", d.choix.mousse)
-	local demandes, zones = inventerDemandes(d, offre), {}
+	local demandes, zones = inventerDemandes(d, offre, etapes), {}
 	for _, dem in demandes do table.insert(zones, dem.cle) end
 	lavable:SetAttribute("zones", table.concat(zones, ","))
 	lavable:SetAttribute("joueur", joueur.UserId)
@@ -532,15 +629,35 @@ local function commencer(joueur, offre, formule)
 	}
 	local ch = d.chantier
 	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
-	ch.interieur = if offre.interieur then N.points(v.style, sol) else nil
-	-- extérieur, puis intérieur s'il est demandé, puis lustrage en haut de gamme
-	ch.nb = if offre.formule > 1 then #C.Etapes elseif ch.interieur then C.EXTERIEUR + 3 else C.EXTERIEUR
-	ch.limite = C.TEMPS_PRESSE.fixe + C.TEMPS_PRESSE.parPoint * (#ch.plaques + if ch.interieur then #ch.interieur else 0)
+	ch.etapes, ch.rang, ch.depart, ch.fin, ch.demande = etapes, 1, mission.depart, 4, {}
+	local dehors = 0 -- nombre d'étapes faites sur la carrosserie
+	for _, e in etapes do
+		ch.demande[e] = true
+		if e <= C.EXTERIEUR then dehors += 1 end
+		if e ~= 3 and e <= C.EXTERIEUR then
+			ch.demande.peinture = true
+			ch.fin = APRES[e] -- une voiture rincée mais pas séchée est quand même « finie » si c'est ce qui était demandé
+		elseif C.Dedans(e) then
+			ch.demande.dedans = true
+		end
+	end
+	for _, p in ch.plaques do p.e = mission.depart end
+	if not ch.demande[3] then
+		for _, j in ch.jantes do j.pv = 0 end
+	end
+	if ch.demande.dedans then
+		ch.interieur = N.points(v.style, sol)
+		for _, p in ch.interieur do
+			if not ch.demande[p.etape] then p.e = 4 end
+		end
+	end
+	ch.limite = C.TEMPS_PRESSE.fixe * (0.4 + 0.12 * math.min(5, #etapes)) + C.TEMPS_PRESSE.parPoint * (#ch.plaques * dehors / C.EXTERIEUR + (if ch.interieur then #ch.interieur * (#etapes - dehors) / 3 else 0))
 	L.marquer(ch.plaques, table.concat(zones, ","))
-	preparerEtape(d.chantier, 1)
-	publier(d.chantier)
+	preparerEtape(ch, etapes[1])
+	publier(ch)
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
+	installer(joueur, ch)
 	task.wait(math.max(0, arrivee - os.clock()))
 	if donnees[joueur] ~= d then return end
 	d.phase = "travail"
@@ -555,10 +672,12 @@ local function rentrer(joueur)
 	figer(joueur, false)
 	d.phase, d.destination = "trajet", "Ma base"
 	envoyer(joueur)
+	precharger(joueur, d.terrain.base.Position)
 	task.wait(0.5)
 	if donnees[joueur] ~= d then return end
 	viderChantier(d)
 	d.lieu = "base"
+	if d.vitrine ~= C.QuartierDebloque(d.niveau) then construireBase(joueur) end -- une nouvelle voiture sur le podium
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
 	task.wait(0.9)
@@ -572,7 +691,13 @@ local function terminer(joueur)
 	local d = donnees[joueur]
 	figer(joueur, false)
 	local ch = d.chantier
-	local note = proprete(ch)
+	local note, inspection = proprete(ch), bilan(ch, true) -- avant de toucher à quoi que ce soit
+	if ch.fin < 4 then -- lavage express : les dernières gouttes sèchent au soleil
+		for _, p in ch.plaques do
+			if p.e == ch.fin then p.e, p.q = 4, 0 end
+		end
+		A.briller(ch.peinture, C.RGB(ch.voiture.couleur), 1, ch.cire)
+	end
 	local etoiles = 1
 	for i, seuil in C.SeuilsEtoiles do
 		if note >= seuil - 1e-6 then etoiles = i end
@@ -584,7 +709,7 @@ local function terminer(joueur)
 	local pourboire = if etoiles == 5 then math.floor(prixClient * C.Pourboire[d.niveaux.cire]) else 0
 	-- Le client inspecte ce qu'il avait demandé (il faut lui avoir parlé pour toucher le bonus)
 	local car = C.Caracteres[ch.offre.caractere]
-	local inspection, reussies = bilan(ch, true), 0
+	local reussies = 0
 	for _, i in inspection do
 		if i.ok then reussies += 1 end
 	end
@@ -616,7 +741,7 @@ local function terminer(joueur)
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
 		serie = d.serie, bonusSerie = bonusSerie, formule = ch.offre.formule,
-		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete }, -- photo « avant »
+		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete, mission = ch.offre.mission }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
 	}
@@ -629,20 +754,12 @@ end
 
 local function etapeSuivante(joueur)
 	local ch = donnees[joueur].chantier
-	if ch.etape >= ch.nb then
+	if ch.rang >= #ch.etapes then
 		terminer(joueur)
 	else
-		preparerEtape(ch, ch.etape + 1)
-		if ch.etape == C.EXTERIEUR + 1 then -- on s'assoit dans la voiture
-			if ch.echelle then
-				ch.echelle:Destroy()
-				ch.echelle = nil
-			end
-			deplacer(joueur, ch.sol * CFrame.new(ch.forme.l / 2 + 2.6, 3, 1) * CFrame.Angles(0, math.pi / 2, 0))
-			figer(joueur, true)
-		elseif ch.etape == C.EXTERIEUR + 4 then
-			figer(joueur, false)
-		end
+		ch.rang += 1
+		preparerEtape(ch, ch.etapes[ch.rang])
+		installer(joueur, ch)
 		local remarques = C.Caracteres[ch.offre.caractere].remarques
 		ch.bulle.Text = remarques[math.random(1, #remarques)]
 		envoyer(joueur)
@@ -740,7 +857,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		end
 	elseif action == "pari" then
 		-- Le pari se prend avant de commencer à frotter
-		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.etape == 1 then
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.rang == 1 then
 			d.chantier.pari = true
 			d.chantier.bulle.Text = "Pari tenu !"
 			envoyer(joueur)
@@ -875,7 +992,7 @@ local function arrivee(joueur)
 		end
 	end
 	if not terrain then
-		joueur:Kick("Ce serveur est plein, relance le jeu pour en trouver un autre.")
+		joueur:Kick("This server is full, please rejoin!  •  Ce serveur est plein, relance le jeu !")
 		return
 	end
 	terrain.proprietaire = joueur
@@ -883,13 +1000,13 @@ local function arrivee(joueur)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local gagneStat = Instance.new("IntValue") -- la première colonne classe les joueurs
-	gagneStat.Name = "Gagné"
+	gagneStat.Name = "Earned"
 	gagneStat.Parent = stats
 	local niveauStat = Instance.new("IntValue")
-	niveauStat.Name = "Niveau"
+	niveauStat.Name = "Level"
 	niveauStat.Parent = stats
 	local argentStat = Instance.new("IntValue")
-	argentStat.Name = "Argent"
+	argentStat.Name = "Cash"
 	argentStat.Parent = stats
 	stats.Parent = joueur
 

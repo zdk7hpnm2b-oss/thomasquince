@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX17"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX18"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX19"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX19"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX20"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX21"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,7 +19,8 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true
-	p.CastShadow = taille.X * taille.Y * taille.Z > 0.8 -- les petits détails ne font pas d'ombre : jeu plus fluide
+	p.CanTouch = false
+	p.CastShadow = taille.X * taille.Y * taille.Z > 2 -- les petits détails ne font pas d'ombre : jeu plus fluide
 	p.Parent = parent
 	return p
 end
@@ -327,6 +328,23 @@ function A.vehicule(parent, style, couleur, cf, chrome, leger)
 	end
 	m.Parent = parent
 	return m, peinture
+end
+
+---------------------------------------------------------------
+-- SILHOUETTE d'une maison : cachée à l'intérieur de la vraie, toujours chargée. De loin, elle la remplace.
+---------------------------------------------------------------
+function A.silhouette(parent, cf, l, h, prof, mur, toit)
+	local function p(taille, place, couleur, forme)
+		local b = bloc(parent, taille, cf * place, couleur, Enum.Material.SmoothPlastic, forme)
+		b.CanCollide, b.CanQuery, b.CastShadow = false, false, false
+	end
+	p(Vector3.new(l - 1, h - 1, prof - 1), CFrame.new(0, h / 2 - 0.4, -prof / 2), mur)
+	if toit then
+		local demi = prof / 2
+		for _, s in { 1, -1 } do
+			p(Vector3.new(l - 1, 6, demi - 0.9), CFrame.new(0, h + 2.7, -demi + s * demi / 2) * (if s == 1 then CFrame.Angles(0, math.pi, 0) else CFrame.identity), toit, "WedgePart")
+		end
+	end
 end
 
 ---------------------------------------------------------------
@@ -1007,6 +1025,10 @@ return {
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[ RÉGLAGES DU JEU : tu peux changer les nombres et les textes ici ]]
 local C = {}
 
+-- LANGUE : nil = automatique (français si le Roblox du joueur est en français, anglais pour tous les autres).
+-- Pour tester l'anglais, écris C.LANGUE = "en" ; pour forcer le français, C.LANGUE = "fr".
+C.LANGUE = nil
+
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
 -- LES ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
@@ -1027,13 +1049,30 @@ C.EXTERIEUR = 5        -- les 5 premières étapes se font dehors, les suivantes
 function C.Dedans(etape)
 	return etape > C.EXTERIEUR and etape <= C.EXTERIEUR + 3
 end
-C.INTERIEUR = { chance = 0.4, paye = 1.5, xp = 1.4 } -- nettoyage complet : plus long, mieux payé
+
+-- LES MISSIONS : ce que demande le client, tiré au hasard. Des rapides, des moyennes, des longues, pour ne jamais se lasser.
+-- etapes = numéros des étapes ci-dessus. depart = état de la voiture au début (0 sale, 2 déjà savonnée, 3 mouillée, 4 propre dehors).
+-- paye / xp = part du prix normal. chance = plus le nombre est grand, plus la mission revient souvent.
+C.Missions = {
+	{ cle = "jantes", nom = "Jantes seulement", duree = 1, etapes = { 3 }, depart = 4, paye = 0.3, xp = 0.35, chance = 3, phrase = "Juste les jantes, le reste est propre." },
+	{ cle = "pluie", nom = "Séchage après la pluie", duree = 1, etapes = { 5 }, depart = 3, paye = 0.35, xp = 0.4, chance = 2, phrase = "Il vient de pleuvoir : séchez-la avant que ça marque !" },
+	{ cle = "savon", nom = "Rinçage et séchage", duree = 1, etapes = { 4, 5 }, depart = 2, paye = 0.5, xp = 0.55, chance = 2, phrase = "J'ai commencé à la savonner... vous pouvez finir ?" },
+	{ cle = "miettes", nom = "Coup d'aspirateur", duree = 1, etapes = { 6 }, depart = 4, paye = 0.35, xp = 0.4, chance = 2, phrase = "Un coup d'aspirateur, et c'est tout." },
+	{ cle = "taches", nom = "Taches sur les sièges", duree = 1, etapes = { 7 }, depart = 4, paye = 0.4, xp = 0.45, chance = 2, phrase = "Mes sièges sont tachés, au secours !" },
+	{ cle = "express", nom = "Lavage express", duree = 2, etapes = { 1, 2, 4 }, depart = 0, paye = 0.7, xp = 0.75, chance = 3, phrase = "Un lavage express : mousse, gant, rinçage." },
+	{ cle = "interieur", nom = "Intérieur seulement", duree = 2, etapes = { 6, 7, 8 }, depart = 4, paye = 0.85, xp = 0.85, chance = 3, phrase = "Occupez-vous seulement de l'intérieur." },
+	{ cle = "exterieur", nom = "Extérieur complet", duree = 2, etapes = { 1, 2, 3, 4, 5 }, depart = 0, paye = 1, xp = 1, chance = 3, phrase = "Je veux tout l'extérieur, comme neuf." },
+	{ cle = "complet", nom = "Extérieur + intérieur", duree = 3, etapes = { 1, 2, 3, 4, 5, 6, 7, 8 }, depart = 0, paye = 1.6, xp = 1.5, chance = 3, phrase = "Je veux tout : dehors et dedans." },
+}
+C.COUPS = 3.2 -- coups de brosse par seconde sur les jantes
+C.Durees = { { nom = "RAPIDE", couleur = { 52, 199, 110 } }, { nom = "MOYEN", couleur = { 64, 205, 255 } }, { nom = "LONG", couleur = { 255, 160, 60 } } }
+C.MISSION_COMPLETE = 9 -- numéro de la mission faite avec les formules haut de gamme (plus le lustrage)
 C.PASSER_DES = 0.6     -- on peut passer à l'étape suivante à partir de 60 %
 C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
-	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Vieille baraque", "Petite maison rénovée", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
+	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
 	{ cle = "gant", titre = "Gant de lavage", effet = "Frotte une plus grande zone", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
@@ -1202,7 +1241,8 @@ C.ImagesIcones = {}
 -- SONS : vrais bruitages de la bibliothèque gratuite de Roblox (auteur ProSoundEffects).
 -- Plusieurs numéros entre accolades = le jeu en prend un au hasard, pour ne jamais répéter le même bruit.
 C.Sons = {
-	shampoing = { 9125408271, 9125408260 },                       -- brosse sur un siège en cuir
+	brosse = { 9113597474, 9113597552, 9113597626, 9113597625 },  -- vrais coups de brosse à poils durs, mouillée (jantes)
+	shampoing = { 9125408271, 9125408260, 9125408272 },           -- brosse douce sur un siège
 	aspirateur = { 9113945492, 9113945582, 9113946444 },          -- le suceur qui frotte
 	seau = 9126208482, gouttes = 9120548576,                      -- le gant plongé dans le seau ; l'eau qui dégouline
 	bulle = 9112872244, ding = 9126076030, etape = 9119447936, argent = 9113728049, bravo = 9114682955,
@@ -1216,7 +1256,6 @@ C.Boucles = {
 	mousse = { id = 9119063369, volume = 0.6, vitesse = 1, debut = 2, fin = 29 },                     -- mousse qui sort et gonfle
 	petille = { id = 9125410096, volume = 0.3, vitesse = 1, debut = 1, fin = 12 },                    -- bulles de savon
 	gant = { id = 9119054810, volume = 0.65, vitesse = 1, debut = 3, fin = 30 },                      -- shampoing qu'on malaxe
-	brosse = { id = 9113598131, volume = 0.45, vitesse = 1.1, debut = 1, fin = 14, aigu = -3 },       -- brosse rotative qui frotte
 	tissu = { id = 9113837269, volume = 0.6, vitesse = 1, debut = 1, fin = 16 },                      -- tissu qui glisse
 	aspirateur = { id = 9120361375, volume = 0.3, vitesse = 1, debut = 8, fin = 60, aigu = -4 },
 	aspire = { id = 9126149838, volume = 0.5, vitesse = 1, debut = 1, fin = 18 },                     -- les miettes dans le tuyau
@@ -1406,7 +1445,7 @@ end
 
 function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
-	local dossier = Instance.new("Folder")
+	local dossier = Instance.new("Model")
 	dossier.Name = "Camion"
 	local n = niveaux.camion
 	local corps, bande = C.RGB(C.Peintures[choix.peinture].couleur or C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
@@ -1875,9 +1914,9 @@ end
 
 -- Sol de la cour, murs et toit de l'atelier selon le niveau de la maison
 local BASES = {
-	{ cour = rgb(128, 112, 88), matCour = M.Ground, mur = rgb(168, 146, 124), matMur = M.CorrodedMetal, toit = rgb(122, 84, 62), matToit = M.CorrodedMetal },
-	{ cour = rgb(150, 146, 138), matCour = M.Concrete, mur = rgb(196, 188, 172), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
-	{ cour = rgb(104, 104, 108), matCour = M.Asphalt, mur = rgb(212, 206, 194), matMur = M.Brick, toit = rgb(52, 56, 64), matToit = M.Metal },
+	{ cour = rgb(222, 212, 194), matCour = M.Pavement, mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal },
+	{ cour = rgb(214, 206, 192), matCour = M.Pavement, mur = rgb(232, 228, 218), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
+	{ cour = rgb(196, 190, 180), matCour = M.Cobblestone, mur = rgb(212, 206, 194), matMur = M.Brick, toit = rgb(52, 56, 64), matToit = M.Metal },
 	{ cour = rgb(168, 160, 148), matCour = M.Cobblestone, mur = rgb(240, 240, 238), matMur = M.Plaster, toit = rgb(44, 46, 52), matToit = M.Metal },
 	{ cour = rgb(214, 204, 186), matCour = M.Pavement, mur = rgb(250, 248, 243), matMur = M.Plaster, toit = rgb(250, 249, 245), matToit = M.Plaster },
 	{ cour = rgb(236, 226, 206), matCour = M.Limestone, mur = rgb(250, 248, 243), matMur = M.Limestone, toit = rgb(250, 249, 245), matToit = M.Marble },
@@ -1895,11 +1934,11 @@ end
 local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	local q = poseur(parent, a)
 	local vieux = niveau <= 2
-	local metal = if vieux then rgb(96, 84, 76) else rgb(66, 72, 82)
-	local matMetal = if niveau == 1 then M.CorrodedMetal else M.Metal
+	local metal = if vieux then rgb(40, 138, 158) else rgb(66, 72, 82)
+	local matMetal = M.Metal
 
 	-- Dalle : béton usé avec joints et taches d'huile, carrelage quand la maison est belle
-	q(32, 0.3, 26, 0, 0.15, 0, if vieux then rgb(134, 131, 126) else rgb(158, 160, 164), M.Concrete)
+	q(32, 0.3, 26, 0, 0.15, 0, if vieux then rgb(190, 194, 198) else rgb(158, 160, 164), M.Concrete)
 	if niveau >= 3 then
 		for x = -12, 12, 8 do
 			for z = -8, 8, 8 do
@@ -1910,12 +1949,7 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	else
 		for _, x in { -5.3, 5.3 } do q(0.1, 0.02, 25, x, 0.31, 0, rgb(92, 90, 86), M.Slate) end
 		for _, z in { -4, 5 } do q(31, 0.02, 0.1, 0, 0.31, z, rgb(92, 90, 86), M.Slate) end
-		for _, t in { { 3.4, -1, 2 }, { 2, 1.2, 3.4 }, { 1.1, -2.6, 0.6 }, { 2.6, 6.5, 8 }, { 1.4, -8, 7 } } do
-			colonne(parent, t[1], 0.02, a * CFrame.new(t[2], 0.315, t[3]), rgb(66, 62, 58), M.Slate)
-		end
-		for k = 0, 2 do -- fissures
-			q(0.08, 0.02, 2.6, 8 + k * 0.7 * (-1) ^ k, 0.316, -1 + k * 2.2, rgb(70, 67, 63), M.Slate, nil, CFrame.Angles(0, 0.5 * (-1) ^ k, 0))
-		end
+		for _, x in { -7.5, 7.5 } do q(0.5, 0.03, 23, x, 0.32, 1, rgb(38, 170, 190), M.SmoothPlastic) end -- bandes de couleur au sol
 	end
 	q(9, 0.03, 1, 0, 0.32, 10, rgb(58, 60, 64), M.DiamondPlate) -- caniveau d'évacuation
 	for k = -10, 10 do q(0.12, 0.04, 0.9, k * 0.42, 0.33, 10, rgb(26, 27, 30), M.Metal) end
@@ -1953,10 +1987,11 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	end
 
 	-- Rideau métallique enroulé, rails, enseigne
-	bloc(parent, Vector3.new(29.4, 1.7, 1.7), a * CFrame.new(0, 11.9, 12.2), if vieux then rgb(120, 116, 110) else rgb(206, 208, 212), matMetal, "Cylinder")
+	bloc(parent, Vector3.new(29.4, 1.7, 1.7), a * CFrame.new(0, 11.9, 12.2), rgb(206, 208, 212), matMetal, "Cylinder")
 	for _, x in { -14.6, 14.6 } do q(0.35, 11.5, 0.5, x, 6, 13, rgb(70, 72, 78), M.Metal) end
-	q(33, 2.6, 0.5, 0, 14.4, 15.4, if niveau == 1 then rgb(74, 62, 54) else rgb(28, 32, 42), if niveau == 1 then M.WoodPlanks else M.Metal)
-	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "LAVAGE AUTO  •  " .. nomJoueur, if niveau == 1 then rgb(226, 214, 190) else rgb(28, 32, 42), if niveau == 1 then rgb(150, 44, 36) else rgb(90, 205, 255))
+	q(33, 2.6, 0.5, 0, 14.4, 15.4, rgb(22, 26, 36), M.Metal)
+	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, rgb(64, 205, 255), M.Neon) end -- enseigne lumineuse
+	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "LAVAGE AUTO  •  " .. nomJoueur, rgb(22, 26, 36), BLANC)
 	if vieux then
 		for _, x in { -9, 9 } do -- projecteurs de façade
 			q(0.14, 0.14, 1.4, x, 16, 16.2, NOIR, M.Metal)
@@ -2171,7 +2206,7 @@ end
 -- La maison du joueur, à chaque niveau (sert aussi d'image dans la boutique)
 function D.logis(parent, place, niveau)
 	if niveau == 1 then
-		Q.baraque(parent, place)
+		Q.cabanon(parent, place)
 	elseif niveau == 2 then
 		D.maison(parent, { l = 32, h = 11, mur = { 226, 216, 196 }, matMur = "Plaster", toit = { 150, 88, 66 }, matToit = "ClayRoofTiles", garages = 1 }, place)
 	elseif niveau == 3 then
@@ -2183,7 +2218,7 @@ function D.logis(parent, place, niveau)
 	end
 end
 
-function D.base(parent, sol, nomJoueur, niveaux)
+function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	local niveau = niveaux.maison
 	local p = poseur(parent, sol)
 	local b = BASES[niveau]
@@ -2194,43 +2229,39 @@ function D.base(parent, sol, nomJoueur, niveaux)
 	-- LA MAISON
 	local place = sol * CFrame.new(-34, 0, -16)
 	D.logis(parent, place, niveau)
-	if niveau == 1 then
-		p(30, 0.14, 48, -42, 0.07, 10, rgb(140, 126, 82), M.Ground)
-		for _, x in { 20.4, 25.6 } do -- traces de pneus dans la cour
-			p(0.9, 0.04, 30, x, 0.21, 17, rgb(104, 90, 70), M.Mud)
-		end
-		-- Cour de terre : flaques, graviers, touffes d'herbe
-		for _, f in { { 5, -14, 12 }, { 3.2, -11.5, 14 }, { 3.8, 6, 6 }, { 2.4, 12, 27 } } do
-			colonne(parent, f[1], 0.03, sol * CFrame.new(f[2], 0.215, f[3]), rgb(96, 104, 108), M.Glass).Reflectance = 0.25
-			colonne(parent, f[1] + 1.2, 0.02, sol * CFrame.new(f[2], 0.205, f[3]), rgb(100, 86, 66), M.Mud)
-		end
-		for k = 0, 27 do
-			local x, z = -25 + (k * 23) % 58, -11 + (k * 17) % 43
-			p(0.5 + k % 3 * 0.25, 0.25, 0.4 + k % 2 * 0.3, x, 0.25, z, rgb(150 - k % 4 * 10, 142 - k % 4 * 10, 128 - k % 4 * 10), M.Slate, nil, CFrame.Angles(0, k, 0)).CanCollide = false
-			if k % 2 == 0 then
-				for t = 0, 2 do
-					p(0.14, 1, 0.14, x + 1.4 + t * 0.2, 0.6, z + 1, rgb(112, 132, 62), M.Grass, nil, CFrame.Angles(0.35 * (t - 1), k, 0.3 * (1 - t))).CanCollide = false
-				end
-			end
+	-- LA COUR : grandes dalles claires, joints, bordures lumineuses, massifs, guirlande
+	for ix = 0, 7 do
+		for iz = 0, 5 do
+			local x, z = -23.1 + ix * 7.75, -10 + iz * 8
+			p(7.6, 0.06, 7.85, x, 0.2, z, b.cour:Lerp(if (ix + iz) % 2 == 0 then BLANC else rgb(176, 160, 136), 0.1), b.matCour)
 		end
 	end
-	if niveau <= 2 then
-		-- Le bazar utile du bricoleur : palettes, fûts, cuve d'eau de pluie
-		local coin = sol * CFrame.new(-6, 0.2, -19)
-		local v = poseur(parent, coin)
-		for etage = 0, 3 do
-			for k = -2, 2 do v(0.75, 0.16, 4.6, k * 0.95, 0.65 + etage * 0.68, 0, rgb(176, 142, 98), M.WoodPlanks) end
-			for k = -1, 1 do v(4.6, 0.4, 0.4, 0, 0.36 + etage * 0.68, k * 2, rgb(150, 118, 80), M.Wood) end
-		end
-		for k, couleur in { rgb(40, 92, 160), rgb(150, 66, 44) } do
-			local fut = coin * CFrame.new(-6.5 + k * 0.4, 0, -2.6 + k * 3)
-			colonne(parent, 2.3, 3.4, fut * CFrame.new(0, 1.7, 0), couleur, M.CorrodedMetal)
-			for y = 0, 2 do colonne(parent, 2.44, 0.14, fut * CFrame.new(0, 0.2 + y * 1.5, 0), couleur:Lerp(NOIR, 0.2), M.Metal) end
-		end
-		v(3.6, 3.6, 3.6, -1, 2, -6, rgb(226, 234, 236), M.SmoothPlastic).Transparency = 0.15
-		for y = 0, 3 do v(3.9, 0.12, 3.9, -1, 0.5 + y * 1.1, -6, ACIER, M.Metal) end
-		for _, dx in { -1.9, 0, 1.9 } do v(0.12, 3.6, 0.12, -1 + dx, 2, -4.06, ACIER, M.Metal) end
+	for _, x in { -26.8, 34.8 } do p(0.14, 0.1, 47, x, 0.3, 10, rgb(255, 214, 150), M.Neon).CastShadow = false end
+	for k = 0, 5 do
+		local z = -10 + k * 8
+		p(1.5, 0.5, 6.4, 36.8, 0.25, z, rgb(104, 150, 66), M.Grass)
+		buisson(parent, sol * CFrame.new(36.8, 0.1, z), ({ rgb(235, 90, 130), rgb(250, 205, 70), rgb(250, 246, 240) })[k % 3 + 1])
+		colonne(parent, 0.34, 2.6, sol * CFrame.new(34.2, 1.3, z + 4), NOIR, M.Metal) -- bornes de jardin
+		colonne(parent, 0.42, 0.36, sol * CFrame.new(34.2, 2.5, z + 4), rgb(255, 226, 170), M.Neon)
 	end
+	for k = 0, 18 do -- guirlande entre la maison et l'atelier
+		local s = k / 18
+		local ampoule = p(0.4, 0.4, 0.4, -20 + s * 20, 11.8 - math.sin(s * math.pi) * 2.2, -11, rgb(255, 224, 160), M.Neon, "Ball")
+		ampoule.CastShadow, ampoule.CanCollide = false, false
+	end
+	-- LE PODIUM : la voiture des prochains clients, à débloquer. Elle tourne sur l'écran de chaque joueur (Vie.client).
+	local prochain = C.Quartiers[math.min(#C.Quartiers, C.QuartierDebloque(niveauJoueur or 1) + 1)]
+	local reve = prochain.voitures[1]
+	local pod = sol * CFrame.new(-7, 0, -3)
+	colonne(parent, 18.4, 0.5, pod * CFrame.new(0, 0.3, 0), rgb(28, 32, 42), M.Metal)
+	colonne(parent, 18.7, 0.16, pod * CFrame.new(0, 0.36, 0), rgb(64, 205, 255), M.Neon).CastShadow = false
+	local plateau = colonne(parent, 17.4, 0.3, pod * CFrame.new(0, 0.7, 0), rgb(214, 220, 228), M.Glass)
+	plateau.Name, plateau.Reflectance = "Podium", 0.25
+	plateau:SetAttribute("style", reve.style)
+	plateau:SetAttribute("couleur", C.RGB(reve.couleur))
+	plateau:SetAttribute("place", pod * CFrame.new(0, 0.86, 0))
+	local pancarte = p(8.6, 1.5, 0.25, -7, 1.5, 6.8, rgb(22, 26, 36), M.Metal, nil, CFrame.Angles(-0.3, 0, 0))
+	ecriteau(pancarte, Enum.NormalId.Back, string.upper(reve.nom) .. "\n<font size=\"30\">" .. (if (niveauJoueur or 1) >= prochain.niveau then "Débloquée !" else "À laver dès le niveau " .. prochain.niveau) .. "</font>", BLANC)
 	if niveau >= 5 then
 		-- L'atelier est relié à la villa et gagne un étage : tout devient une seule grande maison
 		local h = if niveau == 5 then 19 else 28.5
@@ -2255,7 +2286,7 @@ function D.base(parent, sol, nomJoueur, niveaux)
 		Q.piscine(parent, sol * CFrame.new(-42, 0, 16), if niveau == 5 then 15 else 20, if niveau == 5 then 10 else 16)
 	end
 	if niveau == 6 then
-		local f = sol * CFrame.new(-10, 0, 18)
+		local f = sol * CFrame.new(-14, 0, 20)
 		local pierre = rgb(248, 242, 228)
 		colonne(parent, 11, 1.5, f * CFrame.new(0, 0.75, 0), pierre, M.Marble)
 		colonne(parent, 9.8, 0.3, f * CFrame.new(0, 1.45, 0), rgb(52, 178, 214), M.Glass)
@@ -2263,8 +2294,9 @@ function D.base(parent, sol, nomJoueur, niveaux)
 		colonne(parent, 1, 7, f * CFrame.new(0, 3.5, 0), pierre, M.Marble)
 	end
 	-- Panneau « ma maison »
-	local panneau = p(3, 2.4, 0.3, -12.5, 3, 3, if niveau == 1 then rgb(140, 108, 74) else rgb(28, 32, 42), if niveau == 1 then M.WoodPlanks else M.Metal)
-	p(0.4, 2, 0.3, -12.5, 1, 3, rgb(90, 70, 52), M.Wood)
+	local panneau = p(3.4, 2.4, 0.3, -21, 3, 4, rgb(22, 26, 36), M.Metal)
+	p(3.6, 0.12, 0.34, -21, 4.26, 4, rgb(64, 205, 255), M.Neon)
+	p(0.4, 2, 0.3, -21, 1, 4, NOIR, M.Metal)
 	ecriteau(panneau, Enum.NormalId.Back, "MA\nMAISON", BLANC)
 	invite(panneau, "Agrandir ma maison", "Maison", "Maison")
 	-- Bordures, place du camion peinte au sol, bacs à fleurs
@@ -2292,7 +2324,7 @@ function D.base(parent, sol, nomJoueur, niveaux)
 		end
 	end
 	if niveau >= 4 then
-		for _, pos in { { 39, 27, 15 }, { -55, 29, 15 }, { -17, -9, 12 } } do
+		for _, pos in { { 39, 27, 15 }, { -55, 29, 15 }, { -24, -11, 12 } } do
 			Q.palmier(parent, sol * CFrame.new(pos[1], 0, pos[2]), pos[3])
 		end
 	elseif niveau >= 2 then
@@ -2304,17 +2336,19 @@ function D.base(parent, sol, nomJoueur, niveaux)
 	ecriteau(borne, Enum.NormalId.Back, "MON\nCAMION", BLANC)
 	invite(borne, "Améliorer mon camion", "Camion", "Camion")
 
+	p(1.6, 0.12, 0.54, 14.8, 3.56, 3, rgb(64, 205, 255), M.Neon)
 	-- Classement mondial des laveurs, au bord de la cour
 	local tableau = p(0.4, 8, 11, -26.4, 6.2, 14, rgb(18, 24, 38), M.Metal)
-	p(0.6, 0.4, 11.6, -26.4, 10.3, 14, rgb(226, 172, 62), M.Metal)
-	p(0.6, 0.4, 11.6, -26.4, 2.1, 14, rgb(226, 172, 62), M.Metal)
+	p(0.6, 0.3, 11.6, -26.4, 10.3, 14, rgb(255, 202, 66), M.Neon)
+	p(0.6, 0.3, 11.6, -26.4, 2.1, 14, rgb(255, 202, 66), M.Neon)
 	for _, z in { 9.4, 18.6 } do p(0.5, 2.2, 0.5, -26.4, 1.1, z, ACIER, M.Metal) end
+	p(0.1, 7.6, 10.6, -26.64, 6.2, 14, rgb(178, 134, 92), M.WoodPlanks) -- dos du panneau
 	return {
 		carriere = carriere,
 		tableau = ecriteau(tableau, Enum.NormalId.Right, "", BLANC, Enum.Font.BuilderSansBold),
 		placeCamion = sol * CFrame.new(23, 0.2, 13),
 		-- Le joueur arrive face à son garage, son camion et sa maison
-		placeBase = sol * CFrame.lookAt(Vector3.new(2, 3.4, 25), Vector3.new(-1, 3.4, 0)),
+		placeBase = sol * CFrame.lookAt(Vector3.new(5, 3.4, 27), Vector3.new(0, 3.4, 0)),
 	}
 end
 
@@ -2518,8 +2552,8 @@ function H.bordDeMer(parent, z, demi)
 				villa(parent, CFrame.new(x, 0, z + 112) * DEMI_TOUR, i + 2)
 			end
 			if i % 3 == 0 then
-				Q.palmier(parent, CFrame.new(x, 0, z + 73.5), 17)
-				Q.palmier(parent, CFrame.new(x + 20, 0, z + 34), 15)
+				Q.palmier(parent, CFrame.new(x, 0, z + 73.5), 17, true)
+				Q.palmier(parent, CFrame.new(x + 20, 0, z + 34), 15, true)
 			end
 		end
 	end
@@ -2537,7 +2571,7 @@ function H.bordDeMer(parent, z, demi)
 		if n % 5 ~= 0 then
 			villa(parent, CFrame.new(x, 0, z - 145), n)
 		else
-			Q.palmier(parent, CFrame.new(x, 0, z - 142), 16)
+			Q.palmier(parent, CFrame.new(x, 0, z - 142), 16, true)
 		end
 	end
 	-- La ville continue : tours simples de plus en plus loin
@@ -2726,7 +2760,197 @@ function I.cadrer(v, angle, hauteur, marge)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
+Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
+local C = require(script.Parent:WaitForChild("Config"))
+local L = {}
+
+L.MOTS = {
+	-- étapes
+	["MOUSSE"] = "FOAM", ["GANT"] = "MITT", ["JANTES"] = "RIMS", ["RINÇAGE"] = "RINSE", ["SÉCHAGE"] = "DRY", ["ASPIRATEUR"] = "VACUUM",
+	["SIÈGES"] = "SEATS", ["POUSSIÈRE"] = "DUST", ["LUSTRAGE"] = "POLISH",
+	["Recouvre tout de mousse"] = "Cover everything with foam", ["change de mousse au camion"] = "switch foam at your truck",
+	["Frotte pour décoller la saleté"] = "Scrub the dirt off", ["Brosse les 4 jantes"] = "Brush all 4 rims",
+	["Chasse la mousse au jet"] = "Blast the foam away", ["change de buse au camion"] = "switch nozzle at your truck",
+	["Essuie les gouttes pour faire briller"] = "Wipe the drops to make it shine", ["Aspire toutes les miettes"] = "Vacuum up all the crumbs",
+	["Frotte les taches des sièges"] = "Scrub the stains off the seats", ["Essuie le tableau de bord, les portes et les vitres"] = "Wipe the dashboard, doors and windows",
+	["Applique le produit : la peinture devient un miroir"] = "Apply the polish: turn the paint into a mirror",
+	-- missions
+	["Jantes seulement"] = "Rims only", ["Séchage après la pluie"] = "Dry after the rain", ["Rinçage et séchage"] = "Rinse & dry", ["Coup d'aspirateur"] = "Quick vacuum",
+	["Taches sur les sièges"] = "Seat stains", ["Lavage express"] = "Express wash", ["Intérieur seulement"] = "Interior only", ["Extérieur complet"] = "Full exterior",
+	["Extérieur + intérieur"] = "Exterior + interior", ["RAPIDE"] = "QUICK", ["MOYEN"] = "MEDIUM", ["LONG"] = "LONG",
+	["Juste les jantes, le reste est propre."] = "Just the rims, the rest is clean.",
+	["Il vient de pleuvoir : séchez-la avant que ça marque !"] = "It just rained: dry it before it leaves marks!",
+	["J'ai commencé à la savonner... vous pouvez finir ?"] = "I started soaping it up... can you finish?",
+	["Un coup d'aspirateur, et c'est tout."] = "A quick vacuum, that's all.", ["Mes sièges sont tachés, au secours !"] = "My seats are stained, help!",
+	["Un lavage express : mousse, gant, rinçage."] = "An express wash: foam, scrub, rinse.", ["Occupez-vous seulement de l'intérieur."] = "Just take care of the inside.",
+	["Je veux tout l'extérieur, comme neuf."] = "I want the whole outside, like new.", ["Je veux tout : dehors et dedans."] = "I want it all: outside and inside.",
+	-- boutique
+	["Ma maison"] = "My house", ["Camion"] = "Truck", ["Canon à mousse"] = "Foam cannon", ["Gant de lavage"] = "Wash mitt", ["Brosse à jantes"] = "Rim brush",
+	["Haute pression"] = "Pressure washer", ["Séchage"] = "Drying", ["Kit intérieur"] = "Interior kit", ["Cire"] = "Wax",
+	["+10 % d'XP par niveau"] = "+10% XP per level", ["+20 % d'argent par niveau"] = "+20% cash per level", ["Jet de mousse plus large"] = "Wider foam spray",
+	["Frotte une plus grande zone"] = "Scrubs a bigger area", ["Jantes propres plus vite"] = "Cleans rims faster", ["Jet plus large"] = "Wider jet",
+	["Essuie une plus grande zone"] = "Wipes a bigger area", ["Aspire et frotte plus large"] = "Vacuums and scrubs wider", ["Pourboires et brillance"] = "Tips and shine",
+	["Cabanon de plage"] = "Beach cabin", ["Petite maison"] = "Small house", ["Jolie maison"] = "Nice house", ["Maison moderne"] = "Modern house", ["Villa avec piscine"] = "Villa with pool", ["Palace de rêve"] = "Dream palace",
+	["Camion d'occasion"] = "Used truck", ["Bandes de couleur + LED"] = "Color stripes + LEDs", ["Store et galerie"] = "Awning and roof rack", ["Jantes chromées + girophare"] = "Chrome rims + beacon", ["Édition Or"] = "Gold Edition",
+	["Mousse blanche"] = "White foam", ["Mousse rose"] = "Pink foam", ["Mousse bleue"] = "Blue foam", ["Mousse verte"] = "Green foam", ["Mousse dorée"] = "Gold foam",
+	["Vieille éponge"] = "Old sponge", ["Gant simple"] = "Basic mitt", ["Gant microfibre"] = "Microfiber mitt", ["Gant pro"] = "Pro mitt", ["Double gant pro"] = "Double pro mitt",
+	["Petite brosse"] = "Small brush", ["Brosse dure"] = "Stiff brush", ["Brosse pro"] = "Pro brush", ["Brosse électrique"] = "Electric brush", ["Brosse turbo"] = "Turbo brush",
+	["Petit nettoyeur"] = "Small washer", ["90 bars"] = "1,300 PSI", ["130 bars"] = "1,900 PSI", ["180 bars"] = "2,600 PSI", ["250 bars pro"] = "3,600 PSI pro",
+	["Vieux chiffon"] = "Old rag", ["Microfibre"] = "Microfiber", ["Grande microfibre"] = "Large microfiber", ["Microfibre pro"] = "Pro microfiber", ["Microfibre XXL"] = "XXL microfiber",
+	["Vieil aspirateur"] = "Old vacuum", ["Aspirateur compact"] = "Compact vacuum", ["Aspirateur puissant"] = "Powerful vacuum", ["Aspirateur pro"] = "Pro vacuum", ["Station pro complète"] = "Full pro station",
+	["Aucune cire"] = "No wax", ["Cire simple"] = "Basic wax", ["Cire brillante"] = "Glossy wax", ["Cire céramique"] = "Ceramic wax", ["Cire diamant"] = "Diamond wax",
+	["Buse rouge 15°"] = "Red nozzle 15°", ["Buse jaune 25°"] = "Yellow nozzle 25°", ["Buse verte 40°"] = "Green nozzle 40°", ["Buse blanche 65°"] = "White nozzle 65°", ["Buse turbo"] = "Turbo nozzle",
+	["buse rouge 15°"] = "red nozzle", ["buse jaune 25°"] = "yellow nozzle", ["buse verte 40°"] = "green nozzle", ["buse blanche 65°"] = "white nozzle", ["buse turbo"] = "turbo nozzle",
+	["jet fin et très puissant"] = "thin, very strong jet", ["jet puissant"] = "strong jet", ["jet équilibré"] = "balanced jet", ["jet très large, plus doux"] = "very wide, softer jet", ["large ET puissante"] = "wide AND strong",
+	["Peinture d'origine"] = "Original paint", ["Rouge vif"] = "Bright red", ["Bleu nuit"] = "Midnight blue", ["Vert sapin"] = "Forest green", ["Rose bonbon"] = "Candy pink", ["Orange"] = "Orange",
+	["Turquoise"] = "Turquoise", ["Violet"] = "Purple", ["Gris mat"] = "Matte gray", ["Or"] = "Gold",
+	["couleur du camion"] = "truck color", ["Tablette"] = "Tablet", ["acheter du matériel"] = "buy equipment", ["couleur de ta mousse"] = "your foam color",
+	["déjà en place"] = "already equipped", ["pas encore débloqué : clique pour voir le prix"] = "still locked: click to see the price", ["clique pour prendre"] = "click to equip", ["clique pour ouvrir"] = "click to open",
+	["touche pour prendre"] = "tap to equip",
+	-- notes et saleté
+	["Euh... elle est encore sale !"] = "Uh... it's still dirty!", ["Bof, il reste beaucoup de traces."] = "Meh, there are lots of marks left.", ["C'est correct, merci."] = "It's okay, thanks.",
+	["Très beau travail, merci !"] = "Great job, thank you!", ["Magnifique ! On dirait une voiture neuve !"] = "Gorgeous! It looks brand new!",
+	["Un peu sale"] = "A bit dirty", ["Sale"] = "Dirty", ["Très sale"] = "Very dirty",
+	["M. Martin"] = "Mr. Martin", ["Mme Petit"] = "Mrs. Petit", ["M. Dubois"] = "Mr. Dubois", ["Mme Garcia"] = "Mrs. Garcia", ["M. Moreau"] = "Mr. Moreau", ["Mme Rossi"] = "Mrs. Rossi",
+	-- caractères
+	["Cool"] = "Chill", ["Maniaque"] = "Neat freak", ["Pressé"] = "In a hurry", ["Influenceur"] = "Influencer", ["Collectionneur"] = "Collector", ["Bavard"] = "Chatty",
+	["Salut ! Prends ton temps, je ne suis pas difficile."] = "Hey! Take your time, I'm not picky.", ["Nickel, merci ! T'es au top."] = "Spotless, thanks! You rock.", ["Bon... c'est pas grave, ça roule quand même."] = "Well... no big deal, it still drives.",
+	["Tranquille, y a pas le feu."] = "Easy, there's no rush.", ["Ça sent bon ta mousse !"] = "Your foam smells great!", ["Pas mal du tout !"] = "Not bad at all!",
+	["Bonjour. Je vous préviens : je vérifie TOUT, dans les moindres recoins."] = "Hello. Fair warning: I check EVERYTHING, every little corner.", ["J'ai cherché une trace partout... et je n'ai rien trouvé. Bravo."] = "I looked everywhere for a mark... and found nothing. Bravo.",
+	["Je le savais. Ce n'est pas ce que j'avais demandé."] = "I knew it. That's not what I asked for.", ["Vous avez oublié un coin, là."] = "You missed a spot, there.", ["Je vous regarde..."] = "I'm watching you...", ["Attention aux finitions !"] = "Mind the details!",
+	["Ah, enfin ! J'ai un rendez-vous, il faut faire vite !"] = "Ah, finally! I have a meeting, please be quick!", ["Déjà fini ? Incroyable, je serai à l'heure !"] = "Done already? Amazing, I'll be on time!", ["Bon, je suis en retard maintenant..."] = "Great, now I'm late...",
+	["C'est bientôt fini ?"] = "Almost done?", ["Tic, tac, tic, tac..."] = "Tick, tock, tick, tock...", ["Je dois partir, moi !"] = "I've got to go!",
+	["Coucou ! Je filme tout pour mes abonnés, alors il faut que ce soit BEAU."] = "Hi! I'm filming this for my followers, so make it look GOOD.", ["Oh là là, cette vidéo va exploser !"] = "Oh wow, this video is going to blow up!", ["Je vais devoir couper cette partie au montage..."] = "I'll have to cut that part out...",
+	["Continue, c'est trop satisfaisant !"] = "Keep going, it's so satisfying!", ["Attends, je zoome !"] = "Wait, I'm zooming in!", ["Mes abonnés adorent !"] = "My followers love it!",
+	["Bonjour. Cette voiture, c'est toute ma vie. Traitez-la avec respect."] = "Hello. This car is my whole life. Treat it with respect.", ["Elle est comme au premier jour. J'en ai la larme à l'œil."] = "It's like the day I got it. I'm tearing up.", ["Ma pauvre voiture... je suis déçu."] = "My poor car... I'm disappointed.",
+	["Doucement, elle est précieuse."] = "Gently, it's precious.", ["Vous savez ce que vous faites ?"] = "Do you know what you're doing?", ["Quelle beauté..."] = "What a beauty...",
+	["Ah, vous voilà ! Figurez-vous qu'un pigeon a visé ma voiture ce matin..."] = "Ah, there you are! You won't believe it, a pigeon hit my car this morning...", ["Superbe ! Je vais en parler à tous mes voisins !"] = "Superb! I'll tell all my neighbors!", ["Mon cousin aurait fait mieux, et pourtant, mon cousin..."] = "My cousin would've done better, and my cousin, well...",
+	["Et là, je lui ai dit..."] = "And then I told him...", ["Vous ai-je parlé de mon chat ?"] = "Did I tell you about my cat?", ["Mon voisin va être jaloux !"] = "My neighbor will be so jealous!",
+	-- demandes
+	["Je veux des jantes impeccables."] = "I want spotless rims.", ["Jantes parfaites"] = "Perfect rims", ["Brosse les 4 jantes jusqu'au bout, sans passer l'étape."] = "Brush all 4 rims to the end, don't skip the step.",
+	["Le toit est couvert de crottes d'oiseaux."] = "The roof is covered in bird poop.", ["Toit impeccable"] = "Spotless roof", ["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = "Get the ladder, and scrub the dark spots on the roof longer.",
+	["Il y a plein de moucherons collés sur le capot."] = "There are bugs stuck all over the hood.", ["Capot impeccable"] = "Spotless hood", ["Frotte plus longtemps les taches sombres du capot."] = "Scrub the dark spots on the hood longer.",
+	["L'arrière est vraiment dégoûtant."] = "The back is really disgusting.", ["Arrière impeccable"] = "Spotless back", ["Fais le tour : les taches sombres du coffre sont tenaces."] = "Walk around: the dark spots on the trunk are tough.",
+	["Soignez les bas de caisse, ils sont pleins de boue."] = "Take care of the lower sides, they're full of mud.", ["Bas de caisse propres"] = "Clean lower sides", ["Baisse-toi du regard : la boue sèche est tout en bas."] = "Look down: the dried mud is at the very bottom.",
+	["Ne sautez aucune étape, je le verrai."] = "Don't skip any step, I'll notice.", ["Aucune étape sautée"] = "No step skipped", ["Ne passe pas à l'étape suivante avant la fin."] = "Don't go to the next step before you're done.",
+	["Mes enfants ont mangé des chips partout..."] = "My kids ate chips everywhere...", ["Plus une miette"] = "Not a crumb left", ["Aspire devant, puis passe à l'arrière. Regarde bien les tapis."] = "Vacuum the front, then the back. Check the floor mats.",
+	["Quelqu'un a renversé son café sur les sièges."] = "Someone spilled coffee on the seats.", ["Sièges sans tache"] = "Stain-free seats", ["Frotte chaque tache jusqu'à ce que la mousse disparaisse."] = "Scrub each stain until the foam is gone.",
+	["Le tableau de bord est plein de poussière."] = "The dashboard is full of dust.", ["Zéro poussière"] = "Zero dust", ["N'oublie ni les portes ni les vitres, devant comme derrière."] = "Don't forget the doors and windows, front and back.",
+	["Il faut avoir fini à temps !"] = "You must finish on time!", ["Finir à temps"] = "Finish on time", ["Commence par les grandes surfaces. Le chrono tourne déjà !"] = "Start with the big areas. The clock is ticking!",
+	["Prends la bonne mousse à l'arrière de ton camion avant de commencer."] = "Grab the right foam at the back of your truck before you start.", ["Change de buse à l'arrière de ton camion avant de rincer."] = "Switch nozzle at the back of your truck before rinsing.",
+	["Alors, écoutez-moi bien :"] = "Alright, listen up:", ["Je vous rappelle ce que je veux :"] = "Let me remind you what I want:",
+	-- quartiers, formules, packs
+	["Petite rue"] = "Small street", ["Lotissement"] = "Suburbs", ["Beau quartier"] = "Nice district", ["Quartier chic"] = "Fancy district", ["Villas"] = "Villas", ["Manoir"] = "Manor",
+	["Majesté"] = "Majesty", ["Hypernova Or"] = "Hypernova Gold", ["Familia Break"] = "Familia Wagon", ["Berlina S"] = "Berlina S",
+	["Prestige"] = "Prestige", ["Diamant"] = "Diamond", ["DIAMANT"] = "DIAMOND", ["NORMALE"] = "NORMAL", ["ce que le client demande"] = "what the client asks for", ["tout + lustrage"] = "everything + polish",
+	["Petite caisse"] = "Small crate", ["Grosse caisse"] = "Big crate", ["Coffre-fort"] = "Safe",
+	-- écran
+	["Clients"] = "Clients", ["Améliorer"] = "Upgrade", ["Abandonner"] = "Give up", ["Rentrer chez moi"] = "Go home", ["Étape suivante"] = "Next step", ["LAVER"] = "WASH", ["Choisis ton prochain client"] = "Choose your next client",
+	["J'y vais !"] = "Let's go!", ["bientôt en vente"] = "coming soon", ["Atelier : améliorer"] = "Workshop: upgrade", ["MAINTENANT"] = "NOW", ["APRÈS L'ACHAT"] = "AFTER UPGRADE",
+	["C'est noté !"] = "Got it!", ["Un conseil ?"] = "Any tips?", ["VOITURE TERMINÉE !"] = "CAR DONE!", ["Propreté"] = "Cleanliness", ["Payé"] = "Pay", ["Pourboire"] = "Tip", ["Demandes"] = "Requests", ["Série"] = "Streak", ["Expérience"] = "Experience",
+	["AVANT"] = "BEFORE", ["Client suivant"] = "Next client", ["Tu travailles pour les clients les plus riches de la ville !"] = "You work for the richest clients in town!", ["MAXIMUM"] = "MAX", ["NIVEAU MAX"] = "MAX LEVEL",
+	["Niveau maximum atteint"] = "Max level reached", ["Tu as assez d'argent !"] = "You have enough cash!", ["Passer à l'avant"] = "Move to the front", ["Passer à l'arrière"] = "Move to the back", ["Ranger l'échelle"] = "Put ladder away", ["Sortir l'échelle"] = "Get the ladder",
+	["Premier client !"] = "First client!", ["Va lui parler !"] = "Go talk to them!", ["Pari tenu !"] = "Deal!", ["demande respectée"] = "request fulfilled", ["pas parlé !"] = "didn't talk!", ["1 x 5 étoiles"] = "1 x 5 stars", ["à refaire !"] = "lost!", ["En route..."] = "On the way...",
+	["changer de place"] = "switch seats", ["Ma base"] = "My base", ["LES PLUS GROS LAVEURS"] = "TOP CAR WASHERS", ["Débloquée !"] = "Unlocked!",
+	["Bonjour ! Venez me voir une minute."] = "Hello! Come talk to me for a minute.", ["Merci de m'écouter !"] = "Thanks for listening!",
+	["LAVAGE PREMIUM"] = "PREMIUM WASH", ["BOUTIQUE"] = "SHOP", ["clique ici"] = "click here", ["CLIQUE POUR CHANGER : MOUSSE ET BUSE"] = "CLICK TO SWITCH: FOAM AND NOZZLE", ["LAVAGE AUTO"] = "CAR WASH",
+	["Améliorer mon matériel"] = "Upgrade my gear", ["Établi"] = "Workbench", ["Choisir un client"] = "Choose a client", ["Ordinateur"] = "Computer", ["CLIENTS"] = "CLIENTS", ["3 demandes"] = "3 requests",
+	["MA\nMAISON"] = "MY\nHOUSE", ["Agrandir ma maison"] = "Upgrade my house", ["Maison"] = "House", ["MON\nCAMION"] = "MY\nTRUCK", ["Améliorer mon camion"] = "Upgrade my truck", ["Parler"] = "Talk", ["Client"] = "Client",
+	-- le village
+	["BOULANGERIE"] = "BAKERY", ["CAFÉ DE LA PLACE"] = "SQUARE CAFÉ", ["ÉPICERIE"] = "GROCERY", ["FLEURISTE"] = "FLORIST", ["PIZZERIA"] = "PIZZERIA", ["LIBRAIRIE"] = "BOOKSTORE", ["COIFFEUR"] = "HAIR SALON", ["FROMAGERIE"] = "CHEESE SHOP", ["GLACIER"] = "ICE CREAM", ["OUVERT"] = "OPEN",
+	["Un café, s'il vous plaît !"] = "A coffee, please!", ["Il fait bon aujourd'hui."] = "Lovely weather today.", ["Tu as vu cette voiture ?"] = "Did you see that car?", ["Ha ha ha !"] = "Ha ha ha!", ["Et toi, le travail ?"] = "So, how's work?", ["On prend un dessert ?"] = "Shall we get dessert?",
+	["Et voilà !"] = "Here you go!", ["Ça sera tout ?"] = "Will that be all?", ["J'arrive tout de suite !"] = "I'll be right there!", ["On est bien, ici."] = "It's nice here.", ["Regarde les pigeons !"] = "Look at the pigeons!", ["Mon petit-fils adore ce village."] = "My grandson loves this town.", ["Ah, le soleil..."] = "Ah, the sun...",
+	["Tu viens au marché ?"] = "Coming to the market?", ["Non, c'est pas vrai ?!"] = "No way, really?!", ["Ha ha, trop drôle !"] = "Ha ha, so funny!", ["On se retrouve à 18 h ?"] = "Meet at 6?", ["Le village est animé !"] = "The town is lively!",
+	["Elles sont belles, mes tomates !"] = "Get your lovely tomatoes!", ["Goûtez-moi ça !"] = "Taste this!", ["Un kilo, s'il vous plaît."] = "Two pounds, please.", ["C'est tout frais de ce matin !"] = "Fresh from this morning!", ["Merci, bonne journée !"] = "Thanks, have a nice day!",
+	["Doucement, les enfants !"] = "Careful, kids!", ["Pas sur la route !"] = "Not on the road!", ["Encore cinq minutes !"] = "Five more minutes!", ["À toi !"] = "Your turn!", ["Ouais !"] = "Yeah!", ["Trop fort !"] = "Too good!", ["Passe !"] = "Pass!", ["But !!"] = "Goal!!", ["Attrape !"] = "Catch!", ["Trop bien !"] = "So cool!",
+	["Elles ont soif, mes fleurs !"] = "My flowers are thirsty!", ["Bonjour, voisin !"] = "Hello, neighbor!", ["Quel beau temps !"] = "What nice weather!", ["Vous avez vu ce lavage ?"] = "Did you see that wash?", ["Moi, je veux la même !"] = "I want one like that!", ["Et les enfants, ça va ?"] = "How are the kids?", ["Bonne journée !"] = "Have a nice day!", ["Il paraît qu'il est doué."] = "I hear they're talented.",
+	["Quelle vue !"] = "What a view!", ["On va se baigner ?"] = "Want to go for a swim?", ["Tu as vu ce garage ?"] = "Did you see that garage?", ["J'adore ce quartier."] = "I love this neighborhood.",
+	["Salut !"] = "Hey!", ["Ça va ?"] = "How are you?", ["Oh, ça fait longtemps !"] = "Oh, long time no see!", ["Tu vas au marché ?"] = "Going to the market?", ["Bonjour bonjour !"] = "Hello hello!", ["Quelle belle journée !"] = "What a beautiful day!", ["Et la famille ?"] = "How's the family?", ["On s'appelle !"] = "Call me!", ["Ha ha, sacré toi !"] = "Ha ha, classic you!",
+	["Oh, regarde cette mousse !"] = "Oh, look at that foam!", ["Ça brille !"] = "It's shining!", ["Il est doué, ce laveur !"] = "That washer is good!", ["J'aimerais la même voiture..."] = "I'd love a car like that...", ["C'est satisfaisant à regarder."] = "It's so satisfying to watch.", ["Je devrais laver la mienne."] = "I should wash mine.",
+	["Bonjour !"] = "Hello!", ["Bon courage !"] = "Good luck!", ["Salut, le laveur !"] = "Hey there, washer!",
+}
+
+-- Les phrases à trous, de la plus précise à la plus générale
+L.MODELES = {
+	{ "Prochain quartier : {1}, au niveau {2}. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", "Next district: {1}, at level {2}. The cleaner the car, the more XP and cash you earn." },
+	{ "Je veux cette mousse : {1} !", "I want this foam: {1}!" }, { "Pour le rinçage, prenez la {1}.", "For the rinse, use the {1}." }, { "Rincer : {1}", "Rinse: {1}" },
+	{ "Nouveau quartier : {1} !", "New district: {1}!" }, { "Prime de niveau : {1}", "Level bonus: {1}" }, { "À laver dès le niveau {1}", "Wash it from level {1}" },
+	{ "Coffrets {1} : bientôt en vente", "{1} kits: coming soon" }, { "acheter {1} coffrets : {2} Robux", "buy {1} kits: {2} Robux" }, { "acheter {1} coffrets (Robux)", "buy {1} kits (Robux)" },
+	{ "{1} coffrets", "{1} kits" }, { "{1} coffret", "{1} kit" }, { "paye x{1}", "pays x{1}" }, { "{1} : TERMINÉ", "{1}: DONE" }, { "Raté : {1}", "Missed: {1}" },
+	{ "Pari en cours : + ou - {1} %", "Bet on: + or - {1}%" }, { "Je parie !  (+ ou - {1} %)", "I bet!  (+ or - {1}%)" }, { "+{1} % de paye pour chaque", "+{1}% pay for each" },
+	{ "Il te manque {1}", "You need {1} more" }, { "Acheter : {1}", "Buy: {1}" }, { "Cadeau du jour {1}", "Daily gift {1}" },
+	{ "NIVEAU {1} !", "LEVEL {1}!" }, { "NIVEAU {1} > {2}", "LEVEL {1} > {2}" }, { "NIVEAU {1}", "LEVEL {1}" }, { "Niveau {1}", "Level {1}" },
+	{ "{1} voitures lavées", "{1} cars washed" }, { "Note moyenne : {1}", "Average rating: {1}" }, { "{1} lavages", "{1} washes" }, { "{1} lavage", "{1} wash" }, { "série {1}", "streak {1}" },
+	{ "{1} x 5 étoiles  {2}", "{1} x 5 stars  {2}" }, { "1er sur {1}", "1st of {1}" }, { "2e sur {1}", "2nd of {1}" }, { "3e sur {1}", "3rd of {1}" }, { "{1}e sur {2}", "{1}th of {2}" }, { "{1} gagnés", "{1} earned" },
+	{ "+{1} % d'XP", "+{1}% XP" }, { "+{1} % d'argent", "+{1}% cash" }, { "Pourboire +{1} %", "Tips +{1}%" }, { "Vitesse × {1}", "Speed × {1}" }, { "Zone de {1} cm", "{1} cm area" },
+	{ "Avant : {1} %", "Front: {1}%" }, { "Arrière : {1} %", "Back: {1}%" }, { "{1} • à domicile", "{1} • at your door" },
+	{ "« {1} »", "“{1}”" }, { "•  {1}", "•  {1}" }, { "[E] {1}", "[E] {1}" }, { "{1}  [{2}]", "{1}  [{2}]" }, { "{1} VIP", "{1} VIP" }, { "{1}  (x{2})", "{1}  (x{2})" },
+	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" },
+}
+
+local modeles = {}
+for i, m in L.MODELES do
+	local motif = string.gsub(m[1], "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", m[2] }
+end
+
+-- « 12 500 $ » devient « $12,500 »
+local function argent(s)
+	local signe, chiffres = string.match(s, "^([%+%-]?)(%d[%d ]*) %$$")
+	if signe then return signe .. "$" .. string.gsub(chiffres, " ", ",") end
+	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", ",")) end
+	local part = string.match(s, "^([%+%-]?%d+) %%$")
+	return if part then part .. "%" else nil
+end
+
+local traduire
+local function couper(s, separateur)
+	local morceaux = string.split(s, separateur)
+	for i, m in morceaux do morceaux[i] = traduire(m) end
+	return table.concat(morceaux, separateur)
+end
+
+local cache, nb = {}, 0
+L.manquants = {} -- les textes sans traduction (pour vérifier que rien n'est oublié)
+local function chercher(s)
+	if L.MOTS[s] then return L.MOTS[s] end
+	if string.find(s, "\n", 1, true) then return couper(s, "\n") end
+	if string.find(s, "<", 1, true) then -- on garde les balises de couleur et de taille
+		return (string.gsub(string.gsub(">" .. s .. "<", ">([^<>]+)<", function(m) return ">" .. traduire(m) .. "<" end), "^>(.*)<$", "%1"))
+	end
+	if string.find(s, "  •  ", 1, true) then return couper(s, "  •  ") end
+	local prix = argent(s)
+	if prix then return prix end
+	if not string.find(s, "%a") then return s end
+	for _, m in modeles do
+		local trous = table.pack(string.match(s, m[1]))
+		if trous[1] and trous[1] ~= "" then
+			return (string.gsub(m[2], "{(%d)}", function(k) return traduire(trous[tonumber(k)]) end))
+		end
+	end
+	L.manquants[s] = true
+	return s
+end
+function traduire(s)
+	local t = cache[s]
+	if t then return t end
+	if nb > 3000 then cache, nb = {}, 0 end
+	t = chercher(s)
+	cache[s] = t
+	nb += 1
+	return t
+end
+
+-- Français pour les joueurs dont Roblox est en français, anglais pour tous les autres
+local ok, code = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
+L.anglais = C.LANGUE == "en" or C.LANGUE ~= "fr" and not (ok and string.sub(string.lower(code), 1, 2) == "fr")
+function L.t(s)
+	return if L.anglais then traduire(s) else s
+end
+L.traduire = traduire
+return L
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
      1) Les règles, communes au serveur (qui juge) et à l'écran (qui réagit tout de suite).
      2) Le rendu : boue, mousse qui gonfle, coule et goutte, eau qui perle. Fait sur l'écran de chaque joueur. ]]
 local C = require(script.Parent:WaitForChild("Config"))
@@ -2890,10 +3114,14 @@ local V = {}
 V.__index = V
 local MAX_COULURES = 70
 
-function L.rendu(parent, style, sol, salete, couleur, zones)
+-- detail : 2 = la voiture du joueur sur ordinateur, 1 = sur téléphone, 0 = la voiture d'un autre
+function L.rendu(lavable, style, sol, salete, couleur, zones, detail)
+	local parent = Instance.new("Folder")
+	parent.Name = "Matiere"
+	parent.Parent = lavable
 	local v = setmetatable({
 		parent = parent, points = L.points(style, sol), roues = L.roues(style, sol), salete = salete, couleur = couleur,
-		sol = sol.Position.Y, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
+		sol = sol.Position.Y, detail = detail or 2, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
 	}, V)
 	L.marquer(v.points, zones or "")
 	for i, p in v.points do
@@ -2915,6 +3143,11 @@ function L.rendu(parent, style, sol, salete, couleur, zones)
 		end
 	end
 	return v
+end
+
+-- La voiture est trop loin : on efface tout ce qui était dessiné dessus
+function V:effacer()
+	self.parent:Destroy()
 end
 
 local function vise(p) -- ce que le point doit montrer : boue k, mousse m, film de savon w, gouttes g
@@ -3123,6 +3356,7 @@ function V:peindre(p, vu)
 	-- Petit relief à côté de chaque point : éclat de boue, paquet de mousse ou deuxième goutte
 	local c = p.c
 	local role = if vu.m > 0.3 then "mousse" elseif vu.k > 0.15 and (p.tenace or p.haut < 0.45) then "boue" elseif vu.g > 0.1 then "eau" else nil
+	if self.detail == 0 or self.detail == 1 and role ~= "mousse" then role = nil end
 	if role and not c then
 		c = galet(self.parent, BLANC)
 		p.c = c
@@ -3203,7 +3437,7 @@ function V:peindre(p, vu)
 end
 
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
      O.creer(parent, cle, niveau, cf, echelle) : cf = milieu du dessous de l'objet, l'avant vers +Z, environ 3 de haut ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -3551,7 +3785,7 @@ function O.creer(parent, cle, niveau, cf, echelle)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local P = {}
@@ -3692,7 +3926,7 @@ function P.preparer()
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = {}
@@ -3720,21 +3954,37 @@ end
 ---------------------------------------------------------------
 -- PALMIER, PARASOL
 ---------------------------------------------------------------
-function Q.palmier(parent, cf, h)
+function Q.palmier(parent, cf, h, simple)
 	h = h or 17
-	for k = 0, 3 do
-		colonne(parent, 1.4 - k * 0.14, h / 4 + 0.4, cf * CFrame.new(math.sin(k * 0.5) * 0.9, h / 4 * (k + 0.5), 0), rgb(150, 122, 90), M.Wood)
+	local penche = (cf.Position.X * 0.37) % 1.4 - 0.7
+	local bas = Vector3.zero
+	for k = 1, 5 do -- tronc fin, courbé, un peu évasé au pied
+		local t = k / 5
+		local haut = Vector3.new(math.sin(t * 1.5) * penche * 2.2, h * t, 0)
+		bloc(parent, Vector3.new((haut - bas).Magnitude + 0.25, 1.25 - t * 0.5, 1.25 - t * 0.5), cf * CFrame.lookAt((bas + haut) / 2, haut, Vector3.xAxis) * FACE, rgb(158, 134, 104):Lerp(rgb(124, 100, 74), k % 2 * 0.5), M.Wood, "Cylinder")
+		bas = haut
 	end
-	local tete = cf * CFrame.new(0.95, h, 0)
-	for k = 0, 7 do
-		local tour = tete * CFrame.Angles(0, k * math.pi / 4 + h, 0)
-		local couleur = if k % 2 == 0 then VERT else rgb(92, 142, 62)
-		for s = 0, 1 do
-			local feuille = bloc(parent, Vector3.new(1.7 - s * 0.6, 0.14, 4), tour * CFrame.new(0, 0.5 - s * 0.75, 1.8 + s * 3.3) * CFrame.Angles(math.rad(-8 + s * 34), 0, 0), couleur, M.LeafyGrass)
-			feuille.CanCollide = false
+	local tete = cf * CFrame.new(bas)
+	local nb = if simple then 7 else 11
+	for k = 0, nb - 1 do -- grandes palmes qui montent puis retombent
+		local tour = tete * CFrame.Angles(0, k * math.pi * 2 / nb + h, 0)
+		local couleur = (if k % 2 == 0 then VERT else rgb(92, 142, 62)):Lerp(rgb(166, 176, 86), k % 3 * 0.1)
+		local ici, pente = Vector3.new(0, 0.3, 0), 0.62 - k % 3 * 0.22
+		for s = 0, 3 do
+			local long = 2.5 - s * 0.15
+			local bout = ici + Vector3.new(0, math.sin(pente) * long, math.cos(pente) * long)
+			local place = tour * CFrame.lookAt((ici + bout) / 2, bout)
+			local large = ({ 1.1, 1.7, 1.35, 0.7 })[s + 1]
+			for _, c in if simple then { 0 } else { -1, 1 } do -- deux pans en V, comme une vraie palme
+				local feuille = bloc(parent, Vector3.new(if c == 0 then large else large * 0.62, 0.08, long + 0.35), place * CFrame.Angles(0, 0, c * 0.5) * CFrame.new(c * large * 0.28, 0, 0), couleur:Lerp(rgb(44, 88, 38), if c == 1 then 0.18 else 0), M.LeafyGrass)
+				feuille.CanCollide = false
+				feuille.CastShadow = c ~= 1
+			end
+			ici = bout
+			pente -= 0.52
 		end
 	end
-	bloc(parent, Vector3.new(1.6, 1.6, 1.6), tete, rgb(120, 92, 60), M.Wood, "Ball")
+	for k = 0, 2 do bloc(parent, Vector3.new(0.75, 0.75, 0.75), tete * CFrame.new(math.cos(k * 2.1) * 0.55, -0.35, math.sin(k * 2.1) * 0.55), rgb(116, 84, 52), M.Wood, "Ball") end
 end
 local palmier = Q.palmier
 
@@ -3891,11 +4141,12 @@ local VOISINES = {
 }
 
 -- Trois villas mitoyennes avec leurs jardins. cf = milieu, façades vers +Z
-function Q.rangee(parent, cf, depart)
+function Q.rangee(parent, cf, depart, socle)
 	for k = 0, 2 do
 		local v = VOISINES[(depart + k) % #VOISINES + 1]
 		local place = cf * CFrame.new((k - 1) * 40, 0, if k == 1 then 3 else 0)
 		Q.villa(parent, place, v)
+		A.silhouette(socle, place * CFrame.new(0, 0, -1), v.l - 1, v.etages * ETAGE - 1, 25, C.RGB(v.mur))
 		local p = poseur(parent, place)
 		p(39.6, 0.24, 36, 0, 0.12, 18, rgb(228, 216, 194), M.Limestone)
 		p(13, 0.28, 24, 9, 0.16, 20, rgb(104, 150, 66), M.Grass)
@@ -3904,7 +4155,7 @@ function Q.rangee(parent, cf, depart)
 		p(5, 0.54, 19, -3, 0.22, 20, rgb(52, 178, 214), M.Glass).Reflectance = 0.2
 		p(20, 2.2, 1, 9, 1.1, 35, C.RGB(v.mur), M.Limestone)
 		p(20, 0.16, 0.2, 9, 1.9, 35.6, LED, M.Neon)
-		palmier(parent, place * CFrame.new(12, 0, 24), 15 + k * 2)
+		palmier(parent, place * CFrame.new(12, 0, 24), 15 + k * 2, true)
 		for s = 0, 2 do
 			bloc(parent, Vector3.new(2.6, 2.6, 2.6), place * CFrame.new(5 + s * 4.6, 1, 32.4), VERT, M.LeafyGrass, "Ball")
 		end
@@ -3912,61 +4163,67 @@ function Q.rangee(parent, cf, depart)
 end
 
 ---------------------------------------------------------------
--- LA VIEILLE BARAQUE (niveau 1)
+-- LE CABANON DE PLAGE (niveau 1) : petit, mais on a tout de suite envie d'y habiter
 ---------------------------------------------------------------
-function Q.baraque(parent, cf)
+function Q.cabanon(parent, cf)
 	local p = poseur(parent, cf)
-	local sale, brique, rouille = rgb(158, 146, 122), rgb(142, 84, 64), rgb(132, 86, 60)
-	p(28, 9, 20, 0, 4.5, -10, sale, M.Concrete)
-	p(28.3, 1.4, 20.3, 0, 0.7, -10, rgb(98, 92, 78), M.Mud)
-	-- Enduit tombé, fissures
-	for _, t in { { 5, 3, -9, 2.8 }, { 3.4, 4.4, 4.4, 6 }, { 4.6, 2, 11, 1.8 }, { 2.4, 2.6, -12.4, 7 } } do
-		p(t[1], t[2], 0.2, t[3], t[4], 0.02, brique, M.Brick)
+	local blanc, bleu, bois = rgb(246, 243, 236), rgb(38, 150, 172), rgb(178, 134, 92)
+	p(29, 0.7, 27, 0, 0.35, -6.5, rgb(196, 160, 118), M.WoodPlanks) -- terrasse sur toute la façade
+	for k = 0, 8 do p(29, 0.03, 0.08, 0, 0.71, 0.5 + k * 0.8, rgb(140, 106, 74), M.Wood).CanCollide = false end
+	p(24, 9, 16, 0, 5.2, -11, blanc, M.WoodPlanks)
+	for k = 0, 8 do p(24.1, 0.07, 16.1, 0, 1.5 + k, -11, rgb(214, 210, 200), M.Wood) end -- lames de bardage
+	for _, x in { -11.9, 11.9 } do p(0.6, 9.2, 0.6, x, 5.2, -3, bleu, M.Wood) end
+	-- Toit à deux pentes, débordant sur la terrasse
+	for _, s in { -1, 1 } do
+		p(15.2, 0.5, 25, s * 6.7, 12.1, -7, rgb(74, 88, 98), M.RoofShingles, nil, CFrame.Angles(0, 0, -s * 0.42))
+		p(15.2, 0.6, 0.35, s * 6.7, 12.05, 5.6, blanc, M.Wood, nil, CFrame.Angles(0, 0, -s * 0.42))
+		p(0.55, 9, 0.55, s * 11.6, 5, 4.6, blanc, M.Wood) -- poteaux de la terrasse
 	end
-	for k = 0, 3 do
-		p(0.12, 2.4, 0.2, -4 + k * 0.5 * (-1) ^ k, 2.4 + k * 1.7, 0.03, rgb(58, 54, 48), M.Slate, nil, CFrame.Angles(0, 0, 0.35 * (-1) ^ k))
+	p(24, 0.5, 0.5, 0, 9.4, 4.6, blanc, M.Wood)
+	for k = 0, 8 do -- les pignons : des lames de bois de plus en plus courtes, sous la pente du toit
+		local y = 9.95 + k * 0.5
+		local large = 2 * (14.8 - y - 0.25) / 0.4466
+		if large > 0.6 then p(math.min(24, large), 0.5, 16, 0, y, -11, if k % 2 == 0 then blanc else rgb(232, 229, 221), M.WoodPlanks) end
 	end
-	-- Toit en tôle rouillée, de travers, avec une bâche
-	for k = 0, 6 do
-		p(4.5, 0.25, 23, -13 + k * 4.35, 9.5 + (k % 3) * 0.16, -9.6, if k % 2 == 0 then rouille else rgb(120, 112, 104), M.CorrodedMetal, nil, CFrame.Angles(math.rad(5), 0, math.rad((k % 3 - 1) * 2.4)))
+	-- Porte vitrée, deux fenêtres à volets turquoise, jardinières
+	p(4.4, 7.6, 0.3, 0, 4.5, -2.9, blanc, M.Wood)
+	p(3.6, 6.8, 0.3, 0, 4.4, -2.8, bleu, M.Wood)
+	p(2.5, 3.6, 0.32, 0, 5.4, -2.76, VITRE, M.Glass).Reflectance = 0.25
+	p(0.2, 0.7, 0.2, 1.4, 4.2, -2.5, OR, M.Metal)
+	for _, s in { -1, 1 } do
+		p(5, 4.4, 0.3, s * 7, 5.6, -2.9, blanc, M.Wood)
+		p(4.4, 3.8, 0.32, s * 7, 5.6, -2.86, VITRE, M.Glass).Reflectance = 0.25
+		p(0.16, 3.8, 0.36, s * 7, 5.6, -2.84, blanc, M.Wood)
+		p(4.4, 0.16, 0.36, s * 7, 5.6, -2.84, blanc, M.Wood)
+		for _, d in { -1, 1 } do p(1.1, 4.4, 0.25, s * 7 + d * 3.1, 5.6, -2.75, bleu, M.WoodPlanks) end
+		p(4.8, 0.8, 0.9, s * 7, 3, -2.4, bois, M.Wood)
+		for k = -2, 2 do bloc(parent, Vector3.new(0.95, 0.95, 0.95), cf * CFrame.new(s * 7 + k * 0.85, 3.6, -2.4), if k % 2 == 0 then rgb(236, 92, 128) else VERT, M.LeafyGrass, "Ball").CanCollide = false end
 	end
-	p(8, 0.2, 9, 5, 10.35, -5, rgb(46, 96, 168), M.Fabric, nil, CFrame.Angles(math.rad(6), 0.2, 0.03))
-	for _, x in { 2.5, 7.5 } do
-		p(1.5, 1.5, 1.5, x, 11, -3.4, NOIR, M.Rubber, "Ball")
+	-- Guirlande lumineuse, table, fauteuils, hamac, planches de surf
+	for k = 0, 10 do
+		local x = -11 + k * 2.2
+		p(0.34, 0.34, 0.34, x, 8.9 - math.sin(k * math.pi / 5) ^ 2 * 0.7, 4.6, LED, M.Neon, "Ball").CastShadow = false
 	end
-	-- Fenêtre condamnée, fenêtre cassée, porte de travers
-	p(5, 4, 0.3, -8.6, 5.2, 0.1, rgb(40, 40, 44))
-	for k = 0, 2 do
-		p(6, 0.8, 0.2, -8.6, 4 + k * 1.3, 0.35, rgb(140, 108, 74), M.WoodPlanks, nil, CFrame.Angles(0, 0, (k - 1) * 0.16))
+	colonne(parent, 2.6, 0.2, cf * CFrame.new(-6.5, 2.9, 1.4), bois, M.Wood)
+	colonne(parent, 0.35, 2.2, cf * CFrame.new(-6.5, 1.8, 1.4), NOIR, M.Metal)
+	for _, s in { -1, 1 } do
+		p(2, 0.4, 2, -6.5 + s * 2.8, 1.9, 1.4, blanc, M.Fabric)
+		p(0.35, 2.2, 2, -6.5 + s * 3.8, 2.8, 1.4, bois, M.Wood)
+		p(1.8, 1.1, 1.8, -6.5 + s * 2.8, 1.2, 1.4, bois, M.Wood)
 	end
-	p(4.4, 4, 0.3, 9, 5.2, 0.1, rgb(52, 58, 62), M.Glass)
-	p(0.2, 4.2, 0.4, 9.5, 5.2, 0.2, BLANC, nil, nil, CFrame.Angles(0, 0, 0.12))
-	p(4.2, 7.4, 0.3, 1.2, 3.8, 0.1, rgb(46, 40, 36))
-	p(3.7, 7, 0.25, 1.5, 3.6, 0.6, rgb(104, 82, 62), M.WoodPlanks, nil, CFrame.Angles(0, math.rad(-14), math.rad(4)))
-	p(0.2, 6, 0.2, -11, 13, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
-	p(3, 0.15, 0.15, -11.8, 15.4, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
-	-- Bazar : sacs-poubelle, frigo couché, cartons, pneus, mauvaises herbes, clôture cassée
-	for k = 0, 4 do
-		p(2.3, 2.3, 2.3, -13 + k * 1.5, 0.8, 3 + (k % 2) * 1.4, NOIR, M.Fabric, "Ball")
+	for k = 0, 6 do p(1.05, 0.12, 2.3, 4.4 + k, 3.6 - math.sin(k * math.pi / 6) * 1.1, 2, if k % 2 == 0 then rgb(244, 240, 230) else bleu, M.Fabric, nil, CFrame.Angles(0, 0, (k - 3) * 0.16)) end
+	for k, c in { rgb(244, 128, 72), rgb(64, 186, 196), rgb(248, 206, 84) } do
+		p(0.24, 8.4, 1.9, 12.7 + k * 0.42, 4.8, -5.5 - k * 2, c, M.SmoothPlastic, nil, CFrame.Angles(0, 0, -0.1))
+		p(0.26, 8.4, 0.16, 12.7 + k * 0.42, 4.8, -5.5 - k * 2, blanc, M.SmoothPlastic, nil, CFrame.Angles(0, 0, -0.1))
 	end
-	p(5.4, 2.6, 2.6, 11, 1.3, 4, rgb(206, 204, 192), M.CorrodedMetal, nil, CFrame.Angles(0, 0.3, 0))
-	p(2, 1.8, 2, 6.2, 0.9, 3.4, rgb(170, 132, 90), M.Cardboard, nil, CFrame.Angles(0, 0.6, 0))
-	for k = 0, 2 do
-		colonne(parent, 2.7, 0.85, cf * CFrame.new(-6, 0.5 + k * 0.85, 9) * CFrame.new(k * 0.3, 0, 0), NOIR, M.Rubber)
+	-- Jardin : pelouse, pas japonais, massifs
+	p(33, 0.24, 26, 0, 0.12, 20, rgb(104, 150, 66), M.Grass)
+	for k = 0, 5 do colonne(parent, 2.7, 0.12, cf * CFrame.new(math.sin(k * 1.3) * 0.8, 0.28, 9 + k * 3.6), rgb(222, 212, 192), M.Limestone) end
+	for _, s in { -1, 1 } do
+		for k = 0, 4 do bloc(parent, Vector3.new(2, 2, 2), cf * CFrame.new(s * (3.6 + k * 2.2), 0.9, 8.8), if k % 2 == 0 then VERT else rgb(236, 122, 150), M.LeafyGrass, "Ball").CanCollide = false end
 	end
-	for k = 0, 15 do
-		p(0.3, 1 + (k * 7) % 3 * 0.6, 0.3, -15 + (k * 17) % 31, 0.7, 6 + (k * 11) % 22, rgb(150, 140, 74), M.Grass, nil, CFrame.Angles(0.2, k, 0.25)).CanCollide = false
-	end
-	for k = 0, 8 do
-		if k ~= 4 and k ~= 6 then
-			p(0.9, 2.8, 0.25, -16 + k * 3.4, 1.3, 30, rgb(130, 112, 90), M.WoodPlanks, nil, CFrame.Angles(0, 0, math.rad((k * 37) % 26 - 13)))
-		end
-	end
-	-- Arbre mort
-	colonne(parent, 1.2, 9, cf * CFrame.new(-17, 4.5, 14), rgb(104, 88, 74), M.Wood)
-	for k = 0, 3 do
-		p(0.4, 5, 0.4, -17 + math.cos(k * 1.7) * 1.6, 9.5, 14 + math.sin(k * 1.7) * 1.6, rgb(104, 88, 74), M.Wood, nil, CFrame.Angles(math.sin(k * 1.7) * 0.7, 0, -math.cos(k * 1.7) * 0.7))
-	end
+	palmier(parent, cf * CFrame.new(-13, 0, 24), 16)
+	palmier(parent, cf * CFrame.new(-15, 0, 12), 13)
 end
 
 function Q.piscine(parent, cf, l, prof)
@@ -4031,20 +4288,39 @@ local function yacht(parent, cf)
 end
 
 -- z = position de la rue des bases ; xs = centre de chaque terrain ; ecart entre deux terrains
-function Q.paysage(parent, z, xs, ecart)
+function Q.paysage(parent, z, xs, ecart, socle)
 	local largeur = #xs * ecart + 160
-	local p = poseur(parent, CFrame.new(0, 0, z))
+	local p = poseur(socle, CFrame.new(0, 0, z)) -- toujours chargé
 	-- Sol, promenade, route claire
 	p(largeur, 2, 472, 0, -1, -94, rgb(112, 152, 72), M.Grass)
 	p(largeur, 0.3, 24, 0, 0.02, 56, rgb(74, 74, 80), M.Asphalt)
 	for _, zt in { 41, 71 } do
 		p(largeur, 0.5, 6, 0, 0.05, zt, rgb(236, 226, 206), M.Limestone)
 	end
-	for x = -largeur / 2 + 10, largeur / 2 - 10, 22 do
-		p(9, 0.1, 0.5, x, 0.16, 56, BLANC)
+	-- Le boulevard : terre-plein fleuri avec palmiers, voies marquées, trottoirs à motifs, lampadaires
+	p(largeur, 0.7, 3.4, 0, 0.3, 56, rgb(240, 234, 220), M.Limestone)
+	p(largeur, 0.74, 2.7, 0, 0.32, 56, rgb(104, 150, 66), M.Grass)
+	for _, z1 in { 44.9, 67.1 } do p(largeur, 0.06, 0.35, 0, 0.17, z1, BLANC).CanCollide = false end
+	local rueQ = poseur(parent, CFrame.new(0, 0, z))
+	for x = -largeur / 2 + 12, largeur / 2 - 12, 24 do
+		local k = (x + largeur / 2) // 24
+		for d = 0, 3 do
+			bloc(parent, Vector3.one * (1.3 + d % 2 * 0.3), CFrame.new(x + 6 + d * 2.6, 1, z + 56 + (d % 2 - 0.5) * 0.6), ({ rgb(236, 92, 128), VERT, rgb(250, 205, 70), rgb(178, 96, 200) })[(k + d) % 4 + 1], M.LeafyGrass, "Ball").CanCollide = false
+		end
+		if k % 2 == 0 then palmier(parent, CFrame.new(x, 0.6, z + 56), 18 + k % 3, true) end
+		for _, zt in { 41, 71 } do rueQ(5, 0.06, 6, x, 0.31, zt, rgb(214, 196, 166), M.Pavement).CanCollide = false end
+	end
+	for x = -largeur / 2 + 35, largeur / 2 - 35, 55 do -- lampadaires à double tête
+		for _, zt in { 43.2, 68.8 } do
+			local l = CFrame.new(x, 0.3, z + zt)
+			colonne(parent, 0.9, 0.8, l * CFrame.new(0, 0.4, 0), NOIR, M.Metal)
+			colonne(parent, 0.34, 13, l * CFrame.new(0, 6.5, 0), NOIR, M.Metal)
+			rueQ(0.3, 0.25, 5, x, 13.2, zt, NOIR, M.Metal)
+			for _, s in { -1, 1 } do rueQ(0.7, 0.14, 1.7, x, 13.02, zt + s * 1.9, LED, M.Neon).CastShadow = false end
+		end
 	end
 	for x = -largeur / 2 + 30, largeur / 2 - 30, 55 do
-		palmier(parent, CFrame.new(x, 0, z + 73.5), 17)
+		palmier(parent, CFrame.new(x, 0, z + 73.5), 17, true)
 	end
 	-- Derrière les villas : grande haie, puis l'avenue au pied des tours
 	p(largeur, 8, 4, 0, 4, -62, rgb(66, 112, 50), M.LeafyGrass)
@@ -4063,9 +4339,9 @@ function Q.paysage(parent, z, xs, ecart)
 	-- Villas mitoyennes : à gauche et à droite de chaque joueur, et en face
 	for i = 0, #xs do
 		local x = (xs[i] or xs[1] - ecart) + ecart / 2 - 6
-		Q.rangee(parent, CFrame.new(x, 0, z - 16), i * 3)
+		Q.rangee(parent, CFrame.new(x, 0, z - 16), i * 3, socle)
 		if i > 0 and i < #xs then
-			Q.rangee(parent, CFrame.new(x, 0, z + 112) * CFrame.Angles(0, math.pi, 0), i * 3 + 1)
+			Q.rangee(parent, CFrame.new(x, 0, z + 112) * CFrame.Angles(0, math.pi, 0), i * 3 + 1, socle)
 		end
 	end
 	-- En face de chaque joueur : la plage, ouverte sur la mer et la ville
@@ -4076,10 +4352,24 @@ function Q.paysage(parent, z, xs, ecart)
 			parasol(parent, place * CFrame.new(0, 0, -4), if k == 0 then BLANC else rgb(38, 170, 190))
 			transat(parent, place * CFrame.new(-2.6, 0, 0))
 			transat(parent, place * CFrame.new(2.6, 0, 0))
-			palmier(parent, plage * CFrame.new(k * 30 + 12, 0, 92), 14 + k * 2)
+			palmier(parent, plage * CFrame.new(k * 30 + 12, 0, 92), 14 + k * 2, true)
 		end
+		-- Cabane des sauveteurs, planches de surf, filet de volley
+		local s = poseur(parent, plage * CFrame.new(-44, 0, 118) * CFrame.Angles(0, math.pi + 0.25, 0))
+		for _, dx in { -2.6, 2.6 } do for _, dz in { -2.2, 2.2 } do s(0.4, 6, 0.4, dx, 3, dz, BLANC, M.Wood) end end
+		s(8, 0.4, 7.4, 0, 6, 0, rgb(206, 176, 134), M.WoodPlanks)
+		s(5.6, 5, 4.6, 0, 8.6, -0.6, rgb(38, 170, 190), M.WoodPlanks)
+		s(3.6, 2.2, 0.2, 0, 9, 1.75, VITRE, M.Glass)
+		s(8, 0.4, 7.6, 0, 11.5, 0, rgb(244, 128, 72), M.WoodPlanks, nil, CFrame.Angles(0.12, 0, 0))
+		for k = 0, 6 do s(2.2, 0.2, 0.6, 0, 0.6 + k * 0.85, 8.4 - k * 0.7, BLANC, M.Wood) end
+		for k, c in { rgb(248, 206, 84), rgb(236, 92, 128), BLANC } do s(1.6, 7, 0.24, 5 + k * 1.9, 3.3, 0, c, M.SmoothPlastic, nil, CFrame.Angles(0.12, 0, 0)) end
+		local v = poseur(parent, plage * CFrame.new(44, 0, 118))
+		for _, dx in { -7, 7 } do v(0.35, 7, 0.35, dx, 3.5, 0, BLANC, M.Wood) end
+		for k = 0, 3 do v(14, 0.08, 0.08, 0, 4 + k * 0.8, 0, NOIR, M.Fabric).CanCollide = false end
+		for k = -6, 6 do v(0.08, 2.5, 0.08, k * 1.08, 5.2, 0, NOIR, M.Fabric).CanCollide = false end
+		v(1.1, 1.1, 1.1, 3, 0.7, 3, rgb(250, 240, 200), nil, "Ball")
 		if i % 2 == 0 then
-			yacht(parent, CFrame.new(x - 40, -1.4, z + 260) * CFrame.Angles(0, 1.1, 0))
+			yacht(socle, CFrame.new(x - 40, -1.4, z + 260) * CFrame.Angles(0, 1.1, 0))
 		end
 	end
 	-- Gratte-ciel : de l'autre côté de la mer, et derrière les villas
@@ -4087,11 +4377,11 @@ function Q.paysage(parent, z, xs, ecart)
 	local n = 0
 	for x = -largeur / 2 + 60, largeur / 2 - 60, 74 do
 		n += 1
-		tour(parent, CFrame.new(x, 0, z + 745 + (n * 37) % 50) * CFrame.Angles(0, math.pi, 0), (n * 3) % 4, 130 + (n * 53) % 130 + (if n % 8 == 0 then 130 else 0), n)
+		tour(socle, CFrame.new(x, 0, z + 745 + (n * 37) % 50) * CFrame.Angles(0, math.pi, 0), (n * 3) % 4, 130 + (n * 53) % 130 + (if n % 8 == 0 then 130 else 0), n)
 	end
 	for x = -largeur / 2 + 90, largeur / 2 - 90, 96 do
 		n += 1
-		tour(parent, CFrame.new(x, 0, z - 230 - (n * 31) % 60), if n % 3 == 0 then 1 else 3, 90 + (n * 47) % 110, n)
+		tour(socle, CFrame.new(x, 0, z - 230 - (n * 31) % 60), if n % 3 == 0 then 1 else 3, 90 + (n * 47) % 110, n)
 	end
 end
 
@@ -4105,7 +4395,7 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
      V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -4178,13 +4468,14 @@ local function toiture(parent, cf, l, h, prof, tuile, mur)
 	p(2.2, 6, 2.2, l * 0.3, h + 6, -demi - 2.5, rgb(160, 104, 82), M.Brick)
 end
 
-function V.maison(parent, cf, l, n)
+function V.maison(parent, cf, l, n, socle)
 	local p = poseur(parent, cf)
 	local mur, volet = ENDUITS[n % #ENDUITS + 1], VOLETS[n % #VOLETS + 1]
 	local h, prof = if n % 3 == 0 then 13 else 19, 22
 	p(l, h, prof, 0, h / 2, -prof / 2, mur, if n % 4 == 0 then M.Limestone else M.Plaster)
 	p(l + 0.1, 1.3, prof + 0.2, 0, 0.65, -prof / 2, rgb(150, 144, 134), M.Slate)
 	toiture(parent, cf, l, h, prof, TUILES[n % #TUILES + 1], mur)
+	if socle then A.silhouette(socle, cf, l, h, prof, mur, TUILES[n % #TUILES + 1]) end
 	for _, s in { -1, 1 } do -- chaînes d'angle en pierre
 		p(1.1, h, 0.4, s * (l / 2 - 0.5), h / 2, 0.05, PIERRE, M.Limestone)
 	end
@@ -4228,13 +4519,14 @@ local COMMERCES = {
 	{ nom = "FLEURISTE", couleur = rgb(186, 84, 132) }, { nom = "PIZZERIA", couleur = rgb(190, 62, 42) }, { nom = "LIBRAIRIE", couleur = rgb(46, 78, 126) },
 	{ nom = "COIFFEUR", couleur = rgb(52, 56, 68) }, { nom = "FROMAGERIE", couleur = rgb(206, 150, 50) }, { nom = "GLACIER", couleur = rgb(70, 160, 176) },
 }
-function V.commerce(parent, cf, l, n, lequel)
+function V.commerce(parent, cf, l, n, lequel, socle)
 	local p = poseur(parent, cf)
 	local o = COMMERCES[lequel]
 	local mur, volet = ENDUITS[(n * 3) % #ENDUITS + 1], VOLETS[(n * 2) % #VOLETS + 1]
 	local h, prof = if n % 2 == 0 then 19 else 21, 22
 	p(l, h, prof, 0, h / 2, -prof / 2, mur, M.Plaster)
 	toiture(parent, cf, l, h, prof, TUILES[(n + 1) % #TUILES + 1], mur)
+	A.silhouette(socle, cf, l, h, prof, mur, TUILES[(n + 1) % #TUILES + 1])
 	-- Devanture en bois peint, vitrine éclairée, porte, enseigne
 	p(l - 1, 9.6, 0.5, 0, 4.8, 0.1, o.couleur, M.WoodPlanks)
 	p(l * 0.56, 6, 0.3, -l * 0.16, 4.4, 0.3, rgb(255, 226, 170), M.Neon).Transparency = 0.35
@@ -4411,14 +4703,14 @@ function V.centre(i, n)
 	return (i - (n + 1) / 2) * V.ECART
 end
 
-function V.construire(parent, n, largeur)
+function V.construire(parent, n, largeur, socle)
 	-- Côté clients : deux maisons mitoyennes entre chaque client
 	for i = 1, n + 1 do
 		local x = V.centre(i, n)
 		for k = 0, 1 do
 			local l = if k == 0 then 34 else 32
 			local cf = CFrame.new(x + (if k == 0 then -71 else -38), 0, if (i + k) % 2 == 0 then -6 else -10)
-			local xp, sens = V.maison(parent, cf, l, i * 2 + k)
+			local xp, sens = V.maison(parent, cf, l, i * 2 + k, socle)
 			if (i + k) % 3 == 0 then
 				scene(cf * CFrame.new(xp + sens * 10, 0, 6), "arrose", { { 0, 0, 0, "debout" } }, { "Elles ont soif, mes fleurs !", "Bonjour, voisin !", "Quel beau temps !" })
 			elseif (i + k) % 3 == 1 then
@@ -4427,22 +4719,22 @@ function V.construire(parent, n, largeur)
 		end
 	end
 	-- En face : commerces, placette, commerce…
-	bloc(parent, Vector3.new(largeur, 0.5, 11), CFrame.new(0, 0.03, 83.5), rgb(196, 184, 164), M.Cobblestone)
+	bloc(socle, Vector3.new(largeur, 0.5, 11), CFrame.new(0, 0.03, 83.5), rgb(196, 184, 164), M.Cobblestone)
 	for i = 1, n do
 		local place = CFrame.new(V.centre(i, n), 0, V.FACADES) * DEMI_TOUR
 		for k = 0, 2 do
-			V.commerce(parent, place * CFrame.new(-28 + k * 27, 0, 0), 27, i * 3 + k, if i % 4 == 0 and k == 0 then 2 else ({ 1, 3, 4, 5, 6, 7, 8, 9 })[(i * 3 + k) % 8 + 1])
+			V.commerce(parent, place * CFrame.new(-28 + k * 27, 0, 0), 27, i * 3 + k, if i % 4 == 0 and k == 0 then 2 else ({ 1, 3, 4, 5, 6, 7, 8, 9 })[(i * 3 + k) % 8 + 1], socle)
 		end
-		V.maison(parent, place * CFrame.new(-59, 0, 0), 34, i * 5 + 1)
+		V.maison(parent, place * CFrame.new(-59, 0, 0), 34, i * 5 + 1, socle)
 		local p = place * CFrame.new(49, 0, 0)
 		bloc(parent, Vector3.new(49, 0.5, 44), p * CFrame.new(0, 0.05, -18), rgb(204, 192, 170), M.Cobblestone)
 		for _, s in { -1, 1 } do arbre(parent, p * CFrame.new(s * 20, 0.2, -18), i + s) end
 		PLACES[i % 4](parent, p * CFrame.new(0, 0.3, 0))
-		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3) -- la place est fermée au fond
+		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3, socle) -- la place est fermée au fond
 	end
 	-- La chaussée : caniveaux, réparations, plaques d'égout
 	local usure = Random.new(12)
-	for _, z in { 45.4, 70.6 } do bloc(parent, Vector3.new(largeur, 0.05, 0.9), CFrame.new(0, 0.165, z), rgb(112, 110, 106), M.Concrete) end
+	for _, z in { 45.4, 70.6 } do bloc(socle, Vector3.new(largeur, 0.05, 0.9), CFrame.new(0, 0.165, z), rgb(112, 110, 106), M.Concrete) end
 	for i = 1, n do
 		local x = V.centre(i, n)
 		for k = 1, 5 do
@@ -4466,7 +4758,7 @@ function V.construire(parent, n, largeur)
 			bloc(parent, Vector3.new(5.5, 0.06, 1.9), CFrame.new(x + 34, 0.2, 47 + k * 3.7), BLANC)
 		end
 	end
-	bloc(parent, Vector3.new(largeur, 0.06, 0.3), CFrame.new(0, 0.18, 63.4), BLANC) -- places de parking
+	bloc(socle, Vector3.new(largeur, 0.06, 0.3), CFrame.new(0, 0.18, 63.4), BLANC) -- places de parking
 end
 
 -- Maison habitée posée sur un terrain où personne ne travaille : jamais de trou dans la rue
@@ -4518,7 +4810,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX20"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX14"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX22"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX15"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -4587,6 +4879,23 @@ end
 local rue = Instance.new("Folder")
 rue.Name = "Rue"
 rue.Parent = workspace
+-- Ce qui reste toujours chargé : le sol et l'horizon. Tout le reste n'est envoyé que près du joueur (téléphones).
+local socle = Instance.new("Model")
+socle.Name = "Socle"
+socle.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+socle.Parent = workspace
+-- Le chantier, la maison et le camion d'un joueur sont toujours complets sur SON écran
+local function dossierDe(joueur, m)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	m:AddPersistentPlayer(joueur)
+	return m
+end
+-- Avant un trajet : on charge déjà l'endroit où il arrive
+local function precharger(joueur, position)
+	task.spawn(function()
+		pcall(function() joueur:RequestStreamAroundAsync(position, 6) end)
+	end)
+end
 local chantiers = Instance.new("Folder")
 chantiers.Name = "Chantiers"
 chantiers.Parent = workspace
@@ -4598,15 +4907,15 @@ local ECART, ECART_BASES, LOIN = 150, 220, 12000
 local largeur = C.NOMBRE_TERRAINS * ECART + 160
 do
 	local z0 = 0
-	A.bloc(rue, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
-	A.bloc(rue, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+	A.bloc(socle, Vector3.new(largeur, 2, 300), CFrame.new(0, -1, z0 + 20), Color3.fromRGB(92, 128, 62), Enum.Material.Grass)
+	A.bloc(socle, Vector3.new(largeur, 0.3, 26), CFrame.new(0, 0.02, z0 + 58), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
 	for _, z in { 41.5, 74.5 } do
-		A.bloc(rue, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
+		A.bloc(socle, Vector3.new(largeur, 0.5, 7), CFrame.new(0, 0.05, z0 + z), Color3.fromRGB(184, 182, 178), Enum.Material.Pavement)
 	end
 	for x = -largeur / 2 + 10, largeur / 2 - 10, 18 do
 		A.bloc(rue, Vector3.new(8, 0.1, 0.5), CFrame.new(x, 0.16, z0 + 53.2), Color3.fromRGB(236, 236, 230))
 	end
-	V.construire(rue, C.NOMBRE_TERRAINS, largeur)
+	V.construire(rue, C.NOMBRE_TERRAINS, largeur, socle)
 end
 
 local terrains, centres = {}, {}
@@ -4623,12 +4932,12 @@ for i = 1, C.NOMBRE_TERRAINS do
 	vide.Parent = rue
 	terrains[i] = { vide = vide, sol = CFrame.new(x, 0, 0), base = CFrame.new(xb, 0, LOIN), depart = s }
 end
-Q.paysage(rue, LOIN, centres, ECART_BASES)
-H.village(rue, largeur / 2)
+Q.paysage(rue, LOIN, centres, ECART_BASES, socle)
+H.village(socle, largeur / 2)
 V.scenesPlage(LOIN, centres)
 V.publier(ReplicatedStorage)
 P.preparer() -- les habitants : chaque joueur les anime sur son écran (Habitants.luau)
-H.bordDeMer(rue, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
+H.bordDeMer(socle, LOIN, C.NOMBRE_TERRAINS * ECART_BASES / 2 + 80)
 task.spawn(function()
 	A.preparer()
 	Q.voitures(rue, LOIN, centres, ECART_BASES)
@@ -4686,8 +4995,8 @@ local function bilan(ch, fini)
 			for _, p in ch.plaques do
 				if L.ZONES[cle](p) then
 					total += 1
-					part += math.min(1, (p.e + p.q) / 4)
-					if p.e >= 4 then propres += 1 end
+					part += math.min(1, (p.e + p.q) / ch.fin)
+					if p.e >= ch.fin then propres += 1 end
 				end
 			end
 			part = if total > 0 then part / total else 1
@@ -4714,7 +5023,7 @@ local function bilan(ch, fini)
 		elseif cle == "soin" then
 			rate = ch.saute == true
 			ok = fini and not rate
-			part = (ch.etape - 1 + ch.progression) / ch.nb
+			part = (ch.rang - 1 + ch.progression) / #ch.etapes
 		elseif cle == "vite" then
 			reste = math.max(0, ch.limite - (os.clock() - ch.debut))
 			rate = reste <= 0
@@ -4742,10 +5051,10 @@ local function envoyer(joueur)
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours,
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
-			salut = C.Caracteres[ch.offre.caractere].salut, demandes = if ch.parle then bilan(ch, false) else nil },
+			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
-		nb = ch and ch.nb, etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom,
+		etapes = ch and ch.etapes, rang = ch and ch.rang, etape = ch and ch.etape, progression = ch and ch.progression, voiture = ch and ch.voiture.nom, mission = ch and ch.offre.mission,
 	})
 end
 
@@ -4765,6 +5074,7 @@ local function garerCamion(joueur)
 	local ancien = d.camion
 	d.camion = D.camion(nil, place, d.niveaux, joueur.DisplayName, d.choix)
 	d.camion.Name = "Camion" .. joueur.UserId
+	dossierDe(joueur, d.camion)
 	d.camion.Parent = bases
 	for _, clic in d.camion:GetDescendants() do -- les objets à prendre dans le camion
 		if clic:IsA("ClickDetector") then
@@ -4816,9 +5126,10 @@ end
 -- (Re)construit la maison et l'atelier du joueur : son matériel y est exposé
 local function construireBase(joueur)
 	local d = donnees[joueur]
-	local base = Instance.new("Folder")
+	local base = dossierDe(joueur, Instance.new("Model"))
 	base.Name = "Base" .. joueur.UserId
-	local neuf = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux)
+	local neuf = D.base(base, d.terrain.base, joueur.DisplayName, d.niveaux, d.niveau)
+	d.vitrine = C.QuartierDebloque(d.niveau)
 	if d.base then d.base:Destroy() end
 	d.base, d.carriere, d.tableau, d.placeCamion, d.placeBase = base, neuf.carriere, neuf.tableau, neuf.placeCamion, neuf.placeBase
 	base.Parent = bases
@@ -4841,21 +5152,36 @@ end
 ---------------------------------------------------------------
 local AVANT, APRES = L.AVANT, L.APRES
 
+-- La note ne compte que ce que le client a demandé
 local function proprete(ch)
-	local propres, jantes = 0, 0
-	for _, p in ch.plaques do
-		if p.e >= 4 then propres += 1 end
+	local somme, poids = 0, 0
+	local function compter(part, p)
+		somme += part * p
+		poids += p
 	end
-	for _, j in ch.jantes do
-		jantes += 1 - j.pv
+	if ch.demande.peinture then
+		local propres = 0
+		for _, p in ch.plaques do
+			if p.e >= ch.fin then propres += 1 end
+		end
+		compter(propres / #ch.plaques, 0.85)
 	end
-	local dehors = 0.85 * propres / #ch.plaques + 0.15 * jantes / #ch.jantes
-	if not ch.interieur then return dehors end
-	local dedans = 0
-	for _, p in ch.interieur do
-		if p.e == 4 then dedans += 1 end
+	if ch.demande[3] then
+		local jantes = 0
+		for _, j in ch.jantes do jantes += 1 - j.pv end
+		compter(jantes / #ch.jantes, 0.15)
 	end
-	return 0.65 * dehors + 0.35 * dedans / #ch.interieur
+	if ch.interieur then
+		local propres, total = 0, 0
+		for _, p in ch.interieur do
+			if ch.demande[p.etape] then
+				total += 1
+				if p.e == 4 then propres += 1 end
+			end
+		end
+		compter(propres / total, 0.55)
+	end
+	return somme / poids
 end
 
 local function calculer(ch)
@@ -4874,7 +5200,7 @@ local function calculer(ch)
 	ch.progression = if total == 0 then 1 else fait / total
 	if C.Dedans(ch.etape) then return end
 	-- La peinture retrouve son éclat au rinçage puis au séchage
-	local eclat = if ch.etape < 4 then 0 elseif ch.etape == 4 then ch.progression * 0.6 else 0.6 + ch.progression * 0.4
+	local eclat = if ch.depart >= 4 then 1 elseif ch.etape < 4 then 0 elseif ch.etape == 4 then ch.progression * 0.6 else 0.6 + ch.progression * 0.4
 	local lustre = 0
 	if ch.etape > C.EXTERIEUR then
 		eclat, lustre = 1, ch.progression * C.Formules[ch.offre.formule].eclat
@@ -4902,7 +5228,37 @@ local function preparerEtape(ch, etape)
 	calculer(ch)
 end
 
+-- Trois missions différentes à chaque fois : une rapide, une plus longue, une surprise, dans le désordre
+local function tirerMissions(d)
+	if d.lavages == 0 then return { 8, 6, 1 } end -- pour découvrir : extérieur complet, express, jantes
+	local prises = {}
+	local function tirer(filtre)
+		local total = 0
+		for i, m in C.Missions do
+			if not prises[i] and i ~= d.derniereMission and filtre(m) then total += m.chance end
+		end
+		local hasard = math.random() * total
+		for i, m in C.Missions do
+			if not prises[i] and i ~= d.derniereMission and filtre(m) then
+				hasard -= m.chance
+				if hasard <= 0 then
+					prises[i] = true
+					return i
+				end
+			end
+		end
+		return 8
+	end
+	local liste = { tirer(function(m) return m.duree == 1 end), tirer(function(m) return m.duree >= 2 end), tirer(function() return true end) }
+	for i = 3, 2, -1 do
+		local k = math.random(1, i)
+		liste[i], liste[k] = liste[k], liste[i]
+	end
+	return liste
+end
+
 local function proposer(d)
+	local missions = tirerMissions(d)
 	local max = C.QuartierDebloque(d.niveau)
 	d.offres = {}
 	local vues = {}
@@ -4915,39 +5271,52 @@ local function proposer(d)
 		end
 		vues[q.voitures[modele].nom] = true
 		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
+		local m = C.Missions[missions[i]]
+		-- prix et XP d'un lavage extérieur normal ; la mission en donne une part
+		local prix = q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)
+		local xp = q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))
 		d.offres[i] = {
-			quartier = quartier, modele = modele, salete = salete,
+			quartier = quartier, modele = modele, salete = salete, mission = missions[i], prix = prix, xpBase = xp,
 			client = C.Prenoms[math.random(1, #C.Prenoms)],
 			-- La toute première cliente est toujours facile à satisfaire
 			caractere = if d.lavages == 0 then 1 else math.random(1, #C.Caracteres),
-			xp = math.floor(q.xp * (1 + C.BONUS_MAISON * (d.niveaux.maison - 1))),
-			paye = math.floor(q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)),
+			xp = math.floor(xp * m.xp), paye = math.floor(prix * m.paye),
 		}
 		local o = d.offres[i]
-		-- La toute première voiture se lave seulement dehors. Ensuite, il y a toujours un nettoyage complet au choix.
-		if d.lavages > 0 and (i == 2 or math.random() < C.INTERIEUR.chance) then
-			o.interieur = true
-			o.paye, o.xp = math.floor(o.paye * C.INTERIEUR.paye), math.floor(o.xp * C.INTERIEUR.xp)
-		end
 		if i == 1 and d.lavages >= 3 and math.random() < C.VIP.chance then
 			o.vip = true
+			o.prix *= C.VIP.paye
 			o.paye *= C.VIP.paye
 		end
 	end
 end
 
 -- Tire au sort ce que veut le client, selon son caractère
-local function inventerDemandes(d, offre)
+local BESOIN = { jantes = 3, toit = 2, capot = 2, arriere = 2, bas = 2, mousse = 1, buse = 4, tapis = 6, sieges = 7, poussiere = 8 } -- l'étape qu'il faut pour chaque demande
+local function inventerDemandes(d, offre, etapes)
 	local car = C.Caracteres[offre.caractere]
-	local reste, demandes = table.clone(car.aime), {}
-	local dedans = { "tapis", "sieges", "poussiere" }
-	local nb = math.min(3, car.nb + if offre.vip then 1 else 0)
+	local reste, demandes, dedans, principale = {}, {}, {}, nil
+	local function possible(cle)
+		if cle == "soin" then return #etapes >= 3 end
+		return BESOIN[cle] == nil or table.find(etapes, BESOIN[cle]) ~= nil
+	end
+	for i, cle in car.aime do
+		if possible(cle) then
+			table.insert(reste, cle)
+			if i == 1 and car.fixe then principale = cle end
+		end
+	end
+	for _, cle in { "tapis", "sieges", "poussiere" } do
+		if possible(cle) then table.insert(dedans, cle) end
+	end
+	if #reste + #dedans == 0 then table.insert(reste, "vite") end -- petite mission : il faut juste aller vite
+	local nb = math.min(if #etapes <= 2 then 1 else 3, car.nb + if offre.vip then 1 else 0, #reste + #dedans)
 	for i = 1, nb do
 		local cle
-		if offre.interieur and i == nb then -- la dernière demande porte sur l'intérieur
-			cle = dedans[math.random(1, #dedans)]
+		if #dedans > 0 and (i == nb or #reste == 0) then -- la dernière demande porte sur l'intérieur
+			cle = table.remove(dedans, math.random(1, #dedans))
 		else
-			cle = table.remove(reste, if i == 1 and car.fixe then 1 else math.random(1, #reste))
+			cle = table.remove(reste, if i == 1 and principale then 1 else math.random(1, #reste))
 		end
 		local dem = { cle = cle, coups = 0, bons = 0 }
 		local nom
@@ -4999,25 +5368,45 @@ local function poserEchelle(d, ici)
 	return ch.sol * place * CFrame.new(4.4, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
+-- Le joueur s'assoit dans la voiture pour l'intérieur, et en ressort après
+local function installer(joueur, ch)
+	local dedans = C.Dedans(ch.etape)
+	if dedans == (ch.assis == true) then return end
+	ch.assis = dedans
+	if dedans then
+		if ch.echelle then
+			ch.echelle:Destroy()
+			ch.echelle = nil
+		end
+		deplacer(joueur, ch.sol * CFrame.new(ch.forme.l / 2 + 2.6, 3, 1) * CFrame.Angles(0, math.pi / 2, 0))
+	end
+	figer(joueur, dedans)
+end
+
 local function commencer(joueur, offre, formule)
 	local d = donnees[joueur]
 	local f = type(formule) == "number" and C.Formules[formule]
 	offre.formule = if f and f.cle and d.coffrets[f.cle] > 0 then formule else 1
-	if offre.formule > 1 and not offre.interieur then -- le haut de gamme comprend toujours l'intérieur
-		offre.interieur = true
-		offre.paye, offre.xp = math.floor(offre.paye * C.INTERIEUR.paye), math.floor(offre.xp * C.INTERIEUR.xp)
+	if offre.formule > 1 then -- le haut de gamme comprend toujours tout, dehors et dedans
+		offre.mission = C.MISSION_COMPLETE
+		offre.paye, offre.xp = math.floor(offre.prix * C.Missions[offre.mission].paye), math.floor(offre.xpBase * C.Missions[offre.mission].xp)
 	end
+	local mission = C.Missions[offre.mission]
+	d.derniereMission = offre.mission
+	local etapes = table.clone(mission.etapes)
+	if offre.formule > 1 then table.insert(etapes, #C.Etapes) end -- le lustrage
 	local q = C.Quartiers[offre.quartier]
 	local v = q.voitures[offre.modele]
 	d.phase, d.destination = "trajet", q.nom
 	envoyer(joueur)
+	precharger(joueur, d.terrain.sol.Position)
 	local arrivee = os.clock() + 1.8
 	task.wait(0.5) -- l'écran devient noir
 	A.attendre(v.style, 8)
 	if donnees[joueur] ~= d then return end
 
 	local ancien = d.dossier
-	local dossier = Instance.new("Folder")
+	local dossier = dossierDe(joueur, Instance.new("Model"))
 	dossier.Name = tostring(joueur.UserId)
 	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol)
 	local lavable = Instance.new("Folder")
@@ -5030,7 +5419,7 @@ local function commencer(joueur, offre, formule)
 	lavable:SetAttribute("sol", sol)
 	lavable:SetAttribute("salete", offre.salete)
 	lavable:SetAttribute("mousse", d.choix.mousse)
-	local demandes, zones = inventerDemandes(d, offre), {}
+	local demandes, zones = inventerDemandes(d, offre, etapes), {}
 	for _, dem in demandes do table.insert(zones, dem.cle) end
 	lavable:SetAttribute("zones", table.concat(zones, ","))
 	lavable:SetAttribute("joueur", joueur.UserId)
@@ -5052,15 +5441,35 @@ local function commencer(joueur, offre, formule)
 	}
 	local ch = d.chantier
 	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
-	ch.interieur = if offre.interieur then N.points(v.style, sol) else nil
-	-- extérieur, puis intérieur s'il est demandé, puis lustrage en haut de gamme
-	ch.nb = if offre.formule > 1 then #C.Etapes elseif ch.interieur then C.EXTERIEUR + 3 else C.EXTERIEUR
-	ch.limite = C.TEMPS_PRESSE.fixe + C.TEMPS_PRESSE.parPoint * (#ch.plaques + if ch.interieur then #ch.interieur else 0)
+	ch.etapes, ch.rang, ch.depart, ch.fin, ch.demande = etapes, 1, mission.depart, 4, {}
+	local dehors = 0 -- nombre d'étapes faites sur la carrosserie
+	for _, e in etapes do
+		ch.demande[e] = true
+		if e <= C.EXTERIEUR then dehors += 1 end
+		if e ~= 3 and e <= C.EXTERIEUR then
+			ch.demande.peinture = true
+			ch.fin = APRES[e] -- une voiture rincée mais pas séchée est quand même « finie » si c'est ce qui était demandé
+		elseif C.Dedans(e) then
+			ch.demande.dedans = true
+		end
+	end
+	for _, p in ch.plaques do p.e = mission.depart end
+	if not ch.demande[3] then
+		for _, j in ch.jantes do j.pv = 0 end
+	end
+	if ch.demande.dedans then
+		ch.interieur = N.points(v.style, sol)
+		for _, p in ch.interieur do
+			if not ch.demande[p.etape] then p.e = 4 end
+		end
+	end
+	ch.limite = C.TEMPS_PRESSE.fixe * (0.4 + 0.12 * math.min(5, #etapes)) + C.TEMPS_PRESSE.parPoint * (#ch.plaques * dehors / C.EXTERIEUR + (if ch.interieur then #ch.interieur * (#etapes - dehors) / 3 else 0))
 	L.marquer(ch.plaques, table.concat(zones, ","))
-	preparerEtape(d.chantier, 1)
-	publier(d.chantier)
+	preparerEtape(ch, etapes[1])
+	publier(ch)
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
+	installer(joueur, ch)
 	task.wait(math.max(0, arrivee - os.clock()))
 	if donnees[joueur] ~= d then return end
 	d.phase = "travail"
@@ -5075,10 +5484,12 @@ local function rentrer(joueur)
 	figer(joueur, false)
 	d.phase, d.destination = "trajet", "Ma base"
 	envoyer(joueur)
+	precharger(joueur, d.terrain.base.Position)
 	task.wait(0.5)
 	if donnees[joueur] ~= d then return end
 	viderChantier(d)
 	d.lieu = "base"
+	if d.vitrine ~= C.QuartierDebloque(d.niveau) then construireBase(joueur) end -- une nouvelle voiture sur le podium
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
 	task.wait(0.9)
@@ -5092,7 +5503,13 @@ local function terminer(joueur)
 	local d = donnees[joueur]
 	figer(joueur, false)
 	local ch = d.chantier
-	local note = proprete(ch)
+	local note, inspection = proprete(ch), bilan(ch, true) -- avant de toucher à quoi que ce soit
+	if ch.fin < 4 then -- lavage express : les dernières gouttes sèchent au soleil
+		for _, p in ch.plaques do
+			if p.e == ch.fin then p.e, p.q = 4, 0 end
+		end
+		A.briller(ch.peinture, C.RGB(ch.voiture.couleur), 1, ch.cire)
+	end
 	local etoiles = 1
 	for i, seuil in C.SeuilsEtoiles do
 		if note >= seuil - 1e-6 then etoiles = i end
@@ -5104,7 +5521,7 @@ local function terminer(joueur)
 	local pourboire = if etoiles == 5 then math.floor(prixClient * C.Pourboire[d.niveaux.cire]) else 0
 	-- Le client inspecte ce qu'il avait demandé (il faut lui avoir parlé pour toucher le bonus)
 	local car = C.Caracteres[ch.offre.caractere]
-	local inspection, reussies = bilan(ch, true), 0
+	local reussies = 0
 	for _, i in inspection do
 		if i.ok then reussies += 1 end
 	end
@@ -5136,7 +5553,7 @@ local function terminer(joueur)
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
 		serie = d.serie, bonusSerie = bonusSerie, formule = ch.offre.formule,
-		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete }, -- photo « avant »
+		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete, mission = ch.offre.mission }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
 		quartier = if apres > avant then C.Quartiers[apres].nom else nil,
 	}
@@ -5149,20 +5566,12 @@ end
 
 local function etapeSuivante(joueur)
 	local ch = donnees[joueur].chantier
-	if ch.etape >= ch.nb then
+	if ch.rang >= #ch.etapes then
 		terminer(joueur)
 	else
-		preparerEtape(ch, ch.etape + 1)
-		if ch.etape == C.EXTERIEUR + 1 then -- on s'assoit dans la voiture
-			if ch.echelle then
-				ch.echelle:Destroy()
-				ch.echelle = nil
-			end
-			deplacer(joueur, ch.sol * CFrame.new(ch.forme.l / 2 + 2.6, 3, 1) * CFrame.Angles(0, math.pi / 2, 0))
-			figer(joueur, true)
-		elseif ch.etape == C.EXTERIEUR + 4 then
-			figer(joueur, false)
-		end
+		ch.rang += 1
+		preparerEtape(ch, ch.etapes[ch.rang])
+		installer(joueur, ch)
 		local remarques = C.Caracteres[ch.offre.caractere].remarques
 		ch.bulle.Text = remarques[math.random(1, #remarques)]
 		envoyer(joueur)
@@ -5260,7 +5669,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		end
 	elseif action == "pari" then
 		-- Le pari se prend avant de commencer à frotter
-		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.etape == 1 then
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.rang == 1 then
 			d.chantier.pari = true
 			d.chantier.bulle.Text = "Pari tenu !"
 			envoyer(joueur)
@@ -5395,7 +5804,7 @@ local function arrivee(joueur)
 		end
 	end
 	if not terrain then
-		joueur:Kick("Ce serveur est plein, relance le jeu pour en trouver un autre.")
+		joueur:Kick("This server is full, please rejoin!  •  Ce serveur est plein, relance le jeu !")
 		return
 	end
 	terrain.proprietaire = joueur
@@ -5403,13 +5812,13 @@ local function arrivee(joueur)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local gagneStat = Instance.new("IntValue") -- la première colonne classe les joueurs
-	gagneStat.Name = "Gagné"
+	gagneStat.Name = "Earned"
 	gagneStat.Parent = stats
 	local niveauStat = Instance.new("IntValue")
-	niveauStat.Name = "Niveau"
+	niveauStat.Name = "Level"
 	niveauStat.Parent = stats
 	local argentStat = Instance.new("IntValue")
-	argentStat.Name = "Argent"
+	argentStat.Name = "Cash"
 	argentStat.Parent = stats
 	stats.Parent = joueur
 
@@ -5536,7 +5945,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX22"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX21"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX15"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX24"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX23"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -5547,6 +5956,7 @@ local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Langue = require(ReplicatedStorage:WaitForChild("Langue"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local L = require(ReplicatedStorage:WaitForChild("Lavage"))
 local N = require(ReplicatedStorage:WaitForChild("Cabine"))
@@ -5616,6 +6026,15 @@ end
 local function son(nom, volume, vitesse)
 	local s = sons[nom][math.random(1, #sons[nom])]
 	s.Volume, s.PlaybackSpeed = volume or 0.5, vitesse or 1
+	s.TimePosition = 0
+	s:Play()
+end
+-- Les bruitages se relaient sans se couper ; l'aller est un peu plus grave et plus fort que le retour
+local function frotter(cle, coup)
+	local s = sons[cle][coup % #sons[cle] + 1]
+	local aller = coup % 2 == 0
+	s.Volume = (if cle == "brosse" then 0.55 else 0.38) * (if aller then 1 else 0.75) * (0.9 + math.random() * 0.2)
+	s.PlaybackSpeed = (if cle == "brosse" then 1.12 else 1) * (if aller then 0.96 else 1.08) + math.random() * 0.05
 	s.TimePosition = 0
 	s:Play()
 end
@@ -5878,8 +6297,8 @@ for i = 1, 3 do
 	end
 	local pastille = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 18), UDim2.fromOffset(150, 32), GRIS, 10)
 	carte.pastille, carte.caractere = pastille, texte(pastille, 0, 0, 150, 32, "", 17)
-	carte.complet = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 166), UDim2.fromOffset(216, 32), CYAN, 10)
-	carte.tComplet = texte(carte.complet, 0, 0, 216, 32, "", 17, FOND)
+	carte.complet = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 166), UDim2.fromOffset(314, 32), CYAN, 10)
+	carte.tComplet = texte(carte.complet, 0, 0, 314, 32, "", 17, FOND)
 	carte.vip = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(212, 18), UDim2.fromOffset(120, 32), OR, 10)
 	I.icone(carte.vip, "couronne", 6, 2, 28)
 	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
@@ -5990,6 +6409,7 @@ dTexte.TextYAlignment = Enum.TextYAlignment.Top
 local paroles = 0
 local function dire(contenu) -- le texte s'écrit lettre par lettre
 	paroles += 1
+	contenu = Langue.t(contenu)
 	local moi = paroles
 	dTexte.Text, dTexte.MaxVisibleGraphemes = contenu, 0
 	task.spawn(function()
@@ -6061,6 +6481,7 @@ traitAnnonce.Parent = annonce
 local eAnnonce = Instance.new("UIScale")
 eAnnonce.Parent = annonce
 function annoncer(contenu, couleur, duree)
+	contenu = Langue.t(contenu)
 	annonce.Text, annonce.TextColor3 = contenu, couleur
 	annonce.TextTransparency, traitAnnonce.Transparency = 0, 0
 	eAnnonce.Scale = 0.4
@@ -6164,8 +6585,10 @@ for i = 1, 14 do filets[i] = piece(rgb(232, 244, 255), Enum.Material.SmoothPlast
 for i = 1, 60 do flocons[i] = { part = piece(BLANC, Enum.Material.Snow, Enum.PartType.Ball), vie = 0 } end
 for i = 1, 14 do tuyau[i] = piece(rgb(24, 25, 28), Enum.Material.Rubber, Enum.PartType.Cylinder) end
 -- Le bras plie au coude : manche de travail, revers, faux plis
+local manche, plierBras, tendrePerche
+do
 local MANCHE = rgb(44, 58, 84)
-local manche = {
+manche = {
 	avant = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder), haut = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder),
 	coude = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Ball), revers = piece(rgb(30, 40, 60), Enum.Material.Fabric, Enum.PartType.Cylinder),
 }
@@ -6175,7 +6598,7 @@ local perche = {
 	piece(rgb(196, 201, 208), Enum.Material.Metal, Enum.PartType.Cylinder), piece(rgb(150, 156, 164), Enum.Material.Metal, Enum.PartType.Cylinder),
 	piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder), piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder),
 }
-local function tendrePerche(outil, main, visible)
+function tendrePerche(outil, main, visible)
 	if not visible then
 		for _, p in perche do p.Transparency = 1 end
 		return
@@ -6186,7 +6609,7 @@ local function tendrePerche(outil, main, visible)
 	tendre(perche[3], milieu - sens * 0.16, milieu + sens * 0.1, 0.18, 0) -- bague de réglage
 	tendre(perche[4], main - sens * 0.5, main + sens * 0.5, 0.17, 0) -- poignée
 end
-local function plierBras(main, epaule, epais)
+function plierBras(main, epaule, epais)
 	local vers = epaule - main
 	local long = vers.Magnitude
 	local coude = main:Lerp(epaule, 0.46) + camera.CFrame.UpVector * -math.min(0.9, long * 0.2) + camera.CFrame.RightVector * math.min(0.5, long * 0.1)
@@ -6199,6 +6622,7 @@ local function plierBras(main, epaule, epais)
 		local p = main:Lerp(coude, 0.55 + k * 0.16)
 		tendre(manche[k], p, p + sens * (0.05 + k % 2 * 0.03), epais * (0.98 + k * 0.03), 0)
 	end
+end
 end
 -- Flaque sous la voiture
 local flaques = {} -- plusieurs nappes qui se rejoignent : le contour est irrégulier, comme de l'eau
@@ -6328,7 +6752,7 @@ local function photographier(photo, q, v, salete)
 		local sol = CFrame.new(0, 0.2, 0)
 		local _, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
 		A.briller(peinture, C.RGB(v.couleur), 0.75 - salete * 0.25, 1)
-		L.salir(m, v.style, sol, salete)
+		if salete > 0 then L.salir(m, v.style, sol, salete) end
 	end) then return end
 	local f = CFrame.lookAt(Vector3.new(-13.5, 6, 20), Vector3.new(0.9, 2.7, 0))
 	photo.camera.FieldOfView = 34
@@ -6351,21 +6775,23 @@ local function montrerOffres()
 		local q = C.Quartiers[o.quartier]
 		local v = q.voitures[o.modele]
 		local c = cartes[i]
-		photographier(c.photo, q, v, o.salete)
+		local mission = C.Missions[if choisie.cle then C.MISSION_COMPLETE else o.mission]
+		local duree = C.Durees[mission.duree]
+		local sale = if mission.depart == 0 then o.salete else 0 -- une mission sans carrosserie montre une voiture propre
+		photographier(c.photo, q, v, sale)
 		c.quartier.Text = q.nom
 		c.voiture.Text = v.nom
 		local car = C.Caracteres[o.caractere]
 		c.pastille.BackgroundColor3, c.caractere.Text = C.RGB(car.couleur), car.nom
-		c.vip.Visible, c.complet.Visible = o.vip == true, o.interieur == true or choisie.cle ~= nil
-		c.complet.BackgroundColor3 = if choisie.cle then C.RGB(choisie.couleur) else CYAN
-		c.tComplet.Text = if choisie.cle then choisie.nom .. " : tout + lustrage" else "Extérieur + intérieur"
-		local plus = choisie.cle ~= nil and not o.interieur -- le haut de gamme ajoute l'intérieur
-		c.client.Text = o.client .. "  •  " .. C.Salete[o.salete].nom
+		c.vip.Visible = o.vip == true
+		c.complet.BackgroundColor3 = if choisie.cle then C.RGB(choisie.couleur) else C.RGB(duree.couleur)
+		c.tComplet.Text = if choisie.cle then choisie.nom .. " : tout + lustrage" else mission.nom .. "  •  " .. duree.nom
+		c.client.Text = o.client .. (if sale > 0 then "  •  " .. C.Salete[sale].nom else "")
 		for k, tache in c.salete do
-			tache.BackgroundColor3 = if k <= o.salete then BOUE else rgb(52, 60, 80)
+			tache.BackgroundColor3 = if k <= sale then BOUE else rgb(52, 60, 80)
 		end
-		c.paye.Text = nombre(math.floor(o.paye * (if plus then C.INTERIEUR.paye else 1)) * choisie.paye) .. " $"
-		c.bonus.Text = "+" .. math.floor(o.xp * (if plus then C.INTERIEUR.xp else 1)) .. " XP"
+		c.paye.Text = nombre((if choisie.cle then math.floor(o.prix * mission.paye) else o.paye) * choisie.paye) .. " $"
+		c.bonus.Text = "+" .. (if choisie.cle then math.floor(o.xpBase * mission.xp) else o.xp) .. " XP"
 	end
 	local suivant = C.Quartiers[C.QuartierDebloque(etat.niveau) + 1]
 	I.changer(iProchain, if suivant then "cadenas" else "couronne")
@@ -6466,17 +6892,21 @@ function rafraichir()
 
 	if travail then
 		local e = C.Etapes[etat.etape]
-		tEtape.Text = e.titre .. "  " .. etat.etape .. "/" .. etat.nb .. "  •  " .. etat.voiture
+		tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
 		tConsigne.Text = e.consigne
 		animer(barre, 0.15, { Size = UDim2.fromScale(etat.progression, 1) })
 		tPourcent.Text = math.floor(etat.progression * 100) .. "%"
+		local groupe = {} -- les étapes de cette mission, dehors ou dedans
+		for _, k in etat.etapes do
+			if (k > C.EXTERIEUR) == (etat.etape > C.EXTERIEUR) then table.insert(groupe, k) end
+		end
 		for i, p in pastilles do
-			p.fond.Visible = (i > C.EXTERIEUR) == (etat.etape > C.EXTERIEUR) and i <= etat.nb
-			if i > C.EXTERIEUR then
-				local large = 590 / (etat.nb - C.EXTERIEUR)
-				p.fond.Position, p.fond.Size = UDim2.fromOffset(20 + (i - C.EXTERIEUR - 1) * large, 12), UDim2.fromOffset(large - 10, 66)
-				p.photo.cadre.Position, p.coche.Position = UDim2.fromOffset(large / 2 - 37, 3), UDim2.fromOffset(large / 2 + 18, 34)
-			end
+			local k = table.find(groupe, i)
+			p.fond.Visible = k ~= nil
+			if not k then continue end
+			local large = 590 / math.max(3, #groupe)
+			p.fond.Position, p.fond.Size = UDim2.fromOffset(20 + (k - 1) * large + (590 - large * #groupe) / 2, 12), UDim2.fromOffset(large - 10, 66)
+			p.photo.cadre.Position, p.coche.Position = UDim2.fromOffset(large / 2 - 37, 3), UDim2.fromOffset(large / 2 + 18, 34)
 			p.fond.BackgroundColor3 = if i < etat.etape then VERT elseif i == etat.etape then BLEU else CARTE
 			p.trait.Transparency = if i == etat.etape then 0 else 1
 			p.coche.Visible = i < etat.etape
@@ -6518,7 +6948,7 @@ function rafraichir()
 		dPastille.BackgroundColor3 = C.RGB(car.couleur)
 		dBonus.Text = "+" .. math.round(car.bonus * 100) .. " % de paye pour chaque\ndemande respectée"
 		bPari.Text = if cl.pari then "Pari tenu !" else "Je parie !  (+ ou - " .. C.PARI * 100 .. " %)"
-		bPari.Visible = cl.pari or etat.etape == 1
+		bPari.Visible = cl.pari or etat.rang == 1
 	end
 
 	-- Place parmi les laveurs du serveur
@@ -6526,7 +6956,7 @@ function rafraichir()
 	for _, autre in Players:GetPlayers() do
 		total += 1
 		local stats = autre:FindFirstChild("leaderstats")
-		local gagne = stats and stats:FindFirstChild("Gagné")
+		local gagne = stats and stats:FindFirstChild("Earned")
 		if autre ~= joueur and gagne and gagne.Value > etat.gagne then rang += 1 end
 	end
 	I.changer(iRang, if rang == 1 then "medaille_or" elseif rang == 2 then "medaille_argent" elseif rang == 3 then "medaille_bronze" else "stats")
@@ -6557,12 +6987,13 @@ local function voitureActuelle()
 	return lavable, lavable and lavable:FindFirstChild("Vehicule")
 end
 
--- Chaque voiture de la rue est dessinée ici : boue, mousse, eau
+-- Les voitures sont dessinées ici : boue, mousse, eau. Celle du joueur toujours, celles des voisins seulement de près.
 local rendus = {}
-local function suivre(dossier)
-	local lavable = dossier:WaitForChild("Lavable", 10)
-	if not lavable or rendus[lavable] or not lavable:GetAttribute("style") then return end
-	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"))
+local oublier, trierVoitures
+do
+local PRES = if tactile then 120 else 230
+local function dessiner(lavable, amoi)
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi then 0 elseif tactile then 1 else 2)
 	rendus[lavable] = v
 	local function lire(nom)
 		local valeur, t = lavable:GetAttribute(nom), os.clock()
@@ -6574,8 +7005,33 @@ local function suivre(dossier)
 			v:recevoir(tonumber(string.sub(nom, 2)), valeur, t)
 		end
 	end
-	lavable.AttributeChanged:Connect(lire)
+	v.ecoute = lavable.AttributeChanged:Connect(lire)
 	for nom in lavable:GetAttributes() do lire(nom) end
+end
+function oublier(lavable, v)
+	rendus[lavable] = nil
+	v.ecoute:Disconnect()
+	v:effacer()
+end
+local dernierTri = -10
+function trierVoitures(t) -- deux fois par seconde
+	if t - dernierTri < 0.5 then return end
+	dernierTri = t
+	local dossier = workspace:FindFirstChild("Chantiers")
+	for _, d in if dossier then dossier:GetChildren() else {} do
+		local lavable = d:FindFirstChild("Lavable")
+		local sol = lavable and lavable:GetAttribute("quartier") and lavable:GetAttribute("sol") -- « quartier » est écrit en dernier
+		if sol then
+			local amoi = d.Name == tostring(joueur.UserId)
+			local loin = (sol.Position - camera.CFrame.Position).Magnitude
+			if not rendus[lavable] and (amoi or loin < PRES) then
+				dessiner(lavable, amoi)
+			elseif rendus[lavable] and not amoi and loin > PRES + 30 then
+				oublier(lavable, rendus[lavable])
+			end
+		end
+	end
+end
 end
 
 -- Objets à prendre dans le camion : on les vise, ils s'illuminent, on clique
@@ -6638,7 +7094,7 @@ local function finDeVoiture(r)
 	eResultat.Scale = 0.85
 	animer(eResultat, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 	local av = r.avant
-	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], av.salete)
+	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], if C.Missions[av.mission].depart == 0 then av.salete else 0)
 	rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
 	rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
@@ -6792,7 +7248,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if etat.phase == "travail" and phaseAvant ~= "travail" then
 		local tete = teteDuClient()
 		alerte.Adornee = tete
-		if tete then -- on arrive en regardant le client
+		if tete and not cabine then -- on arrive en regardant le client
 			task.defer(function() camera.CFrame = CFrame.lookAt(camera.CFrame.Position, tete.Position) end)
 		end
 	end
@@ -7049,7 +7505,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local n = touche.Normal
 		local cible
 		if etape.cle == "brosse" then
-			local vers = touche.Position + n * 1.35 + axe * math.sin(t * 9) * 0.25
+			local vers = touche.Position + n * 1.35 + axe * math.sin(t * C.COUPS * math.pi) * 0.42 -- va-et-vient franc, un bruit par coup
 			cible = CFrame.lookAt(vers, vers - n)
 		elseif etape.cle == "aspirateur" then -- le suceur va et vient sur la surface
 			local cote = n:Cross(regard)
@@ -7136,22 +7592,28 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- LA MATIÈRE
+	trierVoitures(t)
 	for l, v in rendus do
 		if not l.Parent or not l:IsDescendantOf(workspace) then
-			rendus[l] = nil
+			oublier(l, v)
 		elseif not cabine or cabine.lavable ~= l then
 			v:avancer(dt, t)
 		end
 	end
 	if travail and lavable then -- la flaque grandit pendant le lavage
-		local taille = math.clamp((etat.etape - 1 + etat.progression) * 4.5, 0.5, 20)
+		local mouille = 0 -- seules les étapes avec de l'eau ou de la mousse font une flaque
+		for _, e in etat.etapes do
+			if e <= 4 and e < etat.etape then mouille += 1 elseif e <= 4 and e == etat.etape then mouille += etat.progression end
+		end
+		if C.Missions[etat.mission].depart == 2 or C.Missions[etat.mission].depart == 3 then mouille += 2 end
+		local taille = math.min(mouille * 5, 20)
 		local v = lavable:FindFirstChild("Vehicule")
 		local teinte = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(70, 76, 84), 0.82) else rgb(58, 64, 72)
 		for k, f in flaques do
 			local d = taille * f.d
-			f.part.Size = Vector3.new(0.05, d, d)
+			f.part.Size = Vector3.new(0.05, math.max(0.1, d), math.max(0.1, d))
 			if v then f.part.CFrame = v:GetPivot() * CFrame.new(f.x * taille, 0.03 + k * 0.002, f.z * taille) * DEBOUT end
-			f.part.Color, f.part.Transparency = teinte, if k == 1 then 0.74 else 0.87
+			f.part.Color, f.part.Transparency = teinte, if taille < 0.3 then 1 elseif k == 1 then 0.74 else 0.87
 		end
 	elseif not (etat and etat.phase == "travail") then
 		for _, f in flaques do f.part.Transparency = 1 end
@@ -7185,9 +7647,8 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("jet", if actif and jet then 1 elseif actif and cle == "mousse" then 0.3 else 0, dt)
 	tourner("carrosserie", if lave and jet then 1 else 0, dt)
 	tourner("mousse", if actif and cle == "mousse" then 1 else 0, dt)
-	tourner("petille", if travail and (cle == "gant" or cle == "mousse") then 0.35 + (if lave then 0.65 else 0) elseif lave and cle == "shampoing" then 0.8 else 0, dt)
-	tourner("gant", if lave and cle == "gant" then rond elseif lave and cle == "shampoing" then rond * 0.5 elseif lave and cle == "brosse" then 0.35 else 0, dt)
-	tourner("brosse", if lave and cle == "brosse" then 1 else 0, dt)
+	tourner("petille", if travail and (cle == "gant" or cle == "mousse") then 0.35 + (if lave then 0.65 else 0) elseif lave and (cle == "shampoing" or cle == "brosse") then 0.7 else 0, dt)
+	tourner("gant", if lave and cle == "gant" then rond elseif lave and cle == "shampoing" then rond * 0.45 elseif lave and cle == "brosse" then 0.25 else 0, dt)
 	tourner("tissu", if not lave then 0 elseif cle == "serviette" or cle == "chiffon" then trait elseif cle == "lustrage" then rond * 0.7 else 0, dt)
 	if jet and lavage and not lave then son("gouttes", 0.35, 0.95 + math.random() * 0.1) end -- on lâche la gâchette
 	lavage = lave and jet
@@ -7199,9 +7660,15 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("rue", if chezClient then sourdine else 0, dt)
 	tourner("mer", if chezClient then 0 else 1, dt)
 	tourner("mouettes", if chezClient then 0 else 1, dt)
-	if lave and sons[cle] and t - dernierFrottement > (if cle == "aspirateur" then 1.4 else 0.3) then
+	if lave and (cle == "brosse" or cle == "shampoing") then -- un vrai coup de brosse à chaque aller et à chaque retour
+		local coup = t * (if cle == "brosse" then C.COUPS else 11 / math.pi) // 1
+		if coup ~= dernierFrottement then
+			dernierFrottement = coup
+			frotter(cle, coup)
+		end
+	elseif lave and cle == "aspirateur" and t - dernierFrottement > 1.4 then
 		dernierFrottement = t
-		son(cle, if cle == "aspirateur" then 0.22 else 0.4, 0.92 + math.random() * 0.16)
+		son(cle, 0.22, 0.92 + math.random() * 0.16)
 	end
 
 	if lave and t - dernierEnvoi >= 0.075 then
@@ -7223,11 +7690,43 @@ end)
 A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
-local rueDesClients = workspace:WaitForChild("Chantiers")
-rueDesClients.ChildAdded:Connect(suivre)
-for _, dossier in rueDesClients:GetChildren() do task.spawn(suivre, dossier) end
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX17"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes anglais sont dans Langue. ]]
+local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
+if not L.anglais then return end
+
+local suivis = setmetatable({}, { __mode = "k" })
+local function suivre(o, propriete)
+	local dernier -- ce que l'on vient d'écrire : à ne pas traduire deux fois
+	local function changer()
+		local texte = o[propriete]
+		if texte == dernier or texte == "" then return end
+		local nouveau = L.traduire(texte)
+		dernier = nouveau
+		if nouveau ~= texte then o[propriete] = nouveau end
+	end
+	o:GetPropertyChangedSignal(propriete):Connect(changer)
+	changer()
+end
+local function regarder(o)
+	if suivis[o] then return end
+	if o:IsA("TextLabel") or o:IsA("TextButton") then
+		suivis[o] = true
+		suivre(o, "Text")
+	elseif o:IsA("ProximityPrompt") then
+		suivis[o] = true
+		suivre(o, "ActionText")
+		suivre(o, "ObjectText")
+	end
+end
+for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"), workspace } do
+	racine.DescendantAdded:Connect(regarder)
+	for i, o in racine:GetDescendants() do
+		regarder(o)
+		if i % 4000 == 0 then task.wait() end
+	end
+end
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX18"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7648,6 +8147,46 @@ local function avancerVoiture(v, dt, rue, ici)
 end
 
 ---------------------------------------------------------------
+-- LES VOITURES DE RÊVE, sur les podiums : elles tournent doucement, seulement de près
+---------------------------------------------------------------
+local bases = workspace:WaitForChild("Bases")
+local vitrines = {} -- podium -> voiture
+local PRES_VITRINE = if tactile then 90 else 260
+local function trierVitrines(ici)
+	for podium, v in vitrines do
+		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then
+			v.m:Destroy()
+			vitrines[podium] = nil
+		end
+	end
+	for _, b in bases:GetChildren() do
+		local podium = b:FindFirstChild("Podium")
+		local style = podium and podium:GetAttribute("style")
+		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
+			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, tactile)
+			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
+			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place") }
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanCollide, p.CanQuery = false, false
+					table.insert(v.parts, p)
+					table.insert(v.liste, p.CFrame)
+				end
+			end
+			vitrines[podium] = v
+			return -- une seule à la fois, pour ne jamais saccader
+		end
+	end
+end
+local function tournerVitrines(t)
+	for _, v in vitrines do
+		local base = v.place * CFrame.Angles(0, t * 0.35, 0)
+		for i, cf in v.liste do v.cadres[i] = base * cf end
+		workspace:BulkMoveTo(v.parts, v.cadres, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+---------------------------------------------------------------
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 local prochaineVerif, premier = 0, os.clock()
@@ -7658,6 +8197,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if t > prochaineVerif then -- deux fois par seconde : qui faut-il montrer ?
 		prochaineVerif = t + 0.5
 		relireLavages()
+		trierVitrines(ici)
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -7688,6 +8228,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	if ici.Z > 6000 then tournerVitrines(t) end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end
 	end

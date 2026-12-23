@@ -19,7 +19,8 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true
-	p.CastShadow = taille.X * taille.Y * taille.Z > 0.8 -- les petits détails ne font pas d'ombre : jeu plus fluide
+	p.CanTouch = false
+	p.CastShadow = taille.X * taille.Y * taille.Z > 2 -- les petits détails ne font pas d'ombre : jeu plus fluide
 	p.Parent = parent
 	return p
 end
@@ -327,6 +328,23 @@ function A.vehicule(parent, style, couleur, cf, chrome, leger)
 	end
 	m.Parent = parent
 	return m, peinture
+end
+
+---------------------------------------------------------------
+-- SILHOUETTE d'une maison : cachée à l'intérieur de la vraie, toujours chargée. De loin, elle la remplace.
+---------------------------------------------------------------
+function A.silhouette(parent, cf, l, h, prof, mur, toit)
+	local function p(taille, place, couleur, forme)
+		local b = bloc(parent, taille, cf * place, couleur, Enum.Material.SmoothPlastic, forme)
+		b.CanCollide, b.CanQuery, b.CastShadow = false, false, false
+	end
+	p(Vector3.new(l - 1, h - 1, prof - 1), CFrame.new(0, h / 2 - 0.4, -prof / 2), mur)
+	if toit then
+		local demi = prof / 2
+		for _, s in { 1, -1 } do
+			p(Vector3.new(l - 1, 6, demi - 0.9), CFrame.new(0, h + 2.7, -demi + s * demi / 2) * (if s == 1 then CFrame.Angles(0, math.pi, 0) else CFrame.identity), toit, "WedgePart")
+		end
+	end
 end
 
 ---------------------------------------------------------------

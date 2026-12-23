@@ -419,6 +419,46 @@ local function avancerVoiture(v, dt, rue, ici)
 end
 
 ---------------------------------------------------------------
+-- LES VOITURES DE RÊVE, sur les podiums : elles tournent doucement, seulement de près
+---------------------------------------------------------------
+local bases = workspace:WaitForChild("Bases")
+local vitrines = {} -- podium -> voiture
+local PRES_VITRINE = if tactile then 90 else 260
+local function trierVitrines(ici)
+	for podium, v in vitrines do
+		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then
+			v.m:Destroy()
+			vitrines[podium] = nil
+		end
+	end
+	for _, b in bases:GetChildren() do
+		local podium = b:FindFirstChild("Podium")
+		local style = podium and podium:GetAttribute("style")
+		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
+			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, tactile)
+			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
+			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place") }
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanCollide, p.CanQuery = false, false
+					table.insert(v.parts, p)
+					table.insert(v.liste, p.CFrame)
+				end
+			end
+			vitrines[podium] = v
+			return -- une seule à la fois, pour ne jamais saccader
+		end
+	end
+end
+local function tournerVitrines(t)
+	for _, v in vitrines do
+		local base = v.place * CFrame.Angles(0, t * 0.35, 0)
+		for i, cf in v.liste do v.cadres[i] = base * cf end
+		workspace:BulkMoveTo(v.parts, v.cadres, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+---------------------------------------------------------------
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 local prochaineVerif, premier = 0, os.clock()
@@ -429,6 +469,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if t > prochaineVerif then -- deux fois par seconde : qui faut-il montrer ?
 		prochaineVerif = t + 0.5
 		relireLavages()
+		trierVitrines(ici)
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -459,6 +500,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	if ici.Z > 6000 then tournerVitrines(t) end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end
 	end

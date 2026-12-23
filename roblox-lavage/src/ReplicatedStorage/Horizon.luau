@@ -197,8 +197,8 @@ function H.bordDeMer(parent, z, demi)
 				villa(parent, CFrame.new(x, 0, z + 112) * DEMI_TOUR, i + 2)
 			end
 			if i % 3 == 0 then
-				Q.palmier(parent, CFrame.new(x, 0, z + 73.5), 17)
-				Q.palmier(parent, CFrame.new(x + 20, 0, z + 34), 15)
+				Q.palmier(parent, CFrame.new(x, 0, z + 73.5), 17, true)
+				Q.palmier(parent, CFrame.new(x + 20, 0, z + 34), 15, true)
 			end
 		end
 	end
@@ -216,7 +216,7 @@ function H.bordDeMer(parent, z, demi)
 		if n % 5 ~= 0 then
 			villa(parent, CFrame.new(x, 0, z - 145), n)
 		else
-			Q.palmier(parent, CFrame.new(x, 0, z - 142), 16)
+			Q.palmier(parent, CFrame.new(x, 0, z - 142), 16, true)
 		end
 	end
 	-- La ville continue : tours simples de plus en plus loin

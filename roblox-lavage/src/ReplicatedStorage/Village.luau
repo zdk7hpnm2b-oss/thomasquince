@@ -71,13 +71,14 @@ local function toiture(parent, cf, l, h, prof, tuile, mur)
 	p(2.2, 6, 2.2, l * 0.3, h + 6, -demi - 2.5, rgb(160, 104, 82), M.Brick)
 end
 
-function V.maison(parent, cf, l, n)
+function V.maison(parent, cf, l, n, socle)
 	local p = poseur(parent, cf)
 	local mur, volet = ENDUITS[n % #ENDUITS + 1], VOLETS[n % #VOLETS + 1]
 	local h, prof = if n % 3 == 0 then 13 else 19, 22
 	p(l, h, prof, 0, h / 2, -prof / 2, mur, if n % 4 == 0 then M.Limestone else M.Plaster)
 	p(l + 0.1, 1.3, prof + 0.2, 0, 0.65, -prof / 2, rgb(150, 144, 134), M.Slate)
 	toiture(parent, cf, l, h, prof, TUILES[n % #TUILES + 1], mur)
+	if socle then A.silhouette(socle, cf, l, h, prof, mur, TUILES[n % #TUILES + 1]) end
 	for _, s in { -1, 1 } do -- chaînes d'angle en pierre
 		p(1.1, h, 0.4, s * (l / 2 - 0.5), h / 2, 0.05, PIERRE, M.Limestone)
 	end
@@ -121,13 +122,14 @@ local COMMERCES = {
 	{ nom = "FLEURISTE", couleur = rgb(186, 84, 132) }, { nom = "PIZZERIA", couleur = rgb(190, 62, 42) }, { nom = "LIBRAIRIE", couleur = rgb(46, 78, 126) },
 	{ nom = "COIFFEUR", couleur = rgb(52, 56, 68) }, { nom = "FROMAGERIE", couleur = rgb(206, 150, 50) }, { nom = "GLACIER", couleur = rgb(70, 160, 176) },
 }
-function V.commerce(parent, cf, l, n, lequel)
+function V.commerce(parent, cf, l, n, lequel, socle)
 	local p = poseur(parent, cf)
 	local o = COMMERCES[lequel]
 	local mur, volet = ENDUITS[(n * 3) % #ENDUITS + 1], VOLETS[(n * 2) % #VOLETS + 1]
 	local h, prof = if n % 2 == 0 then 19 else 21, 22
 	p(l, h, prof, 0, h / 2, -prof / 2, mur, M.Plaster)
 	toiture(parent, cf, l, h, prof, TUILES[(n + 1) % #TUILES + 1], mur)
+	A.silhouette(socle, cf, l, h, prof, mur, TUILES[(n + 1) % #TUILES + 1])
 	-- Devanture en bois peint, vitrine éclairée, porte, enseigne
 	p(l - 1, 9.6, 0.5, 0, 4.8, 0.1, o.couleur, M.WoodPlanks)
 	p(l * 0.56, 6, 0.3, -l * 0.16, 4.4, 0.3, rgb(255, 226, 170), M.Neon).Transparency = 0.35
@@ -304,14 +306,14 @@ function V.centre(i, n)
 	return (i - (n + 1) / 2) * V.ECART
 end
 
-function V.construire(parent, n, largeur)
+function V.construire(parent, n, largeur, socle)
 	-- Côté clients : deux maisons mitoyennes entre chaque client
 	for i = 1, n + 1 do
 		local x = V.centre(i, n)
 		for k = 0, 1 do
 			local l = if k == 0 then 34 else 32
 			local cf = CFrame.new(x + (if k == 0 then -71 else -38), 0, if (i + k) % 2 == 0 then -6 else -10)
-			local xp, sens = V.maison(parent, cf, l, i * 2 + k)
+			local xp, sens = V.maison(parent, cf, l, i * 2 + k, socle)
 			if (i + k) % 3 == 0 then
 				scene(cf * CFrame.new(xp + sens * 10, 0, 6), "arrose", { { 0, 0, 0, "debout" } }, { "Elles ont soif, mes fleurs !", "Bonjour, voisin !", "Quel beau temps !" })
 			elseif (i + k) % 3 == 1 then
@@ -320,22 +322,22 @@ function V.construire(parent, n, largeur)
 		end
 	end
 	-- En face : commerces, placette, commerce…
-	bloc(parent, Vector3.new(largeur, 0.5, 11), CFrame.new(0, 0.03, 83.5), rgb(196, 184, 164), M.Cobblestone)
+	bloc(socle, Vector3.new(largeur, 0.5, 11), CFrame.new(0, 0.03, 83.5), rgb(196, 184, 164), M.Cobblestone)
 	for i = 1, n do
 		local place = CFrame.new(V.centre(i, n), 0, V.FACADES) * DEMI_TOUR
 		for k = 0, 2 do
-			V.commerce(parent, place * CFrame.new(-28 + k * 27, 0, 0), 27, i * 3 + k, if i % 4 == 0 and k == 0 then 2 else ({ 1, 3, 4, 5, 6, 7, 8, 9 })[(i * 3 + k) % 8 + 1])
+			V.commerce(parent, place * CFrame.new(-28 + k * 27, 0, 0), 27, i * 3 + k, if i % 4 == 0 and k == 0 then 2 else ({ 1, 3, 4, 5, 6, 7, 8, 9 })[(i * 3 + k) % 8 + 1], socle)
 		end
-		V.maison(parent, place * CFrame.new(-59, 0, 0), 34, i * 5 + 1)
+		V.maison(parent, place * CFrame.new(-59, 0, 0), 34, i * 5 + 1, socle)
 		local p = place * CFrame.new(49, 0, 0)
 		bloc(parent, Vector3.new(49, 0.5, 44), p * CFrame.new(0, 0.05, -18), rgb(204, 192, 170), M.Cobblestone)
 		for _, s in { -1, 1 } do arbre(parent, p * CFrame.new(s * 20, 0.2, -18), i + s) end
 		PLACES[i % 4](parent, p * CFrame.new(0, 0.3, 0))
-		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3) -- la place est fermée au fond
+		V.maison(parent, p * CFrame.new(0, 0, -38), 46, i * 7 + 3, socle) -- la place est fermée au fond
 	end
 	-- La chaussée : caniveaux, réparations, plaques d'égout
 	local usure = Random.new(12)
-	for _, z in { 45.4, 70.6 } do bloc(parent, Vector3.new(largeur, 0.05, 0.9), CFrame.new(0, 0.165, z), rgb(112, 110, 106), M.Concrete) end
+	for _, z in { 45.4, 70.6 } do bloc(socle, Vector3.new(largeur, 0.05, 0.9), CFrame.new(0, 0.165, z), rgb(112, 110, 106), M.Concrete) end
 	for i = 1, n do
 		local x = V.centre(i, n)
 		for k = 1, 5 do
@@ -359,7 +361,7 @@ function V.construire(parent, n, largeur)
 			bloc(parent, Vector3.new(5.5, 0.06, 1.9), CFrame.new(x + 34, 0.2, 47 + k * 3.7), BLANC)
 		end
 	end
-	bloc(parent, Vector3.new(largeur, 0.06, 0.3), CFrame.new(0, 0.18, 63.4), BLANC) -- places de parking
+	bloc(socle, Vector3.new(largeur, 0.06, 0.3), CFrame.new(0, 0.18, 63.4), BLANC) -- places de parking
 end
 
 -- Maison habitée posée sur un terrain où personne ne travaille : jamais de trou dans la rue

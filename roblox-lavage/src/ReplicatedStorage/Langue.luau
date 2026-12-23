@@ -1,0 +1,190 @@
+--[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
+Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
+local C = require(script.Parent:WaitForChild("Config"))
+local L = {}
+
+L.MOTS = {
+	-- étapes
+	["MOUSSE"] = "FOAM", ["GANT"] = "MITT", ["JANTES"] = "RIMS", ["RINÇAGE"] = "RINSE", ["SÉCHAGE"] = "DRY", ["ASPIRATEUR"] = "VACUUM",
+	["SIÈGES"] = "SEATS", ["POUSSIÈRE"] = "DUST", ["LUSTRAGE"] = "POLISH",
+	["Recouvre tout de mousse"] = "Cover everything with foam", ["change de mousse au camion"] = "switch foam at your truck",
+	["Frotte pour décoller la saleté"] = "Scrub the dirt off", ["Brosse les 4 jantes"] = "Brush all 4 rims",
+	["Chasse la mousse au jet"] = "Blast the foam away", ["change de buse au camion"] = "switch nozzle at your truck",
+	["Essuie les gouttes pour faire briller"] = "Wipe the drops to make it shine", ["Aspire toutes les miettes"] = "Vacuum up all the crumbs",
+	["Frotte les taches des sièges"] = "Scrub the stains off the seats", ["Essuie le tableau de bord, les portes et les vitres"] = "Wipe the dashboard, doors and windows",
+	["Applique le produit : la peinture devient un miroir"] = "Apply the polish: turn the paint into a mirror",
+	-- missions
+	["Jantes seulement"] = "Rims only", ["Séchage après la pluie"] = "Dry after the rain", ["Rinçage et séchage"] = "Rinse & dry", ["Coup d'aspirateur"] = "Quick vacuum",
+	["Taches sur les sièges"] = "Seat stains", ["Lavage express"] = "Express wash", ["Intérieur seulement"] = "Interior only", ["Extérieur complet"] = "Full exterior",
+	["Extérieur + intérieur"] = "Exterior + interior", ["RAPIDE"] = "QUICK", ["MOYEN"] = "MEDIUM", ["LONG"] = "LONG",
+	["Juste les jantes, le reste est propre."] = "Just the rims, the rest is clean.",
+	["Il vient de pleuvoir : séchez-la avant que ça marque !"] = "It just rained: dry it before it leaves marks!",
+	["J'ai commencé à la savonner... vous pouvez finir ?"] = "I started soaping it up... can you finish?",
+	["Un coup d'aspirateur, et c'est tout."] = "A quick vacuum, that's all.", ["Mes sièges sont tachés, au secours !"] = "My seats are stained, help!",
+	["Un lavage express : mousse, gant, rinçage."] = "An express wash: foam, scrub, rinse.", ["Occupez-vous seulement de l'intérieur."] = "Just take care of the inside.",
+	["Je veux tout l'extérieur, comme neuf."] = "I want the whole outside, like new.", ["Je veux tout : dehors et dedans."] = "I want it all: outside and inside.",
+	-- boutique
+	["Ma maison"] = "My house", ["Camion"] = "Truck", ["Canon à mousse"] = "Foam cannon", ["Gant de lavage"] = "Wash mitt", ["Brosse à jantes"] = "Rim brush",
+	["Haute pression"] = "Pressure washer", ["Séchage"] = "Drying", ["Kit intérieur"] = "Interior kit", ["Cire"] = "Wax",
+	["+10 % d'XP par niveau"] = "+10% XP per level", ["+20 % d'argent par niveau"] = "+20% cash per level", ["Jet de mousse plus large"] = "Wider foam spray",
+	["Frotte une plus grande zone"] = "Scrubs a bigger area", ["Jantes propres plus vite"] = "Cleans rims faster", ["Jet plus large"] = "Wider jet",
+	["Essuie une plus grande zone"] = "Wipes a bigger area", ["Aspire et frotte plus large"] = "Vacuums and scrubs wider", ["Pourboires et brillance"] = "Tips and shine",
+	["Cabanon de plage"] = "Beach cabin", ["Petite maison"] = "Small house", ["Jolie maison"] = "Nice house", ["Maison moderne"] = "Modern house", ["Villa avec piscine"] = "Villa with pool", ["Palace de rêve"] = "Dream palace",
+	["Camion d'occasion"] = "Used truck", ["Bandes de couleur + LED"] = "Color stripes + LEDs", ["Store et galerie"] = "Awning and roof rack", ["Jantes chromées + girophare"] = "Chrome rims + beacon", ["Édition Or"] = "Gold Edition",
+	["Mousse blanche"] = "White foam", ["Mousse rose"] = "Pink foam", ["Mousse bleue"] = "Blue foam", ["Mousse verte"] = "Green foam", ["Mousse dorée"] = "Gold foam",
+	["Vieille éponge"] = "Old sponge", ["Gant simple"] = "Basic mitt", ["Gant microfibre"] = "Microfiber mitt", ["Gant pro"] = "Pro mitt", ["Double gant pro"] = "Double pro mitt",
+	["Petite brosse"] = "Small brush", ["Brosse dure"] = "Stiff brush", ["Brosse pro"] = "Pro brush", ["Brosse électrique"] = "Electric brush", ["Brosse turbo"] = "Turbo brush",
+	["Petit nettoyeur"] = "Small washer", ["90 bars"] = "1,300 PSI", ["130 bars"] = "1,900 PSI", ["180 bars"] = "2,600 PSI", ["250 bars pro"] = "3,600 PSI pro",
+	["Vieux chiffon"] = "Old rag", ["Microfibre"] = "Microfiber", ["Grande microfibre"] = "Large microfiber", ["Microfibre pro"] = "Pro microfiber", ["Microfibre XXL"] = "XXL microfiber",
+	["Vieil aspirateur"] = "Old vacuum", ["Aspirateur compact"] = "Compact vacuum", ["Aspirateur puissant"] = "Powerful vacuum", ["Aspirateur pro"] = "Pro vacuum", ["Station pro complète"] = "Full pro station",
+	["Aucune cire"] = "No wax", ["Cire simple"] = "Basic wax", ["Cire brillante"] = "Glossy wax", ["Cire céramique"] = "Ceramic wax", ["Cire diamant"] = "Diamond wax",
+	["Buse rouge 15°"] = "Red nozzle 15°", ["Buse jaune 25°"] = "Yellow nozzle 25°", ["Buse verte 40°"] = "Green nozzle 40°", ["Buse blanche 65°"] = "White nozzle 65°", ["Buse turbo"] = "Turbo nozzle",
+	["buse rouge 15°"] = "red nozzle", ["buse jaune 25°"] = "yellow nozzle", ["buse verte 40°"] = "green nozzle", ["buse blanche 65°"] = "white nozzle", ["buse turbo"] = "turbo nozzle",
+	["jet fin et très puissant"] = "thin, very strong jet", ["jet puissant"] = "strong jet", ["jet équilibré"] = "balanced jet", ["jet très large, plus doux"] = "very wide, softer jet", ["large ET puissante"] = "wide AND strong",
+	["Peinture d'origine"] = "Original paint", ["Rouge vif"] = "Bright red", ["Bleu nuit"] = "Midnight blue", ["Vert sapin"] = "Forest green", ["Rose bonbon"] = "Candy pink", ["Orange"] = "Orange",
+	["Turquoise"] = "Turquoise", ["Violet"] = "Purple", ["Gris mat"] = "Matte gray", ["Or"] = "Gold",
+	["couleur du camion"] = "truck color", ["Tablette"] = "Tablet", ["acheter du matériel"] = "buy equipment", ["couleur de ta mousse"] = "your foam color",
+	["déjà en place"] = "already equipped", ["pas encore débloqué : clique pour voir le prix"] = "still locked: click to see the price", ["clique pour prendre"] = "click to equip", ["clique pour ouvrir"] = "click to open",
+	["touche pour prendre"] = "tap to equip",
+	-- notes et saleté
+	["Euh... elle est encore sale !"] = "Uh... it's still dirty!", ["Bof, il reste beaucoup de traces."] = "Meh, there are lots of marks left.", ["C'est correct, merci."] = "It's okay, thanks.",
+	["Très beau travail, merci !"] = "Great job, thank you!", ["Magnifique ! On dirait une voiture neuve !"] = "Gorgeous! It looks brand new!",
+	["Un peu sale"] = "A bit dirty", ["Sale"] = "Dirty", ["Très sale"] = "Very dirty",
+	["M. Martin"] = "Mr. Martin", ["Mme Petit"] = "Mrs. Petit", ["M. Dubois"] = "Mr. Dubois", ["Mme Garcia"] = "Mrs. Garcia", ["M. Moreau"] = "Mr. Moreau", ["Mme Rossi"] = "Mrs. Rossi",
+	-- caractères
+	["Cool"] = "Chill", ["Maniaque"] = "Neat freak", ["Pressé"] = "In a hurry", ["Influenceur"] = "Influencer", ["Collectionneur"] = "Collector", ["Bavard"] = "Chatty",
+	["Salut ! Prends ton temps, je ne suis pas difficile."] = "Hey! Take your time, I'm not picky.", ["Nickel, merci ! T'es au top."] = "Spotless, thanks! You rock.", ["Bon... c'est pas grave, ça roule quand même."] = "Well... no big deal, it still drives.",
+	["Tranquille, y a pas le feu."] = "Easy, there's no rush.", ["Ça sent bon ta mousse !"] = "Your foam smells great!", ["Pas mal du tout !"] = "Not bad at all!",
+	["Bonjour. Je vous préviens : je vérifie TOUT, dans les moindres recoins."] = "Hello. Fair warning: I check EVERYTHING, every little corner.", ["J'ai cherché une trace partout... et je n'ai rien trouvé. Bravo."] = "I looked everywhere for a mark... and found nothing. Bravo.",
+	["Je le savais. Ce n'est pas ce que j'avais demandé."] = "I knew it. That's not what I asked for.", ["Vous avez oublié un coin, là."] = "You missed a spot, there.", ["Je vous regarde..."] = "I'm watching you...", ["Attention aux finitions !"] = "Mind the details!",
+	["Ah, enfin ! J'ai un rendez-vous, il faut faire vite !"] = "Ah, finally! I have a meeting, please be quick!", ["Déjà fini ? Incroyable, je serai à l'heure !"] = "Done already? Amazing, I'll be on time!", ["Bon, je suis en retard maintenant..."] = "Great, now I'm late...",
+	["C'est bientôt fini ?"] = "Almost done?", ["Tic, tac, tic, tac..."] = "Tick, tock, tick, tock...", ["Je dois partir, moi !"] = "I've got to go!",
+	["Coucou ! Je filme tout pour mes abonnés, alors il faut que ce soit BEAU."] = "Hi! I'm filming this for my followers, so make it look GOOD.", ["Oh là là, cette vidéo va exploser !"] = "Oh wow, this video is going to blow up!", ["Je vais devoir couper cette partie au montage..."] = "I'll have to cut that part out...",
+	["Continue, c'est trop satisfaisant !"] = "Keep going, it's so satisfying!", ["Attends, je zoome !"] = "Wait, I'm zooming in!", ["Mes abonnés adorent !"] = "My followers love it!",
+	["Bonjour. Cette voiture, c'est toute ma vie. Traitez-la avec respect."] = "Hello. This car is my whole life. Treat it with respect.", ["Elle est comme au premier jour. J'en ai la larme à l'œil."] = "It's like the day I got it. I'm tearing up.", ["Ma pauvre voiture... je suis déçu."] = "My poor car... I'm disappointed.",
+	["Doucement, elle est précieuse."] = "Gently, it's precious.", ["Vous savez ce que vous faites ?"] = "Do you know what you're doing?", ["Quelle beauté..."] = "What a beauty...",
+	["Ah, vous voilà ! Figurez-vous qu'un pigeon a visé ma voiture ce matin..."] = "Ah, there you are! You won't believe it, a pigeon hit my car this morning...", ["Superbe ! Je vais en parler à tous mes voisins !"] = "Superb! I'll tell all my neighbors!", ["Mon cousin aurait fait mieux, et pourtant, mon cousin..."] = "My cousin would've done better, and my cousin, well...",
+	["Et là, je lui ai dit..."] = "And then I told him...", ["Vous ai-je parlé de mon chat ?"] = "Did I tell you about my cat?", ["Mon voisin va être jaloux !"] = "My neighbor will be so jealous!",
+	-- demandes
+	["Je veux des jantes impeccables."] = "I want spotless rims.", ["Jantes parfaites"] = "Perfect rims", ["Brosse les 4 jantes jusqu'au bout, sans passer l'étape."] = "Brush all 4 rims to the end, don't skip the step.",
+	["Le toit est couvert de crottes d'oiseaux."] = "The roof is covered in bird poop.", ["Toit impeccable"] = "Spotless roof", ["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = "Get the ladder, and scrub the dark spots on the roof longer.",
+	["Il y a plein de moucherons collés sur le capot."] = "There are bugs stuck all over the hood.", ["Capot impeccable"] = "Spotless hood", ["Frotte plus longtemps les taches sombres du capot."] = "Scrub the dark spots on the hood longer.",
+	["L'arrière est vraiment dégoûtant."] = "The back is really disgusting.", ["Arrière impeccable"] = "Spotless back", ["Fais le tour : les taches sombres du coffre sont tenaces."] = "Walk around: the dark spots on the trunk are tough.",
+	["Soignez les bas de caisse, ils sont pleins de boue."] = "Take care of the lower sides, they're full of mud.", ["Bas de caisse propres"] = "Clean lower sides", ["Baisse-toi du regard : la boue sèche est tout en bas."] = "Look down: the dried mud is at the very bottom.",
+	["Ne sautez aucune étape, je le verrai."] = "Don't skip any step, I'll notice.", ["Aucune étape sautée"] = "No step skipped", ["Ne passe pas à l'étape suivante avant la fin."] = "Don't go to the next step before you're done.",
+	["Mes enfants ont mangé des chips partout..."] = "My kids ate chips everywhere...", ["Plus une miette"] = "Not a crumb left", ["Aspire devant, puis passe à l'arrière. Regarde bien les tapis."] = "Vacuum the front, then the back. Check the floor mats.",
+	["Quelqu'un a renversé son café sur les sièges."] = "Someone spilled coffee on the seats.", ["Sièges sans tache"] = "Stain-free seats", ["Frotte chaque tache jusqu'à ce que la mousse disparaisse."] = "Scrub each stain until the foam is gone.",
+	["Le tableau de bord est plein de poussière."] = "The dashboard is full of dust.", ["Zéro poussière"] = "Zero dust", ["N'oublie ni les portes ni les vitres, devant comme derrière."] = "Don't forget the doors and windows, front and back.",
+	["Il faut avoir fini à temps !"] = "You must finish on time!", ["Finir à temps"] = "Finish on time", ["Commence par les grandes surfaces. Le chrono tourne déjà !"] = "Start with the big areas. The clock is ticking!",
+	["Prends la bonne mousse à l'arrière de ton camion avant de commencer."] = "Grab the right foam at the back of your truck before you start.", ["Change de buse à l'arrière de ton camion avant de rincer."] = "Switch nozzle at the back of your truck before rinsing.",
+	["Alors, écoutez-moi bien :"] = "Alright, listen up:", ["Je vous rappelle ce que je veux :"] = "Let me remind you what I want:",
+	-- quartiers, formules, packs
+	["Petite rue"] = "Small street", ["Lotissement"] = "Suburbs", ["Beau quartier"] = "Nice district", ["Quartier chic"] = "Fancy district", ["Villas"] = "Villas", ["Manoir"] = "Manor",
+	["Majesté"] = "Majesty", ["Hypernova Or"] = "Hypernova Gold", ["Familia Break"] = "Familia Wagon", ["Berlina S"] = "Berlina S",
+	["Prestige"] = "Prestige", ["Diamant"] = "Diamond", ["DIAMANT"] = "DIAMOND", ["NORMALE"] = "NORMAL", ["ce que le client demande"] = "what the client asks for", ["tout + lustrage"] = "everything + polish",
+	["Petite caisse"] = "Small crate", ["Grosse caisse"] = "Big crate", ["Coffre-fort"] = "Safe",
+	-- écran
+	["Clients"] = "Clients", ["Améliorer"] = "Upgrade", ["Abandonner"] = "Give up", ["Rentrer chez moi"] = "Go home", ["Étape suivante"] = "Next step", ["LAVER"] = "WASH", ["Choisis ton prochain client"] = "Choose your next client",
+	["J'y vais !"] = "Let's go!", ["bientôt en vente"] = "coming soon", ["Atelier : améliorer"] = "Workshop: upgrade", ["MAINTENANT"] = "NOW", ["APRÈS L'ACHAT"] = "AFTER UPGRADE",
+	["C'est noté !"] = "Got it!", ["Un conseil ?"] = "Any tips?", ["VOITURE TERMINÉE !"] = "CAR DONE!", ["Propreté"] = "Cleanliness", ["Payé"] = "Pay", ["Pourboire"] = "Tip", ["Demandes"] = "Requests", ["Série"] = "Streak", ["Expérience"] = "Experience",
+	["AVANT"] = "BEFORE", ["Client suivant"] = "Next client", ["Tu travailles pour les clients les plus riches de la ville !"] = "You work for the richest clients in town!", ["MAXIMUM"] = "MAX", ["NIVEAU MAX"] = "MAX LEVEL",
+	["Niveau maximum atteint"] = "Max level reached", ["Tu as assez d'argent !"] = "You have enough cash!", ["Passer à l'avant"] = "Move to the front", ["Passer à l'arrière"] = "Move to the back", ["Ranger l'échelle"] = "Put ladder away", ["Sortir l'échelle"] = "Get the ladder",
+	["Premier client !"] = "First client!", ["Va lui parler !"] = "Go talk to them!", ["Pari tenu !"] = "Deal!", ["demande respectée"] = "request fulfilled", ["pas parlé !"] = "didn't talk!", ["1 x 5 étoiles"] = "1 x 5 stars", ["à refaire !"] = "lost!", ["En route..."] = "On the way...",
+	["changer de place"] = "switch seats", ["Ma base"] = "My base", ["LES PLUS GROS LAVEURS"] = "TOP CAR WASHERS", ["Débloquée !"] = "Unlocked!",
+	["Bonjour ! Venez me voir une minute."] = "Hello! Come talk to me for a minute.", ["Merci de m'écouter !"] = "Thanks for listening!",
+	["LAVAGE PREMIUM"] = "PREMIUM WASH", ["BOUTIQUE"] = "SHOP", ["clique ici"] = "click here", ["CLIQUE POUR CHANGER : MOUSSE ET BUSE"] = "CLICK TO SWITCH: FOAM AND NOZZLE", ["LAVAGE AUTO"] = "CAR WASH",
+	["Améliorer mon matériel"] = "Upgrade my gear", ["Établi"] = "Workbench", ["Choisir un client"] = "Choose a client", ["Ordinateur"] = "Computer", ["CLIENTS"] = "CLIENTS", ["3 demandes"] = "3 requests",
+	["MA\nMAISON"] = "MY\nHOUSE", ["Agrandir ma maison"] = "Upgrade my house", ["Maison"] = "House", ["MON\nCAMION"] = "MY\nTRUCK", ["Améliorer mon camion"] = "Upgrade my truck", ["Parler"] = "Talk", ["Client"] = "Client",
+	-- le village
+	["BOULANGERIE"] = "BAKERY", ["CAFÉ DE LA PLACE"] = "SQUARE CAFÉ", ["ÉPICERIE"] = "GROCERY", ["FLEURISTE"] = "FLORIST", ["PIZZERIA"] = "PIZZERIA", ["LIBRAIRIE"] = "BOOKSTORE", ["COIFFEUR"] = "HAIR SALON", ["FROMAGERIE"] = "CHEESE SHOP", ["GLACIER"] = "ICE CREAM", ["OUVERT"] = "OPEN",
+	["Un café, s'il vous plaît !"] = "A coffee, please!", ["Il fait bon aujourd'hui."] = "Lovely weather today.", ["Tu as vu cette voiture ?"] = "Did you see that car?", ["Ha ha ha !"] = "Ha ha ha!", ["Et toi, le travail ?"] = "So, how's work?", ["On prend un dessert ?"] = "Shall we get dessert?",
+	["Et voilà !"] = "Here you go!", ["Ça sera tout ?"] = "Will that be all?", ["J'arrive tout de suite !"] = "I'll be right there!", ["On est bien, ici."] = "It's nice here.", ["Regarde les pigeons !"] = "Look at the pigeons!", ["Mon petit-fils adore ce village."] = "My grandson loves this town.", ["Ah, le soleil..."] = "Ah, the sun...",
+	["Tu viens au marché ?"] = "Coming to the market?", ["Non, c'est pas vrai ?!"] = "No way, really?!", ["Ha ha, trop drôle !"] = "Ha ha, so funny!", ["On se retrouve à 18 h ?"] = "Meet at 6?", ["Le village est animé !"] = "The town is lively!",
+	["Elles sont belles, mes tomates !"] = "Get your lovely tomatoes!", ["Goûtez-moi ça !"] = "Taste this!", ["Un kilo, s'il vous plaît."] = "Two pounds, please.", ["C'est tout frais de ce matin !"] = "Fresh from this morning!", ["Merci, bonne journée !"] = "Thanks, have a nice day!",
+	["Doucement, les enfants !"] = "Careful, kids!", ["Pas sur la route !"] = "Not on the road!", ["Encore cinq minutes !"] = "Five more minutes!", ["À toi !"] = "Your turn!", ["Ouais !"] = "Yeah!", ["Trop fort !"] = "Too good!", ["Passe !"] = "Pass!", ["But !!"] = "Goal!!", ["Attrape !"] = "Catch!", ["Trop bien !"] = "So cool!",
+	["Elles ont soif, mes fleurs !"] = "My flowers are thirsty!", ["Bonjour, voisin !"] = "Hello, neighbor!", ["Quel beau temps !"] = "What nice weather!", ["Vous avez vu ce lavage ?"] = "Did you see that wash?", ["Moi, je veux la même !"] = "I want one like that!", ["Et les enfants, ça va ?"] = "How are the kids?", ["Bonne journée !"] = "Have a nice day!", ["Il paraît qu'il est doué."] = "I hear they're talented.",
+	["Quelle vue !"] = "What a view!", ["On va se baigner ?"] = "Want to go for a swim?", ["Tu as vu ce garage ?"] = "Did you see that garage?", ["J'adore ce quartier."] = "I love this neighborhood.",
+	["Salut !"] = "Hey!", ["Ça va ?"] = "How are you?", ["Oh, ça fait longtemps !"] = "Oh, long time no see!", ["Tu vas au marché ?"] = "Going to the market?", ["Bonjour bonjour !"] = "Hello hello!", ["Quelle belle journée !"] = "What a beautiful day!", ["Et la famille ?"] = "How's the family?", ["On s'appelle !"] = "Call me!", ["Ha ha, sacré toi !"] = "Ha ha, classic you!",
+	["Oh, regarde cette mousse !"] = "Oh, look at that foam!", ["Ça brille !"] = "It's shining!", ["Il est doué, ce laveur !"] = "That washer is good!", ["J'aimerais la même voiture..."] = "I'd love a car like that...", ["C'est satisfaisant à regarder."] = "It's so satisfying to watch.", ["Je devrais laver la mienne."] = "I should wash mine.",
+	["Bonjour !"] = "Hello!", ["Bon courage !"] = "Good luck!", ["Salut, le laveur !"] = "Hey there, washer!",
+}
+
+-- Les phrases à trous, de la plus précise à la plus générale
+L.MODELES = {
+	{ "Prochain quartier : {1}, au niveau {2}. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", "Next district: {1}, at level {2}. The cleaner the car, the more XP and cash you earn." },
+	{ "Je veux cette mousse : {1} !", "I want this foam: {1}!" }, { "Pour le rinçage, prenez la {1}.", "For the rinse, use the {1}." }, { "Rincer : {1}", "Rinse: {1}" },
+	{ "Nouveau quartier : {1} !", "New district: {1}!" }, { "Prime de niveau : {1}", "Level bonus: {1}" }, { "À laver dès le niveau {1}", "Wash it from level {1}" },
+	{ "Coffrets {1} : bientôt en vente", "{1} kits: coming soon" }, { "acheter {1} coffrets : {2} Robux", "buy {1} kits: {2} Robux" }, { "acheter {1} coffrets (Robux)", "buy {1} kits (Robux)" },
+	{ "{1} coffrets", "{1} kits" }, { "{1} coffret", "{1} kit" }, { "paye x{1}", "pays x{1}" }, { "{1} : TERMINÉ", "{1}: DONE" }, { "Raté : {1}", "Missed: {1}" },
+	{ "Pari en cours : + ou - {1} %", "Bet on: + or - {1}%" }, { "Je parie !  (+ ou - {1} %)", "I bet!  (+ or - {1}%)" }, { "+{1} % de paye pour chaque", "+{1}% pay for each" },
+	{ "Il te manque {1}", "You need {1} more" }, { "Acheter : {1}", "Buy: {1}" }, { "Cadeau du jour {1}", "Daily gift {1}" },
+	{ "NIVEAU {1} !", "LEVEL {1}!" }, { "NIVEAU {1} > {2}", "LEVEL {1} > {2}" }, { "NIVEAU {1}", "LEVEL {1}" }, { "Niveau {1}", "Level {1}" },
+	{ "{1} voitures lavées", "{1} cars washed" }, { "Note moyenne : {1}", "Average rating: {1}" }, { "{1} lavages", "{1} washes" }, { "{1} lavage", "{1} wash" }, { "série {1}", "streak {1}" },
+	{ "{1} x 5 étoiles  {2}", "{1} x 5 stars  {2}" }, { "1er sur {1}", "1st of {1}" }, { "2e sur {1}", "2nd of {1}" }, { "3e sur {1}", "3rd of {1}" }, { "{1}e sur {2}", "{1}th of {2}" }, { "{1} gagnés", "{1} earned" },
+	{ "+{1} % d'XP", "+{1}% XP" }, { "+{1} % d'argent", "+{1}% cash" }, { "Pourboire +{1} %", "Tips +{1}%" }, { "Vitesse × {1}", "Speed × {1}" }, { "Zone de {1} cm", "{1} cm area" },
+	{ "Avant : {1} %", "Front: {1}%" }, { "Arrière : {1} %", "Back: {1}%" }, { "{1} • à domicile", "{1} • at your door" },
+	{ "« {1} »", "“{1}”" }, { "•  {1}", "•  {1}" }, { "[E] {1}", "[E] {1}" }, { "{1}  [{2}]", "{1}  [{2}]" }, { "{1} VIP", "{1} VIP" }, { "{1}  (x{2})", "{1}  (x{2})" },
+	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" },
+}
+
+local modeles = {}
+for i, m in L.MODELES do
+	local motif = string.gsub(m[1], "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+	modeles[i] = { "^" .. string.gsub(motif, "{%d}", "(.-)") .. "$", m[2] }
+end
+
+-- « 12 500 $ » devient « $12,500 »
+local function argent(s)
+	local signe, chiffres = string.match(s, "^([%+%-]?)(%d[%d ]*) %$$")
+	if signe then return signe .. "$" .. string.gsub(chiffres, " ", ",") end
+	if string.match(s, "^%d+ %d%d%d$") or string.match(s, "^%d+ %d%d%d %d%d%d$") then return (string.gsub(s, " ", ",")) end
+	local part = string.match(s, "^([%+%-]?%d+) %%$")
+	return if part then part .. "%" else nil
+end
+
+local traduire
+local function couper(s, separateur)
+	local morceaux = string.split(s, separateur)
+	for i, m in morceaux do morceaux[i] = traduire(m) end
+	return table.concat(morceaux, separateur)
+end
+
+local cache, nb = {}, 0
+L.manquants = {} -- les textes sans traduction (pour vérifier que rien n'est oublié)
+local function chercher(s)
+	if L.MOTS[s] then return L.MOTS[s] end
+	if string.find(s, "\n", 1, true) then return couper(s, "\n") end
+	if string.find(s, "<", 1, true) then -- on garde les balises de couleur et de taille
+		return (string.gsub(string.gsub(">" .. s .. "<", ">([^<>]+)<", function(m) return ">" .. traduire(m) .. "<" end), "^>(.*)<$", "%1"))
+	end
+	if string.find(s, "  •  ", 1, true) then return couper(s, "  •  ") end
+	local prix = argent(s)
+	if prix then return prix end
+	if not string.find(s, "%a") then return s end
+	for _, m in modeles do
+		local trous = table.pack(string.match(s, m[1]))
+		if trous[1] and trous[1] ~= "" then
+			return (string.gsub(m[2], "{(%d)}", function(k) return traduire(trous[tonumber(k)]) end))
+		end
+	end
+	L.manquants[s] = true
+	return s
+end
+function traduire(s)
+	local t = cache[s]
+	if t then return t end
+	if nb > 3000 then cache, nb = {}, 0 end
+	t = chercher(s)
+	cache[s] = t
+	nb += 1
+	return t
+end
+
+-- Français pour les joueurs dont Roblox est en français, anglais pour tous les autres
+local ok, code = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
+L.anglais = C.LANGUE == "en" or C.LANGUE ~= "fr" and not (ok and string.sub(string.lower(code), 1, 2) == "fr")
+function L.t(s)
+	return if L.anglais then traduire(s) else s
+end
+L.traduire = traduire
+return L

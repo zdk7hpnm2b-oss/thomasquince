@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Langue = require(ReplicatedStorage:WaitForChild("Langue"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local L = require(ReplicatedStorage:WaitForChild("Lavage"))
 local N = require(ReplicatedStorage:WaitForChild("Cabine"))
@@ -78,6 +79,15 @@ end
 local function son(nom, volume, vitesse)
 	local s = sons[nom][math.random(1, #sons[nom])]
 	s.Volume, s.PlaybackSpeed = volume or 0.5, vitesse or 1
+	s.TimePosition = 0
+	s:Play()
+end
+-- Les bruitages se relaient sans se couper ; l'aller est un peu plus grave et plus fort que le retour
+local function frotter(cle, coup)
+	local s = sons[cle][coup % #sons[cle] + 1]
+	local aller = coup % 2 == 0
+	s.Volume = (if cle == "brosse" then 0.55 else 0.38) * (if aller then 1 else 0.75) * (0.9 + math.random() * 0.2)
+	s.PlaybackSpeed = (if cle == "brosse" then 1.12 else 1) * (if aller then 0.96 else 1.08) + math.random() * 0.05
 	s.TimePosition = 0
 	s:Play()
 end
@@ -340,8 +350,8 @@ for i = 1, 3 do
 	end
 	local pastille = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 18), UDim2.fromOffset(150, 32), GRIS, 10)
 	carte.pastille, carte.caractere = pastille, texte(pastille, 0, 0, 150, 32, "", 17)
-	carte.complet = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 166), UDim2.fromOffset(216, 32), CYAN, 10)
-	carte.tComplet = texte(carte.complet, 0, 0, 216, 32, "", 17, FOND)
+	carte.complet = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(18, 166), UDim2.fromOffset(314, 32), CYAN, 10)
+	carte.tComplet = texte(carte.complet, 0, 0, 314, 32, "", 17, FOND)
 	carte.vip = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(212, 18), UDim2.fromOffset(120, 32), OR, 10)
 	I.icone(carte.vip, "couronne", 6, 2, 28)
 	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
@@ -452,6 +462,7 @@ dTexte.TextYAlignment = Enum.TextYAlignment.Top
 local paroles = 0
 local function dire(contenu) -- le texte s'écrit lettre par lettre
 	paroles += 1
+	contenu = Langue.t(contenu)
 	local moi = paroles
 	dTexte.Text, dTexte.MaxVisibleGraphemes = contenu, 0
 	task.spawn(function()
@@ -523,6 +534,7 @@ traitAnnonce.Parent = annonce
 local eAnnonce = Instance.new("UIScale")
 eAnnonce.Parent = annonce
 function annoncer(contenu, couleur, duree)
+	contenu = Langue.t(contenu)
 	annonce.Text, annonce.TextColor3 = contenu, couleur
 	annonce.TextTransparency, traitAnnonce.Transparency = 0, 0
 	eAnnonce.Scale = 0.4
@@ -626,8 +638,10 @@ for i = 1, 14 do filets[i] = piece(rgb(232, 244, 255), Enum.Material.SmoothPlast
 for i = 1, 60 do flocons[i] = { part = piece(BLANC, Enum.Material.Snow, Enum.PartType.Ball), vie = 0 } end
 for i = 1, 14 do tuyau[i] = piece(rgb(24, 25, 28), Enum.Material.Rubber, Enum.PartType.Cylinder) end
 -- Le bras plie au coude : manche de travail, revers, faux plis
+local manche, plierBras, tendrePerche
+do
 local MANCHE = rgb(44, 58, 84)
-local manche = {
+manche = {
 	avant = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder), haut = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Cylinder),
 	coude = piece(MANCHE, Enum.Material.Fabric, Enum.PartType.Ball), revers = piece(rgb(30, 40, 60), Enum.Material.Fabric, Enum.PartType.Cylinder),
 }
@@ -637,7 +651,7 @@ local perche = {
 	piece(rgb(196, 201, 208), Enum.Material.Metal, Enum.PartType.Cylinder), piece(rgb(150, 156, 164), Enum.Material.Metal, Enum.PartType.Cylinder),
 	piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder), piece(rgb(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder),
 }
-local function tendrePerche(outil, main, visible)
+function tendrePerche(outil, main, visible)
 	if not visible then
 		for _, p in perche do p.Transparency = 1 end
 		return
@@ -648,7 +662,7 @@ local function tendrePerche(outil, main, visible)
 	tendre(perche[3], milieu - sens * 0.16, milieu + sens * 0.1, 0.18, 0) -- bague de réglage
 	tendre(perche[4], main - sens * 0.5, main + sens * 0.5, 0.17, 0) -- poignée
 end
-local function plierBras(main, epaule, epais)
+function plierBras(main, epaule, epais)
 	local vers = epaule - main
 	local long = vers.Magnitude
 	local coude = main:Lerp(epaule, 0.46) + camera.CFrame.UpVector * -math.min(0.9, long * 0.2) + camera.CFrame.RightVector * math.min(0.5, long * 0.1)
@@ -661,6 +675,7 @@ local function plierBras(main, epaule, epais)
 		local p = main:Lerp(coude, 0.55 + k * 0.16)
 		tendre(manche[k], p, p + sens * (0.05 + k % 2 * 0.03), epais * (0.98 + k * 0.03), 0)
 	end
+end
 end
 -- Flaque sous la voiture
 local flaques = {} -- plusieurs nappes qui se rejoignent : le contour est irrégulier, comme de l'eau
@@ -790,7 +805,7 @@ local function photographier(photo, q, v, salete)
 		local sol = CFrame.new(0, 0.2, 0)
 		local _, peinture = A.vehicule(m, v.style, C.RGB(v.couleur), sol, q.niveau >= 10)
 		A.briller(peinture, C.RGB(v.couleur), 0.75 - salete * 0.25, 1)
-		L.salir(m, v.style, sol, salete)
+		if salete > 0 then L.salir(m, v.style, sol, salete) end
 	end) then return end
 	local f = CFrame.lookAt(Vector3.new(-13.5, 6, 20), Vector3.new(0.9, 2.7, 0))
 	photo.camera.FieldOfView = 34
@@ -813,21 +828,23 @@ local function montrerOffres()
 		local q = C.Quartiers[o.quartier]
 		local v = q.voitures[o.modele]
 		local c = cartes[i]
-		photographier(c.photo, q, v, o.salete)
+		local mission = C.Missions[if choisie.cle then C.MISSION_COMPLETE else o.mission]
+		local duree = C.Durees[mission.duree]
+		local sale = if mission.depart == 0 then o.salete else 0 -- une mission sans carrosserie montre une voiture propre
+		photographier(c.photo, q, v, sale)
 		c.quartier.Text = q.nom
 		c.voiture.Text = v.nom
 		local car = C.Caracteres[o.caractere]
 		c.pastille.BackgroundColor3, c.caractere.Text = C.RGB(car.couleur), car.nom
-		c.vip.Visible, c.complet.Visible = o.vip == true, o.interieur == true or choisie.cle ~= nil
-		c.complet.BackgroundColor3 = if choisie.cle then C.RGB(choisie.couleur) else CYAN
-		c.tComplet.Text = if choisie.cle then choisie.nom .. " : tout + lustrage" else "Extérieur + intérieur"
-		local plus = choisie.cle ~= nil and not o.interieur -- le haut de gamme ajoute l'intérieur
-		c.client.Text = o.client .. "  •  " .. C.Salete[o.salete].nom
+		c.vip.Visible = o.vip == true
+		c.complet.BackgroundColor3 = if choisie.cle then C.RGB(choisie.couleur) else C.RGB(duree.couleur)
+		c.tComplet.Text = if choisie.cle then choisie.nom .. " : tout + lustrage" else mission.nom .. "  •  " .. duree.nom
+		c.client.Text = o.client .. (if sale > 0 then "  •  " .. C.Salete[sale].nom else "")
 		for k, tache in c.salete do
-			tache.BackgroundColor3 = if k <= o.salete then BOUE else rgb(52, 60, 80)
+			tache.BackgroundColor3 = if k <= sale then BOUE else rgb(52, 60, 80)
 		end
-		c.paye.Text = nombre(math.floor(o.paye * (if plus then C.INTERIEUR.paye else 1)) * choisie.paye) .. " $"
-		c.bonus.Text = "+" .. math.floor(o.xp * (if plus then C.INTERIEUR.xp else 1)) .. " XP"
+		c.paye.Text = nombre((if choisie.cle then math.floor(o.prix * mission.paye) else o.paye) * choisie.paye) .. " $"
+		c.bonus.Text = "+" .. (if choisie.cle then math.floor(o.xpBase * mission.xp) else o.xp) .. " XP"
 	end
 	local suivant = C.Quartiers[C.QuartierDebloque(etat.niveau) + 1]
 	I.changer(iProchain, if suivant then "cadenas" else "couronne")
@@ -928,17 +945,21 @@ function rafraichir()
 
 	if travail then
 		local e = C.Etapes[etat.etape]
-		tEtape.Text = e.titre .. "  " .. etat.etape .. "/" .. etat.nb .. "  •  " .. etat.voiture
+		tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
 		tConsigne.Text = e.consigne
 		animer(barre, 0.15, { Size = UDim2.fromScale(etat.progression, 1) })
 		tPourcent.Text = math.floor(etat.progression * 100) .. "%"
+		local groupe = {} -- les étapes de cette mission, dehors ou dedans
+		for _, k in etat.etapes do
+			if (k > C.EXTERIEUR) == (etat.etape > C.EXTERIEUR) then table.insert(groupe, k) end
+		end
 		for i, p in pastilles do
-			p.fond.Visible = (i > C.EXTERIEUR) == (etat.etape > C.EXTERIEUR) and i <= etat.nb
-			if i > C.EXTERIEUR then
-				local large = 590 / (etat.nb - C.EXTERIEUR)
-				p.fond.Position, p.fond.Size = UDim2.fromOffset(20 + (i - C.EXTERIEUR - 1) * large, 12), UDim2.fromOffset(large - 10, 66)
-				p.photo.cadre.Position, p.coche.Position = UDim2.fromOffset(large / 2 - 37, 3), UDim2.fromOffset(large / 2 + 18, 34)
-			end
+			local k = table.find(groupe, i)
+			p.fond.Visible = k ~= nil
+			if not k then continue end
+			local large = 590 / math.max(3, #groupe)
+			p.fond.Position, p.fond.Size = UDim2.fromOffset(20 + (k - 1) * large + (590 - large * #groupe) / 2, 12), UDim2.fromOffset(large - 10, 66)
+			p.photo.cadre.Position, p.coche.Position = UDim2.fromOffset(large / 2 - 37, 3), UDim2.fromOffset(large / 2 + 18, 34)
 			p.fond.BackgroundColor3 = if i < etat.etape then VERT elseif i == etat.etape then BLEU else CARTE
 			p.trait.Transparency = if i == etat.etape then 0 else 1
 			p.coche.Visible = i < etat.etape
@@ -980,7 +1001,7 @@ function rafraichir()
 		dPastille.BackgroundColor3 = C.RGB(car.couleur)
 		dBonus.Text = "+" .. math.round(car.bonus * 100) .. " % de paye pour chaque\ndemande respectée"
 		bPari.Text = if cl.pari then "Pari tenu !" else "Je parie !  (+ ou - " .. C.PARI * 100 .. " %)"
-		bPari.Visible = cl.pari or etat.etape == 1
+		bPari.Visible = cl.pari or etat.rang == 1
 	end
 
 	-- Place parmi les laveurs du serveur
@@ -988,7 +1009,7 @@ function rafraichir()
 	for _, autre in Players:GetPlayers() do
 		total += 1
 		local stats = autre:FindFirstChild("leaderstats")
-		local gagne = stats and stats:FindFirstChild("Gagné")
+		local gagne = stats and stats:FindFirstChild("Earned")
 		if autre ~= joueur and gagne and gagne.Value > etat.gagne then rang += 1 end
 	end
 	I.changer(iRang, if rang == 1 then "medaille_or" elseif rang == 2 then "medaille_argent" elseif rang == 3 then "medaille_bronze" else "stats")
@@ -1019,12 +1040,13 @@ local function voitureActuelle()
 	return lavable, lavable and lavable:FindFirstChild("Vehicule")
 end
 
--- Chaque voiture de la rue est dessinée ici : boue, mousse, eau
+-- Les voitures sont dessinées ici : boue, mousse, eau. Celle du joueur toujours, celles des voisins seulement de près.
 local rendus = {}
-local function suivre(dossier)
-	local lavable = dossier:WaitForChild("Lavable", 10)
-	if not lavable or rendus[lavable] or not lavable:GetAttribute("style") then return end
-	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"))
+local oublier, trierVoitures
+do
+local PRES = if tactile then 120 else 230
+local function dessiner(lavable, amoi)
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi then 0 elseif tactile then 1 else 2)
 	rendus[lavable] = v
 	local function lire(nom)
 		local valeur, t = lavable:GetAttribute(nom), os.clock()
@@ -1036,8 +1058,33 @@ local function suivre(dossier)
 			v:recevoir(tonumber(string.sub(nom, 2)), valeur, t)
 		end
 	end
-	lavable.AttributeChanged:Connect(lire)
+	v.ecoute = lavable.AttributeChanged:Connect(lire)
 	for nom in lavable:GetAttributes() do lire(nom) end
+end
+function oublier(lavable, v)
+	rendus[lavable] = nil
+	v.ecoute:Disconnect()
+	v:effacer()
+end
+local dernierTri = -10
+function trierVoitures(t) -- deux fois par seconde
+	if t - dernierTri < 0.5 then return end
+	dernierTri = t
+	local dossier = workspace:FindFirstChild("Chantiers")
+	for _, d in if dossier then dossier:GetChildren() else {} do
+		local lavable = d:FindFirstChild("Lavable")
+		local sol = lavable and lavable:GetAttribute("quartier") and lavable:GetAttribute("sol") -- « quartier » est écrit en dernier
+		if sol then
+			local amoi = d.Name == tostring(joueur.UserId)
+			local loin = (sol.Position - camera.CFrame.Position).Magnitude
+			if not rendus[lavable] and (amoi or loin < PRES) then
+				dessiner(lavable, amoi)
+			elseif rendus[lavable] and not amoi and loin > PRES + 30 then
+				oublier(lavable, rendus[lavable])
+			end
+		end
+	end
+end
 end
 
 -- Objets à prendre dans le camion : on les vise, ils s'illuminent, on clique
@@ -1100,7 +1147,7 @@ local function finDeVoiture(r)
 	eResultat.Scale = 0.85
 	animer(eResultat, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 	local av = r.avant
-	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], av.salete)
+	photographier(photoAvant, C.Quartiers[av.quartier], C.Quartiers[av.quartier].voitures[av.modele], if C.Missions[av.mission].depart == 0 then av.salete else 0)
 	rReaction.Text = "« " .. r.reaction .. " »\n" .. r.client
 	rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
@@ -1254,7 +1301,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if etat.phase == "travail" and phaseAvant ~= "travail" then
 		local tete = teteDuClient()
 		alerte.Adornee = tete
-		if tete then -- on arrive en regardant le client
+		if tete and not cabine then -- on arrive en regardant le client
 			task.defer(function() camera.CFrame = CFrame.lookAt(camera.CFrame.Position, tete.Position) end)
 		end
 	end
@@ -1511,7 +1558,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local n = touche.Normal
 		local cible
 		if etape.cle == "brosse" then
-			local vers = touche.Position + n * 1.35 + axe * math.sin(t * 9) * 0.25
+			local vers = touche.Position + n * 1.35 + axe * math.sin(t * C.COUPS * math.pi) * 0.42 -- va-et-vient franc, un bruit par coup
 			cible = CFrame.lookAt(vers, vers - n)
 		elseif etape.cle == "aspirateur" then -- le suceur va et vient sur la surface
 			local cote = n:Cross(regard)
@@ -1598,22 +1645,28 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- LA MATIÈRE
+	trierVoitures(t)
 	for l, v in rendus do
 		if not l.Parent or not l:IsDescendantOf(workspace) then
-			rendus[l] = nil
+			oublier(l, v)
 		elseif not cabine or cabine.lavable ~= l then
 			v:avancer(dt, t)
 		end
 	end
 	if travail and lavable then -- la flaque grandit pendant le lavage
-		local taille = math.clamp((etat.etape - 1 + etat.progression) * 4.5, 0.5, 20)
+		local mouille = 0 -- seules les étapes avec de l'eau ou de la mousse font une flaque
+		for _, e in etat.etapes do
+			if e <= 4 and e < etat.etape then mouille += 1 elseif e <= 4 and e == etat.etape then mouille += etat.progression end
+		end
+		if C.Missions[etat.mission].depart == 2 or C.Missions[etat.mission].depart == 3 then mouille += 2 end
+		local taille = math.min(mouille * 5, 20)
 		local v = lavable:FindFirstChild("Vehicule")
 		local teinte = if etat.etape <= 3 then C.RGB(C.CouleurMousse[etat.choix.mousse]):Lerp(rgb(70, 76, 84), 0.82) else rgb(58, 64, 72)
 		for k, f in flaques do
 			local d = taille * f.d
-			f.part.Size = Vector3.new(0.05, d, d)
+			f.part.Size = Vector3.new(0.05, math.max(0.1, d), math.max(0.1, d))
 			if v then f.part.CFrame = v:GetPivot() * CFrame.new(f.x * taille, 0.03 + k * 0.002, f.z * taille) * DEBOUT end
-			f.part.Color, f.part.Transparency = teinte, if k == 1 then 0.74 else 0.87
+			f.part.Color, f.part.Transparency = teinte, if taille < 0.3 then 1 elseif k == 1 then 0.74 else 0.87
 		end
 	elseif not (etat and etat.phase == "travail") then
 		for _, f in flaques do f.part.Transparency = 1 end
@@ -1647,9 +1700,8 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("jet", if actif and jet then 1 elseif actif and cle == "mousse" then 0.3 else 0, dt)
 	tourner("carrosserie", if lave and jet then 1 else 0, dt)
 	tourner("mousse", if actif and cle == "mousse" then 1 else 0, dt)
-	tourner("petille", if travail and (cle == "gant" or cle == "mousse") then 0.35 + (if lave then 0.65 else 0) elseif lave and cle == "shampoing" then 0.8 else 0, dt)
-	tourner("gant", if lave and cle == "gant" then rond elseif lave and cle == "shampoing" then rond * 0.5 elseif lave and cle == "brosse" then 0.35 else 0, dt)
-	tourner("brosse", if lave and cle == "brosse" then 1 else 0, dt)
+	tourner("petille", if travail and (cle == "gant" or cle == "mousse") then 0.35 + (if lave then 0.65 else 0) elseif lave and (cle == "shampoing" or cle == "brosse") then 0.7 else 0, dt)
+	tourner("gant", if lave and cle == "gant" then rond elseif lave and cle == "shampoing" then rond * 0.45 elseif lave and cle == "brosse" then 0.25 else 0, dt)
 	tourner("tissu", if not lave then 0 elseif cle == "serviette" or cle == "chiffon" then trait elseif cle == "lustrage" then rond * 0.7 else 0, dt)
 	if jet and lavage and not lave then son("gouttes", 0.35, 0.95 + math.random() * 0.1) end -- on lâche la gâchette
 	lavage = lave and jet
@@ -1661,9 +1713,15 @@ RunService.RenderStepped:Connect(function(dt)
 	tourner("rue", if chezClient then sourdine else 0, dt)
 	tourner("mer", if chezClient then 0 else 1, dt)
 	tourner("mouettes", if chezClient then 0 else 1, dt)
-	if lave and sons[cle] and t - dernierFrottement > (if cle == "aspirateur" then 1.4 else 0.3) then
+	if lave and (cle == "brosse" or cle == "shampoing") then -- un vrai coup de brosse à chaque aller et à chaque retour
+		local coup = t * (if cle == "brosse" then C.COUPS else 11 / math.pi) // 1
+		if coup ~= dernierFrottement then
+			dernierFrottement = coup
+			frotter(cle, coup)
+		end
+	elseif lave and cle == "aspirateur" and t - dernierFrottement > 1.4 then
 		dernierFrottement = t
-		son(cle, if cle == "aspirateur" then 0.22 else 0.4, 0.92 + math.random() * 0.16)
+		son(cle, 0.22, 0.92 + math.random() * 0.16)
 	end
 
 	if lave and t - dernierEnvoi >= 0.075 then
@@ -1685,7 +1743,4 @@ end)
 A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
-local rueDesClients = workspace:WaitForChild("Chantiers")
-rueDesClients.ChildAdded:Connect(suivre)
-for _, dossier in rueDesClients:GetChildren() do task.spawn(suivre, dossier) end
 evAction:FireServer("pret")

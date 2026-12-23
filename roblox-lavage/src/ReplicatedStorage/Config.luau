@@ -1,6 +1,10 @@
 --[[ RÉGLAGES DU JEU : tu peux changer les nombres et les textes ici ]]
 local C = {}
 
+-- LANGUE : nil = automatique (français si le Roblox du joueur est en français, anglais pour tous les autres).
+-- Pour tester l'anglais, écris C.LANGUE = "en" ; pour forcer le français, C.LANGUE = "fr".
+C.LANGUE = nil
+
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
 -- LES ÉTAPES DU LAVAGE (portee = distance maximum de l'outil)
@@ -21,13 +25,30 @@ C.EXTERIEUR = 5        -- les 5 premières étapes se font dehors, les suivantes
 function C.Dedans(etape)
 	return etape > C.EXTERIEUR and etape <= C.EXTERIEUR + 3
 end
-C.INTERIEUR = { chance = 0.4, paye = 1.5, xp = 1.4 } -- nettoyage complet : plus long, mieux payé
+
+-- LES MISSIONS : ce que demande le client, tiré au hasard. Des rapides, des moyennes, des longues, pour ne jamais se lasser.
+-- etapes = numéros des étapes ci-dessus. depart = état de la voiture au début (0 sale, 2 déjà savonnée, 3 mouillée, 4 propre dehors).
+-- paye / xp = part du prix normal. chance = plus le nombre est grand, plus la mission revient souvent.
+C.Missions = {
+	{ cle = "jantes", nom = "Jantes seulement", duree = 1, etapes = { 3 }, depart = 4, paye = 0.3, xp = 0.35, chance = 3, phrase = "Juste les jantes, le reste est propre." },
+	{ cle = "pluie", nom = "Séchage après la pluie", duree = 1, etapes = { 5 }, depart = 3, paye = 0.35, xp = 0.4, chance = 2, phrase = "Il vient de pleuvoir : séchez-la avant que ça marque !" },
+	{ cle = "savon", nom = "Rinçage et séchage", duree = 1, etapes = { 4, 5 }, depart = 2, paye = 0.5, xp = 0.55, chance = 2, phrase = "J'ai commencé à la savonner... vous pouvez finir ?" },
+	{ cle = "miettes", nom = "Coup d'aspirateur", duree = 1, etapes = { 6 }, depart = 4, paye = 0.35, xp = 0.4, chance = 2, phrase = "Un coup d'aspirateur, et c'est tout." },
+	{ cle = "taches", nom = "Taches sur les sièges", duree = 1, etapes = { 7 }, depart = 4, paye = 0.4, xp = 0.45, chance = 2, phrase = "Mes sièges sont tachés, au secours !" },
+	{ cle = "express", nom = "Lavage express", duree = 2, etapes = { 1, 2, 4 }, depart = 0, paye = 0.7, xp = 0.75, chance = 3, phrase = "Un lavage express : mousse, gant, rinçage." },
+	{ cle = "interieur", nom = "Intérieur seulement", duree = 2, etapes = { 6, 7, 8 }, depart = 4, paye = 0.85, xp = 0.85, chance = 3, phrase = "Occupez-vous seulement de l'intérieur." },
+	{ cle = "exterieur", nom = "Extérieur complet", duree = 2, etapes = { 1, 2, 3, 4, 5 }, depart = 0, paye = 1, xp = 1, chance = 3, phrase = "Je veux tout l'extérieur, comme neuf." },
+	{ cle = "complet", nom = "Extérieur + intérieur", duree = 3, etapes = { 1, 2, 3, 4, 5, 6, 7, 8 }, depart = 0, paye = 1.6, xp = 1.5, chance = 3, phrase = "Je veux tout : dehors et dedans." },
+}
+C.COUPS = 3.2 -- coups de brosse par seconde sur les jantes
+C.Durees = { { nom = "RAPIDE", couleur = { 52, 199, 110 } }, { nom = "MOYEN", couleur = { 64, 205, 255 } }, { nom = "LONG", couleur = { 255, 160, 60 } } }
+C.MISSION_COMPLETE = 9 -- numéro de la mission faite avec les formules haut de gamme (plus le lustrage)
 C.PASSER_DES = 0.6     -- on peut passer à l'étape suivante à partir de 60 %
 C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
-	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Vieille baraque", "Petite maison rénovée", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
+	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
 	{ cle = "gant", titre = "Gant de lavage", effet = "Frotte une plus grande zone", niveaux = { "Vieille éponge", "Gant simple", "Gant microfibre", "Gant pro", "Double gant pro" } },
@@ -196,7 +217,8 @@ C.ImagesIcones = {}
 -- SONS : vrais bruitages de la bibliothèque gratuite de Roblox (auteur ProSoundEffects).
 -- Plusieurs numéros entre accolades = le jeu en prend un au hasard, pour ne jamais répéter le même bruit.
 C.Sons = {
-	shampoing = { 9125408271, 9125408260 },                       -- brosse sur un siège en cuir
+	brosse = { 9113597474, 9113597552, 9113597626, 9113597625 },  -- vrais coups de brosse à poils durs, mouillée (jantes)
+	shampoing = { 9125408271, 9125408260, 9125408272 },           -- brosse douce sur un siège
 	aspirateur = { 9113945492, 9113945582, 9113946444 },          -- le suceur qui frotte
 	seau = 9126208482, gouttes = 9120548576,                      -- le gant plongé dans le seau ; l'eau qui dégouline
 	bulle = 9112872244, ding = 9126076030, etape = 9119447936, argent = 9113728049, bravo = 9114682955,
@@ -210,7 +232,6 @@ C.Boucles = {
 	mousse = { id = 9119063369, volume = 0.6, vitesse = 1, debut = 2, fin = 29 },                     -- mousse qui sort et gonfle
 	petille = { id = 9125410096, volume = 0.3, vitesse = 1, debut = 1, fin = 12 },                    -- bulles de savon
 	gant = { id = 9119054810, volume = 0.65, vitesse = 1, debut = 3, fin = 30 },                      -- shampoing qu'on malaxe
-	brosse = { id = 9113598131, volume = 0.45, vitesse = 1.1, debut = 1, fin = 14, aigu = -3 },       -- brosse rotative qui frotte
 	tissu = { id = 9113837269, volume = 0.6, vitesse = 1, debut = 1, fin = 16 },                      -- tissu qui glisse
 	aspirateur = { id = 9120361375, volume = 0.3, vitesse = 1, debut = 8, fin = 60, aigu = -4 },
 	aspire = { id = 9126149838, volume = 0.5, vitesse = 1, debut = 1, fin = 18 },                     -- les miettes dans le tuyau

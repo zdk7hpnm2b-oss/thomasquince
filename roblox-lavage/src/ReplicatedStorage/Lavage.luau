@@ -162,10 +162,14 @@ local V = {}
 V.__index = V
 local MAX_COULURES = 70
 
-function L.rendu(parent, style, sol, salete, couleur, zones)
+-- detail : 2 = la voiture du joueur sur ordinateur, 1 = sur téléphone, 0 = la voiture d'un autre
+function L.rendu(lavable, style, sol, salete, couleur, zones, detail)
+	local parent = Instance.new("Folder")
+	parent.Name = "Matiere"
+	parent.Parent = lavable
 	local v = setmetatable({
 		parent = parent, points = L.points(style, sol), roues = L.roues(style, sol), salete = salete, couleur = couleur,
-		sol = sol.Position.Y, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
+		sol = sol.Position.Y, detail = detail or 2, actifs = {}, coulures = {}, reserve = {}, nb = 0, tour = 0, verif = 0, sang = 0,
 	}, V)
 	L.marquer(v.points, zones or "")
 	for i, p in v.points do
@@ -187,6 +191,11 @@ function L.rendu(parent, style, sol, salete, couleur, zones)
 		end
 	end
 	return v
+end
+
+-- La voiture est trop loin : on efface tout ce qui était dessiné dessus
+function V:effacer()
+	self.parent:Destroy()
 end
 
 local function vise(p) -- ce que le point doit montrer : boue k, mousse m, film de savon w, gouttes g
@@ -395,6 +404,7 @@ function V:peindre(p, vu)
 	-- Petit relief à côté de chaque point : éclat de boue, paquet de mousse ou deuxième goutte
 	local c = p.c
 	local role = if vu.m > 0.3 then "mousse" elseif vu.k > 0.15 and (p.tenace or p.haut < 0.45) then "boue" elseif vu.g > 0.1 then "eau" else nil
+	if self.detail == 0 or self.detail == 1 and role ~= "mousse" then role = nil end
 	if role and not c then
 		c = galet(self.parent, BLANC)
 		p.c = c

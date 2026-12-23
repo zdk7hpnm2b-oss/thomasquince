@@ -26,21 +26,37 @@ end
 ---------------------------------------------------------------
 -- PALMIER, PARASOL
 ---------------------------------------------------------------
-function Q.palmier(parent, cf, h)
+function Q.palmier(parent, cf, h, simple)
 	h = h or 17
-	for k = 0, 3 do
-		colonne(parent, 1.4 - k * 0.14, h / 4 + 0.4, cf * CFrame.new(math.sin(k * 0.5) * 0.9, h / 4 * (k + 0.5), 0), rgb(150, 122, 90), M.Wood)
+	local penche = (cf.Position.X * 0.37) % 1.4 - 0.7
+	local bas = Vector3.zero
+	for k = 1, 5 do -- tronc fin, courbé, un peu évasé au pied
+		local t = k / 5
+		local haut = Vector3.new(math.sin(t * 1.5) * penche * 2.2, h * t, 0)
+		bloc(parent, Vector3.new((haut - bas).Magnitude + 0.25, 1.25 - t * 0.5, 1.25 - t * 0.5), cf * CFrame.lookAt((bas + haut) / 2, haut, Vector3.xAxis) * FACE, rgb(158, 134, 104):Lerp(rgb(124, 100, 74), k % 2 * 0.5), M.Wood, "Cylinder")
+		bas = haut
 	end
-	local tete = cf * CFrame.new(0.95, h, 0)
-	for k = 0, 7 do
-		local tour = tete * CFrame.Angles(0, k * math.pi / 4 + h, 0)
-		local couleur = if k % 2 == 0 then VERT else rgb(92, 142, 62)
-		for s = 0, 1 do
-			local feuille = bloc(parent, Vector3.new(1.7 - s * 0.6, 0.14, 4), tour * CFrame.new(0, 0.5 - s * 0.75, 1.8 + s * 3.3) * CFrame.Angles(math.rad(-8 + s * 34), 0, 0), couleur, M.LeafyGrass)
-			feuille.CanCollide = false
+	local tete = cf * CFrame.new(bas)
+	local nb = if simple then 7 else 11
+	for k = 0, nb - 1 do -- grandes palmes qui montent puis retombent
+		local tour = tete * CFrame.Angles(0, k * math.pi * 2 / nb + h, 0)
+		local couleur = (if k % 2 == 0 then VERT else rgb(92, 142, 62)):Lerp(rgb(166, 176, 86), k % 3 * 0.1)
+		local ici, pente = Vector3.new(0, 0.3, 0), 0.62 - k % 3 * 0.22
+		for s = 0, 3 do
+			local long = 2.5 - s * 0.15
+			local bout = ici + Vector3.new(0, math.sin(pente) * long, math.cos(pente) * long)
+			local place = tour * CFrame.lookAt((ici + bout) / 2, bout)
+			local large = ({ 1.1, 1.7, 1.35, 0.7 })[s + 1]
+			for _, c in if simple then { 0 } else { -1, 1 } do -- deux pans en V, comme une vraie palme
+				local feuille = bloc(parent, Vector3.new(if c == 0 then large else large * 0.62, 0.08, long + 0.35), place * CFrame.Angles(0, 0, c * 0.5) * CFrame.new(c * large * 0.28, 0, 0), couleur:Lerp(rgb(44, 88, 38), if c == 1 then 0.18 else 0), M.LeafyGrass)
+				feuille.CanCollide = false
+				feuille.CastShadow = c ~= 1
+			end
+			ici = bout
+			pente -= 0.52
 		end
 	end
-	bloc(parent, Vector3.new(1.6, 1.6, 1.6), tete, rgb(120, 92, 60), M.Wood, "Ball")
+	for k = 0, 2 do bloc(parent, Vector3.new(0.75, 0.75, 0.75), tete * CFrame.new(math.cos(k * 2.1) * 0.55, -0.35, math.sin(k * 2.1) * 0.55), rgb(116, 84, 52), M.Wood, "Ball") end
 end
 local palmier = Q.palmier
 
@@ -197,11 +213,12 @@ local VOISINES = {
 }
 
 -- Trois villas mitoyennes avec leurs jardins. cf = milieu, façades vers +Z
-function Q.rangee(parent, cf, depart)
+function Q.rangee(parent, cf, depart, socle)
 	for k = 0, 2 do
 		local v = VOISINES[(depart + k) % #VOISINES + 1]
 		local place = cf * CFrame.new((k - 1) * 40, 0, if k == 1 then 3 else 0)
 		Q.villa(parent, place, v)
+		A.silhouette(socle, place * CFrame.new(0, 0, -1), v.l - 1, v.etages * ETAGE - 1, 25, C.RGB(v.mur))
 		local p = poseur(parent, place)
 		p(39.6, 0.24, 36, 0, 0.12, 18, rgb(228, 216, 194), M.Limestone)
 		p(13, 0.28, 24, 9, 0.16, 20, rgb(104, 150, 66), M.Grass)
@@ -210,7 +227,7 @@ function Q.rangee(parent, cf, depart)
 		p(5, 0.54, 19, -3, 0.22, 20, rgb(52, 178, 214), M.Glass).Reflectance = 0.2
 		p(20, 2.2, 1, 9, 1.1, 35, C.RGB(v.mur), M.Limestone)
 		p(20, 0.16, 0.2, 9, 1.9, 35.6, LED, M.Neon)
-		palmier(parent, place * CFrame.new(12, 0, 24), 15 + k * 2)
+		palmier(parent, place * CFrame.new(12, 0, 24), 15 + k * 2, true)
 		for s = 0, 2 do
 			bloc(parent, Vector3.new(2.6, 2.6, 2.6), place * CFrame.new(5 + s * 4.6, 1, 32.4), VERT, M.LeafyGrass, "Ball")
 		end
@@ -218,61 +235,67 @@ function Q.rangee(parent, cf, depart)
 end
 
 ---------------------------------------------------------------
--- LA VIEILLE BARAQUE (niveau 1)
+-- LE CABANON DE PLAGE (niveau 1) : petit, mais on a tout de suite envie d'y habiter
 ---------------------------------------------------------------
-function Q.baraque(parent, cf)
+function Q.cabanon(parent, cf)
 	local p = poseur(parent, cf)
-	local sale, brique, rouille = rgb(158, 146, 122), rgb(142, 84, 64), rgb(132, 86, 60)
-	p(28, 9, 20, 0, 4.5, -10, sale, M.Concrete)
-	p(28.3, 1.4, 20.3, 0, 0.7, -10, rgb(98, 92, 78), M.Mud)
-	-- Enduit tombé, fissures
-	for _, t in { { 5, 3, -9, 2.8 }, { 3.4, 4.4, 4.4, 6 }, { 4.6, 2, 11, 1.8 }, { 2.4, 2.6, -12.4, 7 } } do
-		p(t[1], t[2], 0.2, t[3], t[4], 0.02, brique, M.Brick)
+	local blanc, bleu, bois = rgb(246, 243, 236), rgb(38, 150, 172), rgb(178, 134, 92)
+	p(29, 0.7, 27, 0, 0.35, -6.5, rgb(196, 160, 118), M.WoodPlanks) -- terrasse sur toute la façade
+	for k = 0, 8 do p(29, 0.03, 0.08, 0, 0.71, 0.5 + k * 0.8, rgb(140, 106, 74), M.Wood).CanCollide = false end
+	p(24, 9, 16, 0, 5.2, -11, blanc, M.WoodPlanks)
+	for k = 0, 8 do p(24.1, 0.07, 16.1, 0, 1.5 + k, -11, rgb(214, 210, 200), M.Wood) end -- lames de bardage
+	for _, x in { -11.9, 11.9 } do p(0.6, 9.2, 0.6, x, 5.2, -3, bleu, M.Wood) end
+	-- Toit à deux pentes, débordant sur la terrasse
+	for _, s in { -1, 1 } do
+		p(15.2, 0.5, 25, s * 6.7, 12.1, -7, rgb(74, 88, 98), M.RoofShingles, nil, CFrame.Angles(0, 0, -s * 0.42))
+		p(15.2, 0.6, 0.35, s * 6.7, 12.05, 5.6, blanc, M.Wood, nil, CFrame.Angles(0, 0, -s * 0.42))
+		p(0.55, 9, 0.55, s * 11.6, 5, 4.6, blanc, M.Wood) -- poteaux de la terrasse
 	end
-	for k = 0, 3 do
-		p(0.12, 2.4, 0.2, -4 + k * 0.5 * (-1) ^ k, 2.4 + k * 1.7, 0.03, rgb(58, 54, 48), M.Slate, nil, CFrame.Angles(0, 0, 0.35 * (-1) ^ k))
+	p(24, 0.5, 0.5, 0, 9.4, 4.6, blanc, M.Wood)
+	for k = 0, 8 do -- les pignons : des lames de bois de plus en plus courtes, sous la pente du toit
+		local y = 9.95 + k * 0.5
+		local large = 2 * (14.8 - y - 0.25) / 0.4466
+		if large > 0.6 then p(math.min(24, large), 0.5, 16, 0, y, -11, if k % 2 == 0 then blanc else rgb(232, 229, 221), M.WoodPlanks) end
 	end
-	-- Toit en tôle rouillée, de travers, avec une bâche
-	for k = 0, 6 do
-		p(4.5, 0.25, 23, -13 + k * 4.35, 9.5 + (k % 3) * 0.16, -9.6, if k % 2 == 0 then rouille else rgb(120, 112, 104), M.CorrodedMetal, nil, CFrame.Angles(math.rad(5), 0, math.rad((k % 3 - 1) * 2.4)))
+	-- Porte vitrée, deux fenêtres à volets turquoise, jardinières
+	p(4.4, 7.6, 0.3, 0, 4.5, -2.9, blanc, M.Wood)
+	p(3.6, 6.8, 0.3, 0, 4.4, -2.8, bleu, M.Wood)
+	p(2.5, 3.6, 0.32, 0, 5.4, -2.76, VITRE, M.Glass).Reflectance = 0.25
+	p(0.2, 0.7, 0.2, 1.4, 4.2, -2.5, OR, M.Metal)
+	for _, s in { -1, 1 } do
+		p(5, 4.4, 0.3, s * 7, 5.6, -2.9, blanc, M.Wood)
+		p(4.4, 3.8, 0.32, s * 7, 5.6, -2.86, VITRE, M.Glass).Reflectance = 0.25
+		p(0.16, 3.8, 0.36, s * 7, 5.6, -2.84, blanc, M.Wood)
+		p(4.4, 0.16, 0.36, s * 7, 5.6, -2.84, blanc, M.Wood)
+		for _, d in { -1, 1 } do p(1.1, 4.4, 0.25, s * 7 + d * 3.1, 5.6, -2.75, bleu, M.WoodPlanks) end
+		p(4.8, 0.8, 0.9, s * 7, 3, -2.4, bois, M.Wood)
+		for k = -2, 2 do bloc(parent, Vector3.new(0.95, 0.95, 0.95), cf * CFrame.new(s * 7 + k * 0.85, 3.6, -2.4), if k % 2 == 0 then rgb(236, 92, 128) else VERT, M.LeafyGrass, "Ball").CanCollide = false end
 	end
-	p(8, 0.2, 9, 5, 10.35, -5, rgb(46, 96, 168), M.Fabric, nil, CFrame.Angles(math.rad(6), 0.2, 0.03))
-	for _, x in { 2.5, 7.5 } do
-		p(1.5, 1.5, 1.5, x, 11, -3.4, NOIR, M.Rubber, "Ball")
+	-- Guirlande lumineuse, table, fauteuils, hamac, planches de surf
+	for k = 0, 10 do
+		local x = -11 + k * 2.2
+		p(0.34, 0.34, 0.34, x, 8.9 - math.sin(k * math.pi / 5) ^ 2 * 0.7, 4.6, LED, M.Neon, "Ball").CastShadow = false
 	end
-	-- Fenêtre condamnée, fenêtre cassée, porte de travers
-	p(5, 4, 0.3, -8.6, 5.2, 0.1, rgb(40, 40, 44))
-	for k = 0, 2 do
-		p(6, 0.8, 0.2, -8.6, 4 + k * 1.3, 0.35, rgb(140, 108, 74), M.WoodPlanks, nil, CFrame.Angles(0, 0, (k - 1) * 0.16))
+	colonne(parent, 2.6, 0.2, cf * CFrame.new(-6.5, 2.9, 1.4), bois, M.Wood)
+	colonne(parent, 0.35, 2.2, cf * CFrame.new(-6.5, 1.8, 1.4), NOIR, M.Metal)
+	for _, s in { -1, 1 } do
+		p(2, 0.4, 2, -6.5 + s * 2.8, 1.9, 1.4, blanc, M.Fabric)
+		p(0.35, 2.2, 2, -6.5 + s * 3.8, 2.8, 1.4, bois, M.Wood)
+		p(1.8, 1.1, 1.8, -6.5 + s * 2.8, 1.2, 1.4, bois, M.Wood)
 	end
-	p(4.4, 4, 0.3, 9, 5.2, 0.1, rgb(52, 58, 62), M.Glass)
-	p(0.2, 4.2, 0.4, 9.5, 5.2, 0.2, BLANC, nil, nil, CFrame.Angles(0, 0, 0.12))
-	p(4.2, 7.4, 0.3, 1.2, 3.8, 0.1, rgb(46, 40, 36))
-	p(3.7, 7, 0.25, 1.5, 3.6, 0.6, rgb(104, 82, 62), M.WoodPlanks, nil, CFrame.Angles(0, math.rad(-14), math.rad(4)))
-	p(0.2, 6, 0.2, -11, 13, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
-	p(3, 0.15, 0.15, -11.8, 15.4, -8, rgb(110, 110, 112), M.CorrodedMetal, nil, CFrame.Angles(0, 0, 0.3))
-	-- Bazar : sacs-poubelle, frigo couché, cartons, pneus, mauvaises herbes, clôture cassée
-	for k = 0, 4 do
-		p(2.3, 2.3, 2.3, -13 + k * 1.5, 0.8, 3 + (k % 2) * 1.4, NOIR, M.Fabric, "Ball")
+	for k = 0, 6 do p(1.05, 0.12, 2.3, 4.4 + k, 3.6 - math.sin(k * math.pi / 6) * 1.1, 2, if k % 2 == 0 then rgb(244, 240, 230) else bleu, M.Fabric, nil, CFrame.Angles(0, 0, (k - 3) * 0.16)) end
+	for k, c in { rgb(244, 128, 72), rgb(64, 186, 196), rgb(248, 206, 84) } do
+		p(0.24, 8.4, 1.9, 12.7 + k * 0.42, 4.8, -5.5 - k * 2, c, M.SmoothPlastic, nil, CFrame.Angles(0, 0, -0.1))
+		p(0.26, 8.4, 0.16, 12.7 + k * 0.42, 4.8, -5.5 - k * 2, blanc, M.SmoothPlastic, nil, CFrame.Angles(0, 0, -0.1))
 	end
-	p(5.4, 2.6, 2.6, 11, 1.3, 4, rgb(206, 204, 192), M.CorrodedMetal, nil, CFrame.Angles(0, 0.3, 0))
-	p(2, 1.8, 2, 6.2, 0.9, 3.4, rgb(170, 132, 90), M.Cardboard, nil, CFrame.Angles(0, 0.6, 0))
-	for k = 0, 2 do
-		colonne(parent, 2.7, 0.85, cf * CFrame.new(-6, 0.5 + k * 0.85, 9) * CFrame.new(k * 0.3, 0, 0), NOIR, M.Rubber)
+	-- Jardin : pelouse, pas japonais, massifs
+	p(33, 0.24, 26, 0, 0.12, 20, rgb(104, 150, 66), M.Grass)
+	for k = 0, 5 do colonne(parent, 2.7, 0.12, cf * CFrame.new(math.sin(k * 1.3) * 0.8, 0.28, 9 + k * 3.6), rgb(222, 212, 192), M.Limestone) end
+	for _, s in { -1, 1 } do
+		for k = 0, 4 do bloc(parent, Vector3.new(2, 2, 2), cf * CFrame.new(s * (3.6 + k * 2.2), 0.9, 8.8), if k % 2 == 0 then VERT else rgb(236, 122, 150), M.LeafyGrass, "Ball").CanCollide = false end
 	end
-	for k = 0, 15 do
-		p(0.3, 1 + (k * 7) % 3 * 0.6, 0.3, -15 + (k * 17) % 31, 0.7, 6 + (k * 11) % 22, rgb(150, 140, 74), M.Grass, nil, CFrame.Angles(0.2, k, 0.25)).CanCollide = false
-	end
-	for k = 0, 8 do
-		if k ~= 4 and k ~= 6 then
-			p(0.9, 2.8, 0.25, -16 + k * 3.4, 1.3, 30, rgb(130, 112, 90), M.WoodPlanks, nil, CFrame.Angles(0, 0, math.rad((k * 37) % 26 - 13)))
-		end
-	end
-	-- Arbre mort
-	colonne(parent, 1.2, 9, cf * CFrame.new(-17, 4.5, 14), rgb(104, 88, 74), M.Wood)
-	for k = 0, 3 do
-		p(0.4, 5, 0.4, -17 + math.cos(k * 1.7) * 1.6, 9.5, 14 + math.sin(k * 1.7) * 1.6, rgb(104, 88, 74), M.Wood, nil, CFrame.Angles(math.sin(k * 1.7) * 0.7, 0, -math.cos(k * 1.7) * 0.7))
-	end
+	palmier(parent, cf * CFrame.new(-13, 0, 24), 16)
+	palmier(parent, cf * CFrame.new(-15, 0, 12), 13)
 end
 
 function Q.piscine(parent, cf, l, prof)
@@ -337,20 +360,39 @@ local function yacht(parent, cf)
 end
 
 -- z = position de la rue des bases ; xs = centre de chaque terrain ; ecart entre deux terrains
-function Q.paysage(parent, z, xs, ecart)
+function Q.paysage(parent, z, xs, ecart, socle)
 	local largeur = #xs * ecart + 160
-	local p = poseur(parent, CFrame.new(0, 0, z))
+	local p = poseur(socle, CFrame.new(0, 0, z)) -- toujours chargé
 	-- Sol, promenade, route claire
 	p(largeur, 2, 472, 0, -1, -94, rgb(112, 152, 72), M.Grass)
 	p(largeur, 0.3, 24, 0, 0.02, 56, rgb(74, 74, 80), M.Asphalt)
 	for _, zt in { 41, 71 } do
 		p(largeur, 0.5, 6, 0, 0.05, zt, rgb(236, 226, 206), M.Limestone)
 	end
-	for x = -largeur / 2 + 10, largeur / 2 - 10, 22 do
-		p(9, 0.1, 0.5, x, 0.16, 56, BLANC)
+	-- Le boulevard : terre-plein fleuri avec palmiers, voies marquées, trottoirs à motifs, lampadaires
+	p(largeur, 0.7, 3.4, 0, 0.3, 56, rgb(240, 234, 220), M.Limestone)
+	p(largeur, 0.74, 2.7, 0, 0.32, 56, rgb(104, 150, 66), M.Grass)
+	for _, z1 in { 44.9, 67.1 } do p(largeur, 0.06, 0.35, 0, 0.17, z1, BLANC).CanCollide = false end
+	local rueQ = poseur(parent, CFrame.new(0, 0, z))
+	for x = -largeur / 2 + 12, largeur / 2 - 12, 24 do
+		local k = (x + largeur / 2) // 24
+		for d = 0, 3 do
+			bloc(parent, Vector3.one * (1.3 + d % 2 * 0.3), CFrame.new(x + 6 + d * 2.6, 1, z + 56 + (d % 2 - 0.5) * 0.6), ({ rgb(236, 92, 128), VERT, rgb(250, 205, 70), rgb(178, 96, 200) })[(k + d) % 4 + 1], M.LeafyGrass, "Ball").CanCollide = false
+		end
+		if k % 2 == 0 then palmier(parent, CFrame.new(x, 0.6, z + 56), 18 + k % 3, true) end
+		for _, zt in { 41, 71 } do rueQ(5, 0.06, 6, x, 0.31, zt, rgb(214, 196, 166), M.Pavement).CanCollide = false end
+	end
+	for x = -largeur / 2 + 35, largeur / 2 - 35, 55 do -- lampadaires à double tête
+		for _, zt in { 43.2, 68.8 } do
+			local l = CFrame.new(x, 0.3, z + zt)
+			colonne(parent, 0.9, 0.8, l * CFrame.new(0, 0.4, 0), NOIR, M.Metal)
+			colonne(parent, 0.34, 13, l * CFrame.new(0, 6.5, 0), NOIR, M.Metal)
+			rueQ(0.3, 0.25, 5, x, 13.2, zt, NOIR, M.Metal)
+			for _, s in { -1, 1 } do rueQ(0.7, 0.14, 1.7, x, 13.02, zt + s * 1.9, LED, M.Neon).CastShadow = false end
+		end
 	end
 	for x = -largeur / 2 + 30, largeur / 2 - 30, 55 do
-		palmier(parent, CFrame.new(x, 0, z + 73.5), 17)
+		palmier(parent, CFrame.new(x, 0, z + 73.5), 17, true)
 	end
 	-- Derrière les villas : grande haie, puis l'avenue au pied des tours
 	p(largeur, 8, 4, 0, 4, -62, rgb(66, 112, 50), M.LeafyGrass)
@@ -369,9 +411,9 @@ function Q.paysage(parent, z, xs, ecart)
 	-- Villas mitoyennes : à gauche et à droite de chaque joueur, et en face
 	for i = 0, #xs do
 		local x = (xs[i] or xs[1] - ecart) + ecart / 2 - 6
-		Q.rangee(parent, CFrame.new(x, 0, z - 16), i * 3)
+		Q.rangee(parent, CFrame.new(x, 0, z - 16), i * 3, socle)
 		if i > 0 and i < #xs then
-			Q.rangee(parent, CFrame.new(x, 0, z + 112) * CFrame.Angles(0, math.pi, 0), i * 3 + 1)
+			Q.rangee(parent, CFrame.new(x, 0, z + 112) * CFrame.Angles(0, math.pi, 0), i * 3 + 1, socle)
 		end
 	end
 	-- En face de chaque joueur : la plage, ouverte sur la mer et la ville
@@ -382,10 +424,24 @@ function Q.paysage(parent, z, xs, ecart)
 			parasol(parent, place * CFrame.new(0, 0, -4), if k == 0 then BLANC else rgb(38, 170, 190))
 			transat(parent, place * CFrame.new(-2.6, 0, 0))
 			transat(parent, place * CFrame.new(2.6, 0, 0))
-			palmier(parent, plage * CFrame.new(k * 30 + 12, 0, 92), 14 + k * 2)
+			palmier(parent, plage * CFrame.new(k * 30 + 12, 0, 92), 14 + k * 2, true)
 		end
+		-- Cabane des sauveteurs, planches de surf, filet de volley
+		local s = poseur(parent, plage * CFrame.new(-44, 0, 118) * CFrame.Angles(0, math.pi + 0.25, 0))
+		for _, dx in { -2.6, 2.6 } do for _, dz in { -2.2, 2.2 } do s(0.4, 6, 0.4, dx, 3, dz, BLANC, M.Wood) end end
+		s(8, 0.4, 7.4, 0, 6, 0, rgb(206, 176, 134), M.WoodPlanks)
+		s(5.6, 5, 4.6, 0, 8.6, -0.6, rgb(38, 170, 190), M.WoodPlanks)
+		s(3.6, 2.2, 0.2, 0, 9, 1.75, VITRE, M.Glass)
+		s(8, 0.4, 7.6, 0, 11.5, 0, rgb(244, 128, 72), M.WoodPlanks, nil, CFrame.Angles(0.12, 0, 0))
+		for k = 0, 6 do s(2.2, 0.2, 0.6, 0, 0.6 + k * 0.85, 8.4 - k * 0.7, BLANC, M.Wood) end
+		for k, c in { rgb(248, 206, 84), rgb(236, 92, 128), BLANC } do s(1.6, 7, 0.24, 5 + k * 1.9, 3.3, 0, c, M.SmoothPlastic, nil, CFrame.Angles(0.12, 0, 0)) end
+		local v = poseur(parent, plage * CFrame.new(44, 0, 118))
+		for _, dx in { -7, 7 } do v(0.35, 7, 0.35, dx, 3.5, 0, BLANC, M.Wood) end
+		for k = 0, 3 do v(14, 0.08, 0.08, 0, 4 + k * 0.8, 0, NOIR, M.Fabric).CanCollide = false end
+		for k = -6, 6 do v(0.08, 2.5, 0.08, k * 1.08, 5.2, 0, NOIR, M.Fabric).CanCollide = false end
+		v(1.1, 1.1, 1.1, 3, 0.7, 3, rgb(250, 240, 200), nil, "Ball")
 		if i % 2 == 0 then
-			yacht(parent, CFrame.new(x - 40, -1.4, z + 260) * CFrame.Angles(0, 1.1, 0))
+			yacht(socle, CFrame.new(x - 40, -1.4, z + 260) * CFrame.Angles(0, 1.1, 0))
 		end
 	end
 	-- Gratte-ciel : de l'autre côté de la mer, et derrière les villas
@@ -393,11 +449,11 @@ function Q.paysage(parent, z, xs, ecart)
 	local n = 0
 	for x = -largeur / 2 + 60, largeur / 2 - 60, 74 do
 		n += 1
-		tour(parent, CFrame.new(x, 0, z + 745 + (n * 37) % 50) * CFrame.Angles(0, math.pi, 0), (n * 3) % 4, 130 + (n * 53) % 130 + (if n % 8 == 0 then 130 else 0), n)
+		tour(socle, CFrame.new(x, 0, z + 745 + (n * 37) % 50) * CFrame.Angles(0, math.pi, 0), (n * 3) % 4, 130 + (n * 53) % 130 + (if n % 8 == 0 then 130 else 0), n)
 	end
 	for x = -largeur / 2 + 90, largeur / 2 - 90, 96 do
 		n += 1
-		tour(parent, CFrame.new(x, 0, z - 230 - (n * 31) % 60), if n % 3 == 0 then 1 else 3, 90 + (n * 47) % 110, n)
+		tour(socle, CFrame.new(x, 0, z - 230 - (n * 31) % 60), if n % 3 == 0 then 1 else 3, 90 + (n * 47) % 110, n)
 	end
 end
 

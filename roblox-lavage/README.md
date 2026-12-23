@@ -45,8 +45,10 @@ Pour refabriquer le fichier Studio :
 | `Objets.luau` | Le matériel en 3D à chaque niveau (atelier et boutique) |
 | `Images.luau` | Icônes et photos 3D de l'écran |
 | `Icones.luau` | Icônes, fabriquées par `outils/icones.py` |
-| `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, vieille baraque |
+| `Quartier.luau` | Quartier de luxe du lobby : villas, plage, mer, gratte-ciel, cabanon de plage, boulevard |
 | `Horizon.luau` | Prolonge le village, la ville et la mer jusqu'à l'horizon |
+| `Langue.luau` | Toutes les phrases en anglais |
+| `Traduction.client.luau` | Traduit les textes sur l'écran de chaque joueur |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
@@ -56,9 +58,17 @@ Pour refabriquer le fichier Studio :
 1. Publie le jeu, puis crée 3 **produits pour développeurs** sur create.roblox.com.
 2. Colle leurs numéros dans `C.Packs` (`Config.luau`). Les boutons apparaissent alors dans la boutique.
 
+## 🎲 Les missions
+
+Chaque client demande autre chose, tiré au hasard : jantes seulement, coup d'aspirateur, taches sur les sièges, séchage après la pluie, rinçage et séchage (rapides) ; lavage express, intérieur seul, extérieur complet (moyens) ; extérieur + intérieur (long). Le joueur a toujours le choix entre trois missions différentes, dont une rapide et une plus longue. Réglages : `C.Missions` (`Config.luau`).
+
+## 🌍 Français et anglais
+
+Le jeu s'affiche en français si le Roblox du joueur est en français, et en **anglais pour tous les autres**. Pour tester l'anglais : `C.LANGUE = "en"` tout en haut de `Config.luau`. Les phrases anglaises sont dans `Langue.luau`. Si tu ajoutes un texte français, ajoute sa traduction dans ce fichier.
+
 ## 💺 L'intérieur et les formules
 
-- Certains clients demandent **extérieur + intérieur** : après le séchage, on s'assoit dans la voiture pour l'aspirateur, les sièges puis la poussière. Réglages : `C.INTERIEUR`.
+- Pour l'intérieur, on s'assoit dans la voiture : aspirateur, sièges, poussière.
 - **Prestige** et **Diamant** : tout est nettoyé, puis la peinture est lustrée. Le client paye 2 ou 3 fois plus. Chaque voiture terminée utilise 1 coffret, acheté en Robux.
 - Le classement ne compte pas ce supplément : il reste juste pour tout le monde.
 
