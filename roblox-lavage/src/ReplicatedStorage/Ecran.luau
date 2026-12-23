@@ -5,7 +5,8 @@ local E = { tel = false, echelle = 1, haut = 0 }
 E.tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 local BARRE = 62 -- hauteur (en pixels) de la barre de Roblox, en haut à gauche
 
-function E.mesurer(vue)
+function E.mesurer()
+	local vue = workspace.CurrentCamera.ViewportSize
 	if vue.Y < 100 then vue = Vector2.new(1280, 720) end -- au démarrage, Roblox annonce un écran de 1 pixel
 	E.tel = E.tactile and math.min(vue.X, vue.Y) < 520
 	E.echelle = if E.tel then math.clamp(math.min(vue.Y / 650, vue.X / 1190), 0.42, 1)
@@ -26,6 +27,23 @@ function E.mesurer(vue)
 	E.droite = math.clamp(droite - 36, -4, 26) / E.echelle -- de combien dépasser à droite
 	return E.echelle
 end
+
+-- Chaque écran donne ici sa fonction de placement. Au lancement, Roblox change plusieurs fois d'avis sur la taille
+-- (fenêtre, barre du haut, encoche) : on vérifie sans arrêt, et TOUS les écrans se replacent ensemble.
+local placements, vu = {}, nil
+function E.suivre(placer)
+	table.insert(placements, placer)
+	placer()
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+	local vue = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+	if not vue then return end
+	E.mesurer()
+	local maintenant = string.format("%d %d %.1f %.1f %s", vue.X, vue.Y, E.gauche, E.droite, tostring(E.tel))
+	if maintenant == vu then return end
+	vu = maintenant
+	for _, placer in placements do task.spawn(placer) end
+end)
 
 -- TÉLÉPHONE : un bouton devient une petite tuile (icône, un mot dessous), ou une petite carte à droite
 E.PAS = 84 -- hauteur d'une tuile, espace compris

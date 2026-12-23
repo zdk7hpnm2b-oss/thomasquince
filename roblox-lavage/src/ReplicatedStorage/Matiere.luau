@@ -5,7 +5,8 @@
      Si Roblox refuse de les créer, le jeu garde ses anciennes formes rondes (voir Lavage.luau). ]]
 local AssetService = game:GetService("AssetService")
 local Mat = {}
-local modeles, gardes = {}, {}
+local Figer = require(script.Parent:WaitForChild("Figer"))
+local modeles = {}
 local TOURS = 18
 local TAU = math.pi * 2
 
@@ -60,8 +61,7 @@ local function fabriquer(points, faces, epaisseur, adouci)
 		local n = (Vector3.new(b.x, b.y, b.z) * forme - pa):Cross(Vector3.new(c.x, c.y, c.z) * forme - pa)
 		for _, i in f do sommes[i] += n end
 	end
-	local maille = AssetService:CreateEditableMesh()
-	if not maille then return nil end
+	local maille = Figer.creer(function() return AssetService:CreateEditableMesh() end)
 	local sommets, normales, couleurs = {}, {}, {}
 	for i, p in points do
 		local n = if sommes[i].Magnitude > 1e-7 then sommes[i].Unit else Vector3.xAxis
@@ -76,8 +76,7 @@ local function fabriquer(points, faces, epaisseur, adouci)
 		maille:SetFaceNormals(id, { normales[f[1]], normales[f[2]], normales[f[3]] })
 		maille:SetFaceColors(id, { couleurs[f[1]], couleurs[f[2]], couleurs[f[3]] })
 	end
-	local part = AssetService:CreateMeshPartAsync(Content.fromObject(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
-	table.insert(gardes, maille)
+	local part = AssetService:CreateMeshPartAsync(Figer.figer(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -134,18 +133,21 @@ function Mat.copier(genre, graine)
 end
 
 function Mat.preparer()
-	for genre, recette in RECETTES do
-		local liste = {}
-		local ok, erreur = pcall(function()
-			for k = 1, VARIANTES[genre] do
-				liste[k] = assert(recette(Random.new(k * 97 + #genre)), "mémoire pleine")
+	local debut = os.clock()
+	repeat task.wait(0.2) until not Figer.icones or os.clock() - debut > 10 -- les icônes d'abord
+	for k = 1, 4 do -- une forme de chaque, puis les variantes : s'il manque de la place, il y a quand même l'essentiel
+		for genre, recette in RECETTES do
+			if k <= VARIANTES[genre] then
+				local ok, erreur = pcall(function()
+					local forme = recette(Random.new(k * 97 + #genre))
+					modeles[genre] = modeles[genre] or {}
+					table.insert(modeles[genre], forme)
+				end)
+				if not ok then -- réglage « Allow Mesh / Image APIs » éteint, ou téléphone trop petit
+					if not (modeles.mousse and modeles.boue and modeles.eclats) then warn("Mousse et boue simples : " .. tostring(erreur)) end
+					return
+				end
 			end
-		end)
-		if ok then
-			modeles[genre] = liste
-		else -- réglage « Allow Mesh / Image APIs » éteint, ou téléphone trop petit
-			warn("Mousse et boue simples : " .. tostring(erreur))
-			break
 		end
 	end
 end

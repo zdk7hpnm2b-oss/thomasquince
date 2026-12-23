@@ -12,7 +12,8 @@ local FIN_AVANT, FIN_VAGUE = 1.7, 3.1 -- secondes : la voiture sale, puis la vag
 local ecran, titre, sous, bandes
 local function creer()
 	ecran = Instance.new("ScreenGui")
-	ecran.Name, ecran.ResetOnSpawn, ecran.IgnoreGuiInset, ecran.DisplayOrder = "EcranFinal", false, true, 4
+	ecran.Name, ecran.ResetOnSpawn, ecran.DisplayOrder = "EcranFinal", false, 4
+	ecran.ScreenInsets, ecran.ClipToDeviceSafeArea = Enum.ScreenInsets.None, false -- tout l'écran, même derrière l'encoche
 	bandes = {}
 	for i = 0, 1 do -- bandes noires, comme au cinéma
 		local b = Instance.new("Frame")
@@ -30,7 +31,7 @@ local function creer()
 		t.Parent = ecran
 		return t
 	end
-	titre, sous = ligne(0.2, 0.13, Color3.new(1, 1, 1)), ligne(0.95, 0.045, rgb(168, 184, 212))
+	titre, sous = ligne(0.2, 0.13, Color3.new(1, 1, 1)), ligne(0.938, 0.045, rgb(168, 184, 212))
 	ecran.Enabled = false
 	ecran.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	UserInputService.InputBegan:Connect(function(i)

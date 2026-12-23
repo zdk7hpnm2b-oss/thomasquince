@@ -116,11 +116,10 @@ gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.disposer then Ecran.disposer() end -- la vraie taille peut arriver après le premier placement
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 local function animer(objet, duree, but, style, sens)
 	TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quart, sens or Enum.EasingDirection.Out), but):Play()
@@ -585,7 +584,7 @@ function annoncer(contenu, couleur, duree)
 end
 
 -- Écran de trajet
-local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), rgb(10, 14, 24), nil, 1)
+local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromOffset(-200, -100), UDim2.new(1, 400, 1, 200), rgb(10, 14, 24), nil, 1)
 noir.ZIndex = 50
 noir.Interactable = false
 local tTrajet = texte(noir, 0, 0, 900, 140, "", 40)
@@ -831,7 +830,7 @@ local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadr
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
 function Ecran.disposer()
-	Ecran.mesurer(camera.ViewportSize)
+	Ecran.mesurer()
 	local tel, haut, sous = Ecran.tel, Ecran.haut, Ecran.sousBarre
 	hud.Position = UDim2.fromOffset(0, if tel then 0 else haut)
 	Ecran.panneau(pClients, if #formules > 0 then 722 else 640)

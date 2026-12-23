@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX29"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX30"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX31"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX30"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX31"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX32"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1259,7 +1259,7 @@ C.ALBUM = { modele = 1, rare = 2, complet = 25 } -- récompenses (x la paye du q
 
 -- LE STYLE DU CAMION : autocollants, mousses spéciales et néons. prix = $ du jeu. vip = dans le « Pack Style VIP » (Robux).
 -- STYLE = produit pour développeurs. Avec un id à 0, le pack est caché dans le jeu publié.
-C.STYLE = { id = 0 }
+C.STYLE = { id = 3750747892 }
 C.Styles = {
 	{ cle = "gouttes", genre = "autocollant", nom = "Gouttes", motif = "💧", prix = 1500 },
 	{ cle = "etoiles", genre = "autocollant", nom = "Étoiles", motif = "⭐", prix = 6000 },
@@ -1281,7 +1281,7 @@ for _, t in { { 168, 96, 255 }, { 255, 60, 90 }, { 255, 140, 40 }, { 255, 120, 2
 C.TEINTE_ARC = 9 -- la mousse qui change de couleur le long de la voiture
 
 -- BADGES ROBLOX (create.roblox.com → ton jeu → Badges : 5 gratuits par jour). Avec un id à 0, le badge n'est pas donné.
-C.BADGES = { premiere = 0, dix = 0, cent = 0, rare = 0, album = 0 }
+C.BADGES = { premiere = 207479343644950, dix = 4464043280991469, cent = 2393311029420809, rare = 656338564161208, album = 2675444735002992 }
 
 -- COUP DE MAIN : aller chez un autre joueur et l'aider. part = ce qui avance d'un coup, paye = part du prix pour celui qui aide.
 C.AIDE = { part = 0.12, paye = 0.06, attente = 8, max = 5 }
@@ -2545,7 +2545,8 @@ local E = { tel = false, echelle = 1, haut = 0 }
 E.tactile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 local BARRE = 62 -- hauteur (en pixels) de la barre de Roblox, en haut à gauche
 
-function E.mesurer(vue)
+function E.mesurer()
+	local vue = workspace.CurrentCamera.ViewportSize
 	if vue.Y < 100 then vue = Vector2.new(1280, 720) end -- au démarrage, Roblox annonce un écran de 1 pixel
 	E.tel = E.tactile and math.min(vue.X, vue.Y) < 520
 	E.echelle = if E.tel then math.clamp(math.min(vue.Y / 650, vue.X / 1190), 0.42, 1)
@@ -2566,6 +2567,23 @@ function E.mesurer(vue)
 	E.droite = math.clamp(droite - 36, -4, 26) / E.echelle -- de combien dépasser à droite
 	return E.echelle
 end
+
+-- Chaque écran donne ici sa fonction de placement. Au lancement, Roblox change plusieurs fois d'avis sur la taille
+-- (fenêtre, barre du haut, encoche) : on vérifie sans arrêt, et TOUS les écrans se replacent ensemble.
+local placements, vu = {}, nil
+function E.suivre(placer)
+	table.insert(placements, placer)
+	placer()
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+	local vue = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+	if not vue then return end
+	E.mesurer()
+	local maintenant = string.format("%d %d %.1f %.1f %s", vue.X, vue.Y, E.gauche, E.droite, tostring(E.tel))
+	if maintenant == vu then return end
+	vu = maintenant
+	for _, placer in placements do task.spawn(placer) end
+end)
 
 -- TÉLÉPHONE : un bouton devient une petite tuile (icône, un mot dessous), ou une petite carte à droite
 E.PAS = 84 -- hauteur d'une tuile, espace compris
@@ -2635,7 +2653,38 @@ function E.menu(joueur)
 	return joueur:GetAttribute("Bonus") == true or joueur:GetAttribute("Album") == true
 end
 return E
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX7"><Properties><string name="Name">Final</string><ProtectedString name="Source"><![CDATA[--[[ LE FINAL : la voiture terminée tourne à l'écran. D'abord comme avant (sale), puis une vague de lumière la nettoie.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX7"><Properties><string name="Name">Figer</string><ProtectedString name="Source"><![CDATA[--[[ FIGER : Roblox donne très peu de mémoire aux images et aux formes encore « modifiables », surtout sur téléphone.
+Une fois dessinées, on les transforme en versions figées, presque gratuites, et on rend aussitôt la mémoire. ]]
+local AssetService = game:GetService("AssetService")
+local F = { icones = false } -- icones = vrai pendant que les icônes se dessinent : les formes attendent leur tour
+
+-- Crée un objet modifiable. Mémoire pleine = Roblox répond « rien » : on attend que la place se libère et on réessaie.
+function F.creer(fabrique)
+	for essai = 1, 4 do
+		local objet = fabrique()
+		if objet then return objet end
+		task.wait(0.25 * essai)
+	end
+	error("mémoire pleine", 0)
+end
+
+function F.figer(objet)
+	local ok, reponse, contenu = pcall(function()
+		return AssetService:CreateDataModelContentAsync(Content.fromObject(objet))
+	end)
+	if ok and reponse == Enum.CreateContentResult.Success then
+		objet:Destroy()
+		return contenu
+	end
+	if not F.prevenu then
+		F.prevenu = true
+		warn("Figer refusé : " .. tostring(reponse))
+	end
+	return Content.fromObject(objet) -- tant pis : on garde la version modifiable
+end
+
+return F
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX8"><Properties><string name="Name">Final</string><ProtectedString name="Source"><![CDATA[--[[ LE FINAL : la voiture terminée tourne à l'écran. D'abord comme avant (sale), puis une vague de lumière la nettoie.
      C'est le moment à filmer. Un clic ou un appui le passe. ]]
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -2649,7 +2698,8 @@ local FIN_AVANT, FIN_VAGUE = 1.7, 3.1 -- secondes : la voiture sale, puis la vag
 local ecran, titre, sous, bandes
 local function creer()
 	ecran = Instance.new("ScreenGui")
-	ecran.Name, ecran.ResetOnSpawn, ecran.IgnoreGuiInset, ecran.DisplayOrder = "EcranFinal", false, true, 4
+	ecran.Name, ecran.ResetOnSpawn, ecran.DisplayOrder = "EcranFinal", false, 4
+	ecran.ScreenInsets, ecran.ClipToDeviceSafeArea = Enum.ScreenInsets.None, false -- tout l'écran, même derrière l'encoche
 	bandes = {}
 	for i = 0, 1 do -- bandes noires, comme au cinéma
 		local b = Instance.new("Frame")
@@ -2667,7 +2717,7 @@ local function creer()
 		t.Parent = ecran
 		return t
 	end
-	titre, sous = ligne(0.2, 0.13, Color3.new(1, 1, 1)), ligne(0.95, 0.045, rgb(168, 184, 212))
+	titre, sous = ligne(0.2, 0.13, Color3.new(1, 1, 1)), ligne(0.938, 0.045, rgb(168, 184, 212))
 	ecran.Enabled = false
 	ecran.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	UserInputService.InputBegan:Connect(function(i)
@@ -2767,7 +2817,7 @@ function F.image(dt)
 end
 
 return F
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX8"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant les toutes premières voitures, puis disparaît.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant les toutes premières voitures, puis disparaît.
 Il affiche aussi, en haut, un message si la sauvegarde ne marche pas. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local G = {}
@@ -2917,7 +2967,7 @@ function G.creer(gui, outils, boutons, tactile)
 end
 
 return G
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Horizon</string><ProtectedString name="Source"><![CDATA[--[[ HORIZON : prolonge le monde dans toutes les directions pour qu'on n'en voie jamais le bout.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Horizon</string><ProtectedString name="Source"><![CDATA[--[[ HORIZON : prolonge le monde dans toutes les directions pour qu'on n'en voie jamais le bout.
      Loin du joueur, les maisons sont simples (peu de pièces) : la brume cache la différence. ]]
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
@@ -3170,7 +3220,7 @@ function H.bordDeMer(parent, z, demi)
 end
 
 return H
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Icones</string><ProtectedString name="Source"><![CDATA[--[[ ICÔNES : fichier fabriqué par outils/icones.py. Icônes de @gvesster (Free Icon Pack), utilisées dans le jeu avec sa licence. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Icones</string><ProtectedString name="Source"><![CDATA[--[[ ICÔNES : fichier fabriqué par outils/icones.py. Icônes de @gvesster (Free Icon Pack), utilisées dans le jeu avec sa licence. ]]
 return { taille = 96, lettres = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$&*+-/", images = {
 	argent = { "2aa03cfff88e1dff0e2b36ff15583aff6aad38ff138e45ff8dd591ff4cb75cfffed89cff64c66dfffeb068ff9baf2efff4e9d0ffa76526fffecb6affec6d19ff00007f0226264dff58312effdec122ff016740ff71492bff78cb84ff9998a8ff4b3c41ff4c4c6eff706e83ffbfc028ffd3b882ff00000000009345ff030335fd38b742ff007231fffeb41efffe941efffec41cff0000370c0000550328aa43fffdb524ff0303347403033490fefcfaff19a343fffd7b22ff030335d103033450fd9523ff045934ff0303342efea917ff3cc243ff006b2fff017842ff040435b2071535ffd57924ffd19825ffdb8d22ff", "D818MD4LD91LY2D3MqD84LD2PUF2UPLD3MD81MDY&F7QYD3LD77MD2VF11&VLD2MqD73MDLQF14UPLD3MD72VUF6c2F10QYD3LD61MD4LDLQF7XG2ad*F9&VLD2M2D56MD2L3D2YUF6*a!G3!NdcF9UPLD3MD55LQUF2&QF7dN!G6!GdcF10QYD3MD49LD2VUF11*d!G4NG5!Gad*F9&VLD2M2D47L&F12cN!G4E3NG6!NdcF9UPLD3MD41LD2PF13dG5NE6SG6!GdcF10QYD3MD37MD2Y&F7zrF3cf!G4E11NG5!Gad*F9UVLD2M2D33MDLPF7rxR2xrXaG4NE14NG6!NdcF9UPLD3MD29MD2VUF7AmR5gja2GSE17SG6!GacF10QYD3MD26qDLQF7rmR2mi2mR3mjEaE20NG5!GfX*F9UVLD2MD22LD2VUF6rxRmokIZ2IOo2imghE15SE6NG6!NdcF9UPLD24Y&F7yCoOZ2I2O3I2Z2IOoblGS2E7SNG4SE5SG6!GacF10QYD18MD2PF7*nOIZIO3I4O5I4blhG15SE6NG5!GfX*F9YD18YUF7vbKIO3I12O3I3OleG13hNE7NG6!NdcF7ULD14qDPF7clI27OleG12E10SG6!GacF6VD13MDPF7vbI27OI2OleG9NE13NG5!GfdF4PD14LF6c-I31K4BeG7NE15G6a#F4PD12LDVF4*nI22K17teG6E14NG5aHXF4PD12LDPF4nI13K29tlG4NE12G5aH#HXF4PD12LMVF4pJ2IK41tlhG2NE9NG5aH4XF4PD12qDPF4pJ3ZIK41tleG2NE6G6a#H4XF4PD10LDLQF5pbJ5IK41tleE5SG5aH#H5XF4PD9qDYUF6ne2-J3WJIK32I9OlaE2NG5a#H7XF4PD7MD2PF7dNG3e-J3WJIK19I19OI3leG4aH#H8XF4PD6MDL&F7d!G4SEe-J3WJIK7I31OI3beGaH#H9XF4PD4MD2VF7cN!G4E5e-J3WJZI38OI3l#H11XF4PD3LDLQF7dG5NE5NG2e-J5ZI39ZbH12XF4PD4VUF6ca!G4SE5G6e-J5ZI35ZJ2-H12XF4PD2LQF7XG5NE7NG7e-J5ZI32ZJ3/H12XF4PDLUF6*a!G4SE10G8e-J5ZI25OI3ZJ4/H12XF4PM&F6dN!G4E13G9e-J5ZI4O2I14O3I2OJ6/H12XF4PVF6d!G4NE14NG10e-J5ZI5O5I5O3I2ZObJ7/H12XF4P2F4cN!G5SE14SG12e-J5ZO2IZ2I3O5IZIOoi2WJWJ5/H12XF4PQF4fG9SE12SG14e-J2WJWoi3oO2IZ3IOoiR2iWJWJ6/H12XF4PQF4$E2SG8NE10G17e-J3bWiR4mioimR4kbJWJ7/H12XF4PQF4$E4SG8NE7NhG18e-J3bWiR10kbW2J8/H12#F4PQF4$E7NG7NE6SG20e-JWJbWkmR5mb2WJ10/H12cF4PQF4$E9NG8SE5SG4NSE7SNGhGE2e-JWJbWkmR2mWJWJ11/H10#*F5VQF4$E11NG8SE5SNE13SE5e-JWJ2biRkbWJ12/H9dF6ULQF4$E13SG8SE23G3lW2bpkRkbWJ12/H7#cF7YDQF4$E15SG8NE19NG5a+TpkRWJWJ12/H6X*F6&LD2QF4$E17SG8NE16G6a#+TpkmbWJ13/H5dF7PD4QF4$E20NG7NSE11SG5aH#H+TpkibWJ13/H3#cF6UVD5QF4$E22NG2a2G4SE8NG5aH#H2+TpkobWJ13/H2XF7&LDLD4QF4$E24hj2Ga3G2SE5G3a2Ga#H4+Tpk2bWJ13-HcF7PD2MD5QF4$E26hj3hGa3NESa3Gjhf#H5+TpkWJWJ13/cF6UYDMD7QF4$E26fEhwg2j2hGaGhj2gh$#H6+T2bJ16+F6QD2LD8QF4$E28fEfwg3j2wg3f#2H7+T2bJ16bF5VD2MD9QF4$E30fENjg5hf#H9+T2bJ15ZnF4QDLD11QF4$E32fENhg2hH#H10+T2bJ15nF5PMLD11QF4$E36Nf#H12+T2bJ14vF6YD13QF4$E37H14+T2bJ12/sF6PD14QF4$E37H14+T2bJ11nF7PDqD13QF4XE37H14+T2bJ10nF7VD16PF5*XfE34H14+T2bJ8bsF6&LDLD15LF7*dfE32H14+T2bJ7+cF6QD2MD17VF9d$E30H14+T2bJ6nF7VD22VUF9c$E28H14+T2bJ5sF6UYDLD20qDLV&F9cuE26H14+T2bJ3/cF6QLDLD22MD3V&F9cXfE23H14T4J2nF7PD28MD3YQF9*XfE21H14nTb2JvF6UYDMD29MD3YQF9*dfE19H12#*FcsnsF6&LDLD32qMD2LPUF9c$E17H11dF12PD2MD36MD2LPUF9c$E15H10cF12VD42LD3V&F9cuE13H8X*F11UYDLD43MD3Y&F9*XfE10H7dF12QLDMD46MD3YQF9*dfE8H5#cF6UVLVP2YD56LQF10d$E6H4X*F6&LD61MD2LPUF9c$E4H3cF7PD2MDL3D58MD2LVUF9cuE2H#cF6UYD68LD3V&F9cuXF7QLDLD69MD3YQF16VD2MD72MD3YQF12&YDMD77MD2LPUF8QD2LD80LD2LPUF4UVD86MD3VQ2VLDMD87MD6MD90MLMLD339" },
 	clients = { "9f1e4bff250c3bffa75673ffe097adffde2c52ff252b54ff9095aaff505573ffe3708cff94738aff708ea1ff560c3dffe45776ff521441ff596583ffd7b6c6ffa30438ff9ab0c2fff1d4dcff3c526effbfdae4ff00000000030334fee1e8effff7365bffc9d7e3ffdae4ecff7294a4ff88a1b6ff657b8effeff6faff698595ff869bb1ff0000360a000055030404342ecf254dffab1345ff030334cd161844ffabb8c8fff62d53ff242751ffc6c9d6ff030334b05d798bff0202344f0303348e598291ff4e5777ffec4567ff2f365cff384566ff03033470cf4a6aff00007f02c6d2deff646886ffb9c4d2ff721b46ff", "v36IH2Iv23IHv9HIv51&Hv10Hv17Iv4HJ5Hv4Iv47Iv4HJU4JHv21JVMw7MVJv51JVSw8S#Jv2Iv10Iv2UMw13MUv2Iv41Iv2UMw14SJv10IvJMw17SJvIv39IvJSw18VHv7IvUw21UvIv37IvUw21SHv5Iv#w8fZ!3Zfw8UvIv35Iv#w8fZ!t2!ZNw7MHv5Uw6N!TF7TXNw6Jv&v33&vUw6N!TF8oZw6SHI2vJw6!DF2D2T3D2F2D!w5MH&v34Jw6!TF2DT5D2F2Tfw5VvHvSw5hFDTD3F2D6FXw5#vHv31&vSw5XFDT2DF4D4TF2Zw5JvJw5XFTD2F2kB3F3D2TF!w5Hv2Iv30Jw5XFT2F3B5F2D4Ffw4SHVw4ZFTDF2B9FD3Ffw4SUv2&v24IHIHvSw4ZFTDFB10F2D2FTw5Mw5TFDFB12FD2Fhw6MUv22IHv5Hw5TFDFB13FD2F!w9QFD2FB4T!fXFB4FD2Ffw7VHv18Iv3HJ#SMw5ZFTDB6TXhFB5D2FTw9!FDFB4Zw5!B4FTFtw8MHv&v13Iv3JVMw9XFTFB4Tfw4!B4FD2FZw8tWTFB3Zwb3n2lcB3FDFDa/w7MHv13Iv2UMw12hFDFB3ow7fFB3FTFXwb2ln/3c2$3Y2Ky8jB3DTDYy2aw6SI2v12UMw14hWTFB2Db3n3/2acB3FDWDy24$B3FDW$y4nw5#vIv7&vHVw11bn/a2c$3Y2y9eyjB2FDTDYy24gB2FDW$y5nw5Jv9HMw8blaKy22mB3D2T$y24jB2FDWcy6bw4VvIv4&vJMw6blaLKy24YB3FDW$y24jB2FDW$y6Kw5Hv6HMw6lL3Ky25YB3FDW$y23eFB2FDW$y7/w4#v4IHSw5baL3Py26$B3FDT$y23cB3D3Yy7Kw4Sv3IvVw5lL4Ky27jB2kD3Yy22YFB2FDWDy9bw3MHv&vJw5lL4Ky27eFB2FDWDy22YgB3FDWcy9nw4Jv&vSw4bL5y28jB3FDWcy15Ke2K2$cFB3FD2W$y9/w4JIvJw5aL4Ky26ejB3FD2Wcy14Kecj2FB5FD2WDy10aw4JIvSw4lL5y21K3e$jFB4FDTDey13PK2FB7FD3W$y10aw4JvHw5aL4Ky19PeajF2B6FD2Wcy14K2ejB6FD3Wcy11aw4JvUw4lL5iy19KejkB7FD2WDey14K2ecB4F2D3Wcy12/w4JvVw4aL3a2sey18KecB6F2D3W$y15K3ejBF2D3W2cy13/w4JvMw4L4qcxYy17PK3FB3F2D4Wcy16PK4DWTFW2Dmy14/w4JHw4bL4qiEmy18K2eckF2D4WDmy18K4ahD2hcy16/w4J2w4lL4qdEiPy17K4cWD3W2j$y20K3e2K2Py17/w4J2w4lL5sEdPy17K5cD3hcy24K3Py18e/w4J2w4lL3a2xEdPy18K5a3Ky30P7y2eY3a4/bw4J2w4lL3qcE2pPy19K6Py19P5y4Y2m2i3d3p2R2zCw10HJw4bL3qiE2sy33P7y2Y3mi3d4pR3z4A4z4AGw9VvIMw4a2q2dE2xyPy18P7y2eY2mi3d4p2R2z4A3z18AFw8MHv2Vw4bcdpxE3dmYyP3yP5y4Y2m2i2d4p2R2*z3A3z31ADw6MVHv3Jw5bDsE7sd2m2i3d4pR3z4A3z43Aow4UH2v4IvVw5NkCO-2OC3uAz4A3z43A13EXw4Hv2Iv4IvVw4QBkF3k4-z33A8x24!w3MHv10w4fB9-z21A6x38Zw3Mv11Mw3fB9-z11A5x48AQw3Sv11Mw3fGB8-z2A4x58zNw3Sv11Mw3QC4G4Czx49A3x10AxRw4VvIv9Mw3QC7GCzx50E2x10AEOw4#vHv9Mw3QC7GCAx27A7x11ExAzRO2Ax9AEgw4#vHv9Mw3QC7GCAx15A8x4E7x8AE-hZQNw3Rx9AEGw4UvIv9Mw3QC7GCAx15E8xAzROgGgD+hgEAx5AEGw6NRx9AEgw4UvIv9Mw3QC7GCAx13A*ROgGF+XhZQNw7b+EAx5AEDw7Rx9AEDw4Jv11Mw3fGC6GCAx12zfbw19DEAx6AQw7Rx9AEow4Hv11Mw3NGC6Grx13zNw20+EAx3A2EDw8Rx9AEhw4Hv11Mw3NGC6Grx13zQw20DEAxAxE2gw9Rx10Efw3MHv11Mw3NGC6Grx13zQw20DEAxExOXw10Rx10AQw3Mv12Sw3NGC6Grx13zQw19f*x2A+Qw12Rx10zNw3SvIv10Sw3NGC6GOx13zQw18Xx2Axzw13bRx10-w4SvIv10Sw3NBCGC4GOx13zNw5NQZXhw7FExAx2zNw12Nzx10Ow4VvIv10Sw4BCGC4GOx13AD2GgORzAEzZw6CEAx4zNw12Nzx10Cw4#vHv8IvVw4BCGC4GOx14E5x2EONw5Z*EA2x4zNw12Nzx9AGw4UvHv8IvVw4kCGC4GOx14A6Egw7+GOxEx4zw4QDNw6Nzx8A2kw4UvIv8IvVw4kCGC4GOx18AEGw11Qgx2Axz!hDOxAbw6Nzx8zADw4JvIv8HvVw4FCGC4GOx18EDw14hzxAx2E4Rw7Nzx8zAow4Jv10Hv#w4DCGC4GOx18+w16hx4A3xRw7Nzx7A*AXw4Hv10Hv#w4DCGC4GOx16AEXw17gEAx3AxRw7Nzx7z3!w4Hv10IvUw4oCGC4GOx18zNw16QAx4AxRw7Nzx6Az3Zw3MIv10IvJw4XCGC4GOx17AEGw2N+GCgfw9OEAx2AxRw7Nzx6z4Qw3Mv13Jw4!CGC4GOx20XDAE5Xw8GEAx2AxRw7Nzx5z4-Nw3Sv13Hw4QCGC4GOx21ExA4E-w8gEAx2AxRw7Nzx4Az4-Nw3VvHv12Mw3NGC5GOx19A3x6*Nw7gEAx2AxRw7Qx5z5Ow4VvHv10IvVw4FCGC3GOx16A2xExAx4AEOw8GEAx2AxRw7Qx4z5ACw4#vHv10Hv#w4XCGC3GOx13A2xE2xO-EA4xEow8-EAx2AxRw7Qx3Az5Agw4UvIv12Jw4ZCGC3GOx13E2zg+QwNRE4xDw8Qx5AxRw7Qx2Az5*Aow4JvIv12&Mw4kCGC2GOx12zGXNw5b+Gg+Qw9DEAx3AxRw7Qx2z8Qw4Hv13Hv#w4XCGC2GOx10AECw22Nzx5AxRw7Qxz8Ow4Sv14&vJw4NGCGCGOx12AQw21GEAx4AEOw7Qz7*AXw4#vHv15Sw4XCGCGrx11AEGw20+EAx5AEOw7Nz8Ow5Hv15IvUw4bBC2GCAx12Ehw18+Ex7AEOwNQ!XDFCz7A!w4SvIv15&vSw4!CG2Czx13AZw15NGEx10ARzxE2A3z5*ADw5Jv&v15IvJw5DCG2*x12AxA+w12NDzEAx14Az*2z6AFw5VvIv17IvSw4NBCBOx13AxEO+Qw5NZXGzExAx14Az7*zADw5MH&v20Hw5QGC2Ax14AE2ARO3-*xE2xAx15z7*zAO!w6Jv&v19IvUw5QGCOxAx13A2x2E4x2A2x15Az5*z2A-+w7UvIv21HvVw5QBC*xAx16A4x17Az*2z4AzOoNw7UvIv23I&Sw5boCAxA2x25A6x3AzA4z-CDZw8MJvIv26HSw6QDRE2xA3x14A4x3E6xz*-OGgDXZNw10VHvIv28HSw7f+OAE3x2A9x3E4x2*-gGD+hfQNw16SJv34Vw9QXG-zxE9xAROGDXfQNw23SJv2Iv34UMw11NZh+D5+XfQw28M#Jv38IvH#Mw45M2VUJv3&2v37Iv2HUSw34M2SV2#UJ2Hv5Hv42Iv3J#Sw23MSV#UJ2Hv11IHv47Hv4HJ#VSMw9M2S#UJH2v11IH2I2v55I2v5H2J7H2v8IHI3v68IH2&v12IH2Iv50" },
@@ -3190,10 +3240,11 @@ return { taille = 96, lettres = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU
 	couronne = { "f3545cff975f29ffd75232ffeea31bfff790a4ff281834ff5d2333ffeb2a5dff68502bfffee5a7ffffe11dfffed263ffea6e89fff2ead6ff272851ff9e1744ff4c4b6cffbb9724ffa59fa2fffeac51ff761240ffde373bff666581ffb2b2c1ff00000000fec41cff040335fdfed41efffd7c27fff6365bffd11a48ff00003a09fc6a28fffe8427fffcb91eff00005503fdfdfafffba722ff0303342fd52348fffd9625ff03033471030334cf0202344d040434b003033491ea2954fffcb523ff2b1832fffbc623ffe75a2ffffed322ff8c382effae8624ffc79824ff00007f02532431ffdb3846fffca7b7ff48372fff", "y808Jy4Jy185MTQ4TMy3FJ2Fy80RA8Ry7&y77FA10MFPS2PMy76JySA10Q2A5TFy73FyPA5W2A12QFy19Jy4Fy46JyMA5gGCbA12Qy17Jy3F2y4JFy43FQA4WG2CHgA12SyJy15MTQA2SPMFy4F2y37JyTA5cGC4WA4i$qA5TyFy10JyFTA8QSRMy5&y33JyMA5!GCHC2HCWA2fdjKqA5PyFy8FyMQA13QTPMy36FQA4*GCHC4HcA2dlK3oA5Ry8FyRA19SMy&y30JyTA5YGC7Hb2VK4noA5My6FyRA7*WA13Ry30JyMA5bGC9HdjK5nfA4QF3y4MA6*YGCcb*WA10Fy30JQA4*GCHC7HdlK7xA5Ty3F2MA6!GC3H3Ccb*A7Py28JyPA5YGC9dVK9sA5P2Q2A7bGC8H4$bA4Sy29FA5!GC9HdjK4l2K4qA14!GCHC8HLIz2fA3Sy3JFy2JFy18JyTA4WG2C8HdlK4lz2XjK2noA12!GCHC8OLIz2#A4Ty11Fy16MA5cGC9OVK3nXzX2zBlK2sA11gGCHC8OLIz3iA4Ry3RTS3PMy3Jy12FySA4gGC9HdjK2nXzXz2XZBZnKwA5fg2fgGC10OLz4IA5FyFSA7SPFy2Jy7&Fy2MA5YGC9dtK2nXzXz3B2ZB2jKoAfpE2N2ENDGH2C6OLIz3BbA4Ty2TA11TMy3Jy6JMSA4!GCHC7HdnKjXzXz4B3ZBzlsgNUNE7vCHC4HLIz5WA4MyRA14SMy3Fy2MTQA6YGC8HdlKjz2Xz4B6ZzkaENE2ame3maNGHC2HLIz4B#A4Sy&TA5WA10SMy2MSA8!GCHC7OLKjz7B8ZBVNE+e-e5-eaGHCOLz6/A4RyFSA4cGc!WA9T2A10YGC8Hdj2z8B9ZkGh-eaD5ae-aGOLIz5dA4QFy2SA4YG4c*A18gGCH3C5dtjz8B10ZBXeaUD7UaeadVz5BiA4PyFyPA4!G2C2H2cgA12gup2N+vcYCH2C2HLVz9B11ZBaUD10htdz6IWA4Fy3MA4WG2C3OVzLbfA7uE2UE7NcCHCOLz9B12ZBLhD10aOIz6rA4Sy5SA4!GCHCHVz2BIiA4fpUE11hEYCLIz9B14XaD9haIz6BiA4RyJy3RA5YGC2HLz4Bd/AfE9+am2a2NhYIz9B16aD10OIz6IWA4Fy6SA4!GCHCOIz6bE8ae-e-4emHIz9B14ZBaUD8aLIz6$A4SyJy3JyMA5YGC2HLz6BCE5Nm-2ema2hDa2LIz8B17aUD8CIz6BbA4RyFy4&ySA4!GCHCOIz6BHENE2e3aD6Uadz8B17XaD9OIz7iA4Fy6JyMA5YGC2HLz7BCE2m-aD8haIz8B15ZkOhD8aLIz7WA3Qy10SA4bGCHCOIz8cheaUD9CIz7B15ZBVD10adz7LA4SyJy6JyRA4gG2C2HLz8Ia2D10hCIz7B14ZBXaD9hCIz7$A4PyFy8JQA4cGC3OIz8OUD11aIz6B16XahD10CIz7#A4RyJy7FyPA4!GCHCHLz9aD12Cz6B14ZBYUD11HIz7#A4RyJy9MA4gGCHC2OIz8LD13Cz4B14ZBLED12HIz7#A4MyJy10QA4YGC3HVz9aD12haIz2B14ZBYED12HIz7#A4RyJy8FyTA4bGC3HLz9HhD12UcIB17+EUD11OIz7#A4PyJy8JyRA4!GC4OIz8LD14ECzB15XNEND11OIz7$A4TyFy8&yMA4gGC4HVz9aD13EcIB15VNE2ND8UDLIz7IfA3Sy12FA4*GC4HLz9ahD11UE+LB15z+E3NU2D2U2NEYIz9fA3QFy11FA4*GC4HLIz8ChD11NE+LB14z2YENE9NHIz9iA4Fy11JQA3*GC5OIz8HhD11E2cLB14z2OENE6NE2GdIz8BbA4MyJy9FA4*GC5OIz8OD11N2EYIB13z4cENE3N2E2GLIz9BbA4RyJy9MA4gGC5OVz8OD10UE3HzB13z4LNE6NCLIz11#A4RyFy7JyMA4!GC5OVz8OUD8UENE+LzB12z6LcN3cGLIz13$A4PyFy7FyPA4bGC5OVz8LEUD6NE2NECIB13z8VL2Iz16$A4PyFy7FyTA4cGC5OVz8VNENU3NE3NEcLXB12z29$A4PyFy9QA3WG2C5OVz9+E8NENOVB12z30$A4PyFy8FA4gG2C5OIz9ChN6E2+OIZB12z30$A4PyFy8FA4gG2C4HLIz10chE5NYLzB13z31#A4PyFy8MA4gGCHC3HLz12Cc+2cGOIzB14z31#A4RyFy6JyMA4!GC5HLz14I2zB17z31BbA4RyJy6JyRA4bGC5OLz16BZB16z31BiA4My8FyPA4bGC5OVz16B17z33iA4Fy8JyTA4cC6OIz15B18z33fA3QJy8JySA4YC6OIz15B17z28B5IfA3Sy11QA3WGC6OIz14B18z13B3z3I2Ld$2#3b4#bA4TyFy8FA4gGC5HOIz14B17z7B2z2Id$b2i2/fWA18RyJy8MA4gGC5HLIz13B18zB2z2L$bi2f2A27Fy8JyRA4!GC5HLIz12B16kBzd#i/fA33Py9FyPA4cC6HLIz12B12kBXrbiWA37Py&y8JyTA4bC7OIz11B9kBXri/fA22Q2S2T2P3R9Fy11FyPA5bHC5OIz11B5k2Xdb/fA18QSTPRM2F&y18Jy12MA6/CHC3OIz10B3kBV#iWA16QSPRMFJy10J2F5J8y13&yPA6WcHC2OIz9BkBdb/A15QTPMFy7&F2J2y34JyPA7bHCHVz7BzdbfA14STRMy6JF2y43&yMQA6*COLz4Bzdb/A13QTRFy5JFJy49FyFSA6WcVz2BI#/A12QTRFy5FJy55Jy2PA7bI$ifA11QTMFy4FJy61JyMQA6WA11SPMy4J2y66FyFTA14QPMy4FJy70Jy2PA10QPMy4Fy76JyMQA6TRy4Fy80FyFPQ2SPFy3Fy92J2y88Fy3Fy842" },
 	stats = { "d9234dffa61546ff016f31ff01013713fb991dff150f35ec00005d020303345e0303349d379ef5ff199d3aff5a113bff1fa449fff3f3f8ff6a1644ff4eacf9ffe2506bffa9a987ffa1dbfaff12225bff58d3feff22629fff674d2bff53a850ffb09769ffe994a9ff226deffffece51ffe26c8bff105d5dff5d69dbffa30539ff906728fffecd24ff1a84a2ffb25e5affcf0e3cffa35d9eff99d09fff3cc243ff64c966ffb58721ff96b7feffcf652dff3ec4ffff6c5d5dffe1b068ff18308cff40bc3eff5f8e9bff00000000040335fdf7375bff32a7feff38b742ff4cc9fefffec41cfffeb51eff019345ff3276feff", "Y220gd5g2Y103g4d3g2Y71dhi2h5d5Y19d5gY56dfZ12f3i4h4d6Y64dfZ29f3i4h2dY53dYhZ40fdYdY49gYiZ42hYdY50fZ4b2Fb2ol4f3Z26hYgY48dZ4fbzqKa11b6ol4f3Z11hYgY5gY39gYdZ4lFJnzaK6a20b3lZ6hY3d3Y40gYhZ4lbFzn2z3C2q2a23bZ6d2iZ2fidYgY36dYiZ4b4n7z2Cqa22bZ5fZ6fdYdY37iZ4b2Fbnz!3a5!18a6bZ12fdYdY35dfZ3fb2FJnqa!31aoZ13dYdY34dZ4fb2FCna!33bZ14hYdY31gYhZ4lb2Fz2a!34Z7blZ6hYdY30dYhZ4ob2FzCa!34oZ6b2lZ6hYgY29gYiZ4b4zq!35bZ6b3lZ6iY30gYiZ4b4C!37Z6b5Z6idY29dfZ3fb4q!37bl2f2lb4!bZ6idYgY26dZ4lb4!9o8b8a3!10a6b4!2afZ5fdYdY23gYhZ4lb4!9Z19b3!8a7b2!3afZ5fdYdY22dYhZ4ob4!8aZ19lb2!8a7ba!5lZ6dYdY21gYiZ4b4a!8bZ19fb2a!14a!7oZ6hYgY22fZ4b4a!8oZ20b3!23oZ6hY22dZ4fb4a!8oZ20lb2!24oZ6dY21dZ4lb4!9fZ20fb2a!24bZ5fY19gYhZ4lb4!8aZ7t2Dv2j3vtZ5b3!25bZ5Y19dYhZ4b5!8btDv2j2p&2u7&pvDtZ2lb!25afZ4Y21iZ4b4a!7aLu&u4&12u2&pvDoa!23oZ6Y21fZ4b4a!7aLs2u&7S2&12#La!20bZ7hY20dZ4fb4a!8E/Qn3s2us6upj#7jvZf2Zftftba4!6bfZ7idY20dZ4lb4!8aE/A/Qn7sp2#10jvZ2f2wGwflb3a!4aoZ8hY20g2hZ4lb4!8a/4Apn3p#16XPe+*2H2*2Rb2a!2aoZ8idY18dgY3iZ4b4a!8C/5AQn2#17MH*9Rba2qewf2Z5hY2gY13gdY4dhiZ5b4a!8L/6pn2#16jM*10HR!e*4+wZ4dgdY11g2Y4dhiZ7fb4a!8E/6pns#15j&reB9H2e*+e+2HGZ4dY9gdY4d2ifZ10fb4!9E/7ns#15&2re3UB3He3+2e+3*2wZ4dY7gY4dhiZ14lb4!8aE/7ns#14&3re5+11*3wZ4dY9dhfZ14lb2ab4!8q/7As2#13p&3re9+6*4wZ4dY5gYhfZ13flba6b2a!8L/7AQs#12p&4re4+11*4wZ4dY6hZ12foba10ba!8L/7Apu#11j&5re4+10*5lZ3fdY5dZ9flba15!9E/8p2#10j&6re4+9*6fZ3fgY5hZ6flba15!12E/9j#10&7re4+8*7fZ3fY6hZ4lba15!14aE/9j#9&8re4+7*8fZ3iY6hZ4la12!18a/10j#8p&8re4+7*7+fZ3iY6dZ4lbqCq7!20bA/9j#7j&9re4+6*8+fZ3iYgY4dZ4fb2qzCq2a!22oA/9j#6j&10re4+5*9eZ4iYdY5iZ4b3!27oA/9j#6&11re4+4*10eZ4iYdY5iZ4ob2a!22a!qyxp/9j#5&12re4+3*11eZ4iYdY5hZ4lb2a!18a!2Jyx$2kOspA/6j#4p&12re4+2*12eZ4hYdY5dZ4fb3!15a!qJx2$6kOnQ/6j#3p&13re4+2*12eZ4hYdY5dfZ3fb3!12a!qJx2$10kOn2p/4j#2j&14re4+*13PZ4hYgY4gYiZ4b3a!8a!qJx2$10k2$OMn3p/3j#2&14Sre4*14PZ4hYgY4dYhZ5b2a!7qJx$13xOM2sMx2Wm/3j#&15#re4*14GZ4hYgY6dZ6ba!4qTck$14m2xm-k5m/3j&15j#re4*14GZ4hYgY7iZ6b!bofc4k$8m2-5k2-2mx$km/3#&14j#2re4*12+2GZ4dYgY7giZ6fZ2fc5k$m3-13m$3km/3p&13p#3re4*11+2*wZ4dYgY9iZ8fc6k-16$4km/3#&13#4re4*10+3*wZ4dY10gYhZ7fc6k-15$5k$/3j&12#5ye4*10+3*wZ4dY11dYhZ6fc6k-14$6k$/3j&11#6ye3+*9+4*wZ4dY12gYdiZ5c7-13m$6k$/3j&10j#6ye3+*8+6lZ4dY16iZ4c7-12m$9/3j&9p#7ye3+*7+7lZ3fdY14dgiZ4c7-12$10/3j&8p#8ye3+*6+8fZ3fY15dYhZ4c7-11$11j/2j&8#9ye3+*6+8fZ3fY15dYhZ4c7-10$12j/2j&7#10ye3+*5+8efZ3fY15dYhZ4c7-9m$11kj/2j&6j#10ye3+*4+9efZ3iY15gYhZ4c7m-7m$12kj/2j&5j#11ye3+*3+10efZ3iY15gYhZ4c7m-6m$13kj/2j&4p#12ye3+*2+11eZ4iYgY13gYdZ4fc6m-6$14kj/2j&4#13ye3+*+11*eZ4iYgY15dZ4fc6k-5$15kv/2j&3#14ye3+*+9ePwfZ4iYdY15dZ4fc6k-4$15-kI/2j&2#15Ue3+6*+eGwfZ7hYdY15dZ4fc6k-3m$14m-kI/2j&j#15TRe2+5eGlZ10fdY17dZ4fc6k-2m$14m-2kI/2jp#16tZGe+ePwfZ12fdY18dfZ3fc6k-2$14m-3kI/2j#16jvZ2fwfZ13ihdY20fZ3fc7-$15-4kI/3#12j2#jvtZ14fihdY21gYfZ3fc7$15-5kI/3#9j3AvtZ14fhd2Y4gY19gYiZ4c6k$14m-5kI/3#6j#jvt2Z14ihdY4dgY22dYiZ4fc6$13m-7cV/2#2j2#jvtZ14fihdY4dgY25gYdZ5fc5$12m-6m-DZt/#jAvtZ13fhd3Y3gdY30gYiZ5c5$12-8mcZ2t3Z13ihdY5dgY34gYfZ5c4m$10-m-5Dcf2Z14fihdY4gY41dZ5fc3k$9-4mDcfZ15fhd2Y4dY43gYhZ5fc2k$7Nm-Dcf2Z15ihdY4dgY47dYhZ5c2k$4N2mc2fZ15fihdY4dgY51dYiZ5ckN2$mcf2Z13fihd2gY3gdY57dfZ5k2cfZ14ihdgY5dgY59gYdZ19fihdY4g2Y65dYhZ15ihd2Y4dY70dYiZ10fihdY4dgY74gdiZ6ihdY4gdY81hi3hdY4dgY90g2Y88gdgdgY70" },
 } }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Images</string><ProtectedString name="Source"><![CDATA[--[[ IMAGES DE L'ÉCRAN : icônes du pack, et « photos » en 3D (voitures, maisons, matériel) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Images</string><ProtectedString name="Source"><![CDATA[--[[ IMAGES DE L'ÉCRAN : icônes du pack, et « photos » en 3D (voitures, maisons, matériel) ]]
 local AssetService = game:GetService("AssetService")
 local C = require(script.Parent:WaitForChild("Config"))
 local Icones = require(script.Parent:WaitForChild("Icones"))
+local Figer = require(script.Parent:WaitForChild("Figer"))
 local I = {}
 
 ---------------------------------------------------------------
@@ -3205,38 +3256,76 @@ local SECOURS = {
 	medaille_or = "🥇", medaille_argent = "🥈", medaille_bronze = "🥉", eclair = "⚡", coche = "✅", fermer = "❌", suivant = "➡️",
 	couronne = "👑", stats = "📊",
 }
-local dessins, refuse = {}, false
+local dessins, attente, file, refuse = {}, {}, {}, false -- attente = les étiquettes qui attendent leur icône
 local function dessiner(nom)
-	if dessins[nom] ~= nil then return dessins[nom] end
-	if refuse then return false end
-	dessins[nom] = false
-	local ok, erreur = pcall(function()
-		local n, source = Icones.taille, Icones.images[nom]
-		refuse = true -- redevient faux si Roblox accepte : une seule erreur au lieu d'une par icône
-		local image = assert(AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }), "dessin refusé")
-		refuse = false
-		local couleurs = {}
-		for i = 1, #Icones.lettres do
-			local hex = string.sub(source[1], i * 8 - 7, i * 8)
-			if #hex == 8 then
-				local r, v, b, a = string.match(hex, "(..)(..)(..)(..)")
-				couleurs[string.sub(Icones.lettres, i, i)] = tonumber(a .. b .. v .. r, 16)
-			end
+	local couleursDe = {}
+	local n, source = Icones.taille, Icones.images[nom]
+	for i = 1, #Icones.lettres do
+		local hex = string.sub(source[1], i * 8 - 7, i * 8)
+		if #hex == 8 then
+			local r, v, b, a = string.match(hex, "(..)(..)(..)(..)")
+			couleursDe[string.sub(Icones.lettres, i, i)] = tonumber(a .. b .. v .. r, 16)
 		end
-		local pixels, place = buffer.create(n * n * 4), 0
-		for lettre, fois in string.gmatch(source[2], "(%D)(%d*)") do
-			for _ = 1, tonumber(fois) or 1 do
-				buffer.writeu32(pixels, place, couleurs[lettre])
-				place += 4
-			end
-		end
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
-		dessins[nom] = Content.fromObject(image)
-	end)
-	if not ok then
-		warn("Icône " .. nom .. " : " .. tostring(erreur))
 	end
-	return dessins[nom]
+	local pixels, place = buffer.create(n * n * 4), 0
+	for lettre, fois in string.gmatch(source[2], "(%D)(%d*)") do
+		for _ = 1, tonumber(fois) or 1 do
+			buffer.writeu32(pixels, place, couleursDe[lettre])
+			place += 4
+		end
+	end
+	local image = Figer.creer(function() return AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }) end)
+	image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
+	return Figer.figer(image)
+end
+
+local function emoji(label, nom)
+	local t = label:FindFirstChild("secours")
+	if not t then
+		t = Instance.new("TextLabel")
+		t.Name = "secours"
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.TextScaled = true
+		t.ZIndex = label.ZIndex
+		t.Parent = label
+		label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
+			t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
+		end)
+	end
+	t.Text = SECOURS[nom] or "•"
+end
+local function poser(label, nom)
+	if label.Name ~= "icone_" .. nom then return end -- l'étiquette a changé d'icône entre-temps
+	if dessins[nom] then
+		label.ImageContent = dessins[nom]
+		local t = label:FindFirstChild("secours")
+		if t then t.Text = "" end
+	else
+		emoji(label, nom)
+	end
+end
+-- Une icône à la fois : la mémoire est rendue avant de dessiner la suivante
+local function travailler()
+	Figer.icones = true
+	while #file > 0 do
+		local nom = table.remove(file, 1)
+		if not refuse then
+			local ok, resultat = pcall(dessiner, nom)
+			if ok then
+				dessins[nom] = resultat
+			else -- une seule erreur, au lieu d'une par icône
+				refuse = true
+				warn("Icône " .. nom .. " : " .. tostring(resultat))
+			end
+		end
+		dessins[nom] = dessins[nom] or false
+		local labels = attente[nom]
+		attente[nom] = nil
+		for _, label in labels do poser(label, nom) end
+		if not refuse then task.wait() end
+	end
+	Figer.icones = false
 end
 
 function I.icone(parent, nom, x, y, taille)
@@ -3255,24 +3344,16 @@ function I.changer(label, nom)
 		label.Image = "rbxassetid://" .. id
 		return
 	end
-	local dessin = dessiner(nom)
-	if dessin then
-		label.ImageContent = dessin
-	else
-		local t = label:FindFirstChild("secours")
-		if not t then
-			t = Instance.new("TextLabel")
-			t.Name = "secours"
-			t.BackgroundTransparency = 1
-			t.Size = UDim2.fromScale(1, 1)
-			t.TextScaled = true
-			t.ZIndex = label.ZIndex
-			t.Parent = label
-			label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
-				t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
-			end)
-		end
-		t.Text = SECOURS[nom] or "•"
+	if dessins[nom] ~= nil then return poser(label, nom) end
+	if attente[nom] then
+		table.insert(attente[nom], label)
+		return
+	end
+	attente[nom] = { label }
+	table.insert(file, nom)
+	if not Figer.icones then
+		Figer.icones = true
+		task.defer(travailler)
 	end
 end
 
@@ -3348,7 +3429,7 @@ function I.cadrer(v, angle, hauteur, marge)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit en anglais sur l'écran de chaque joueur.
 Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local L = {}
@@ -3585,7 +3666,7 @@ function L.t(s)
 end
 L.traduire = traduire
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
      1) Les règles, communes au serveur (qui juge) et à l'écran (qui réagit tout de suite).
      2) Le rendu : boue, mousse qui gonfle, coule et goutte, eau qui perle. Fait sur l'écran de chaque joueur. ]]
 local C = require(script.Parent:WaitForChild("Config"))
@@ -4126,7 +4207,7 @@ function V:peindre(p, vu)
 end
 
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
      Chaque lieu est un vrai monde à part (rue, voisins, horizon), et chaque maison de client est tirée au hasard. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -4756,14 +4837,15 @@ function X.maisonVide(cle, D, sol, i)
 end
 
 return X
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
      - mousse : une nappe crémeuse et bosselée, dont le bord s'enfonce dans la carrosserie : les nappes se fondent entre elles.
      - boue   : une fine couche au contour irrégulier, qui s'efface sur les bords.
      - eclats : une giclée de petites projections de boue.
      Si Roblox refuse de les créer, le jeu garde ses anciennes formes rondes (voir Lavage.luau). ]]
 local AssetService = game:GetService("AssetService")
 local Mat = {}
-local modeles, gardes = {}, {}
+local Figer = require(script.Parent:WaitForChild("Figer"))
+local modeles = {}
 local TOURS = 18
 local TAU = math.pi * 2
 
@@ -4818,8 +4900,7 @@ local function fabriquer(points, faces, epaisseur, adouci)
 		local n = (Vector3.new(b.x, b.y, b.z) * forme - pa):Cross(Vector3.new(c.x, c.y, c.z) * forme - pa)
 		for _, i in f do sommes[i] += n end
 	end
-	local maille = AssetService:CreateEditableMesh()
-	if not maille then return nil end
+	local maille = Figer.creer(function() return AssetService:CreateEditableMesh() end)
 	local sommets, normales, couleurs = {}, {}, {}
 	for i, p in points do
 		local n = if sommes[i].Magnitude > 1e-7 then sommes[i].Unit else Vector3.xAxis
@@ -4834,8 +4915,7 @@ local function fabriquer(points, faces, epaisseur, adouci)
 		maille:SetFaceNormals(id, { normales[f[1]], normales[f[2]], normales[f[3]] })
 		maille:SetFaceColors(id, { couleurs[f[1]], couleurs[f[2]], couleurs[f[3]] })
 	end
-	local part = AssetService:CreateMeshPartAsync(Content.fromObject(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
-	table.insert(gardes, maille)
+	local part = AssetService:CreateMeshPartAsync(Figer.figer(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -4892,24 +4972,27 @@ function Mat.copier(genre, graine)
 end
 
 function Mat.preparer()
-	for genre, recette in RECETTES do
-		local liste = {}
-		local ok, erreur = pcall(function()
-			for k = 1, VARIANTES[genre] do
-				liste[k] = assert(recette(Random.new(k * 97 + #genre)), "mémoire pleine")
+	local debut = os.clock()
+	repeat task.wait(0.2) until not Figer.icones or os.clock() - debut > 10 -- les icônes d'abord
+	for k = 1, 4 do -- une forme de chaque, puis les variantes : s'il manque de la place, il y a quand même l'essentiel
+		for genre, recette in RECETTES do
+			if k <= VARIANTES[genre] then
+				local ok, erreur = pcall(function()
+					local forme = recette(Random.new(k * 97 + #genre))
+					modeles[genre] = modeles[genre] or {}
+					table.insert(modeles[genre], forme)
+				end)
+				if not ok then -- réglage « Allow Mesh / Image APIs » éteint, ou téléphone trop petit
+					if not (modeles.mousse and modeles.boue and modeles.eclats) then warn("Mousse et boue simples : " .. tostring(erreur)) end
+					return
+				end
 			end
-		end)
-		if ok then
-			modeles[genre] = liste
-		else -- réglage « Allow Mesh / Image APIs » éteint, ou téléphone trop petit
-			warn("Mousse et boue simples : " .. tostring(erreur))
-			break
 		end
 	end
 end
 
 return Mat
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
      O.creer(parent, cle, niveau, cf, echelle) : cf = milieu du dessous de l'objet, l'avant vers +Z, environ 3 de haut ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -5257,7 +5340,7 @@ function O.creer(parent, cle, niveau, cf, echelle)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local P = {}
@@ -5398,7 +5481,7 @@ function P.preparer()
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = {}
@@ -5868,7 +5951,7 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
      V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -6284,7 +6367,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX32"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX20"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX33"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX21"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -7668,7 +7751,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -7924,7 +8007,7 @@ function B.action(joueur, d, action, valeur)
 end
 
 return B
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -8195,7 +8278,7 @@ function G.annoncer(joueur, texte, son)
 end
 
 return G
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX34"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX33"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX23"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX35"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX34"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8237,7 +8320,7 @@ while true do
 		nuage.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 26, 0))
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX24"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -8355,7 +8438,7 @@ croix.BackgroundTransparency, croix.Modal = 1, true
 I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.tel then
 		Ecran.tuile(acces, 3)
 		Ecran.carte(present, 138)
@@ -8365,8 +8448,7 @@ local function ajuster()
 	end
 	Ecran.panneau(p, 640)
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 -- À gauche : les missions du jour
 texte(p, 28, 82, 480, 30, "MISSIONS DU JOUR", 20, OR, GRAS, true)
@@ -8549,7 +8631,7 @@ task.spawn(function()
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8667,11 +8749,10 @@ gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.disposer then Ecran.disposer() end -- la vraie taille peut arriver après le premier placement
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 local function animer(objet, duree, but, style, sens)
 	TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quart, sens or Enum.EasingDirection.Out), but):Play()
@@ -9136,7 +9217,7 @@ function annoncer(contenu, couleur, duree)
 end
 
 -- Écran de trajet
-local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), rgb(10, 14, 24), nil, 1)
+local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromOffset(-200, -100), UDim2.new(1, 400, 1, 200), rgb(10, 14, 24), nil, 1)
 noir.ZIndex = 50
 noir.Interactable = false
 local tTrajet = texte(noir, 0, 0, 900, 140, "", 40)
@@ -9382,7 +9463,7 @@ local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadr
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
 function Ecran.disposer()
-	Ecran.mesurer(camera.ViewportSize)
+	Ecran.mesurer()
 	local tel, haut, sous = Ecran.tel, Ecran.haut, Ecran.sousBarre
 	hud.Position = UDim2.fromOffset(0, if tel then 0 else haut)
 	Ecran.panneau(pClients, if #formules > 0 then 722 else 640)
@@ -10530,7 +10611,7 @@ A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10643,9 +10724,20 @@ local tourBulle = 0
 local function dire(contenu, bruit, duree)
 	tourBulle += 1
 	local moi = tourBulle
-	tBulle.Text, bulle.Visible = contenu, true
-	if bruit then son(bruit, 0.45) end
-	task.delay(duree or 3, function()
+	task.spawn(function()
+		local reste, dit = duree or 3, false
+		while moi == tourBulle and reste > 0 do
+			local final = Ecran.final and Ecran.final.en -- pendant l'avant / après, le message attend son tour
+			bulle.Visible = not final
+			if not final then
+				if not dit then
+					dit, tBulle.Text = true, contenu
+					if bruit then son(bruit, 0.45) end
+				end
+				reste -= 0.1
+			end
+			task.wait(0.1)
+		end
 		if moi == tourBulle then bulle.Visible = false end
 	end)
 end
@@ -10661,18 +10753,17 @@ croix.BackgroundTransparency, croix.Modal = 1, true
 I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.tel then
 		Ecran.tuile(acces, 4)
 		Ecran.carte(retour, 192)
 	else
 		acces.Position, retour.Position = UDim2.fromOffset(20, 528 + Ecran.haut), UDim2.fromOffset(20, 596 + Ecran.haut)
 	end
-	bulle.Position = UDim2.new(0.5, 0, 1, if Ecran.tel then -30 else -120)
+	bulle.Position = UDim2.new(0.5, 0, 1, if Ecran.tel then -14 else -120)
 	Ecran.panneau(p, 640)
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 -- Les onglets
 local ONGLETS = { { "album", "Album" }, { "semaine", "Classement" }, { "style", "Style" }, { "aide", "Coup de main" }, { "options", "Options" } }
@@ -11073,7 +11164,7 @@ task.spawn(function() -- panneau ouvert : le classement et les voisins restent �
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes anglais sont dans Langue. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes anglais sont dans Langue. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
 if not L.anglais then return end
 
@@ -11108,7 +11199,7 @@ for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGu
 		if i % 4000 == 0 then task.wait() end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

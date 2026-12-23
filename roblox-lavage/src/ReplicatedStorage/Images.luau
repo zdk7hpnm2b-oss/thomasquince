@@ -2,6 +2,7 @@
 local AssetService = game:GetService("AssetService")
 local C = require(script.Parent:WaitForChild("Config"))
 local Icones = require(script.Parent:WaitForChild("Icones"))
+local Figer = require(script.Parent:WaitForChild("Figer"))
 local I = {}
 
 ---------------------------------------------------------------
@@ -13,38 +14,76 @@ local SECOURS = {
 	medaille_or = "🥇", medaille_argent = "🥈", medaille_bronze = "🥉", eclair = "⚡", coche = "✅", fermer = "❌", suivant = "➡️",
 	couronne = "👑", stats = "📊",
 }
-local dessins, refuse = {}, false
+local dessins, attente, file, refuse = {}, {}, {}, false -- attente = les étiquettes qui attendent leur icône
 local function dessiner(nom)
-	if dessins[nom] ~= nil then return dessins[nom] end
-	if refuse then return false end
-	dessins[nom] = false
-	local ok, erreur = pcall(function()
-		local n, source = Icones.taille, Icones.images[nom]
-		refuse = true -- redevient faux si Roblox accepte : une seule erreur au lieu d'une par icône
-		local image = assert(AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }), "dessin refusé")
-		refuse = false
-		local couleurs = {}
-		for i = 1, #Icones.lettres do
-			local hex = string.sub(source[1], i * 8 - 7, i * 8)
-			if #hex == 8 then
-				local r, v, b, a = string.match(hex, "(..)(..)(..)(..)")
-				couleurs[string.sub(Icones.lettres, i, i)] = tonumber(a .. b .. v .. r, 16)
-			end
+	local couleursDe = {}
+	local n, source = Icones.taille, Icones.images[nom]
+	for i = 1, #Icones.lettres do
+		local hex = string.sub(source[1], i * 8 - 7, i * 8)
+		if #hex == 8 then
+			local r, v, b, a = string.match(hex, "(..)(..)(..)(..)")
+			couleursDe[string.sub(Icones.lettres, i, i)] = tonumber(a .. b .. v .. r, 16)
 		end
-		local pixels, place = buffer.create(n * n * 4), 0
-		for lettre, fois in string.gmatch(source[2], "(%D)(%d*)") do
-			for _ = 1, tonumber(fois) or 1 do
-				buffer.writeu32(pixels, place, couleurs[lettre])
-				place += 4
-			end
-		end
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
-		dessins[nom] = Content.fromObject(image)
-	end)
-	if not ok then
-		warn("Icône " .. nom .. " : " .. tostring(erreur))
 	end
-	return dessins[nom]
+	local pixels, place = buffer.create(n * n * 4), 0
+	for lettre, fois in string.gmatch(source[2], "(%D)(%d*)") do
+		for _ = 1, tonumber(fois) or 1 do
+			buffer.writeu32(pixels, place, couleursDe[lettre])
+			place += 4
+		end
+	end
+	local image = Figer.creer(function() return AssetService:CreateEditableImage({ Size = Vector2.new(n, n) }) end)
+	image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
+	return Figer.figer(image)
+end
+
+local function emoji(label, nom)
+	local t = label:FindFirstChild("secours")
+	if not t then
+		t = Instance.new("TextLabel")
+		t.Name = "secours"
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.TextScaled = true
+		t.ZIndex = label.ZIndex
+		t.Parent = label
+		label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
+			t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
+		end)
+	end
+	t.Text = SECOURS[nom] or "•"
+end
+local function poser(label, nom)
+	if label.Name ~= "icone_" .. nom then return end -- l'étiquette a changé d'icône entre-temps
+	if dessins[nom] then
+		label.ImageContent = dessins[nom]
+		local t = label:FindFirstChild("secours")
+		if t then t.Text = "" end
+	else
+		emoji(label, nom)
+	end
+end
+-- Une icône à la fois : la mémoire est rendue avant de dessiner la suivante
+local function travailler()
+	Figer.icones = true
+	while #file > 0 do
+		local nom = table.remove(file, 1)
+		if not refuse then
+			local ok, resultat = pcall(dessiner, nom)
+			if ok then
+				dessins[nom] = resultat
+			else -- une seule erreur, au lieu d'une par icône
+				refuse = true
+				warn("Icône " .. nom .. " : " .. tostring(resultat))
+			end
+		end
+		dessins[nom] = dessins[nom] or false
+		local labels = attente[nom]
+		attente[nom] = nil
+		for _, label in labels do poser(label, nom) end
+		if not refuse then task.wait() end
+	end
+	Figer.icones = false
 end
 
 function I.icone(parent, nom, x, y, taille)
@@ -63,24 +102,16 @@ function I.changer(label, nom)
 		label.Image = "rbxassetid://" .. id
 		return
 	end
-	local dessin = dessiner(nom)
-	if dessin then
-		label.ImageContent = dessin
-	else
-		local t = label:FindFirstChild("secours")
-		if not t then
-			t = Instance.new("TextLabel")
-			t.Name = "secours"
-			t.BackgroundTransparency = 1
-			t.Size = UDim2.fromScale(1, 1)
-			t.TextScaled = true
-			t.ZIndex = label.ZIndex
-			t.Parent = label
-			label:GetPropertyChangedSignal("ImageColor3"):Connect(function() -- étoile pas encore gagnée : pâle
-				t.TextTransparency = if label.ImageColor3 == Color3.new(1, 1, 1) then 0 else 0.75
-			end)
-		end
-		t.Text = SECOURS[nom] or "•"
+	if dessins[nom] ~= nil then return poser(label, nom) end
+	if attente[nom] then
+		table.insert(attente[nom], label)
+		return
+	end
+	attente[nom] = { label }
+	table.insert(file, nom)
+	if not Figer.icones then
+		Figer.icones = true
+		task.defer(travailler)
 	end
 end
 

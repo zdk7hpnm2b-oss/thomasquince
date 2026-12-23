@@ -236,7 +236,7 @@ C.ALBUM = { modele = 1, rare = 2, complet = 25 } -- récompenses (x la paye du q
 
 -- LE STYLE DU CAMION : autocollants, mousses spéciales et néons. prix = $ du jeu. vip = dans le « Pack Style VIP » (Robux).
 -- STYLE = produit pour développeurs. Avec un id à 0, le pack est caché dans le jeu publié.
-C.STYLE = { id = 0 }
+C.STYLE = { id = 3750747892 }
 C.Styles = {
 	{ cle = "gouttes", genre = "autocollant", nom = "Gouttes", motif = "💧", prix = 1500 },
 	{ cle = "etoiles", genre = "autocollant", nom = "Étoiles", motif = "⭐", prix = 6000 },
@@ -258,7 +258,7 @@ for _, t in { { 168, 96, 255 }, { 255, 60, 90 }, { 255, 140, 40 }, { 255, 120, 2
 C.TEINTE_ARC = 9 -- la mousse qui change de couleur le long de la voiture
 
 -- BADGES ROBLOX (create.roblox.com → ton jeu → Badges : 5 gratuits par jour). Avec un id à 0, le badge n'est pas donné.
-C.BADGES = { premiere = 0, dix = 0, cent = 0, rare = 0, album = 0 }
+C.BADGES = { premiere = 207479343644950, dix = 4464043280991469, cent = 2393311029420809, rare = 656338564161208, album = 2675444735002992 }
 
 -- COUP DE MAIN : aller chez un autre joueur et l'aider. part = ce qui avance d'un coup, paye = part du prix pour celui qui aide.
 C.AIDE = { part = 0.12, paye = 0.06, attente = 8, max = 5 }

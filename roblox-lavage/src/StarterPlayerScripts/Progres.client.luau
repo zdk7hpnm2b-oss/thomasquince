@@ -111,9 +111,20 @@ local tourBulle = 0
 local function dire(contenu, bruit, duree)
 	tourBulle += 1
 	local moi = tourBulle
-	tBulle.Text, bulle.Visible = contenu, true
-	if bruit then son(bruit, 0.45) end
-	task.delay(duree or 3, function()
+	task.spawn(function()
+		local reste, dit = duree or 3, false
+		while moi == tourBulle and reste > 0 do
+			local final = Ecran.final and Ecran.final.en -- pendant l'avant / après, le message attend son tour
+			bulle.Visible = not final
+			if not final then
+				if not dit then
+					dit, tBulle.Text = true, contenu
+					if bruit then son(bruit, 0.45) end
+				end
+				reste -= 0.1
+			end
+			task.wait(0.1)
+		end
 		if moi == tourBulle then bulle.Visible = false end
 	end)
 end
@@ -129,18 +140,17 @@ croix.BackgroundTransparency, croix.Modal = 1, true
 I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.tel then
 		Ecran.tuile(acces, 4)
 		Ecran.carte(retour, 192)
 	else
 		acces.Position, retour.Position = UDim2.fromOffset(20, 528 + Ecran.haut), UDim2.fromOffset(20, 596 + Ecran.haut)
 	end
-	bulle.Position = UDim2.new(0.5, 0, 1, if Ecran.tel then -30 else -120)
+	bulle.Position = UDim2.new(0.5, 0, 1, if Ecran.tel then -14 else -120)
 	Ecran.panneau(p, 640)
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 -- Les onglets
 local ONGLETS = { { "album", "Album" }, { "semaine", "Classement" }, { "style", "Style" }, { "aide", "Coup de main" }, { "options", "Options" } }

@@ -116,7 +116,7 @@ croix.BackgroundTransparency, croix.Modal = 1, true
 I.icone(croix, "fermer", 0, 0, 52)
 Ecran.suivreCroix(p, croix)
 local function ajuster()
-	echelle.Scale = Ecran.mesurer(camera.ViewportSize)
+	echelle.Scale = Ecran.mesurer()
 	if Ecran.tel then
 		Ecran.tuile(acces, 3)
 		Ecran.carte(present, 138)
@@ -126,8 +126,7 @@ local function ajuster()
 	end
 	Ecran.panneau(p, 640)
 end
-ajuster()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+Ecran.suivre(ajuster)
 
 -- À gauche : les missions du jour
 texte(p, 28, 82, 480, 30, "MISSIONS DU JOUR", 20, OR, GRAS, true)
