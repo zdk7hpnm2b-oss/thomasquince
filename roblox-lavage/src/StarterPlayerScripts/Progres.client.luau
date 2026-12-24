@@ -375,7 +375,7 @@ local options = nil
 local effets = {}
 local function appliquer()
 	Ecran.groupe("Bruitages").Volume, Ecran.groupe("Machines").Volume = options.bruits, options.machines
-	Ecran.vitesse, Ecran.leger = options.camera, options.leger == true
+	Ecran.vitesse, Ecran.leger = options.camera, options.allege == true
 	UserInputService.MouseDeltaSensitivity = options.camera
 	Lighting.GlobalShadows = not Ecran.leger
 	for _, e in Lighting:GetChildren() do
@@ -407,9 +407,9 @@ for i, o in { { "bruits", "Bruitages", 0, 1, 0.25 }, { "machines", "Machines et 
 end
 local cLeger = cadre(pages.options, 28, 296, 944, 100, CARTE, 16)
 contour(cLeger, TRAIT, 1.5, 0.5)
-texte(cLeger, 24, 12, 600, 36, "Graphismes légers", 23, BLANC, GRAS, true)
-texte(cLeger, 24, 48, 640, 40, "Moins d'ombres et d'effets : à activer si le jeu rame sur ton téléphone", 18, DOUX, NORMAL, true)
-local bLeger = bouton(cLeger, 730, 22, 190, 56, "", 21, GRIS, function() if options then changer("leger", not options.leger) end end)
+texte(cLeger, 24, 12, 600, 36, "Qualité des graphismes", 23, BLANC, GRAS, true)
+texte(cLeger, 24, 48, 640, 40, "Au maximum dès l'ouverture. Choisis « Léger » seulement si le jeu rame.", 18, DOUX, NORMAL, true)
+local bLeger = bouton(cLeger, 730, 22, 190, 56, "", 21, GRIS, function() if options then changer("allege", not options.allege) end end)
 local function montrerOptions()
 	if not options then return end
 	for _, r in reglages do
@@ -417,12 +417,21 @@ local function montrerOptions()
 		r.barre.Size = UDim2.fromOffset(210 * math.clamp((v - r.o[3]) / (r.o[4] - r.o[3]), 0, 1), 18)
 		r.valeur.Text = math.floor(v * 100 + 0.5) .. " %"
 	end
-	bLeger.Text, bLeger.BackgroundColor3 = if options.leger then "Activé" else "Désactivé", if options.leger then VERT else GRIS
+	bLeger.Text, bLeger.BackgroundColor3 = if options.allege then "Léger" else "Maximum", if options.allege then GRIS else VERT
 end
-texte(pages.options, 28, 410, 944, 30, "Car Wash  •  Version " .. C.VERSION, 18, DOUX, NORMAL, true)
--- Le jeu rame et le joueur n'a jamais choisi : on allège tout seul
+texte(pages.options, 28, 402, 944, 28, "Image floue ? Dans le menu de Roblox, Paramètres : mets la qualité graphique en manuel, au maximum.", 18, CYAN, NORMAL, true)
+bouton(pages.options, 712, 440, 260, 48, "Revoir l'histoire", 19, BLEU, function()
+	if not etat or etat.phase ~= "libre" then return dire("Termine d'abord ta voiture", nil, 3) end
+	montrer(false)
+	Ecran.histoire()
+end)
+joueur:GetAttributeChangedSignal("HistoireVue"):Connect(function()
+	if options and not options.vu then changer("vu", true) end
+end)
+texte(pages.options, 28, 440, 640, 28, "Car Wash  •  Version " .. C.VERSION, 18, DOUX, NORMAL, true)
+-- Les graphismes restent au maximum : si le jeu rame, on le dit une seule fois, et c'est le joueur qui choisit
 do
-	local images, depuis, lent = 0, os.clock(), 0
+	local images, depuis, lent, dit = 0, os.clock(), 0, false
 	RunService.RenderStepped:Connect(function()
 		images += 1
 		local t = os.clock()
@@ -430,9 +439,9 @@ do
 		local vitesse = images / (t - depuis)
 		images, depuis = 0, t
 		lent = if vitesse < 22 and etat and etat.phase == "travail" then lent + 1 else 0
-		if lent >= 2 and options and options.leger == nil then
-			changer("leger", true)
-			dire("Graphismes légers activés  •  à changer dans les Options", nil, 5)
+		if lent >= 3 and not dit and options and options.allege == nil then
+			dit = true
+			dire("Le jeu rame ?  •  Choisis « Léger » dans Album, puis Options", nil, 5)
 		end
 	end)
 end

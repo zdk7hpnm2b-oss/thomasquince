@@ -5,6 +5,7 @@ local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local T = { en = nil }
 local rgb, M = Color3.fromRGB, Enum.Material
 local ICI = CFrame.new(6000, 800, 6000)
+T.ICI = ICI
 local LONG, PAS, VITESSE, PORTES = 480, 30, 62, 0.8 -- longueur du décor qui tourne en boucle, écart entre deux maisons, allure, durée des portes
 local BLANC = rgb(248, 246, 240)
 local THEMES = {
@@ -20,7 +21,8 @@ local function muet(p)
 end
 
 -- Les maisons et les arbres qui défilent
-local function decor(e, theme)
+function T.decor(e, lieu)
+	local theme = THEMES[lieu] or NORMAL
 	local function poser(z, x, liste)
 		for _, l in liste do
 			local p = A.bloc(e.dossier, l[1], ICI, l[3], l[4], l[5])
@@ -62,6 +64,14 @@ local function decor(e, theme)
 	for _, l in { { Vector3.new(2000, 1, 2000), -0.9, 0, theme.sol }, { Vector3.new(28, 0.4, 1200), -0.18, -7, rgb(62, 63, 68) }, { Vector3.new(5, 0.6, 1200), -0.1, 9.5, rgb(190, 188, 184) }, { Vector3.new(5, 0.6, 1200), -0.1, -23.5, rgb(190, 188, 184) } } do
 		muet(A.bloc(e.dossier, l[1], ICI * CFrame.new(l[3], l[2], 0), l[4], M.SmoothPlastic))
 	end
+end
+
+-- Le décor défile de « fait » studs
+function T.avancer(e, fait)
+	for i, l in e.places do
+		e.cadres[i] = ICI * CFrame.new(0, 0, (l.z - fait) % LONG - LONG / 2) * l.cf
+	end
+	workspace:BulkMoveTo(e.defile, e.cadres, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- Le camion du joueur, copié avec sa couleur et son logo
@@ -107,7 +117,7 @@ function T.jouer(r)
 	T.arreter()
 	local e = { r = r, t = if r.portes then 0 else PORTES, defile = {}, places = {}, cadres = {}, portes = {}, roues = {}, dossier = Instance.new("Folder") }
 	e.dossier.Name = "Trajet"
-	decor(e, THEMES[r.lieu] or NORMAL)
+	T.decor(e, r.lieu)
 	camion(e, r.camion)
 	e.dossier.Parent = workspace
 	T.en = e
@@ -140,10 +150,7 @@ function T.image(dt)
 	end
 	local route = math.max(0, t - PORTES)
 	local fait = VITESSE * route * math.min(1, 0.45 + route * 0.6) -- il démarre puis accélère
-	for i, l in e.places do
-		e.cadres[i] = ICI * CFrame.new(0, 0, (l.z - fait) % LONG - LONG / 2) * l.cf
-	end
-	workspace:BulkMoveTo(e.defile, e.cadres, Enum.BulkMoveMode.FireCFrameChanged)
+	T.avancer(e, fait)
 	for _, o in e.roues do
 		o.p.CFrame = ICI * o.centre * CFrame.Angles(fait / (Formes.camion.roue.d / 2), 0, 0) * o.cf
 	end

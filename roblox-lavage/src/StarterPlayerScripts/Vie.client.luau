@@ -16,7 +16,7 @@ local rgb = Color3.fromRGB
 
 local PASSANTS = if tactile then C.VIE.passants // 2 else C.VIE.passants
 local VOITURES = if tactile then 2 else C.VIE.voitures
-local VUE = if tactile then 90 else 150          -- les scènes plus loin que ça ne sont pas animées
+local VUE = if tactile then 120 else 150          -- les scènes plus loin que ça ne sont pas animées
 local TOUR = if tactile then 110 else 170        -- un passant qui sort de cette zone revient de l'autre côté
 local MARCHE, REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507777826, 507766388, 507770239, 507770818, 507770453, 507770677, 2506281703
 -- Les rues : le bord de mer (z = 12000), et celle de chaque lieu où habitent des clients
@@ -430,7 +430,7 @@ end
 ---------------------------------------------------------------
 local bases = workspace:WaitForChild("Bases")
 local vitrines = {} -- podium -> voiture
-local PRES_VITRINE = if tactile then 90 else 260
+local PRES_VITRINE = if tactile then 180 else 260
 local function trierVitrines(ici)
 	for podium, v in vitrines do
 		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then
@@ -442,7 +442,7 @@ local function trierVitrines(ici)
 		local podium = b:FindFirstChild("Podium")
 		local style = podium and podium:GetAttribute("style")
 		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
-			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, tactile)
+			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, false)
 			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
 			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place") }
 			for _, p in m:GetDescendants() do

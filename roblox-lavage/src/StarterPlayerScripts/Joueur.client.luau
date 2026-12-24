@@ -18,7 +18,7 @@ local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 task.spawn(require(ReplicatedStorage:WaitForChild("Matiere")).preparer) -- les formes de la mousse et de la boue
-Ecran.final, Ecran.trajet = require(ReplicatedStorage:WaitForChild("Final")), require(ReplicatedStorage:WaitForChild("Trajet"))
+Ecran.final, Ecran.trajet, Ecran.intro = require(ReplicatedStorage:WaitForChild("Final")), require(ReplicatedStorage:WaitForChild("Trajet")), require(ReplicatedStorage:WaitForChild("Intro"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -1150,7 +1150,7 @@ function rafraichir()
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
 	joueur:SetAttribute("Dialogue", ouvert == "dialogue") -- le client attend la fin du dialogue pour rentrer (Vie.client)
-	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
+	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en or Ecran.intro.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
 for _, nom in { "Bonus", "Album" } do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
@@ -1159,7 +1159,7 @@ for _, nom in { "Bonus", "Album" } do
 end
 
 function montrer(nom)
-	if etat and etat.phase == "trajet" then nom = nil end
+	if Ecran.intro.en or etat and etat.phase == "trajet" then nom = nil end
 	if nom == "clients" and etat and etat.phase == "travail" then nom = nil end
 	ouvert = if ouvert == nom then nil else nom
 	if ouvert then
@@ -1184,9 +1184,9 @@ end
 local rendus = {}
 local oublier, trierVoitures
 do
-local PRES = if tactile then 120 else 230
+local PRES = if tactile then 180 else 230
 local function dessiner(lavable, amoi)
-	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi or Ecran.leger then 0 elseif tactile then 1 else 2)
+	local v = L.rendu(lavable, lavable:GetAttribute("style"), lavable:GetAttribute("sol"), lavable:GetAttribute("salete"), C.RGB(C.CouleurMousse[lavable:GetAttribute("mousse")]), lavable:GetAttribute("zones"), if not amoi or Ecran.leger then 0 else 2)
 	v.arc = lavable:GetAttribute("mousse") == C.TEINTE_ARC
 	rendus[lavable] = v
 	local function lire(nom)
@@ -1469,6 +1469,24 @@ function entrerOuSortir()
 end
 
 local dernierTic = 0
+-- L'histoire du début : à la toute première partie, ou quand on la redemande dans Album > Options
+function Ecran.histoire()
+	if not etat or etat.phase ~= "libre" or Ecran.intro.en then return end
+	ouvert = nil
+	Ecran.intro.jouer(son, function()
+		camera.CameraType = Enum.CameraType.Custom
+		noir.BackgroundTransparency = 0
+		animer(noir, 0.8, { BackgroundTransparency = 1 })
+		joueur:SetAttribute("HistoireVue", true) -- Progres.client le fait enregistrer
+		rafraichir()
+		local perso = joueur.Character
+		if perso then
+			local ici = perso:GetPivot()
+			camera.CFrame = CFrame.lookAt((ici * CFrame.new(0, 5, 14)).Position, ici.Position)
+		end
+	end)
+	rafraichir()
+end
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
 	recuA = os.clock()
@@ -1575,8 +1593,12 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if not avant and etat.lavages == 0 and etat.phase == "libre" then
 		-- Tout nouveau joueur : on l'emmène laver sa première voiture, sans passer par un menu (sauf s'il en a déjà ouvert un)
-		task.delay(3, function()
-			if etat.phase ~= "libre" or ouvert or Ecran.menu(joueur) then return end
+		local premiere = etat.sauvegarde ~= "lecture" and not (etat.progres and etat.progres.options and etat.progres.options.vu)
+		if premiere then Ecran.histoire() end
+		task.spawn(function()
+			while Ecran.intro.en do task.wait(0.5) end
+			task.wait(if premiere then 25 else 3) -- après l'histoire, on lui laisse le temps de toucher « Clients » lui-même
+			if etat.phase ~= "libre" or etat.lavages > 0 or ouvert or Ecran.menu(joueur) then return end
 			annoncer("Ta première voiture t'attend !", OR, 2)
 			task.wait(2)
 			if etat.phase == "libre" and etat.lavages == 0 and not ouvert and not Ecran.menu(joueur) then evAction:FireServer("accepter", 1) end
@@ -1716,7 +1738,10 @@ RunService.RenderStepped:Connect(function(dt)
 	local actif = travail and appuie and not survol and not attente
 
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
-	if Ecran.trajet.en then
+	if Ecran.intro.en then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = Ecran.intro.image(dt) or camera.CFrame
+	elseif Ecran.trajet.en then
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = Ecran.trajet.image(dt)
 	elseif etat and etat.phase == "resultat" then

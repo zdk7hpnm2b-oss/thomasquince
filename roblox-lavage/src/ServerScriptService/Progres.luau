@@ -122,7 +122,9 @@ local function regler(o, s)
 		local v = s[cle]
 		if type(v) == "number" and v == v then o[cle] = math.clamp(v, r[1], r[2]) elseif o[cle] == nil then o[cle] = r[3] end
 	end
-	if type(s.leger) == "boolean" then o.leger = s.leger end
+	-- « leger » (avant la version 14) pouvait s'activer tout seul : on ne le relit pas, tout le monde repart au maximum
+	if type(s.allege) == "boolean" then o.allege = s.allege end
+	if s.vu == true then o.vu = true end -- l'histoire du début a été vue
 	return o
 end
 function G.charger(d, s)
