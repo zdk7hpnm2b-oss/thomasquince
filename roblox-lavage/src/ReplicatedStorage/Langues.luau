@@ -293,7 +293,7 @@ return {
 		["Je veux des jantes impeccables."] = { "Quiero unas llantas impecables.", "Quero rodas impecáveis.", "Ich will makellose Felgen.", "Voglio cerchi impeccabili." },
 		["Jantes parfaites"] = { "Llantas perfectas", "Rodas perfeitas", "Perfekte Felgen", "Cerchi perfetti" },
 		["Brosse les 4 jantes jusqu'au bout, sans passer l'étape."] = { "Cepilla las 4 llantas hasta el final, sin saltarte el paso.", "Escove as 4 rodas até o fim, sem pular a etapa.", "Bürste alle 4 Felgen fertig, ohne den Schritt zu überspringen.", "Spazzola i 4 cerchi fino in fondo, senza saltare la fase." },
-		["Le toit est couvert de crottes d'oiseaux."] = { "El techo está lleno de cacas de pájaro.", "O teto está cheio de cocô de passarinho.", "Das Dach ist voller Vogelkacke.", "Il tetto è pieno di cacche di uccello." },
+		["Le toit est plein de feuilles et de pollen."] = { "El techo está lleno de hojas y polen.", "O teto está cheio de folhas e pólen.", "Das Dach ist voller Blätter und Pollen.", "Il tetto è pieno di foglie e polline." },
 		["Toit impeccable"] = { "Techo impecable", "Teto impecável", "Makelloses Dach", "Tetto impeccabile" },
 		["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = { "Saca la escalera y frota más las manchas oscuras del techo.", "Pegue a escada e esfregue mais as manchas escuras do teto.", "Hol die Leiter und schrubb die dunklen Flecken auf dem Dach länger.", "Prendi la scala e strofina di più le macchie scure sul tetto." },
 		["Il y a plein de moucherons collés sur le capot."] = { "Hay muchos bichos pegados en el capó.", "Tem um monte de inseto grudado no capô.", "Auf der Haube kleben lauter Insekten.", "Ci sono tanti moscerini attaccati al cofano." },

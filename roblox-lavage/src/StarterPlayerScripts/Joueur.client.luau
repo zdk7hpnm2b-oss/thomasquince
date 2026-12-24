@@ -1071,7 +1071,7 @@ function rafraichir()
 	if etat.cadeau then tCadeau.Text = (if Ecran.tel then "Cadeau du jour" else "Cadeau du jour " .. etat.jours) .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
 	viseur.Visible = libre
-	bLaver.Visible = libre and tactile and not (etat.client and not etat.client.parle) -- le pistolet arrive quand on a parlé au client
+	bLaver.Visible = libre and tactile and not (etat.client and not etat.client.parle) and not (C.Dedans(etat.etape) and not etat.assis) -- il arrive quand on a parlé au client, et dans la voiture pour l'intérieur
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
 	pResultat.Visible = etat.phase == "resultat" and not ouvert and not Ecran.final.en
 	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu

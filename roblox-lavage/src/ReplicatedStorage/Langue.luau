@@ -105,7 +105,7 @@ L.MOTS = {
 	["Et là, je lui ai dit..."] = "And then I told him...", ["Vous ai-je parlé de mon chat ?"] = "Did I tell you about my cat?", ["Mon voisin va être jaloux !"] = "My neighbor will be so jealous!",
 	-- demandes
 	["Je veux des jantes impeccables."] = "I want spotless rims.", ["Jantes parfaites"] = "Perfect rims", ["Brosse les 4 jantes jusqu'au bout, sans passer l'étape."] = "Brush all 4 rims to the end, don't skip the step.",
-	["Le toit est couvert de crottes d'oiseaux."] = "The roof is covered in bird poop.", ["Toit impeccable"] = "Spotless roof", ["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = "Get the ladder, and scrub the dark spots on the roof longer.",
+	["Le toit est plein de feuilles et de pollen."] = "The roof is covered in leaves and pollen.", ["Toit impeccable"] = "Spotless roof", ["Sors l'échelle, et frotte plus longtemps les taches sombres du toit."] = "Get the ladder, and scrub the dark spots on the roof longer.",
 	["Il y a plein de moucherons collés sur le capot."] = "There are bugs stuck all over the hood.", ["Capot impeccable"] = "Spotless hood", ["Frotte plus longtemps les taches sombres du capot."] = "Scrub the dark spots on the hood longer.",
 	["L'arrière est vraiment dégoûtant."] = "The back is really disgusting.", ["Arrière impeccable"] = "Spotless back", ["Fais le tour : les taches sombres du coffre sont tenaces."] = "Walk around: the dark spots on the trunk are tough.",
 	["Soignez les bas de caisse, ils sont pleins de boue."] = "Take care of the lower sides, they're full of mud.", ["Bas de caisse propres"] = "Clean lower sides", ["Baisse-toi du regard : la boue sèche est tout en bas."] = "Look down: the dried mud is at the very bottom.",

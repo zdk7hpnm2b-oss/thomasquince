@@ -178,7 +178,7 @@ function G.creer(gui, outils, boutons, tactile)
 		if objet then
 			local lieu = objet:GetPivot().Position
 			local perso = joueur.Character
-			tracer(lieu, if perso then perso:GetPivot().Position.Y - 2.8 else lieu.Y, t)
+			tracer(if etat and etat.lavages == 0 then lieu else nil, if perso then perso:GetPivot().Position.Y - 2.8 else lieu.Y, t)
 		else
 			local lieu, y = ouAller(etat, ouvert)
 			tracer(lieu, y, t)

@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 21 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 22 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -174,7 +174,7 @@ C.Caracteres = {
 -- LES DEMANDES. phrase = ce que dit le client, court = liste à cocher, conseil = réponse à « Un conseil ? »
 C.Demandes = {
 	jantes = { phrase = "Je veux des jantes impeccables.", court = "Jantes parfaites", conseil = "Brosse les 4 jantes jusqu'au bout, sans passer l'étape." },
-	toit = { phrase = "Le toit est couvert de crottes d'oiseaux.", court = "Toit impeccable", conseil = "Sors l'échelle, et frotte plus longtemps les taches sombres du toit." },
+	toit = { phrase = "Le toit est plein de feuilles et de pollen.", court = "Toit impeccable", conseil = "Sors l'échelle, et frotte plus longtemps les taches sombres du toit." },
 	capot = { phrase = "Il y a plein de moucherons collés sur le capot.", court = "Capot impeccable", conseil = "Frotte plus longtemps les taches sombres du capot." },
 	arriere = { phrase = "L'arrière est vraiment dégoûtant.", court = "Arrière impeccable", conseil = "Fais le tour : les taches sombres du coffre sont tenaces." },
 	bas = { phrase = "Soignez les bas de caisse, ils sont pleins de boue.", court = "Bas de caisse propres", conseil = "Baisse-toi du regard : la boue sèche est tout en bas." },
