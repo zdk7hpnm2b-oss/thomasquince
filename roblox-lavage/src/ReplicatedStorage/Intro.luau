@@ -1,31 +1,35 @@
 --[[ L'HISTOIRE : 20 secondes, seulement à la toute première partie (et quand on veut la revoir dans Album > Options).
-     1) un ami en voiture propose le business  2) on achète le camion  3) on comprend le travail  4) on rentre à la maison.
+     1) un ami en voiture propose le business  2) on achète le camion  3) on comprend le travail
+     4) la petite maison devient une villa  5) on rentre à la maison.
      Tout est construit dans le ciel, sur l'écran de ce joueur seulement. ]]
 local Players = game:GetService("Players")
 local A = require(script.Parent:WaitForChild("Atelier"))
 local L = require(script.Parent:WaitForChild("Lavage"))
 local P = require(script.Parent:WaitForChild("Personnages"))
 local T = require(script.Parent:WaitForChild("Trajet"))
+local D = require(script.Parent:WaitForChild("Decor"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local H = { en = nil }
 local joueur = Players.LocalPlayer
 local rgb, M, V = Color3.fromRGB, Enum.Material, Vector3.new
 local BLANC, OR, CYAN, NOIR = Color3.new(1, 1, 1), rgb(255, 202, 66), rgb(64, 205, 255), rgb(26, 28, 34)
-local MAGASIN, ALLEE = CFrame.new(9000, 800, 6000), CFrame.new(9000, 800, 9000)
+local MAGASIN, ALLEE, TERRAIN = CFrame.new(9000, 800, 6000), CFrame.new(9000, 800, 9000), CFrame.new(6000, 800, 9000)
 local REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507766388, 507770239, 507770818, 507770453, 507770677, 2506281703
 -- Fin de chaque scène, en secondes
-local FINS = { 7.4, 12.6, 17, 20 }
+local FINS = { 6.8, 11, 15, 17.8, 20 }
 -- Qui parle, quand, et ce qu'il dit
 local TEXTES = {
 	{ 0.3, "TON AMI", "J'ai une idée de business : laver des voitures !", "ami", RIRE },
-	{ 3, "TON AMI", "On va directement chez les gens, et ils nous paient.", "ami", MONTRE },
-	{ 5.5, "TOI", "Pourquoi pas ! Mais il nous faut un camion.", "moi", RIRE },
-	{ 7.7, "LE VENDEUR", "Ce camion est parfait, tout le matériel est dedans !", "vendeur", MONTRE },
-	{ 10.4, "TOI", "Je le prends !", "moi", BRAVO },
-	{ 12.8, "LE TRAVAIL", "Rends chaque voiture toute propre : le client te paie !", "moi", MONTRE },
-	{ 15, "TON BUT", "Améliore ton matériel et agrandis ta maison !", "ami", BRAVO },
-	{ 17.2, "TON AMI", "Allez, on rentre à la maison et on commence !" },
+	{ 2.7, "TON AMI", "On va directement chez les gens, et ils nous paient.", "ami", MONTRE },
+	{ 5, "TOI", "Pourquoi pas ! Mais il nous faut un camion.", "moi", RIRE },
+	{ 7, "LE VENDEUR", "Ce camion est parfait, tout le matériel est dedans !", "vendeur", MONTRE },
+	{ 9.4, "TOI", "Je le prends !", "moi", BRAVO },
+	{ 11.2, "LE TRAVAIL", "Rends chaque voiture toute propre : le client te paie !", "moi", MONTRE },
+	{ 15.1, "TON BUT", "Améliore ton matériel et agrandis ta maison !", "ami", BRAVO },
+	{ 17.9, "TON AMI", "Allez, on rentre à la maison et on commence !" },
 }
+-- La maison grandit : quel niveau on montre, et à quel moment de la scène
+local MAISONS = { { 0, 1 }, { 0.7, 3 }, { 1.3, 4 }, { 1.9, 6 } }
 
 ---------------------------------------------------------------
 -- L'ÉCRAN : sous-titres, bandes noires, bouton Passer
@@ -132,7 +136,8 @@ end
 -- Un cabriolet rouge : sans toit, on voit bien les deux amis
 local function cabriolet(e)
 	local ici = T.ICI
-	local p = poseur(e.scene, ici)
+	local vus = {}
+	local p = poseur(e.scene, ici, vus)
 	local rouge, cuir = rgb(206, 44, 40), rgb(232, 214, 184)
 	p(6.4, 1.3, 15, 0, 1.75, 0, rouge).Reflectance = 0.12
 	p(6.2, 0.5, 5.2, 0, 2.62, 4.7, rouge, nil, nil, CFrame.Angles(math.rad(4), 0, 0)).Reflectance = 0.12
@@ -158,45 +163,56 @@ local function cabriolet(e)
 	p(0.16, 1.3, 1.3, -1.45, 3.4, 0.75, rgb(44, 46, 52), nil, "Cylinder", CFrame.Angles(0, math.pi / 2, math.rad(20)))
 	p(3, 0.5, 0.12, 0, 1.75, 7.52, NOIR)
 	p(6.5, 0.3, 0.5, 0, 1.2, 7.5, rgb(196, 202, 210), M.Metal)
+	for _, b in vus do -- la voiture avance dans la rue
+		table.insert(e.route.defile, b)
+		table.insert(e.route.places, ici:ToObjectSpace(b.CFrame))
+	end
+end
+-- Une boule qui ne sert qu'à l'image : mousse, éclaboussure, nuage
+local function boule(e, d, cf, couleur, vue)
+	local b = A.bloc(e.scene, V(d, d, d), cf, couleur, M.SmoothPlastic, "Ball")
+	b.CanCollide, b.CanQuery, b.CastShadow, b.Transparency = false, false, false, vue or 0
+	return b
 end
 local SCENES = {
 	function(e) -- 1) en voiture avec l'ami
 		T.decor(e.route, "")
-		e.route.dossier.Parent = e.scene
 		cabriolet(e)
 		e.duo = { ami = CFrame.new(-1.45, 3.55, -1.2) * CFrame.Angles(0, math.pi, 0), moi = CFrame.new(1.45, 3.55, -1.2) * CFrame.Angles(0, math.pi, 0) }
 	end,
-	function(e) -- 2) chez le vendeur de camions
+	function(e) -- 2) chez le vendeur : l'arrière du camion est ouvert, on voit tout le matériel
 		local p = poseur(e.scene, MAGASIN)
-		p(240, 1, 120, 0, -0.5, 0, rgb(214, 218, 224)).Reflectance = 0.12
-		p(240, 44, 1, 0, 22, -24, rgb(236, 238, 242))
-		p(240, 3, 1.2, 0, 3, -23.8, rgb(24, 120, 220))
-		for k = -2, 2 do p(1, 0.4, 40, k * 16, 26, -2, BLANC, M.Neon) end
-		local enseigne = p(30, 5.4, 0.6, -4, 15, -23, rgb(24, 120, 220))
-		local g, t = Instance.new("SurfaceGui"), Instance.new("TextLabel")
-		g.Face, g.SizingMode, g.PixelsPerStud, g.Parent = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 24, enseigne
-		t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.TextColor3, t.Text = UDim2.fromScale(1, 1), 1, true, Enum.Font.BuilderSansExtraBold, BLANC, "CAMIONS À VENDRE"
-		t.Parent = g
-		A.vehicule(e.scene, "camion", rgb(244, 244, 240), MAGASIN * CFrame.new(-7, 0, -8) * CFrame.Angles(0, math.rad(38), 0), true)
-		if A.estPret("fourgonnette") then A.vehicule(e.scene, "fourgonnette", rgb(230, 178, 60), MAGASIN * CFrame.new(-27, 0, -10) * CFrame.Angles(0, math.rad(38), 0), false, true) end
+		p(130, 1, 100, 0, -0.5, 0, rgb(206, 208, 212), M.Concrete).Reflectance = 0.06
+		p(130, 30, 1, 0, 15, -30, rgb(236, 238, 242), M.Plaster)
+		p(130, 3, 0.4, 0, 3.4, -29.4, rgb(24, 120, 220))
+		p(130, 0.8, 0.5, 0, 0.4, -29.4, rgb(60, 64, 72))
+		for _, s in { -1, 1 } do p(1, 30, 100, s * 58, 15, 0, rgb(226, 229, 234), M.Plaster) end
+		p(130, 1, 40, 0, 27, -12, rgb(70, 74, 82), M.Metal)
+		for k = -3, 3 do
+			p(1.2, 0.3, 30, k * 14, 26.2, -12, BLANC, M.Neon)
+			p(0.8, 26, 0.8, k * 18 + 9, 13, -29, rgb(196, 200, 206), M.Metal)
+		end
+		local enseigne = p(20, 3.6, 0.6, -27, 16.5, -28, rgb(24, 120, 220))
+		D.ecriteau(enseigne, Enum.NormalId.Back, "CAMIONS À VENDRE", BLANC)
+		T.alleger(T.copier(workspace.Bases:FindFirstChild("Camion" .. joueur.UserId), MAGASIN * CFrame.new(-4.5, 0, -11) * CFrame.Angles(0, math.rad(196), 0), e.scene))
+		if A.estPret("fourgonnette") then
+			A.vehicule(e.scene, "fourgonnette", rgb(230, 178, 60), MAGASIN * CFrame.new(-26, 0, -17) * CFrame.Angles(0, math.rad(28), 0), false, true)
+			A.vehicule(e.scene, "fourgonnette", rgb(52, 120, 190), MAGASIN * CFrame.new(19, 0, -20) * CFrame.Angles(0, math.rad(-24), 0), false, true)
+		end
 		e.duo = {
-			vendeur = CFrame.lookAt(MAGASIN * V(3.4, 0, 4), MAGASIN * V(9, 0, 9)),
-			moi = CFrame.lookAt(MAGASIN * V(8, 0, 4.5), MAGASIN * V(3.4, 0, 8)),
-			ami = CFrame.lookAt(MAGASIN * V(11.4, 0, 2.6), MAGASIN * V(6, 0, 9)),
+			vendeur = CFrame.lookAt(MAGASIN * V(-8.6, 0, 3.6), MAGASIN * V(1, 0, 9)),
+			moi = CFrame.lookAt(MAGASIN * V(3.6, 0, 4.4), MAGASIN * V(-5, 0, 7)),
+			ami = CFrame.lookAt(MAGASIN * V(7.2, 0, 3.2), MAGASIN * V(-3, 0, 7.5)),
 		}
 	end,
-	function(e) -- 3) le travail : la voiture sale devient propre
+	function(e) -- 3) le travail : boue, puis mousse, puis rinçage
 		local p = poseur(e.scene, ALLEE)
-		p(600, 1, 600, 0, -0.55, 0, rgb(104, 146, 70))
-		p(30, 0.5, 60, 0, -0.24, 8, rgb(196, 192, 184))
-		p(44, 15, 16, 0, 7.5, -26, rgb(236, 226, 206))
-		for _, s in { -1, 1 } do p(46, 7, 10, 0, 18.5, -26 + s * 5, rgb(168, 92, 66), nil, "WedgePart", CFrame.Angles(0, if s == 1 then math.pi else 0, 0)) end
-		p(14, 9, 0.4, -8, 4.5, -17.9, rgb(244, 244, 240))
-		p(4.4, 8, 0.4, 7, 4, -17.9, rgb(110, 66, 42), M.Wood)
-		p(6, 4, 0.3, 15, 6, -17.9, rgb(74, 112, 134), M.Glass)
-		for _, x in { -34, 31 } do
-			p(1.4, 9, 1.4, x, 4.5, -12, rgb(96, 70, 50), M.Wood)
-			p(11, 11, 11, x, 12, -12, rgb(74, 122, 54), nil, "Ball")
+		p(900, 1, 900, 0, -0.55, 0, rgb(92, 128, 62), M.Grass)
+		p(26, 0.5, 70, -1, -0.24, 14, rgb(196, 192, 184), M.Pavement)
+		for k = -2, 2 do T.maison(e.scene, ALLEE * CFrame.new(k * 37 + 4, 0, -19 - k % 2 * 3), (k + 2) * 2 + 1) end
+		for k, x in { -21, 18, 33, -36 } do A.arbre(e.scene, ALLEE * CFrame.new(x, 0, -8 - k % 2 * 3), 8 + k % 3, k * 7 + 3, rgb(84, 128, 56)) end
+		for _, s in { -1, 1 } do
+			for k = 0, 9 do p(3, 2.6, 2.6, s * 14.6 - 1, 1, k * 2.5 - 8, rgb(78, 122, 54):Lerp(rgb(120, 160, 70), k % 3 * 0.15), M.LeafyGrass, "Ball") end
 		end
 		local style = if A.estPret("citadine") then "citadine" else "camion"
 		e.style, e.sol = style, ALLEE * CFrame.new(-2, 0, 0) * CFrame.Angles(0, math.rad(25), 0)
@@ -205,18 +221,57 @@ local SCENES = {
 		for _, b in auto:GetChildren() do
 			if b.Name == "peinture" then table.insert(e.peintes, b) end
 		end
-		e.boue, e.plaques = Instance.new("Folder"), {}
-		if style == "citadine" then L.salir(e.boue, style, e.sol, 1) end
+		e.boue, e.plaques, e.mousse, e.gouttes = Instance.new("Folder"), {}, {}, {}
+		if style == "citadine" then
+			L.salir(e.boue, style, e.sol, 1)
+			for k, q in L.points(style, e.sol) do
+				if k % 3 == 0 and q.libre > 0.4 then
+					local d = 0.9 + q.h1 * 0.7
+					local b = boule(e, d, q.base * CFrame.new(-d * 0.22, 0, 0), rgb(250, 252, 255), 1)
+					table.insert(e.mousse, { p = b, z = q.loc.Z, d = d })
+				end
+			end
+		end
 		e.boue.Parent = e.scene
 		for _, b in e.boue:GetChildren() do table.insert(e.plaques, { p = b, z = e.sol:PointToObjectSpace(b.Position).Z }) end
-		e.jet = p(0.35, 0.35, 1, 0, 0, 0, rgb(170, 228, 255), M.Neon)
-		e.jet.Transparency = 1
+		e.jet = p(1, 0.6, 0.6, 0, 0, 0, rgb(196, 236, 255), M.Glass, "Cylinder")
+		e.coeur = p(1, 0.2, 0.2, 0, 0, 0, rgb(240, 250, 255), M.Neon, "Cylinder")
+		e.jet.Transparency, e.coeur.Transparency = 1, 1
+		for k = 1, 14 do table.insert(e.gouttes, boule(e, 0.3 + k % 4 * 0.16, ALLEE, rgb(222, 244, 255), 1)) end
 		e.duo = {
-			moi = CFrame.lookAt(ALLEE * V(7.5, 0, 0), ALLEE * V(-1, 0, 3)),
-			ami = CFrame.lookAt(ALLEE * V(12, 0, 1), ALLEE * V(5, 0, 11)),
+			moi = CFrame.lookAt(ALLEE * V(7.5, 0, 2), ALLEE * V(-1, 0, 4)),
+			ami = CFrame.lookAt(ALLEE * V(11.6, 0, 1), ALLEE * V(4, 0, 9)),
 		}
 	end,
-	function(e) -- 4) le vrai camion du joueur roule vers la maison
+	function(e) -- 4) le but : la petite maison devient une villa
+		local p = poseur(e.scene, TERRAIN)
+		p(900, 1, 900, 0, -0.55, 0, rgb(92, 128, 62), M.Grass)
+		p(16, 0.5, 60, -8, -0.24, 30, rgb(206, 200, 188), M.Pavement)
+		p(60, 0.5, 9, 0, -0.22, 5, rgb(206, 200, 188), M.Pavement)
+		for k, x in { -34, 34, -50, 50 } do A.arbre(e.scene, TERRAIN * CFrame.new(x, 0, -14 - k * 3), 11, k * 5 + 2, rgb(84, 128, 56)) end
+		for _, s in { -1, 1 } do
+			for k = 0, 8 do p(3.4, 2.8, 2.8, s * 27, 1, k * 2.8, rgb(78, 122, 54):Lerp(rgb(120, 160, 70), k % 3 * 0.15), M.LeafyGrass, "Ball") end
+		end
+		for _, k in { -3, -2, 2, 3 } do T.maison(e.scene, TERRAIN * CFrame.new(k * 37 + (if k < 0 then 12 else -12), 0, -16 - k % 2 * 4), k + 4) end -- les voisins
+		e.logis, e.vu, e.nuage = {}, 0, {}
+		for i, m in MAISONS do
+			local f = Instance.new("Folder")
+			D.logis(f, TERRAIN, m[2])
+			if i == #MAISONS and A.estPret("citadine") then A.vehicule(f, "citadine", rgb(24, 26, 32), TERRAIN * CFrame.new(-8, 0.05, 15) * CFrame.Angles(0, math.rad(20), 0), true) end
+			e.logis[i] = { f = T.alleger(f), pieces = {} }
+			for _, b in f:GetDescendants() do
+				if b:IsA("BasePart") then table.insert(e.logis[i].pieces, { p = b, taille = b.Size, cf = TERRAIN:ToObjectSpace(b.CFrame) }) end
+			end
+		end
+		for k = 1, 22 do -- la poussière, au ras du sol
+			table.insert(e.nuage, { p = boule(e, 1, TERRAIN, rgb(236, 226, 206), 1), x = (k - 11.5) * 2.1, z = 3 + k % 3 * 1.6 })
+		end
+		e.duo = {
+			moi = CFrame.lookAt(TERRAIN * V(8, 0, 21), TERRAIN * V(2, 0, 0)),
+			ami = CFrame.lookAt(TERRAIN * V(12, 0, 20), TERRAIN * V(4, 0, 0)),
+		}
+	end,
+	function(e) -- 5) le vrai camion du joueur roule vers la maison
 		T.jouer({ camion = workspace.Bases:FindFirstChild("Camion" .. joueur.UserId), portes = false, lieu = "Ma base", son = e.son })
 	end,
 }
@@ -224,6 +279,8 @@ local SCENES = {
 local function changerScene(e, n)
 	e.n = n
 	ranger(e)
+	T.ranger(e.route)
+	for _, l in e.logis or {} do l.f:Destroy() end
 	e.scene:Destroy()
 	e.scene = Instance.new("Folder")
 	e.scene.Name, e.duo = "Scene", {}
@@ -261,6 +318,8 @@ function H.arreter()
 	if not e then return end
 	H.en = nil
 	T.arreter()
+	T.ranger(e.route)
+	for _, l in e.logis or {} do l.f:Destroy() end
 	e.ecoute:Disconnect()
 	for _, m in e.gens do m:Destroy() end
 	e.scene:Destroy()
@@ -288,7 +347,7 @@ function H.image(dt)
 		e.t += math.min(dt, 0.1)
 	end
 	local t = e.t
-	if t >= FINS[4] then
+	if t >= FINS[#FINS] then
 		H.arreter()
 		return nil
 	end
@@ -302,7 +361,8 @@ function H.image(dt)
 			return nil
 		end
 	end
-	for nom, cf in e.duo do placer(e, nom, if n == 1 then T.ICI * cf else cf, n == 1) end
+	if n == 1 then T.avancer(e.route, t * 30) end
+	for nom, cf in e.duo do placer(e, nom, if n == 1 then e.route.ici * cf else cf, n == 1) end
 	-- Les sous-titres, et le geste de celui qui parle
 	local suivant = TEXTES[e.texte + 1]
 	if suivant and t >= suivant[1] then
@@ -319,29 +379,33 @@ function H.image(dt)
 	local a = (t - debut) / (FINS[n] - debut)
 	prix.Text = ""
 	if n == 1 then
-		T.avancer(e.route, t * 46)
-		local saut = math.sin(t * 15) * 0.03
-		e.vue = T.ICI * voir(V(6.5 - 4 * doux(a), 6.2 + saut, 11.5 - 1.5 * doux(a)), V(0, 4.4 + saut, -1))
+		local saut = math.sin(t * 15) * 0.02
+		local b = doux((t - 4.6) / 0.9) -- d'abord l'ami, puis le joueur quand il répond
+		e.vue = e.route.ici * voir(V(1.8 - 1.6 * doux(a), 6 + saut, 7.4 - 1.6 * doux(a)), V(-0.7 + 1.2 * b, 5 + saut, -1.2))
 	elseif n == 2 then
-		if t > 10.4 then prix.Text = "VENDU !" end
-		e.vue = MAGASIN * voir(V(12 - 4 * doux(a), 6, 18 - 2.5 * doux(a)), V(1.8, 3.8, -2))
+		if t > 9.4 then prix.Text = "VENDU !" end
+		e.vue = MAGASIN * voir(V(3.5 - 3.5 * doux(a), 6.4, 19 - 4.5 * doux(a)), V(-1, 4.2, -3))
 	elseif n == 3 then
 		local demi = Formes[e.style].L / 2 + 0.8
-		local lave = math.clamp((t - debut - 0.7) / 2, 0, 1)
-		local front = demi - 2 * demi * lave
+		local passe = t - debut
+		local savon, lave = math.clamp((passe - 0.4) / 0.9, 0, 1), math.clamp((passe - 1.5) / 1.5, 0, 1)
+		local fs, front = demi - 2 * demi * savon, demi - 2 * demi * lave
 		for i = #e.plaques, 1, -1 do
 			if e.plaques[i].z > front then
 				e.plaques[i].p:Destroy()
 				table.remove(e.plaques, i)
 			end
 		end
+		for _, m in e.mousse do m.p.Transparency = if m.z > front or m.z < fs then 1 else 0.06 end
 		for _, b in e.peintes do b.Color = rgb(230, 60, 52):Lerp(rgb(112, 92, 68), 0.75 * (1 - lave)) end -- terne et sale, puis éclatante
 		local actif = lave > 0 and lave < 1
-		e.jet.Transparency = if actif then 0.35 else 1
-		if actif then -- le jet d'eau, de la main jusqu'à la voiture
-			local de, vers = ALLEE * V(6.6, 3.6, 0.6), e.sol * V(2, 2.8, front)
-			e.jet.Size = V(0.35, 0.35, (vers - de).Magnitude)
-			e.jet.CFrame = CFrame.lookAt((de + vers) / 2, vers)
+		e.jet.Transparency, e.coeur.Transparency = if actif then 0.45 else 1, if actif then 0.25 else 1
+		local de, vers = ALLEE * V(6.3, 3.5, 3), e.sol * V(1.9, 2.9, front)
+		if actif then -- le jet d'eau, de la main jusqu'à la voiture, et ses éclaboussures
+			local long = (vers - de).Magnitude
+			local place = CFrame.lookAt((de + vers) / 2, vers) * CFrame.Angles(0, math.pi / 2, 0)
+			e.jet.Size, e.coeur.Size = V(long, 0.6, 0.6), V(long, 0.28, 0.28)
+			e.jet.CFrame, e.coeur.CFrame = place, place
 		elseif lave >= 1 then
 			prix.Text = "+50 $"
 			if not e.paye then
@@ -349,9 +413,40 @@ function H.image(dt)
 				e.son("argent", 0.6)
 			end
 		end
-		e.vue = ALLEE * voir(V(11 - 5 * doux(a), 6, 17.5 - 1.5 * doux(a)), V(2.6, 3.2, 0))
+		for k, g in e.gouttes do
+			local v = (t * 2.6 + k * 0.37) % 1
+			g.Transparency = if actif then 0.25 + v * 0.7 else 1
+			g.CFrame = CFrame.new(vers + V(math.sin(k * 2.4) * v * 2.2 + v * 1.2, v * 3 - v * v * 3.6 + 0.2, math.cos(k * 2.4) * v * 2.2))
+		end
+		e.vue = ALLEE * voir(V(10 - 6 * doux(a), 5.8, 16 - 2 * doux(a)), V(2, 3, 0))
+	elseif n == 4 then
+		local passe, k = t - debut, 0
+		for i, m in MAISONS do if passe >= m[1] then k = i end end
+		if k ~= e.vu then
+			if e.logis[e.vu] then e.logis[e.vu].f.Parent = nil end
+			e.logis[k].f.Parent = e.scene
+			if e.vu > 0 then e.son("bravo", 0.25, 0.9 + k * 0.1) end
+			e.vu, e.change = k, t
+			e.pousse = k > 1
+		end
+		if e.pousse then -- la nouvelle maison sort du sol en rebondissant
+			local v = math.min(1, (t - e.change) / 0.32)
+			local grand = if v >= 1 then 1 else 0.7 + 0.3 * v + math.sin(v * math.pi) * 0.12
+			for _, b in e.logis[k].pieces do
+				b.p.Size, b.p.CFrame = b.taille * grand, TERRAIN * (b.cf.Rotation + b.cf.Position * grand)
+			end
+			e.pousse = v < 1
+		end
+		local v = if k > 1 then math.min(1, (t - e.change) / 0.5) else 1
+		for i, g in e.nuage do
+			local d = 1.6 + v * 2 + i % 3 * 0.5
+			g.p.Transparency = 0.2 + v * 0.8
+			g.p.Size = V(d, d * 0.7, d)
+			g.p.CFrame = TERRAIN * CFrame.new(g.x * (1 + v * 0.3), 0.6 + v * 1.4, g.z + v * 3)
+		end
+		e.vue = TERRAIN * voir(V(2 + 6 * a, 7 + 4 * doux(a), 42 + 8 * doux(a)), V(0, 5.5 + 3 * doux(a), 0))
 	else
-		e.vue = T.image(dt)
+		e.vue = T.image(math.min(dt, 0.1))
 	end
 	return e.vue
 end

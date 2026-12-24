@@ -7,7 +7,7 @@ local C = require(script.Parent:WaitForChild("Config"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local A = {}
 
-local GRAINS = { [Enum.Material.Limestone] = true, [Enum.Material.Concrete] = true, [Enum.Material.Plaster] = true, [Enum.Material.Slate] = true, [Enum.Material.Sandstone] = true }
+local GRAINS = { [Enum.Material.Limestone] = true, [Enum.Material.Concrete] = true, [Enum.Material.Plaster] = true, [Enum.Material.Slate] = true, [Enum.Material.Sandstone] = true, [Enum.Material.WoodPlanks] = true }
 function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	local p = Instance.new(if forme == "WedgePart" then "WedgePart" else "Part")
 	if forme and forme ~= "WedgePart" then
@@ -18,7 +18,7 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.Color = couleur
 	-- Sur une petite pièce (rebord, encadrement, marche), le grain de la pierre fait une bouillie floue : on la laisse lisse
 	if GRAINS[matiere] and taille.X + taille.Y + taille.Z - math.max(taille.X, taille.Y, taille.Z) - math.min(taille.X, taille.Y, taille.Z) < 1.5 then matiere = Enum.Material.SmoothPlastic end
-	if matiere == Enum.Material.LeafyGrass and forme == "Ball" then matiere = Enum.Material.SmoothPlastic end -- feuillages unis et nets
+	if (matiere == Enum.Material.LeafyGrass or matiere == Enum.Material.Grass) and forme == "Ball" and taille.X < 40 then matiere = Enum.Material.SmoothPlastic end -- feuillages unis et nets
 	p.Material = matiere or Enum.Material.Plastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth

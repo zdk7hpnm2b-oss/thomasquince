@@ -54,8 +54,8 @@ Lighting.ShadowSoftness = 0.05
 Lighting.ExposureCompensation = 0
 -- Offset = 0 : le décor lointain se fond dans le ciel, on ne voit jamais le bout du monde
 effet("Sky", Lighting, { SunAngularSize = 14, StarCount = 0 })
-effet("Atmosphere", Lighting, { Density = 0.2, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0, Haze = 0.6 })
-effet("BloomEffect", Lighting, { Intensity = 0.12, Size = 10, Threshold = 2.2 })
+effet("Atmosphere", Lighting, { Density = 0.13, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0, Haze = 0.3 })
+effet("BloomEffect", Lighting, { Intensity = 0.06, Size = 8, Threshold = 2.2 })
 effet("SunRaysEffect", Lighting, { Intensity = 0.02, Spread = 0.4 })
 effet("ColorCorrectionEffect", Lighting, { Contrast = 0.12, Saturation = 0.12, TintColor = Color3.fromRGB(255, 252, 247) })
 pcall(function()
