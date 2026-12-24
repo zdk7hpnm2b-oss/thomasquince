@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 14 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 15 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2684,13 +2684,20 @@ function E.panneau(p, hauteur)
 	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
 	p.Size = UDim2.fromOffset(largeur, h)
 	if E.tactile then
-		p.CanvasSize = UDim2.fromScale(0, hauteur / h / (if hauteur > h then E.echelle else 1))
+		local avant, place = panneaux[p], p.CanvasPosition
+		-- Rien n'a changé (un achat, une fermeture) : on ne touche pas à la hauteur, sinon Roblox remonte le panneau
+		local change = not avant or avant.total ~= hauteur or math.abs(avant.h - h) > 0.01
+		if change then p.CanvasSize = UDim2.fromScale(0, hauteur / h / (if hauteur > h then E.echelle else 1)) end
 		p.ScrollingEnabled, p.ScrollBarThickness = false, 0 -- le glissement et la barre sont faits ici (plus haut)
 		if not panneaux[p] then
 			local barre, coin = Instance.new("Frame"), Instance.new("UICorner")
 			barre.Name, barre.BackgroundColor3, barre.BorderSizePixel, barre.ZIndex = "Barre", Color3.fromRGB(168, 184, 212), 0, 10
 			coin.CornerRadius, coin.Parent, barre.Parent = UDim.new(0, 4), barre, p
-			panneaux[p] = { barre = barre }
+			-- Un bouton invisible derrière tout le contenu : le doigt posé sur une image ne fait plus tourner la caméra
+			local fond = Instance.new("TextButton")
+			fond.Name, fond.Text, fond.BackgroundTransparency, fond.AutoButtonColor, fond.Selectable, fond.ZIndex = "Fond", "", 1, false, false, 0
+			fond.Parent = p
+			panneaux[p] = { barre = barre, fond = fond }
 			p:GetPropertyChangedSignal("CanvasPosition"):Connect(function() placerBarre(p) end)
 			for _, nom in { "AbsoluteCanvasSize", "AbsoluteSize", "Visible" } do
 				p:GetPropertyChangedSignal(nom):Connect(function() ajuster(p) end)
@@ -2698,9 +2705,13 @@ function E.panneau(p, hauteur)
 		end
 		local d = panneaux[p]
 		d.max, d.h, d.total = math.max(0, hauteur - h), h, hauteur
-		if p.CanvasPosition.Y > d.max * E.echelle then defiler(p, 0) end
-		placerBarre(p)
+		d.fond.Size = UDim2.fromOffset(largeur, hauteur)
 		ajuster(p)
+		if change then
+			defiler(p, place.Y) -- on reste où on était (ou au plus bas possible)
+			task.defer(defiler, p, place.Y)
+		end
+		placerBarre(p)
 	end
 	if E.tel then
 		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)
