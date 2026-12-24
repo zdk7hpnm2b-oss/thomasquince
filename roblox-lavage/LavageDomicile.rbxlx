@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX31"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX32"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX33"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX32"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX33"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX34"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,12 +18,13 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.Color = couleur
 	-- Sur une petite pièce (rebord, encadrement, marche), le grain de la pierre fait une bouillie floue : on la laisse lisse
 	if GRAINS[matiere] and taille.X + taille.Y + taille.Z - math.max(taille.X, taille.Y, taille.Z) - math.min(taille.X, taille.Y, taille.Z) < 1.5 then matiere = Enum.Material.SmoothPlastic end
+	if matiere == Enum.Material.LeafyGrass and forme == "Ball" then matiere = Enum.Material.SmoothPlastic end -- feuillages unis et nets
 	p.Material = matiere or Enum.Material.Plastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true
 	p.CanTouch = false
-	p.CastShadow = taille.X * taille.Y * taille.Z > 2 -- les petits détails ne font pas d'ombre : jeu plus fluide
+	p.CastShadow = taille.X * taille.Y * taille.Z > 8 -- les petits détails ne font pas d'ombre : jeu plus fluide
 	p.Parent = parent
 	return p
 end
@@ -1030,6 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
+C.VERSION = 11 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -1442,7 +1444,7 @@ local function surface(part, face, ligne)
 	g.Face = face
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	local largeur = if face == Enum.NormalId.Left or face == Enum.NormalId.Right then part.Size.Z else part.Size.X
-	g.PixelsPerStud = if ligne then math.clamp(math.min(96 / ligne, 1900 / largeur), 10, 150) else 50
+	g.PixelsPerStud = if ligne then math.clamp(math.min(72 / ligne, 1900 / largeur), 10, 150) else 50
 	g.Parent = part
 	return g
 end
@@ -1583,6 +1585,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
 	local dossier = Instance.new("Model")
 	dossier.Name = "Camion"
+	dossier:SetAttribute("place", cf) -- pour la petite scène du trajet (Trajet.luau)
 	local n = niveaux.camion
 	local corps, bande = C.RGB(C.Peintures[choix.peinture].couleur or C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
 	if n == 1 then bande = rgb(24, 120, 220) end -- le premier camion : blanc et bleu
@@ -1963,9 +1966,7 @@ function D.personnage(parent, cf, riche)
 	m.Name = "Client"
 	m:PivotTo(cf * CFrame.new(0, m:GetAttribute("haut"), 0))
 	m.Parent = parent
-	local function jouer(id, boucle) P.jouer(m, id, boucle) end
-	jouer(507766388, true)
-	return m:FindFirstChild("Head"), jouer
+	return m:FindFirstChild("Head"), m
 end
 
 ---------------------------------------------------------------
@@ -2051,7 +2052,12 @@ function D.chezClient(parent, q, sol, lieu, graine)
 
 	-- Le client et sa bulle
 	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
-	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
+	local tete, client = D.personnage(parent, place, q.niveau >= 10)
+	if client then -- il sort de chez lui, vient voir le laveur, rentre, puis revient dire merci : tout est animé dans Vie.client
+		client:SetAttribute("place", place)
+		client:SetAttribute("sol", sol)
+		client:SetAttribute("porte", Vector3.new(if h.villa then h.l / 2 - 14 else h.l - 21.5, 0.6, -22))
+	end
 	if not tete then
 		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), rgb(224, 172, 132))
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
@@ -2084,7 +2090,7 @@ function D.chezClient(parent, q, sol, lieu, graine)
 	parler.KeyboardKeyCode, parler.GamepadKeyCode = Enum.KeyCode.T, Enum.KeyCode.DPadUp
 	parler.Enabled = false -- ouvert quand le laveur est arrivé
 	parler.Parent = tete
-	return texte, jouer, parler
+	return texte, client, parler
 end
 
 ---------------------------------------------------------------
@@ -2609,15 +2615,79 @@ function E.carte(b, y)
 	ranger(b, 6, 4, 40, 54, 0, 154, 48)
 end
 
--- Panneau plus haut que l'écran du téléphone : on le fait glisser au doigt
+-- GLISSER UN PANNEAU AU DOIGT : on peut poser le doigt n'importe où, même sur une image ou un bouton.
+-- Tant qu'on glisse, les boutons ne réagissent pas (E.glisse) : on n'achète rien par erreur.
+E.glisse = false
+local panneaux, doigt, elan = {}, nil, nil
+local function defiler(p, y)
+	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
+end
+UserInputService.InputBegan:Connect(function(i)
+	if i.UserInputType ~= Enum.UserInputType.Touch or doigt then return end
+	for p, d in panneaux do
+		local coin, taille = p.AbsolutePosition, p.AbsoluteSize
+		local x, y = i.Position.X - coin.X, i.Position.Y - coin.Y
+		if d.max > 0 and p.Visible and x >= 0 and y >= 0 and x <= taille.X and y <= taille.Y then
+			doigt, elan = { i = i, p = p, y = i.Position.Y, depart = p.CanvasPosition.Y, dernier = i.Position.Y, t = os.clock(), v = 0 }, nil
+			return
+		end
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if not doigt or i ~= doigt.i then return end
+	local y, t = i.Position.Y, os.clock()
+	if not E.glisse then
+		if math.abs(y - doigt.y) < 8 then return end -- un simple appui bouge toujours un peu
+		E.glisse, doigt.p.Interactable = true, false
+	end
+	if t > doigt.t then
+		doigt.v = doigt.v * 0.5 + (doigt.dernier - y) / (t - doigt.t) * 0.5
+		doigt.dernier, doigt.t = y, t
+	end
+	defiler(doigt.p, doigt.depart + doigt.y - y)
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if not doigt or i ~= doigt.i then return end
+	local p = doigt.p
+	if E.glisse then
+		if os.clock() - doigt.t < 0.1 then elan = { p = p, v = math.clamp(doigt.v, -3000, 3000) } end
+		task.delay(0.08, function() E.glisse, p.Interactable = false, true end)
+	end
+	doigt = nil
+end)
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+	if not elan then return end
+	if not elan.p.Visible or math.abs(elan.v) < 20 then elan = nil return end
+	defiler(elan.p, elan.p.CanvasPosition.Y + elan.v * dt) -- le panneau continue sur sa lancée, puis ralentit
+	elan.v *= math.exp(-4 * dt)
+end)
+local function placerBarre(p)
+	local d = panneaux[p]
+	d.barre.Visible = d.max > 0
+	d.barre.Size = UDim2.fromOffset(8, math.max(40, d.h * d.h / d.total - 16))
+	local place = p.CanvasPosition.Y / E.echelle
+	d.barre.Position = UDim2.new(1, -12, 0, place + 8 + (d.h - 16 - d.barre.Size.Y.Offset) * (if d.max > 0 then math.clamp(place / d.max, 0, 1) else 0))
+end
+
+-- Panneau plus haut que l'écran du téléphone : on le fait glisser
 function E.panneau(p, hauteur)
 	local largeur = p.Size.X.Offset
 	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
 	p.Size = UDim2.fromOffset(largeur, h)
 	if E.tactile then
 		p.CanvasSize = UDim2.fromScale(0, hauteur / h)
-		p.ScrollingEnabled = h < hauteur
-		p.ScrollBarThickness = if h < hauteur then 8 else 0
+		p.ScrollingEnabled, p.ScrollBarThickness = false, 0 -- le glissement et la barre sont faits ici (plus haut)
+		if not panneaux[p] then
+			local barre, coin = Instance.new("Frame"), Instance.new("UICorner")
+			barre.Name, barre.BackgroundColor3, barre.BorderSizePixel, barre.ZIndex = "Barre", Color3.fromRGB(168, 184, 212), 0, 10
+			coin.CornerRadius, coin.Parent, barre.Parent = UDim.new(0, 4), barre, p
+			panneaux[p] = { barre = barre }
+			p:GetPropertyChangedSignal("CanvasPosition"):Connect(function() placerBarre(p) end)
+		end
+		local d = panneaux[p]
+		d.max, d.h, d.total = math.max(0, hauteur - h), h, hauteur
+		if p.CanvasPosition.Y > d.max * E.echelle then defiler(p, 0) end
+		placerBarre(p)
 	end
 	if E.tel then
 		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)
@@ -2625,7 +2695,7 @@ function E.panneau(p, hauteur)
 end
 function E.nouveauPanneau()
 	local p = Instance.new(if E.tactile then "ScrollingFrame" else "Frame")
-	if E.tactile then p.ScrollingDirection, p.ScrollBarImageColor3 = Enum.ScrollingDirection.Y, Color3.fromRGB(168, 184, 212) end
+	if E.tactile then p.ScrollingDirection = Enum.ScrollingDirection.Y end
 	return p
 end
 -- La croix reste en haut du panneau, même quand on le fait glisser
@@ -2838,7 +2908,7 @@ function G.conseil(etat, ouvert, tactile, dedans)
 		end
 		if not premiere or not etat.client then return nil end
 		if not etat.client.parle and etat.rang == 1 and etat.progression < 0.35 then
-			return if tactile then "Va voir ton client et touche « Parler »" else "Va voir ton client et appuie sur T pour lui parler"
+			return if tactile then "Suis les flèches jaunes et touche « Parler »" else "Suis les flèches jaunes et appuie sur T pour parler à ton client"
 		end
 		local p = etat.progression
 		if p >= C.PASSER_DES then
@@ -2846,7 +2916,7 @@ function G.conseil(etat, ouvert, tactile, dedans)
 			return "Continue jusqu'à 100 % : c'est comme ça qu'on gagne 5 étoiles !"
 		end
 		if etat.rang == 1 and p < 0.12 then
-			return if tactile then "Vise la voiture et garde le doigt sur LAVER" else "Vise la voiture et garde le clic gauche appuyé"
+			return if tactile then "Vise la voiture et garde le doigt sur LAVER" else "Vise la voiture et garde le clic gauche appuyé", "laver"
 		elseif dedans then
 			return if tactile then "Glisse ton doigt pour regarder partout, devant et derrière" else "Bouge la souris pour regarder partout, devant et derrière"
 		elseif etat.rang == 1 and etat.etape ~= 3 and p < 0.35 then
@@ -2857,7 +2927,9 @@ function G.conseil(etat, ouvert, tactile, dedans)
 		return nil
 	end
 	if premiere then
-		if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »" end
+		if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »", "partir" end
+		if not G.debut then G.debut = os.clock() end
+		if os.clock() - G.debut < 5 then return "Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !" end
 		return if tactile then "Bienvenue ! Touche « Clients » pour trouver ta première voiture" else "Bienvenue ! Appuie sur T pour trouver ta première voiture", "clients"
 	end
 	-- Après les premières voitures : le cadeau, puis le premier achat
@@ -2891,11 +2963,14 @@ function G.creer(gui, outils, boutons, tactile)
 	bulle.Visible, bulle.Interactable, bulle.ZIndex = false, false, 20
 	outils.contour(bulle, OR, 2.5, 0)
 	local texte = outils.texte(bulle, 20, 0, 600, 60, "", 22, Color3.new(1, 1, 1))
-	local halos = {}
+	local halos, mains = {}, {}
 	for nom, b in boutons do
 		local tour = outils.cadre(b, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, 12, 1, 12), OR, 20, 1)
 		tour.Interactable = false
 		halos[nom] = outils.contour(tour, OR, 5, 1)
+		local main = outils.texte(tour, 0, 0, 64, 64, "", 46, Color3.new(1, 1, 1)) -- la main qui montre le bouton
+		main.AnchorPoint, main.ZIndex, main.Visible = Vector2.new(0.5, 0.5), 12, false
+		mains[nom] = { main = main, b = b }
 	end
 	local bandeau = outils.cadre(gui, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(700, 46), ROUGE, 14, 0.05)
 	bandeau.Name = "Sauvegarde"
@@ -2940,7 +3015,51 @@ function G.creer(gui, outils, boutons, tactile)
 		bandeau.Position, bandeau.Size = UDim2.new(0.5, 0, 0, sous + 96), UDim2.fromOffset(500, 56)
 		message.Size, message.TextSize = UDim2.fromOffset(472, 56), 16
 	end
-	function guide.montrer(oui, kit, t)
+	-- Les flèches jaunes par terre : elles avancent du joueur jusqu'à l'endroit où aller
+	local chemin, bras = Instance.new("Folder"), {}
+	chemin.Name = "Fleches"
+	for i = 1, 16 do
+		local p = Instance.new("Part")
+		p.Size, p.Color, p.Material = Vector3.new(0.5, 0.1, 1.7), OR, Enum.Material.Neon
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = chemin
+		bras[i] = p
+	end
+	local function tracer(cible3D, y, t)
+		local perso = joueur.Character
+		local d = perso and cible3D and (cible3D - perso:GetPivot().Position) * Vector3.new(1, 0, 1)
+		if not d or d.Magnitude < 7 then
+			chemin.Parent = nil
+			return
+		end
+		local ici = perso:GetPivot().Position
+		local base = CFrame.lookAt(Vector3.new(ici.X, y, ici.Z), Vector3.new(cible3D.X, y, cible3D.Z))
+		for i = 1, 8 do
+			local loin = 2.5 + (i - 1) * 3.2 + t * 5 % 3.2
+			local montre = loin < d.Magnitude - 3
+			for s = 0, 1 do
+				local p = bras[i * 2 - s]
+				p.Transparency = if montre then 0 else 1
+				p.CFrame = base * CFrame.new((s - 0.5) * 1.1, 0, -loin) * CFrame.Angles(0, (s - 0.5) * math.rad(90), 0)
+			end
+		end
+		chemin.Parent = workspace
+	end
+	-- Pendant les 3 premières voitures : vers le client, puis vers la voiture
+	local function ouAller(etat, ouvert)
+		if not etat or etat.phase ~= "travail" or ouvert or etat.lavages > 2 or etat.rang ~= 1 or not etat.client then return nil end
+		local chantier = workspace.Chantiers:FindFirstChild(tostring(joueur.UserId))
+		local lavable = chantier and chantier:FindFirstChild("Lavable")
+		local sol = lavable and lavable:GetAttribute("sol")
+		if not sol then return nil end
+		if not etat.client.parle then
+			local client = chantier:FindFirstChild("Client")
+			local racine = client and client:FindFirstChild("HumanoidRootPart")
+			return racine and racine.Position, sol.Position.Y + 0.15
+		end
+		return if etat.progression < 0.05 and not C.Dedans(etat.etape) then sol.Position else nil, sol.Position.Y + 0.15
+	end
+	function guide.montrer(oui, kit, t, etat, ouvert)
 		local objet
 		if oui then
 			local id = tostring(joueur.UserId)
@@ -2948,6 +3067,14 @@ function G.creer(gui, outils, boutons, tactile)
 			local chantier = kit and workspace.Chantiers:FindFirstChild(id)
 			local lavable = chantier and chantier:FindFirstChild("Lavable")
 			objet = if kit then lavable and lavable:FindFirstChild("Vehicule") else camion and camion:FindFirstChild("Kit")
+		end
+		if objet then
+			local lieu = objet:GetPivot().Position
+			local perso = joueur.Character
+			tracer(lieu, if perso then perso:GetPivot().Position.Y - 2.8 else lieu.Y, t)
+		else
+			local lieu, y = ouAller(etat, ouvert)
+			tracer(lieu, y, t)
 		end
 		fleche.Enabled = objet ~= nil and objet ~= false
 		if fleche.Enabled then
@@ -2962,7 +3089,16 @@ function G.creer(gui, outils, boutons, tactile)
 			bulle.Position = if telephone then UDim2.new(0.5, 10, 0, telephone + 20 + saut * 0.4) else UDim2.new(0.5, 0, 1, -18 - saut)
 		end
 		for nom, h in halos do
-			h.Transparency = if nom == cible and bulle.Visible then 0.45 + 0.45 * math.sin(t * 6) else 1
+			local oui = nom == cible
+			h.Transparency = if oui then 0.45 + 0.45 * math.sin(t * 6) else 1
+			local m = mains[nom]
+			m.main.Visible = oui
+			if oui then
+				local aDroite = m.b.AbsolutePosition.X > workspace.CurrentCamera.ViewportSize.X / 2 -- bouton à droite de l'écran : la main vient de la gauche
+				local ecart = (if m.b.Size.X.Offset > 300 then -34 else 34) + 8 * math.sin(t * 7)
+				m.main.Text = if aDroite then "👉" else "👈"
+				m.main.Position = if aDroite then UDim2.new(0, -ecart, 0.5, 0) else UDim2.new(1, ecart, 0.5, 0)
+			end
 		end
 		if guide.studio and bandeau.Visible and t - guide.debut > 15 then bandeau.Visible = false end
 	end
@@ -3564,6 +3700,12 @@ L.MOTS = {
 	["Améliorer mon matériel"] = "Upgrade my gear", ["Établi"] = "Workbench", ["Choisir un client"] = "Choose a client", ["Ordinateur"] = "Computer", ["CLIENTS"] = "CLIENTS", ["3 demandes"] = "3 requests",
 	["MA\nMAISON"] = "MY\nHOUSE", ["Agrandir ma maison"] = "Upgrade my house", ["Maison"] = "House", ["MON\nCAMION"] = "MY\nTRUCK", ["Améliorer mon camion"] = "Upgrade my truck", ["Parler"] = "Talk", ["Client"] = "Client",
 	-- le guide des premières minutes et la sauvegarde
+	["Bonjour ! C'est pour ma voiture."] = "Hello! It's for my car.",
+	["À tout à l'heure !"] = "See you later!",
+	["Merci !"] = "Thank you!",
+	["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = "Your goal: wash cars, earn cash and upgrade your house!",
+	["Suis les flèches jaunes et touche « Parler »"] = "Follow the yellow arrows and tap “Talk”",
+	["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = "Follow the yellow arrows and press T to talk to your client",
 	["Bienvenue ! Appuie sur T pour trouver ta première voiture"] = "Welcome! Press T to find your first car", ["Bienvenue ! Touche « Clients » pour trouver ta première voiture"] = "Welcome! Tap “Clients” to find your first car",
 	["Choisis une voiture, puis clique sur « J'y vais ! »"] = "Pick a car, then press “Let's go!”", ["Va voir ton client et appuie sur T pour lui parler"] = "Go to your client and press T to talk", ["Va voir ton client et touche « Parler »"] = "Go to your client and tap “Talk”",
 	["Vise la voiture et garde le clic gauche appuyé"] = "Aim at the car and hold left click", ["Vise la voiture et garde le doigt sur LAVER"] = "Aim at the car and hold WASH",
@@ -3693,6 +3835,12 @@ return L
 return {
 	codes = { es = 1, pt = 2, de = 3, it = 4 },
 	mots = {
+		["Bonjour ! C'est pour ma voiture."] = { "¡Hola! Es para mi coche.", "Olá! É para o meu carro.", "Hallo! Es geht um mein Auto.", "Salve! È per la mia auto." },
+		["À tout à l'heure !"] = { "¡Hasta luego!", "Até já!", "Bis gleich!", "A dopo!" },
+		["Merci !"] = { "¡Gracias!", "Obrigado!", "Danke!", "Grazie!" },
+		["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = { "Tu objetivo: ¡lava coches, gana dinero y amplía tu casa!", "Seu objetivo: lave carros, ganhe dinheiro e amplie sua casa!", "Dein Ziel: Wasche Autos, verdiene Geld und bau dein Haus aus!", "Il tuo obiettivo: lava auto, guadagna soldi e ingrandisci la casa!" },
+		["Suis les flèches jaunes et touche « Parler »"] = { "Sigue las flechas amarillas y toca «Hablar»", "Siga as setas amarelas e toque em “Conversar”", "Folge den gelben Pfeilen und tippe auf „Reden“", "Segui le frecce gialle e tocca «Parla»" },
+		["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = { "Sigue las flechas amarillas y pulsa T para hablar con tu cliente", "Siga as setas amarelas e aperte T para falar com o cliente", "Folge den gelben Pfeilen und drück T, um mit deinem Kunden zu reden", "Segui le frecce gialle e premi T per parlare con il cliente" },
 		["Quitter"] = { "Salir", "Sair", "Verlassen", "Esci" },
 		["Place"] = { "Asiento", "Banco", "Sitz", "Posto" },
 		["Sortir"] = { "Bajar", "Sair", "Raus", "Scendi" },
@@ -6570,7 +6718,165 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Trajet</string><ProtectedString name="Source"><![CDATA[--[[ LE TRAJET : une petite scène de 2 à 3 secondes. Les portes du camion se ferment, puis il roule vers le client.
+     Tout est construit très haut dans le ciel, sur l'écran de ce joueur seulement : pendant ce temps, le vrai décor se charge. ]]
+local A = require(script.Parent:WaitForChild("Atelier"))
+local Formes = require(script.Parent:WaitForChild("Carrosseries"))
+local T = { en = nil }
+local rgb, M = Color3.fromRGB, Enum.Material
+local ICI = CFrame.new(6000, 800, 6000)
+local LONG, PAS, VITESSE, PORTES = 480, 30, 62, 0.8 -- longueur du décor qui tourne en boucle, écart entre deux maisons, allure, durée des portes
+local BLANC = rgb(248, 246, 240)
+local THEMES = {
+	["Dubaï"] = { sol = rgb(226, 206, 166), feuille = rgb(86, 140, 70), murs = { BLANC, rgb(228, 206, 170) }, plat = true, haut = 20 },
+	["Grande ville"] = { sol = rgb(150, 150, 152), feuille = rgb(82, 130, 66), murs = { rgb(150, 160, 172), rgb(176, 104, 84), rgb(206, 200, 190) }, plat = true, haut = 44 },
+	["Campagne"] = { sol = rgb(116, 152, 72), feuille = rgb(74, 122, 54), murs = { rgb(222, 210, 184), rgb(164, 72, 58) }, haut = 11, rare = true },
+	["Montagne"] = { sol = rgb(236, 242, 250), feuille = rgb(52, 96, 70), murs = { rgb(140, 98, 66), rgb(166, 122, 84) }, toit = rgb(240, 245, 252), haut = 12 },
+}
+local NORMAL = { sol = rgb(104, 146, 70), feuille = rgb(74, 122, 54), murs = { rgb(236, 226, 206), rgb(214, 196, 168), rgb(204, 208, 206) }, toit = rgb(168, 92, 66), haut = 13 }
+
+local function muet(p)
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+end
+
+-- Les maisons et les arbres qui défilent
+local function decor(e, theme)
+	local function poser(z, x, liste)
+		for _, l in liste do
+			local p = A.bloc(e.dossier, l[1], ICI, l[3], l[4], l[5])
+			muet(p)
+			table.insert(e.defile, p)
+			table.insert(e.places, { z = z, cf = CFrame.new(x, 0, 0) * l[2] })
+		end
+	end
+	for i = 0, LONG / PAS - 1 do
+		for _, s in { -1, 1 } do
+			local z, k = i * PAS + (if s == 1 then 0 else PAS / 2), i * 2 + (if s == 1 then 0 else 1)
+			local large, haut = 18 + k % 3 * 2, theme.haut * (1 + k % 4 * 0.14)
+			if not theme.rare or k % 4 == 0 then
+				local maison = {
+					{ Vector3.new(16, haut, large), CFrame.new(0, haut / 2, 0), theme.murs[k % #theme.murs + 1], M.SmoothPlastic },
+					{ Vector3.new(0.3, 5.5, 3), CFrame.new(-s * 8.1, 2.8, -4), rgb(96, 64, 44), M.Wood },
+					{ Vector3.new(0.3, 3.4, 5), CFrame.new(-s * 8.1, 4.6, 4), rgb(74, 112, 134), M.Glass },
+				}
+				if theme.plat then
+					for y = 13, haut - 4, 8 do table.insert(maison, { Vector3.new(0.3, 3.6, large - 4), CFrame.new(-s * 8.1, y, 0), rgb(74, 112, 134), M.Glass }) end
+				else
+					for _, c in { -1, 1 } do -- les deux pentes du toit
+						table.insert(maison, { Vector3.new(large + 2, 6, 9), CFrame.new(c * 4.5, haut + 3, 0) * CFrame.Angles(0, -c * math.pi / 2, 0), theme.toit or rgb(150, 82, 62), M.SmoothPlastic, "WedgePart" })
+					end
+				end
+				poser(z, s * 34, maison)
+			end
+			local h = 7 + k % 3
+			poser(z + PAS / 2, s * 21, {
+				{ Vector3.new(1, h, 1), CFrame.new(0, h / 2, 0), rgb(96, 70, 50), M.Wood },
+				{ Vector3.new(7, 7, 7), CFrame.new(0, h + 1.5, 0), theme.feuille, M.SmoothPlastic, "Ball" },
+				{ Vector3.new(5, 5, 5), CFrame.new(1.5, h + 4, 1), theme.feuille:Lerp(BLANC, 0.14), M.SmoothPlastic, "Ball" },
+			})
+		end
+		if i % 2 == 0 then
+			for k = 0, 1 do poser(i * PAS + k * 30, 0, { { Vector3.new(0.6, 0.06, 9), CFrame.new(-7, 0.06, 0), BLANC, M.SmoothPlastic } }) end
+		end
+	end
+	for _, l in { { Vector3.new(2000, 1, 2000), -0.9, 0, theme.sol }, { Vector3.new(28, 0.4, 1200), -0.18, -7, rgb(62, 63, 68) }, { Vector3.new(5, 0.6, 1200), -0.1, 9.5, rgb(190, 188, 184) }, { Vector3.new(5, 0.6, 1200), -0.1, -23.5, rgb(190, 188, 184) } } do
+		muet(A.bloc(e.dossier, l[1], ICI * CFrame.new(l[3], l[2], 0), l[4], M.SmoothPlastic))
+	end
+end
+
+-- Le camion du joueur, copié avec sa couleur et son logo
+local function camion(e, modele)
+	local place = modele and modele:GetAttribute("place")
+	local copie = place and modele:Clone()
+	if not copie then
+		copie, place = A.vehicule(nil, "camion", BLANC, CFrame.identity, true), CFrame.identity
+	end
+	local r = Formes.camion.roue
+	for _, p in copie:GetDescendants() do
+		if p:IsA("ClickDetector") or p:IsA("ProximityPrompt") or p:IsA("Sound") then
+			p:Destroy()
+		elseif p:IsA("BasePart") then
+			local cf = place:ToObjectSpace(p.CFrame)
+			local x, y, z = cf.Position.X, cf.Position.Y, cf.Position.Z
+			muet(p)
+			p.CFrame = ICI * cf
+			if z < -9.55 then
+				local cote = if x > 0 then 1 else -1
+				if math.abs(x) > 2.7 and y > 1.4 then -- une pièce des portes arrière
+					local ouverte = CFrame.new(cote * 3.75, 0, -9.45) * CFrame.Angles(0, cote * math.rad(-18), 0)
+					table.insert(e.portes, { p = p, cote = cote, cf = ouverte:ToObjectSpace(cf) })
+				else
+					p:Destroy() -- le tiroir est rentré
+				end
+			else
+				for _, axe in { r.av, r.ar } do
+					if p:IsA("Part") and Vector3.new(0, y - r.d / 2, z - axe).Magnitude < r.d * 0.45 and math.abs(x) > r.x - 1.2 and p.Size.X < 1 then
+						local centre = CFrame.new(0, r.d / 2, axe)
+						table.insert(e.roues, { p = p, centre = centre, cf = centre:ToObjectSpace(cf) })
+					end
+				end
+			end
+		end
+	end
+	copie.Name = "CamionTrajet"
+	copie.Parent = e.dossier
+end
+
+-- r : camion (celui du joueur), portes (montrer les portes qui se ferment), lieu (nom de la destination), son
+function T.jouer(r)
+	T.arreter()
+	local e = { r = r, t = if r.portes then 0 else PORTES, defile = {}, places = {}, cadres = {}, portes = {}, roues = {}, dossier = Instance.new("Folder") }
+	e.dossier.Name = "Trajet"
+	decor(e, THEMES[r.lieu] or NORMAL)
+	camion(e, r.camion)
+	e.dossier.Parent = workspace
+	T.en = e
+	T.image(0)
+end
+function T.arreter()
+	local e = T.en
+	if not e then return end
+	T.en = nil
+	e.dossier:Destroy()
+end
+
+-- À chaque image. Renvoie où mettre la caméra.
+function T.image(dt)
+	local e = T.en
+	if not e then return nil end
+	e.t += dt
+	local t = e.t
+	local ferme = math.clamp(t / (PORTES * 0.8), 0, 1)
+	if not e.fermees then
+		local angle = -18 + 108 * ferme * ferme
+		for _, o in e.portes do
+			o.p.CFrame = ICI * CFrame.new(o.cote * (3.75 - 0.52 * ferme), 0, -9.45 - 0.5 * ferme) * CFrame.Angles(0, o.cote * math.rad(angle), 0) * o.cf
+		end
+		if ferme >= 1 then
+			e.fermees = true
+			if e.r.portes then e.r.son("portiere", 0.6) end
+			e.r.son("demarrage", 0.5)
+		end
+	end
+	local route = math.max(0, t - PORTES)
+	local fait = VITESSE * route * math.min(1, 0.45 + route * 0.6) -- il démarre puis accélère
+	for i, l in e.places do
+		e.cadres[i] = ICI * CFrame.new(0, 0, (l.z - fait) % LONG - LONG / 2) * l.cf
+	end
+	workspace:BulkMoveTo(e.defile, e.cadres, Enum.BulkMoveMode.FireCFrameChanged)
+	for _, o in e.roues do
+		o.p.CFrame = ICI * o.centre * CFrame.Angles(fait / (Formes.camion.roue.d / 2), 0, 0) * o.cf
+	end
+	if route <= 0 then -- derrière le camion : on voit les portes se fermer
+		return ICI * CFrame.lookAt(Vector3.new(7.5 - t * 2, 6.6, -27 + t * 3), Vector3.new(0, 4.4, -8))
+	end
+	local a = 0.95 - 0.5 * math.min(1, route / 2.2) -- devant, sur le côté, en se rapprochant de la face
+	local saut = math.sin(t * 17) * 0.05
+	return ICI * CFrame.lookAt(Vector3.new(math.sin(a) * 23, 5.2 + saut, math.cos(a) * 23), Vector3.new(0, 4 + saut, 1))
+end
+
+return T
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
      V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -6986,7 +7292,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX34"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX22"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX35"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX23"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -7036,7 +7342,7 @@ Lighting.GeographicLatitude = 38
 Lighting.Brightness = 2.6
 Lighting.Ambient = Color3.fromRGB(44, 47, 54)
 Lighting.OutdoorAmbient = Color3.fromRGB(108, 111, 118)
-Lighting.EnvironmentDiffuseScale = 1
+Lighting.EnvironmentDiffuseScale = 0.6
 Lighting.EnvironmentSpecularScale = 1
 Lighting.ShadowSoftness = 0.05
 Lighting.ExposureCompensation = 0
@@ -7649,7 +7955,7 @@ local function commencer(joueur, offre, formule)
 	d.dernierLieu = offre.lieu
 	envoyer(joueur)
 	precharger(joueur, d.terrain.sols[offre.lieu].Position)
-	local arrivee = os.clock() + 1.8
+	local arrivee = os.clock() + 2.9 -- le temps de la petite scène du camion
 	task.wait(0.5) -- l'écran devient noir
 	A.attendre(v.style, 8)
 	if donnees[joueur] ~= d then return end
@@ -7658,7 +7964,7 @@ local function commencer(joueur, offre, formule)
 
 	local dossier = dossierDe(joueur, Instance.new("Model"))
 	dossier.Name = tostring(joueur.UserId)
-	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol, offre.lieu, offre.graine)
+	local bulle, client, parler = D.chezClient(dossier, q, d.terrain.sol, offre.lieu, offre.graine)
 	local lavable = Instance.new("Folder")
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
@@ -7684,12 +7990,12 @@ local function commencer(joueur, offre, formule)
 	d.dossier = dossier
 	d.terrain.vide.Parent = nil
 	dossier.Parent = chantiers
-	bulle.Text = "Bonjour ! Venez me voir une minute."
+	bulle.Text = "Bonjour ! C'est pour ma voiture."
 	d.lieu = "client"
 	d.offres, d.resultat = nil, nil
 	d.chantier = {
 		offre = offre, voiture = v, salete = offre.salete, plaques = L.points(v.style, sol), jantes = L.roues(v.style, sol), lavable = lavable, publie = {}, bulle = bulle,
-		forme = Formes[v.style], sol = sol, jouer = jouer, peinture = peinture, couleur = couleur, cire = d.niveaux.cire + (if rare then rare.eclat else 0),
+		forme = Formes[v.style], sol = sol, client = client, peinture = peinture, couleur = couleur, cire = d.niveaux.cire + (if rare then rare.eclat else 0),
 	}
 	local ch = d.chantier
 	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
@@ -7727,7 +8033,7 @@ local function commencer(joueur, offre, formule)
 	ch.debut = os.clock()
 	parler.Enabled = true
 	envoyer(joueur)
-	if jouer then jouer(507770239, false) end -- le client dit bonjour
+	if client then client:SetAttribute("scene", "arrive") end -- le client sort de chez lui
 end
 
 local function rentrer(joueur)
@@ -7744,7 +8050,7 @@ local function rentrer(joueur)
 	if d.vitrine ~= C.QuartierDebloque(d.niveau) then construireBase(joueur) end -- une nouvelle voiture sur le podium
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
-	task.wait(0.9)
+	task.wait(1.5)
 	if donnees[joueur] ~= d then return end
 	d.phase = "libre"
 	proposer(d)
@@ -7802,9 +8108,12 @@ local function terminer(joueur)
 	compter(joueur, if d.lavages == 1 then 5 else 6)
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
-	ch.bulle.Text = reaction
+	ch.bulle.Text = if etoiles >= 3 and not string.find(reaction, "erci") then "Merci !  •  " .. reaction else reaction
 	ch.parler.Enabled = false
-	if ch.jouer and etoiles >= 4 then ch.jouer(507770677, false) end
+	if ch.client then -- il ressort de chez lui
+		ch.client:SetAttribute("ravi", etoiles >= 4)
+		ch.client:SetAttribute("scene", "fini")
+	end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
@@ -8000,8 +8309,9 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		end
 	elseif action == "parler" then
 		local ch, perso = d.chantier, joueur.Character
-		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
+		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 40 then
 			ch.parle = true
+			if ch.client then ch.client:SetAttribute("scene", "parle") end
 			ch.bulle.Text = if ch.interieur then "Tenez, voici les clés !" else "Merci de m'écouter !"
 			compter(joueur, 3)
 			envoyer(joueur)
@@ -8371,7 +8681,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX24"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -8627,7 +8937,7 @@ function B.action(joueur, d, action, valeur)
 end
 
 return B
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX24"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX25"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -8898,7 +9208,7 @@ function G.annoncer(joueur, texte, son)
 end
 
 return G
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX36"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX35"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX25"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX37"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX36"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8940,7 +9250,7 @@ while true do
 		nuage.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 26, 0))
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX26"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -9013,6 +9323,7 @@ end
 local function bouton(parent, x, y, l, h, contenu, taille, couleur, action)
 	local b = ecrire(finir(Instance.new("TextButton"), parent, x, y, l, h, couleur, 14), contenu, taille)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5)
 		action()
 	end)
@@ -9251,7 +9562,7 @@ task.spawn(function()
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9271,7 +9582,7 @@ local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 task.spawn(require(ReplicatedStorage:WaitForChild("Matiere")).preparer) -- les formes de la mousse et de la boue
-Ecran.final = require(ReplicatedStorage:WaitForChild("Final"))
+Ecran.final, Ecran.trajet = require(ReplicatedStorage:WaitForChild("Final")), require(ReplicatedStorage:WaitForChild("Trajet"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -9437,6 +9748,7 @@ local function bouton(parent, ancre, position, taille, contenu, police, couleur,
 	b.MouseEnter:Connect(function() animer(taille0, 0.15, { Scale = 1.05 }) end)
 	b.MouseLeave:Connect(function() animer(taille0, 0.15, { Scale = 1 }) end)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5, 1.3)
 		action()
 	end)
@@ -9638,7 +9950,7 @@ for i = 1, 3 do
 	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
 	carte.rare = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(174, 18), UDim2.fromOffset(158, 32), OR, 10)
 	carte.tRare = texte(carte.rare, 0, 0, 158, 32, "", 16, FOND)
-	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
+	carte.partir = bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
 		montrer(nil)
 		evAction:FireServer("accepter", i, formuleChoisie)
 	end)
@@ -9700,6 +10012,7 @@ for i, article in C.Boutique do
 		ligne.points[k] = cadre(tuile, HAUT_GAUCHE, UDim2.fromOffset(11 + (k - 1) * large, 139), UDim2.fromOffset(large - 4, 8), GRIS, 4)
 	end
 	tuile.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5, 1.3)
 		choisir(article.cle)
 	end)
@@ -9841,8 +10154,9 @@ local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromOffset(-200, -100), UDim2.new(1, 
 noir.ZIndex = 50
 noir.Interactable = false
 local tTrajet = texte(noir, 0, 0, 900, 140, "", 40)
-tTrajet.AnchorPoint, tTrajet.Position = CENTRE, UDim2.fromScale(0.5, 0.5)
+tTrajet.AnchorPoint, tTrajet.Position = CENTRE, UDim2.fromScale(0.5, 0.76) -- sous le camion
 tTrajet.TextTransparency = 1
+contour(tTrajet, FOND, 3, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 
 ---------------------------------------------------------------
 -- L'OUTIL EN MAIN (visible seulement par le joueur)
@@ -10079,7 +10393,7 @@ end
 -- METTRE L'ÉCRAN À JOUR
 ---------------------------------------------------------------
 local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte },
-	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau }, tactile)
+	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau, laver = bLaver, partir = cartes[1].partir }, tactile)
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
 function Ecran.disposer()
@@ -10766,12 +11080,17 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if etat.phase == "trajet" and phaseAvant ~= "trajet" then
 		ouvert = nil
 		tTrajet.Text = "En route...\n" .. etat.destination
-		animer(noir, 0.4, { BackgroundTransparency = 0 })
+		noir.BackgroundTransparency = 0
 		animer(tTrajet, 0.4, { TextTransparency = 0 })
-		son("demarrage", 0.5)
+		-- La scène du camion ; si elle ne peut pas se faire, l'écran reste noir comme avant
+		local ok, erreur = pcall(Ecran.trajet.jouer, { camion = workspace.Bases:FindFirstChild("Camion" .. joueur.UserId), portes = etat.destination ~= "Ma base", lieu = etat.destination, son = son })
+		if ok then animer(noir, 0.3, { BackgroundTransparency = 1 }) else warn("Trajet simple : " .. tostring(erreur)) end
 	elseif etat.phase ~= "trajet" and phaseAvant == "trajet" then
+		Ecran.trajet.arreter()
+		camera.CameraType = Enum.CameraType.Custom
+		noir.BackgroundTransparency = 0
 		animer(noir, 0.6, { BackgroundTransparency = 1 })
-		animer(tTrajet, 0.3, { TextTransparency = 1 })
+		tTrajet.Text = "" -- le texte et son contour disparaissent ensemble
 	end
 	if etat.phase == "travail" and phaseAvant == "travail" then
 		if etat.etape ~= avant.etape then
@@ -10955,12 +11274,15 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
 	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
-	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t)
+	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t, etat, ouvert)
 	if survol and not survol:IsDescendantOf(workspace) then viser(nil) end -- le camion vient d'être refait
 	local actif = travail and appuie and not survol and not attente
 
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
-	if etat and etat.phase == "resultat" then
+	if Ecran.trajet.en then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = Ecran.trajet.image(dt)
+	elseif etat and etat.phase == "resultat" then
 		local _, vehicule = voitureActuelle()
 		local vue = Ecran.final.image(dt)
 		if vue then
@@ -11231,7 +11553,7 @@ A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -11306,6 +11628,7 @@ end
 local function bouton(parent, x, y, l, h, contenu, taille, couleur, action)
 	local b = ecrire(finir(Instance.new("TextButton"), parent, x, y, l, h, couleur, 14), contenu, taille)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5)
 		action()
 	end)
@@ -11651,6 +11974,7 @@ local function montrerOptions()
 	end
 	bLeger.Text, bLeger.BackgroundColor3 = if options.leger then "Activé" else "Désactivé", if options.leger then VERT else GRIS
 end
+texte(pages.options, 28, 410, 944, 30, "Car Wash  •  Version " .. C.VERSION, 18, DOUX, NORMAL, true)
 -- Le jeu rame et le joueur n'a jamais choisi : on allège tout seul
 do
 	local images, depuis, lent = 0, os.clock(), 0
@@ -11784,7 +12108,7 @@ task.spawn(function() -- panneau ouvert : le classement et les voisins restent �
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
 
 local suivis = setmetatable({}, { __mode = "k" })
@@ -11821,7 +12145,7 @@ for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGu
 		if i % 4000 == 0 then task.wait() end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12289,6 +12613,79 @@ local function tournerVitrines(t)
 end
 
 ---------------------------------------------------------------
+-- LES CLIENTS : ils sortent de chez eux, viennent voir le laveur, rentrent, et reviennent dire merci à la fin
+---------------------------------------------------------------
+local clients = {} -- modèle -> son état
+local function trierClients()
+	for m in clients do
+		if not m:IsDescendantOf(workspace) then clients[m] = nil end
+	end
+	for _, chantier in chantiers:GetChildren() do
+		local m = chantier:FindFirstChild("Client")
+		local racine, tete = m and m:FindFirstChild("HumanoidRootPart"), m and m:FindFirstChild("Head")
+		local sol, porte, place = m and m:GetAttribute("sol"), m and m:GetAttribute("porte"), m and m:GetAttribute("place")
+		if racine and tete and place and not clients[m] then
+			local fin = sol:PointToObjectSpace(place.Position)
+			local points = { porte, Vector3.new(porte.X, 0.6, -17.5), Vector3.new(porte.X, 0.2, -14), Vector3.new(fin.X, 0.2, -11.5), fin }
+			local route, total = {}, 0
+			for i = 1, #points - 1 do
+				local d = (points[i + 1] - points[i]).Magnitude
+				route[i] = { a = points[i], b = points[i + 1], debut = total, d = d }
+				total += d
+			end
+			clients[m] = { m = m, racine = racine, haut = m:GetAttribute("haut"), pistes = {}, sol = sol, route = route, total = total, u = 0, cap = 0, patron = tonumber(chantier.Name) }
+		end
+	end
+end
+local function animerClient(h, dt, t)
+	local scene = h.m:GetAttribute("scene")
+	local bulle, parler = h.m:FindFirstChild("Bulle", true), h.m:FindFirstChild("Parler", true)
+	if scene ~= h.scene then
+		h.scene, h.depuis, h.part, h.salue = scene, t, nil, false
+	end
+	local but = if scene == "arrive" or scene == "parle" or scene == "fini" then h.total else 0
+	if scene == "parle" then
+		-- Il écoute jusqu'à la fin du dialogue, dit au revoir, puis rentre
+		local moi = Players.LocalPlayer
+		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Panneau") == "dialogue" else t - h.depuis < 5
+		if not h.part and not occupe and t - h.depuis > 1 then
+			h.part = t + 1.3
+			geste(h, SALUT)
+			if bulle then bulle:FindFirstChildOfClass("TextLabel").Text = "À tout à l'heure !" end
+		end
+		if h.part and t > h.part then but = 0 end
+		if h.part and parler and parler.Enabled then parler.Enabled = false end -- on ne parle pas à travers la porte
+	end
+	local avance = math.clamp(but - h.u, -7 * dt, (if scene == "fini" then 11 else 9) * dt)
+	h.u += avance
+	local marche = math.abs(avance) > 1e-4
+	pose(h, if marche then MARCHE else REPOS, if marche then 1.5 else 1)
+	local pas = h.route[#h.route]
+	for _, r in h.route do
+		if h.u <= r.debut + r.d then pas = r break end
+	end
+	local ici = pas.a:Lerp(pas.b, math.clamp((h.u - pas.debut) / pas.d, 0, 1))
+	local vers = if avance < 0 then pas.a - pas.b else pas.b - pas.a
+	local patron = Players:GetPlayerByUserId(h.patron or 0)
+	local perso = patron and patron.Character
+	if not marche and perso then vers = h.sol:PointToObjectSpace(perso:GetPivot().Position) - ici end -- arrêté : il regarde le laveur
+	if vers.X * vers.X + vers.Z * vers.Z > 0.01 then
+		local ecart = (math.atan2(-vers.X, -vers.Z) - h.cap + math.pi) % (2 * math.pi) - math.pi
+		h.cap += ecart * math.min(1, dt * 8)
+	end
+	h.racine.CFrame = h.sol * CFrame.new(ici.X, ici.Y + h.haut, ici.Z) * CFrame.Angles(0, h.cap, 0)
+	if bulle then bulle.Enabled = h.u > 2.5 end -- rien ne dépasse quand il est dans la maison
+	if not marche and h.u > 1 and not h.salue then
+		h.salue = true
+		h.geste = t + 6
+		if scene == "arrive" then geste(h, SALUT) elseif scene == "fini" then geste(h, if h.m:GetAttribute("ravi") then BRAVO else SALUT) end
+	elseif not marche and h.salue and (scene == "arrive" or scene == "fini") and t > h.geste then -- il attend : il montre sa voiture ; à la fin, il fête ça
+		h.geste = t + 6
+		geste(h, if scene == "arrive" then MONTRE elseif h.m:GetAttribute("ravi") then BRAVO else SALUT)
+	end
+end
+
+---------------------------------------------------------------
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 local prochaineVerif, premier = 0, os.clock()
@@ -12300,6 +12697,7 @@ RunService.Heartbeat:Connect(function(dt)
 		prochaineVerif = t + 0.5
 		relireLavages()
 		trierVitrines(ici)
+		trierClients()
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -12330,6 +12728,9 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	for _, h in clients do
+		if h.patron == Players.LocalPlayer.UserId or (h.sol.Position - ici).Magnitude < VUE then animerClient(h, dt, t) end
+	end
 	if rue.base then tournerVitrines(t) end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end

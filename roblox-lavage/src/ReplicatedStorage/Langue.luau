@@ -130,6 +130,12 @@ L.MOTS = {
 	["Améliorer mon matériel"] = "Upgrade my gear", ["Établi"] = "Workbench", ["Choisir un client"] = "Choose a client", ["Ordinateur"] = "Computer", ["CLIENTS"] = "CLIENTS", ["3 demandes"] = "3 requests",
 	["MA\nMAISON"] = "MY\nHOUSE", ["Agrandir ma maison"] = "Upgrade my house", ["Maison"] = "House", ["MON\nCAMION"] = "MY\nTRUCK", ["Améliorer mon camion"] = "Upgrade my truck", ["Parler"] = "Talk", ["Client"] = "Client",
 	-- le guide des premières minutes et la sauvegarde
+	["Bonjour ! C'est pour ma voiture."] = "Hello! It's for my car.",
+	["À tout à l'heure !"] = "See you later!",
+	["Merci !"] = "Thank you!",
+	["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = "Your goal: wash cars, earn cash and upgrade your house!",
+	["Suis les flèches jaunes et touche « Parler »"] = "Follow the yellow arrows and tap “Talk”",
+	["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = "Follow the yellow arrows and press T to talk to your client",
 	["Bienvenue ! Appuie sur T pour trouver ta première voiture"] = "Welcome! Press T to find your first car", ["Bienvenue ! Touche « Clients » pour trouver ta première voiture"] = "Welcome! Tap “Clients” to find your first car",
 	["Choisis une voiture, puis clique sur « J'y vais ! »"] = "Pick a car, then press “Let's go!”", ["Va voir ton client et appuie sur T pour lui parler"] = "Go to your client and press T to talk", ["Va voir ton client et touche « Parler »"] = "Go to your client and tap “Talk”",
 	["Vise la voiture et garde le clic gauche appuyé"] = "Aim at the car and hold left click", ["Vise la voiture et garde le doigt sur LAVER"] = "Aim at the car and hold WASH",

@@ -18,7 +18,7 @@ local O = require(ReplicatedStorage:WaitForChild("Objets"))
 local I = require(ReplicatedStorage:WaitForChild("Images"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 task.spawn(require(ReplicatedStorage:WaitForChild("Matiere")).preparer) -- les formes de la mousse et de la boue
-Ecran.final = require(ReplicatedStorage:WaitForChild("Final"))
+Ecran.final, Ecran.trajet = require(ReplicatedStorage:WaitForChild("Final")), require(ReplicatedStorage:WaitForChild("Trajet"))
 local evEtat = ReplicatedStorage:WaitForChild("Etat")
 local evOutil = ReplicatedStorage:WaitForChild("Outil")
 local evAction = ReplicatedStorage:WaitForChild("Action")
@@ -184,6 +184,7 @@ local function bouton(parent, ancre, position, taille, contenu, police, couleur,
 	b.MouseEnter:Connect(function() animer(taille0, 0.15, { Scale = 1.05 }) end)
 	b.MouseLeave:Connect(function() animer(taille0, 0.15, { Scale = 1 }) end)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5, 1.3)
 		action()
 	end)
@@ -385,7 +386,7 @@ for i = 1, 3 do
 	texte(carte.vip, 36, 0, 80, 32, "VIP x" .. C.VIP.paye, 17, FOND)
 	carte.rare = cadre(c, HAUT_GAUCHE, UDim2.fromOffset(174, 18), UDim2.fromOffset(158, 32), OR, 10)
 	carte.tRare = texte(carte.rare, 0, 0, 158, 32, "", 16, FOND)
-	bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
+	carte.partir = bouton(c, HAUT, UDim2.new(0.5, 0, 0, 388), UDim2.fromOffset(318, 58), "J'y vais !", 25, VERT, function()
 		montrer(nil)
 		evAction:FireServer("accepter", i, formuleChoisie)
 	end)
@@ -447,6 +448,7 @@ for i, article in C.Boutique do
 		ligne.points[k] = cadre(tuile, HAUT_GAUCHE, UDim2.fromOffset(11 + (k - 1) * large, 139), UDim2.fromOffset(large - 4, 8), GRIS, 4)
 	end
 	tuile.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5, 1.3)
 		choisir(article.cle)
 	end)
@@ -588,8 +590,9 @@ local noir = cadre(gui, HAUT_GAUCHE, UDim2.fromOffset(-200, -100), UDim2.new(1, 
 noir.ZIndex = 50
 noir.Interactable = false
 local tTrajet = texte(noir, 0, 0, 900, 140, "", 40)
-tTrajet.AnchorPoint, tTrajet.Position = CENTRE, UDim2.fromScale(0.5, 0.5)
+tTrajet.AnchorPoint, tTrajet.Position = CENTRE, UDim2.fromScale(0.5, 0.76) -- sous le camion
 tTrajet.TextTransparency = 1
+contour(tTrajet, FOND, 3, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 
 ---------------------------------------------------------------
 -- L'OUTIL EN MAIN (visible seulement par le joueur)
@@ -826,7 +829,7 @@ end
 -- METTRE L'ÉCRAN À JOUR
 ---------------------------------------------------------------
 local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte },
-	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau }, tactile)
+	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau, laver = bLaver, partir = cartes[1].partir }, tactile)
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
 function Ecran.disposer()
@@ -1513,12 +1516,17 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	if etat.phase == "trajet" and phaseAvant ~= "trajet" then
 		ouvert = nil
 		tTrajet.Text = "En route...\n" .. etat.destination
-		animer(noir, 0.4, { BackgroundTransparency = 0 })
+		noir.BackgroundTransparency = 0
 		animer(tTrajet, 0.4, { TextTransparency = 0 })
-		son("demarrage", 0.5)
+		-- La scène du camion ; si elle ne peut pas se faire, l'écran reste noir comme avant
+		local ok, erreur = pcall(Ecran.trajet.jouer, { camion = workspace.Bases:FindFirstChild("Camion" .. joueur.UserId), portes = etat.destination ~= "Ma base", lieu = etat.destination, son = son })
+		if ok then animer(noir, 0.3, { BackgroundTransparency = 1 }) else warn("Trajet simple : " .. tostring(erreur)) end
 	elseif etat.phase ~= "trajet" and phaseAvant == "trajet" then
+		Ecran.trajet.arreter()
+		camera.CameraType = Enum.CameraType.Custom
+		noir.BackgroundTransparency = 0
 		animer(noir, 0.6, { BackgroundTransparency = 1 })
-		animer(tTrajet, 0.3, { TextTransparency = 1 })
+		tTrajet.Text = "" -- le texte et son contour disparaissent ensemble
 	end
 	if etat.phase == "travail" and phaseAvant == "travail" then
 		if etat.etape ~= avant.etape then
@@ -1702,12 +1710,15 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
 	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
-	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t)
+	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t, etat, ouvert)
 	if survol and not survol:IsDescendantOf(workspace) then viser(nil) end -- le camion vient d'être refait
 	local actif = travail and appuie and not survol and not attente
 
 	-- Fin du lavage : la caméra tourne autour de la voiture propre
-	if etat and etat.phase == "resultat" then
+	if Ecran.trajet.en then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = Ecran.trajet.image(dt)
+	elseif etat and etat.phase == "resultat" then
 		local _, vehicule = voitureActuelle()
 		local vue = Ecran.final.image(dt)
 		if vue then

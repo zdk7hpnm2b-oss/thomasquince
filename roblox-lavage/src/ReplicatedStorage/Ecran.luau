@@ -66,15 +66,79 @@ function E.carte(b, y)
 	ranger(b, 6, 4, 40, 54, 0, 154, 48)
 end
 
--- Panneau plus haut que l'écran du téléphone : on le fait glisser au doigt
+-- GLISSER UN PANNEAU AU DOIGT : on peut poser le doigt n'importe où, même sur une image ou un bouton.
+-- Tant qu'on glisse, les boutons ne réagissent pas (E.glisse) : on n'achète rien par erreur.
+E.glisse = false
+local panneaux, doigt, elan = {}, nil, nil
+local function defiler(p, y)
+	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
+end
+UserInputService.InputBegan:Connect(function(i)
+	if i.UserInputType ~= Enum.UserInputType.Touch or doigt then return end
+	for p, d in panneaux do
+		local coin, taille = p.AbsolutePosition, p.AbsoluteSize
+		local x, y = i.Position.X - coin.X, i.Position.Y - coin.Y
+		if d.max > 0 and p.Visible and x >= 0 and y >= 0 and x <= taille.X and y <= taille.Y then
+			doigt, elan = { i = i, p = p, y = i.Position.Y, depart = p.CanvasPosition.Y, dernier = i.Position.Y, t = os.clock(), v = 0 }, nil
+			return
+		end
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if not doigt or i ~= doigt.i then return end
+	local y, t = i.Position.Y, os.clock()
+	if not E.glisse then
+		if math.abs(y - doigt.y) < 8 then return end -- un simple appui bouge toujours un peu
+		E.glisse, doigt.p.Interactable = true, false
+	end
+	if t > doigt.t then
+		doigt.v = doigt.v * 0.5 + (doigt.dernier - y) / (t - doigt.t) * 0.5
+		doigt.dernier, doigt.t = y, t
+	end
+	defiler(doigt.p, doigt.depart + doigt.y - y)
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if not doigt or i ~= doigt.i then return end
+	local p = doigt.p
+	if E.glisse then
+		if os.clock() - doigt.t < 0.1 then elan = { p = p, v = math.clamp(doigt.v, -3000, 3000) } end
+		task.delay(0.08, function() E.glisse, p.Interactable = false, true end)
+	end
+	doigt = nil
+end)
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+	if not elan then return end
+	if not elan.p.Visible or math.abs(elan.v) < 20 then elan = nil return end
+	defiler(elan.p, elan.p.CanvasPosition.Y + elan.v * dt) -- le panneau continue sur sa lancée, puis ralentit
+	elan.v *= math.exp(-4 * dt)
+end)
+local function placerBarre(p)
+	local d = panneaux[p]
+	d.barre.Visible = d.max > 0
+	d.barre.Size = UDim2.fromOffset(8, math.max(40, d.h * d.h / d.total - 16))
+	local place = p.CanvasPosition.Y / E.echelle
+	d.barre.Position = UDim2.new(1, -12, 0, place + 8 + (d.h - 16 - d.barre.Size.Y.Offset) * (if d.max > 0 then math.clamp(place / d.max, 0, 1) else 0))
+end
+
+-- Panneau plus haut que l'écran du téléphone : on le fait glisser
 function E.panneau(p, hauteur)
 	local largeur = p.Size.X.Offset
 	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
 	p.Size = UDim2.fromOffset(largeur, h)
 	if E.tactile then
 		p.CanvasSize = UDim2.fromScale(0, hauteur / h)
-		p.ScrollingEnabled = h < hauteur
-		p.ScrollBarThickness = if h < hauteur then 8 else 0
+		p.ScrollingEnabled, p.ScrollBarThickness = false, 0 -- le glissement et la barre sont faits ici (plus haut)
+		if not panneaux[p] then
+			local barre, coin = Instance.new("Frame"), Instance.new("UICorner")
+			barre.Name, barre.BackgroundColor3, barre.BorderSizePixel, barre.ZIndex = "Barre", Color3.fromRGB(168, 184, 212), 0, 10
+			coin.CornerRadius, coin.Parent, barre.Parent = UDim.new(0, 4), barre, p
+			panneaux[p] = { barre = barre }
+			p:GetPropertyChangedSignal("CanvasPosition"):Connect(function() placerBarre(p) end)
+		end
+		local d = panneaux[p]
+		d.max, d.h, d.total = math.max(0, hauteur - h), h, hauteur
+		if p.CanvasPosition.Y > d.max * E.echelle then defiler(p, 0) end
+		placerBarre(p)
 	end
 	if E.tel then
 		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)
@@ -82,7 +146,7 @@ function E.panneau(p, hauteur)
 end
 function E.nouveauPanneau()
 	local p = Instance.new(if E.tactile then "ScrollingFrame" else "Frame")
-	if E.tactile then p.ScrollingDirection, p.ScrollBarImageColor3 = Enum.ScrollingDirection.Y, Color3.fromRGB(168, 184, 212) end
+	if E.tactile then p.ScrollingDirection = Enum.ScrollingDirection.Y end
 	return p
 end
 -- La croix reste en haut du panneau, même quand on le fait glisser

@@ -18,12 +18,13 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.Color = couleur
 	-- Sur une petite pièce (rebord, encadrement, marche), le grain de la pierre fait une bouillie floue : on la laisse lisse
 	if GRAINS[matiere] and taille.X + taille.Y + taille.Z - math.max(taille.X, taille.Y, taille.Z) - math.min(taille.X, taille.Y, taille.Z) < 1.5 then matiere = Enum.Material.SmoothPlastic end
+	if matiere == Enum.Material.LeafyGrass and forme == "Ball" then matiere = Enum.Material.SmoothPlastic end -- feuillages unis et nets
 	p.Material = matiere or Enum.Material.Plastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Anchored = true
 	p.CanTouch = false
-	p.CastShadow = taille.X * taille.Y * taille.Z > 2 -- les petits détails ne font pas d'ombre : jeu plus fluide
+	p.CastShadow = taille.X * taille.Y * taille.Z > 8 -- les petits détails ne font pas d'ombre : jeu plus fluide
 	p.Parent = parent
 	return p
 end

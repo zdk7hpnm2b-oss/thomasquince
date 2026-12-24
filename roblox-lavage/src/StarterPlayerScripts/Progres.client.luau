@@ -73,6 +73,7 @@ end
 local function bouton(parent, x, y, l, h, contenu, taille, couleur, action)
 	local b = ecrire(finir(Instance.new("TextButton"), parent, x, y, l, h, couleur, 14), contenu, taille)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5)
 		action()
 	end)
@@ -418,6 +419,7 @@ local function montrerOptions()
 	end
 	bLeger.Text, bLeger.BackgroundColor3 = if options.leger then "Activé" else "Désactivé", if options.leger then VERT else GRIS
 end
+texte(pages.options, 28, 410, 944, 30, "Car Wash  •  Version " .. C.VERSION, 18, DOUX, NORMAL, true)
 -- Le jeu rame et le joueur n'a jamais choisi : on allège tout seul
 do
 	local images, depuis, lent = 0, os.clock(), 0

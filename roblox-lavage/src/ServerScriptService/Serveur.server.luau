@@ -48,7 +48,7 @@ Lighting.GeographicLatitude = 38
 Lighting.Brightness = 2.6
 Lighting.Ambient = Color3.fromRGB(44, 47, 54)
 Lighting.OutdoorAmbient = Color3.fromRGB(108, 111, 118)
-Lighting.EnvironmentDiffuseScale = 1
+Lighting.EnvironmentDiffuseScale = 0.6
 Lighting.EnvironmentSpecularScale = 1
 Lighting.ShadowSoftness = 0.05
 Lighting.ExposureCompensation = 0
@@ -661,7 +661,7 @@ local function commencer(joueur, offre, formule)
 	d.dernierLieu = offre.lieu
 	envoyer(joueur)
 	precharger(joueur, d.terrain.sols[offre.lieu].Position)
-	local arrivee = os.clock() + 1.8
+	local arrivee = os.clock() + 2.9 -- le temps de la petite scène du camion
 	task.wait(0.5) -- l'écran devient noir
 	A.attendre(v.style, 8)
 	if donnees[joueur] ~= d then return end
@@ -670,7 +670,7 @@ local function commencer(joueur, offre, formule)
 
 	local dossier = dossierDe(joueur, Instance.new("Model"))
 	dossier.Name = tostring(joueur.UserId)
-	local bulle, jouer, parler = D.chezClient(dossier, q, d.terrain.sol, offre.lieu, offre.graine)
+	local bulle, client, parler = D.chezClient(dossier, q, d.terrain.sol, offre.lieu, offre.graine)
 	local lavable = Instance.new("Folder")
 	lavable.Name = "Lavable"
 	lavable.Parent = dossier
@@ -696,12 +696,12 @@ local function commencer(joueur, offre, formule)
 	d.dossier = dossier
 	d.terrain.vide.Parent = nil
 	dossier.Parent = chantiers
-	bulle.Text = "Bonjour ! Venez me voir une minute."
+	bulle.Text = "Bonjour ! C'est pour ma voiture."
 	d.lieu = "client"
 	d.offres, d.resultat = nil, nil
 	d.chantier = {
 		offre = offre, voiture = v, salete = offre.salete, plaques = L.points(v.style, sol), jantes = L.roues(v.style, sol), lavable = lavable, publie = {}, bulle = bulle,
-		forme = Formes[v.style], sol = sol, jouer = jouer, peinture = peinture, couleur = couleur, cire = d.niveaux.cire + (if rare then rare.eclat else 0),
+		forme = Formes[v.style], sol = sol, client = client, peinture = peinture, couleur = couleur, cire = d.niveaux.cire + (if rare then rare.eclat else 0),
 	}
 	local ch = d.chantier
 	ch.demandes, ch.parler, ch.debut = demandes, parler, os.clock()
@@ -739,7 +739,7 @@ local function commencer(joueur, offre, formule)
 	ch.debut = os.clock()
 	parler.Enabled = true
 	envoyer(joueur)
-	if jouer then jouer(507770239, false) end -- le client dit bonjour
+	if client then client:SetAttribute("scene", "arrive") end -- le client sort de chez lui
 end
 
 local function rentrer(joueur)
@@ -756,7 +756,7 @@ local function rentrer(joueur)
 	if d.vitrine ~= C.QuartierDebloque(d.niveau) then construireBase(joueur) end -- une nouvelle voiture sur le podium
 	garerCamion(joueur)
 	deplacer(joueur, placeDuJoueur(d))
-	task.wait(0.9)
+	task.wait(1.5)
 	if donnees[joueur] ~= d then return end
 	d.phase = "libre"
 	proposer(d)
@@ -814,9 +814,12 @@ local function terminer(joueur)
 	compter(joueur, if d.lavages == 1 then 5 else 6)
 	d.totalEtoiles += etoiles
 	local apres = C.QuartierDebloque(d.niveau)
-	ch.bulle.Text = reaction
+	ch.bulle.Text = if etoiles >= 3 and not string.find(reaction, "erci") then "Merci !  •  " .. reaction else reaction
 	ch.parler.Enabled = false
-	if ch.jouer and etoiles >= 4 then ch.jouer(507770677, false) end
+	if ch.client then -- il ressort de chez lui
+		ch.client:SetAttribute("ravi", etoiles >= 4)
+		ch.client:SetAttribute("scene", "fini")
+	end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
 		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
@@ -1012,8 +1015,9 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		end
 	elseif action == "parler" then
 		local ch, perso = d.chantier, joueur.Character
-		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 22 then
+		if d.phase == "travail" and perso and not ch.parle and (perso:GetPivot().Position - ch.parler.Parent.Position).Magnitude < 40 then
 			ch.parle = true
+			if ch.client then ch.client:SetAttribute("scene", "parle") end
 			ch.bulle.Text = if ch.interieur then "Tenez, voici les clés !" else "Merci de m'écouter !"
 			compter(joueur, 3)
 			envoyer(joueur)

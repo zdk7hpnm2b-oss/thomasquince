@@ -22,7 +22,7 @@ data = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http
         'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">'
         # Éclairage « Future » (ombres et reflets réalistes) : ne se règle pas par script
         + ('<Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="%s"><Properties><string name="Name">Lighting</string>'
-           '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item>') % r()
+           '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool></Properties></Item>') % r()
         # Matières modernes de Roblox (cuir, tissu, métal, brique... en relief) : ne se règle pas par script non plus
         + '<Item class="MaterialService" referent="%s"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item>' % r()
         + item("ReplicatedStorage", mods) + item("ServerScriptService", srv)

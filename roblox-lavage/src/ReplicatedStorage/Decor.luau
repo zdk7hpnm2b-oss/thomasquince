@@ -37,7 +37,7 @@ local function surface(part, face, ligne)
 	g.Face = face
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	local largeur = if face == Enum.NormalId.Left or face == Enum.NormalId.Right then part.Size.Z else part.Size.X
-	g.PixelsPerStud = if ligne then math.clamp(math.min(96 / ligne, 1900 / largeur), 10, 150) else 50
+	g.PixelsPerStud = if ligne then math.clamp(math.min(72 / ligne, 1900 / largeur), 10, 150) else 50
 	g.Parent = part
 	return g
 end
@@ -178,6 +178,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	choix = choix or { mousse = niveaux.mousse, buse = C.BUSE_DEPART, peinture = 1 }
 	local dossier = Instance.new("Model")
 	dossier.Name = "Camion"
+	dossier:SetAttribute("place", cf) -- pour la petite scène du trajet (Trajet.luau)
 	local n = niveaux.camion
 	local corps, bande = C.RGB(C.Peintures[choix.peinture].couleur or C.CouleurCamion[n]), C.RGB(C.CouleurBande[n])
 	if n == 1 then bande = rgb(24, 120, 220) end -- le premier camion : blanc et bleu
@@ -558,9 +559,7 @@ function D.personnage(parent, cf, riche)
 	m.Name = "Client"
 	m:PivotTo(cf * CFrame.new(0, m:GetAttribute("haut"), 0))
 	m.Parent = parent
-	local function jouer(id, boucle) P.jouer(m, id, boucle) end
-	jouer(507766388, true)
-	return m:FindFirstChild("Head"), jouer
+	return m:FindFirstChild("Head"), m
 end
 
 ---------------------------------------------------------------
@@ -646,7 +645,12 @@ function D.chezClient(parent, q, sol, lieu, graine)
 
 	-- Le client et sa bulle
 	local place = sol * CFrame.lookAt(Vector3.new(13.6, 0.2, 5), Vector3.new(8, 0.2, 12)) -- près de l'arrivée du laveur
-	local tete, jouer = D.personnage(parent, place, q.niveau >= 10)
+	local tete, client = D.personnage(parent, place, q.niveau >= 10)
+	if client then -- il sort de chez lui, vient voir le laveur, rentre, puis revient dire merci : tout est animé dans Vie.client
+		client:SetAttribute("place", place)
+		client:SetAttribute("sol", sol)
+		client:SetAttribute("porte", Vector3.new(if h.villa then h.l / 2 - 14 else h.l - 21.5, 0.6, -22))
+	end
 	if not tete then
 		tete = bloc(parent, Vector3.new(1.2, 1.2, 1.2), place * CFrame.new(0, 4.6, 0), rgb(224, 172, 132))
 		bloc(parent, Vector3.new(2, 4, 1), place * CFrame.new(0, 2, 0), rgb(50, 80, 130))
@@ -679,7 +683,7 @@ function D.chezClient(parent, q, sol, lieu, graine)
 	parler.KeyboardKeyCode, parler.GamepadKeyCode = Enum.KeyCode.T, Enum.KeyCode.DPadUp
 	parler.Enabled = false -- ouvert quand le laveur est arrivé
 	parler.Parent = tete
-	return texte, jouer, parler
+	return texte, client, parler
 end
 
 ---------------------------------------------------------------

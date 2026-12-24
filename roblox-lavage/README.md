@@ -83,6 +83,7 @@ Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et
 - **Coup de main** : aller chez un joueur qui travaille et avancer son lavage. Réglages : `C.AIDE`.
 - **Options** : volumes, vitesse de la caméra, graphismes légers.
 - **Badges** : crée-les sur create.roblox.com, puis colle les numéros dans `C.BADGES`.
+- **Le trajet** : `Trajet.luau`, la petite scène du camion (les portes se ferment, il roule, on arrive). **Le client** sort de chez lui, rentre et revient dire merci : `Vie.client.luau`. **Les flèches** des 3 premières voitures : `Guide.luau`.
 - **Le final** avant/après de chaque lavage : `Final.luau`. Mousse et boue en 3D : `Matiere.luau` (même autorisation « Mesh / Image APIs » que les icônes ; sans elle, formes simples).
 
 ## 📱 Le téléphone

@@ -16,7 +16,7 @@ function G.conseil(etat, ouvert, tactile, dedans)
 		end
 		if not premiere or not etat.client then return nil end
 		if not etat.client.parle and etat.rang == 1 and etat.progression < 0.35 then
-			return if tactile then "Va voir ton client et touche « Parler »" else "Va voir ton client et appuie sur T pour lui parler"
+			return if tactile then "Suis les flèches jaunes et touche « Parler »" else "Suis les flèches jaunes et appuie sur T pour parler à ton client"
 		end
 		local p = etat.progression
 		if p >= C.PASSER_DES then
@@ -24,7 +24,7 @@ function G.conseil(etat, ouvert, tactile, dedans)
 			return "Continue jusqu'à 100 % : c'est comme ça qu'on gagne 5 étoiles !"
 		end
 		if etat.rang == 1 and p < 0.12 then
-			return if tactile then "Vise la voiture et garde le doigt sur LAVER" else "Vise la voiture et garde le clic gauche appuyé"
+			return if tactile then "Vise la voiture et garde le doigt sur LAVER" else "Vise la voiture et garde le clic gauche appuyé", "laver"
 		elseif dedans then
 			return if tactile then "Glisse ton doigt pour regarder partout, devant et derrière" else "Bouge la souris pour regarder partout, devant et derrière"
 		elseif etat.rang == 1 and etat.etape ~= 3 and p < 0.35 then
@@ -35,7 +35,9 @@ function G.conseil(etat, ouvert, tactile, dedans)
 		return nil
 	end
 	if premiere then
-		if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »" end
+		if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »", "partir" end
+		if not G.debut then G.debut = os.clock() end
+		if os.clock() - G.debut < 5 then return "Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !" end
 		return if tactile then "Bienvenue ! Touche « Clients » pour trouver ta première voiture" else "Bienvenue ! Appuie sur T pour trouver ta première voiture", "clients"
 	end
 	-- Après les premières voitures : le cadeau, puis le premier achat
@@ -69,11 +71,14 @@ function G.creer(gui, outils, boutons, tactile)
 	bulle.Visible, bulle.Interactable, bulle.ZIndex = false, false, 20
 	outils.contour(bulle, OR, 2.5, 0)
 	local texte = outils.texte(bulle, 20, 0, 600, 60, "", 22, Color3.new(1, 1, 1))
-	local halos = {}
+	local halos, mains = {}, {}
 	for nom, b in boutons do
 		local tour = outils.cadre(b, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, 12, 1, 12), OR, 20, 1)
 		tour.Interactable = false
 		halos[nom] = outils.contour(tour, OR, 5, 1)
+		local main = outils.texte(tour, 0, 0, 64, 64, "", 46, Color3.new(1, 1, 1)) -- la main qui montre le bouton
+		main.AnchorPoint, main.ZIndex, main.Visible = Vector2.new(0.5, 0.5), 12, false
+		mains[nom] = { main = main, b = b }
 	end
 	local bandeau = outils.cadre(gui, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(700, 46), ROUGE, 14, 0.05)
 	bandeau.Name = "Sauvegarde"
@@ -118,7 +123,51 @@ function G.creer(gui, outils, boutons, tactile)
 		bandeau.Position, bandeau.Size = UDim2.new(0.5, 0, 0, sous + 96), UDim2.fromOffset(500, 56)
 		message.Size, message.TextSize = UDim2.fromOffset(472, 56), 16
 	end
-	function guide.montrer(oui, kit, t)
+	-- Les flèches jaunes par terre : elles avancent du joueur jusqu'à l'endroit où aller
+	local chemin, bras = Instance.new("Folder"), {}
+	chemin.Name = "Fleches"
+	for i = 1, 16 do
+		local p = Instance.new("Part")
+		p.Size, p.Color, p.Material = Vector3.new(0.5, 0.1, 1.7), OR, Enum.Material.Neon
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = chemin
+		bras[i] = p
+	end
+	local function tracer(cible3D, y, t)
+		local perso = joueur.Character
+		local d = perso and cible3D and (cible3D - perso:GetPivot().Position) * Vector3.new(1, 0, 1)
+		if not d or d.Magnitude < 7 then
+			chemin.Parent = nil
+			return
+		end
+		local ici = perso:GetPivot().Position
+		local base = CFrame.lookAt(Vector3.new(ici.X, y, ici.Z), Vector3.new(cible3D.X, y, cible3D.Z))
+		for i = 1, 8 do
+			local loin = 2.5 + (i - 1) * 3.2 + t * 5 % 3.2
+			local montre = loin < d.Magnitude - 3
+			for s = 0, 1 do
+				local p = bras[i * 2 - s]
+				p.Transparency = if montre then 0 else 1
+				p.CFrame = base * CFrame.new((s - 0.5) * 1.1, 0, -loin) * CFrame.Angles(0, (s - 0.5) * math.rad(90), 0)
+			end
+		end
+		chemin.Parent = workspace
+	end
+	-- Pendant les 3 premières voitures : vers le client, puis vers la voiture
+	local function ouAller(etat, ouvert)
+		if not etat or etat.phase ~= "travail" or ouvert or etat.lavages > 2 or etat.rang ~= 1 or not etat.client then return nil end
+		local chantier = workspace.Chantiers:FindFirstChild(tostring(joueur.UserId))
+		local lavable = chantier and chantier:FindFirstChild("Lavable")
+		local sol = lavable and lavable:GetAttribute("sol")
+		if not sol then return nil end
+		if not etat.client.parle then
+			local client = chantier:FindFirstChild("Client")
+			local racine = client and client:FindFirstChild("HumanoidRootPart")
+			return racine and racine.Position, sol.Position.Y + 0.15
+		end
+		return if etat.progression < 0.05 and not C.Dedans(etat.etape) then sol.Position else nil, sol.Position.Y + 0.15
+	end
+	function guide.montrer(oui, kit, t, etat, ouvert)
 		local objet
 		if oui then
 			local id = tostring(joueur.UserId)
@@ -126,6 +175,14 @@ function G.creer(gui, outils, boutons, tactile)
 			local chantier = kit and workspace.Chantiers:FindFirstChild(id)
 			local lavable = chantier and chantier:FindFirstChild("Lavable")
 			objet = if kit then lavable and lavable:FindFirstChild("Vehicule") else camion and camion:FindFirstChild("Kit")
+		end
+		if objet then
+			local lieu = objet:GetPivot().Position
+			local perso = joueur.Character
+			tracer(lieu, if perso then perso:GetPivot().Position.Y - 2.8 else lieu.Y, t)
+		else
+			local lieu, y = ouAller(etat, ouvert)
+			tracer(lieu, y, t)
 		end
 		fleche.Enabled = objet ~= nil and objet ~= false
 		if fleche.Enabled then
@@ -140,7 +197,16 @@ function G.creer(gui, outils, boutons, tactile)
 			bulle.Position = if telephone then UDim2.new(0.5, 10, 0, telephone + 20 + saut * 0.4) else UDim2.new(0.5, 0, 1, -18 - saut)
 		end
 		for nom, h in halos do
-			h.Transparency = if nom == cible and bulle.Visible then 0.45 + 0.45 * math.sin(t * 6) else 1
+			local oui = nom == cible
+			h.Transparency = if oui then 0.45 + 0.45 * math.sin(t * 6) else 1
+			local m = mains[nom]
+			m.main.Visible = oui
+			if oui then
+				local aDroite = m.b.AbsolutePosition.X > workspace.CurrentCamera.ViewportSize.X / 2 -- bouton à droite de l'écran : la main vient de la gauche
+				local ecart = (if m.b.Size.X.Offset > 300 then -34 else 34) + 8 * math.sin(t * 7)
+				m.main.Text = if aDroite then "👉" else "👈"
+				m.main.Position = if aDroite then UDim2.new(0, -ecart, 0.5, 0) else UDim2.new(1, ecart, 0.5, 0)
+			end
 		end
 		if guide.studio and bandeau.Visible and t - guide.debut > 15 then bandeau.Visible = false end
 	end

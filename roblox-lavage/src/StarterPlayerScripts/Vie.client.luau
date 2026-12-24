@@ -466,6 +466,79 @@ local function tournerVitrines(t)
 end
 
 ---------------------------------------------------------------
+-- LES CLIENTS : ils sortent de chez eux, viennent voir le laveur, rentrent, et reviennent dire merci à la fin
+---------------------------------------------------------------
+local clients = {} -- modèle -> son état
+local function trierClients()
+	for m in clients do
+		if not m:IsDescendantOf(workspace) then clients[m] = nil end
+	end
+	for _, chantier in chantiers:GetChildren() do
+		local m = chantier:FindFirstChild("Client")
+		local racine, tete = m and m:FindFirstChild("HumanoidRootPart"), m and m:FindFirstChild("Head")
+		local sol, porte, place = m and m:GetAttribute("sol"), m and m:GetAttribute("porte"), m and m:GetAttribute("place")
+		if racine and tete and place and not clients[m] then
+			local fin = sol:PointToObjectSpace(place.Position)
+			local points = { porte, Vector3.new(porte.X, 0.6, -17.5), Vector3.new(porte.X, 0.2, -14), Vector3.new(fin.X, 0.2, -11.5), fin }
+			local route, total = {}, 0
+			for i = 1, #points - 1 do
+				local d = (points[i + 1] - points[i]).Magnitude
+				route[i] = { a = points[i], b = points[i + 1], debut = total, d = d }
+				total += d
+			end
+			clients[m] = { m = m, racine = racine, haut = m:GetAttribute("haut"), pistes = {}, sol = sol, route = route, total = total, u = 0, cap = 0, patron = tonumber(chantier.Name) }
+		end
+	end
+end
+local function animerClient(h, dt, t)
+	local scene = h.m:GetAttribute("scene")
+	local bulle, parler = h.m:FindFirstChild("Bulle", true), h.m:FindFirstChild("Parler", true)
+	if scene ~= h.scene then
+		h.scene, h.depuis, h.part, h.salue = scene, t, nil, false
+	end
+	local but = if scene == "arrive" or scene == "parle" or scene == "fini" then h.total else 0
+	if scene == "parle" then
+		-- Il écoute jusqu'à la fin du dialogue, dit au revoir, puis rentre
+		local moi = Players.LocalPlayer
+		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Panneau") == "dialogue" else t - h.depuis < 5
+		if not h.part and not occupe and t - h.depuis > 1 then
+			h.part = t + 1.3
+			geste(h, SALUT)
+			if bulle then bulle:FindFirstChildOfClass("TextLabel").Text = "À tout à l'heure !" end
+		end
+		if h.part and t > h.part then but = 0 end
+		if h.part and parler and parler.Enabled then parler.Enabled = false end -- on ne parle pas à travers la porte
+	end
+	local avance = math.clamp(but - h.u, -7 * dt, (if scene == "fini" then 11 else 9) * dt)
+	h.u += avance
+	local marche = math.abs(avance) > 1e-4
+	pose(h, if marche then MARCHE else REPOS, if marche then 1.5 else 1)
+	local pas = h.route[#h.route]
+	for _, r in h.route do
+		if h.u <= r.debut + r.d then pas = r break end
+	end
+	local ici = pas.a:Lerp(pas.b, math.clamp((h.u - pas.debut) / pas.d, 0, 1))
+	local vers = if avance < 0 then pas.a - pas.b else pas.b - pas.a
+	local patron = Players:GetPlayerByUserId(h.patron or 0)
+	local perso = patron and patron.Character
+	if not marche and perso then vers = h.sol:PointToObjectSpace(perso:GetPivot().Position) - ici end -- arrêté : il regarde le laveur
+	if vers.X * vers.X + vers.Z * vers.Z > 0.01 then
+		local ecart = (math.atan2(-vers.X, -vers.Z) - h.cap + math.pi) % (2 * math.pi) - math.pi
+		h.cap += ecart * math.min(1, dt * 8)
+	end
+	h.racine.CFrame = h.sol * CFrame.new(ici.X, ici.Y + h.haut, ici.Z) * CFrame.Angles(0, h.cap, 0)
+	if bulle then bulle.Enabled = h.u > 2.5 end -- rien ne dépasse quand il est dans la maison
+	if not marche and h.u > 1 and not h.salue then
+		h.salue = true
+		h.geste = t + 6
+		if scene == "arrive" then geste(h, SALUT) elseif scene == "fini" then geste(h, if h.m:GetAttribute("ravi") then BRAVO else SALUT) end
+	elseif not marche and h.salue and (scene == "arrive" or scene == "fini") and t > h.geste then -- il attend : il montre sa voiture ; à la fin, il fête ça
+		h.geste = t + 6
+		geste(h, if scene == "arrive" then MONTRE elseif h.m:GetAttribute("ravi") then BRAVO else SALUT)
+	end
+end
+
+---------------------------------------------------------------
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 local prochaineVerif, premier = 0, os.clock()
@@ -477,6 +550,7 @@ RunService.Heartbeat:Connect(function(dt)
 		prochaineVerif = t + 0.5
 		relireLavages()
 		trierVitrines(ici)
+		trierClients()
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -507,6 +581,9 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	for _, h in clients do
+		if h.patron == Players.LocalPlayer.UserId or (h.sol.Position - ici).Magnitude < VUE then animerClient(h, dt, t) end
+	end
 	if rue.base then tournerVitrines(t) end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end

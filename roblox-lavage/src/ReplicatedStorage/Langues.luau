@@ -3,6 +3,12 @@
 return {
 	codes = { es = 1, pt = 2, de = 3, it = 4 },
 	mots = {
+		["Bonjour ! C'est pour ma voiture."] = { "¡Hola! Es para mi coche.", "Olá! É para o meu carro.", "Hallo! Es geht um mein Auto.", "Salve! È per la mia auto." },
+		["À tout à l'heure !"] = { "¡Hasta luego!", "Até já!", "Bis gleich!", "A dopo!" },
+		["Merci !"] = { "¡Gracias!", "Obrigado!", "Danke!", "Grazie!" },
+		["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = { "Tu objetivo: ¡lava coches, gana dinero y amplía tu casa!", "Seu objetivo: lave carros, ganhe dinheiro e amplie sua casa!", "Dein Ziel: Wasche Autos, verdiene Geld und bau dein Haus aus!", "Il tuo obiettivo: lava auto, guadagna soldi e ingrandisci la casa!" },
+		["Suis les flèches jaunes et touche « Parler »"] = { "Sigue las flechas amarillas y toca «Hablar»", "Siga as setas amarelas e toque em “Conversar”", "Folge den gelben Pfeilen und tippe auf „Reden“", "Segui le frecce gialle e tocca «Parla»" },
+		["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = { "Sigue las flechas amarillas y pulsa T para hablar con tu cliente", "Siga as setas amarelas e aperte T para falar com o cliente", "Folge den gelben Pfeilen und drück T, um mit deinem Kunden zu reden", "Segui le frecce gialle e premi T per parlare con il cliente" },
 		["Quitter"] = { "Salir", "Sair", "Verlassen", "Esci" },
 		["Place"] = { "Asiento", "Banco", "Sitz", "Posto" },
 		["Sortir"] = { "Bajar", "Sair", "Raus", "Scendi" },

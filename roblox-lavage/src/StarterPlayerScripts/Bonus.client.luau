@@ -71,6 +71,7 @@ end
 local function bouton(parent, x, y, l, h, contenu, taille, couleur, action)
 	local b = ecrire(finir(Instance.new("TextButton"), parent, x, y, l, h, couleur, 14), contenu, taille)
 	b.Activated:Connect(function()
+		if Ecran.glisse then return end
 		son("bulle", 0.5)
 		action()
 	end)
