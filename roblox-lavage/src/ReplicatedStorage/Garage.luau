@@ -25,11 +25,11 @@ local HAUT = 14 -- le sol du premier étage
 local EXPO = {
 	{},
 	{ { "compacte", rgb(30, 110, 220), 0, 0.5, 2.6, 0 } },
-	{ { "sport", rgb(200, 24, 30), 0, 4.5, 2.6, 0 } },
-	{ { "sport", rgb(200, 24, 30), 0, 4.5, 2.6, 0 }, { "supercar", rgb(24, 196, 200), -7.6, HAUT + 0.5, -1, 0.35 }, { "supercar", rgb(255, 122, 16), 7.6, HAUT + 0.5, -1, -0.35 } },
-	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "berline", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(200, 24, 30), 0, HAUT + 0.5, -1, 0 }, { "suv", rgb(240, 240, 244), 10, HAUT + 0.5, -1, -0.3 } },
-	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "sport", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(200, 24, 30), 0, HAUT + 0.5, -1, 0 }, { "supercar", rgb(24, 196, 200), 10, HAUT + 0.5, -1, -0.3 },
-		{ "supercar", rgb(255, 122, 16), -7.6, HAUT + 10, -3, 0.35 }, { "berline", rgb(240, 240, 244), 7.6, HAUT + 10, -3, -0.35 }, { "supercar", rgb(226, 170, 48), 0, HAUT + 24.8, 2.6, 0, true } },
+	{ { "sport", rgb(190, 6, 12), 0, 4.5, 2.6, 0 } },
+	{ { "sport", rgb(190, 6, 12), 0, 4.5, 2.6, 0 }, { "supercar", rgb(24, 196, 200), -7.6, HAUT + 0.5, -1, 0.35 }, { "supercar", rgb(255, 122, 16), 7.6, HAUT + 0.5, -1, -0.35 } },
+	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "berline", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(190, 6, 12), 0, HAUT + 0.5, -1, 0 }, { "suv", rgb(240, 240, 244), 10, HAUT + 0.5, -1, -0.3 } },
+	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "sport", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(190, 6, 12), 0, HAUT + 0.5, -1, 0 }, { "supercar", rgb(24, 196, 200), 10, HAUT + 0.5, -1, -0.3 },
+		{ "supercar", rgb(255, 122, 16), -7.6, HAUT + 10, -3, 0.35 }, { "berline", rgb(240, 240, 244), 7.6, HAUT + 10, -3, -0.35 }, { "supercar", rgb(240, 156, 8), 0, HAUT + 24.8, 2.6, 0, true } },
 }
 
 local function poseur(parent, repere)
@@ -70,10 +70,10 @@ function G.construire(parent, a, niveau, photo)
 		for _, s in { -1, 1 } do
 			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal)
 			q(1.5, 0.3, 2.6, s * 5.2, 0.5, 2.6, NOIR, M.Metal)
-			q(0.5, 0.7, 1.7, s * 4.6, 4.2, 2.6, NOIR, M.Metal)
-			for _, z in { -1, 1 } do -- bras du pont
-				q(3, 0.3, 0.5, s * 3.4, 4.1, 2.6 + z * 2.2, NOIR, M.Metal, nil, CFrame.Angles(0, s * z * 0.8, 0))
-				q(0.8, 0.45, 0.8, s * 2.4, 4.3, 2.6 + z * 3.3, ACIER, M.Metal)
+			q(0.5, 0.7, 1.7, s * 4.6, 4.2, 2.6, NOIR, M.Metal).CanCollide = false
+			for _, z in { -1, 1 } do -- bras du pont (on passe dessous sans se cogner la tête)
+				q(3, 0.3, 0.5, s * 3.4, 4.1, 2.6 + z * 2.2, NOIR, M.Metal, nil, CFrame.Angles(0, s * z * 0.8, 0)).CanCollide = false
+				q(0.8, 0.45, 0.8, s * 2.4, 4.3, 2.6 + z * 3.3, ACIER, M.Metal).CanCollide = false
 			end
 		end
 	end

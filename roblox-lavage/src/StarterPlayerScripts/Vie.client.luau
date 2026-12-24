@@ -460,7 +460,14 @@ local function trierVitrines(ici)
 		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
 			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), if fixe then podium:GetAttribute("place") else CFrame.identity, true, podium.Name ~= "Podium")
 			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
-			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place"), fixe = fixe }
+			if podium.Name ~= "Podium" then -- dans le garage : moins de reflets du ciel, sinon le rouge vire au rose et l'or au beige
+				for _, p in m:GetChildren() do
+					if p.Name == "peinture" then p.Reflectance = 0.06 end
+				end
+			end
+			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place"), fixe = fixe, voile = 0 }
+			local f = Formes[style]
+			if podium.Name ~= "Podium" then v.demi = Vector3.new(f.l / 2 + 1.2, f.H / 2 + 1, f.L / 2 + 1.2) end
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.CanCollide, p.CanQuery = false, false
@@ -470,6 +477,37 @@ local function trierVitrines(ici)
 			end
 			vitrines[podium] = v
 			return -- une seule à la fois, pour ne jamais saccader
+		end
+	end
+end
+-- Une voiture exposée entre la caméra et le joueur s'efface en douceur : la caméra n'est jamais « dans » la voiture
+local function coupe(v, de, vers) -- le trait caméra -> tête traverse-t-il la boîte de la voiture ?
+	local repere = v.place * CFrame.new(0, v.demi.Y - 1, 0)
+	local a, b = repere:PointToObjectSpace(de), repere:PointToObjectSpace(vers)
+	local d, entre, sort = b - a, 0, 1
+	for _, axe in { "X", "Y", "Z" } do
+		local o, pas, m = a[axe], d[axe], v.demi[axe]
+		if math.abs(pas) < 1e-4 then
+			if math.abs(o) > m then return false end
+		else
+			local t1, t2 = (-m - o) / pas, (m - o) / pas
+			entre, sort = math.max(entre, math.min(t1, t2)), math.min(sort, math.max(t1, t2))
+			if entre > sort then return false end
+		end
+	end
+	return true
+end
+local function voilerVitrines(dt)
+	local oeil = workspace.CurrentCamera
+	local perso = Players.LocalPlayer.Character
+	local tete = perso and perso:FindFirstChild("Head")
+	for _, v in vitrines do
+		if not v.demi then continue end
+		-- Quand le jeu montre le garage lui-même (visite, achat), on ne cache rien
+		local but = if tete and oeil.CameraType == Enum.CameraType.Custom and coupe(v, oeil.CFrame.Position, tete.CFrame.Position) then 1 else 0
+		if v.voile ~= but then
+			v.voile = if but > v.voile then math.min(1, v.voile + dt * 9) else math.max(0, v.voile - dt * 5)
+			for _, p in v.parts do p.LocalTransparencyModifier = v.voile end
 		end
 	end
 end
@@ -601,7 +639,10 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, h in clients do
 		if h.patron == Players.LocalPlayer.UserId or (h.sol.Position - ici).Magnitude < VUE then animerClient(h, dt, t) end
 	end
-	if rue.base then tournerVitrines(t) end
+	if rue.base then
+		tournerVitrines(t)
+		voilerVitrines(dt)
+	end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end
 	end

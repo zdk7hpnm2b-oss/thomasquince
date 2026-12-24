@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 26 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 27 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -209,8 +209,8 @@ C.Packs = {
 	{ id = 3750700885, pieces = 5000, nom = "Petite caisse" },
 	{ id = 3750701149, pieces = 40000, nom = "Grosse caisse" },
 	{ id = 3750701467, pieces = 250000, nom = "Coffre-fort" },
-	{ id = 0, pieces = 1500000, nom = "Camion blindé" },
-	{ id = 0, pieces = 10000000, nom = "Banque" },
+	{ id = 3751399897, pieces = 1500000, nom = "Camion blindé" },
+	{ id = 3751400099, pieces = 10000000, nom = "Banque" },
 }
 
 -- LES DEUX OFFRES. PASS = un « Pass » (create.roblox.com → Monétisation → Passes), acheté une fois, gardé à vie.

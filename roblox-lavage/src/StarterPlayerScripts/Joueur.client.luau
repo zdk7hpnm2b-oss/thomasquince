@@ -303,7 +303,7 @@ bLaver.BackgroundTransparency = 0.2
 contour(bLaver, BLANC, 3, 0.3)
 bLaver.InputBegan:Connect(function(i)
 	if i.UserInputType ~= Enum.UserInputType.Touch then return end
-	appuie = true
+	appuie, Ecran.doigt = true, i
 	-- Le pouce qui lave sert aussi à viser : il glisse, la vue tourne
 	local avantDoigt = i.Position
 	local suivi
@@ -320,8 +320,9 @@ bLaver.InputBegan:Connect(function(i)
 		camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(math.clamp(haut - d.Y * 0.006 * Ecran.vitesse, -1.35, 1.35), tour - d.X * 0.006 * Ecran.vitesse, 0)
 	end)
 end)
-bLaver.InputEnded:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.Touch then appuie = false end
+-- On écoute tout l'écran, pas seulement le rond : le pouce peut glisser dehors, on lave tant qu'il reste posé
+UserInputService.InputEnded:Connect(function(i)
+	if i == Ecran.doigt then appuie, Ecran.doigt = false, nil end
 end)
 
 ---------------------------------------------------------------
