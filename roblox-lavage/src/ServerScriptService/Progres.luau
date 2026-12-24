@@ -211,7 +211,10 @@ function G.voitureFinie(joueur, d, offre, gagne, etoiles)
 			info.prime += math.floor(paye * C.ALBUM.complet)
 		end
 	end
-	if info then d.argent += info.prime end
+	if info then
+		d.argent += info.prime
+		G.compta(d, info.prime, "Gameplay", "album")
+	end
 	return info
 end
 
@@ -247,6 +250,7 @@ function G.action(joueur, d, action, valeur)
 		if not d.style.eus[valeur] then -- pas encore à lui : il l'achète, et on le pose tout de suite
 			if x.vip or d.argent < x.prix then return end
 			d.argent -= x.prix
+			G.compta(d, -x.prix, "Shop", "style " .. x.cle)
 			d.style.eus[valeur] = true
 			d.style[x.genre] = valeur
 			carriere(d)

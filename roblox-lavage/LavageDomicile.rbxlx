@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 18 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 19 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2630,6 +2630,9 @@ E.glisse = false
 local panneaux, doigt, elan = {}, nil, nil
 local function defiler(p, y)
 	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
+end
+function E.enBas(p) -- montre le bas d'un panneau trop haut pour l'écran
+	if panneaux[p] and panneaux[p].max then defiler(p, math.huge) end
 end
 -- Roblox compte la réduction de l'écran (UIScale) deux fois dans la hauteur à défiler : on mesure ce qu'il donne et on corrige
 local function ajuster(p)
@@ -4344,6 +4347,7 @@ L.MOTS = {
 	["Cadeau prêt !"] = "Gift ready!",
 	["Ta première voiture t'attend !"] = "Your first car is waiting!",
 	["MISSIONS DU JOUR"] = "DAILY MISSIONS", ["COFFRE DU JOUR : récupère les 3 missions"] = "DAILY CHEST: claim all 3 missions", ["En cours"] = "In progress", ["Récupérer"] = "Claim", ["Reçu"] = "Claimed",
+	["Lave avec un ami :"] = "Wash with a friend:", ["Non merci"] = "No thanks", ["5 étoiles, bravo !"] = "5 stars, great job!", ["Le pack entouré d'or suffit"] = "The gold-framed pack covers it", ["Tu le retrouves quand tu veux dans « Bonus »."] = "Find it any time in \"Bonus\".",
 	["JOUE AVEC TES AMIS"] = "PLAY WITH FRIENDS", ["Inviter"] = "Invite", ["Aucun ami ici"] = "No friends here", ["CODE CADEAU"] = "GIFT CODE", ["Écris ton code"] = "Type your code", ["Valider"] = "Redeem",
 	["OFFRES"] = "OFFERS", ["Argent x2"] = "2x Cash", ["Chaque lavage rapporte le double, pour toujours"] = "Every wash pays double, forever", ["Pack de départ"] = "Starter Pack", ["Acheter"] = "Buy", ["Activé"] = "Active",
 	["Bientôt en vente"] = "Coming soon", ["Ce code n'existe pas"] = "This code doesn't exist", ["Ce code est terminé"] = "This code has expired", ["Code déjà utilisé"] = "Code already used", ["Code accepté !"] = "Code redeemed!", ["Bonus"] = "Bonus",
@@ -4889,6 +4893,11 @@ return {
 		["En cours"] = { "En curso", "Em andamento", "Läuft", "In corso" },
 		["Récupérer"] = { "Reclamar", "Resgatar", "Abholen", "Riscuoti" },
 		["Reçu"] = { "Recibido", "Recebido", "Erhalten", "Ricevuto" },
+		["Lave avec un ami :"] = { "Lava con un amigo:", "Lave com um amigo:", "Wasche mit einem Freund:", "Lava con un amico:" },
+		["Non merci"] = { "No, gracias", "Não, obrigado", "Nein, danke", "No, grazie" },
+		["5 étoiles, bravo !"] = { "¡5 estrellas, bravo!", "5 estrelas, parabéns!", "5 Sterne, super!", "5 stelle, bravo!" },
+		["Le pack entouré d'or suffit"] = { "El pack con borde dorado basta", "O pacote com borda dourada basta", "Das goldumrandete Paket reicht", "Basta il pacchetto col bordo dorato" },
+		["Tu le retrouves quand tu veux dans « Bonus »."] = { "Lo encuentras cuando quieras en «Bonus».", "Você encontra quando quiser em “Bônus”.", "Du findest es jederzeit unter „Bonus“.", "Lo trovi quando vuoi in «Bonus»." },
 		["JOUE AVEC TES AMIS"] = { "JUEGA CON AMIGOS", "JOGUE COM AMIGOS", "SPIEL MIT FREUNDEN", "GIOCA CON GLI AMICI" },
 		["Inviter"] = { "Invitar", "Convidar", "Einladen", "Invita" },
 		["Aucun ami ici"] = { "No hay amigos aquí", "Nenhum amigo aqui", "Keine Freunde hier", "Nessun amico qui" },
@@ -8057,6 +8066,7 @@ local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 local B = require(script.Parent:WaitForChild("Bonus"))
 local G = require(script.Parent:WaitForChild("Progres"))
+G.compta = B.compta
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -8844,6 +8854,7 @@ local function terminer(joueur)
 	local total = paye + pourboire + prime + bonus + pari + bonusSerie
 	local bonusAmis, bonusPass = B.voitureFinie(d, total - prime, etoiles, reussies, ch.parle, ch.offre.lieu)
 	d.argent += total + bonusAmis + bonusPass
+	B.compta(d, total + bonusAmis + bonusPass, "Gameplay", "lavage")
 	local merite = prime + math.floor((total - prime) / formule.paye) -- le classement ne compte pas l'avantage acheté en Robux
 	d.gagne += merite
 	d.lavages += 1
@@ -8998,6 +9009,7 @@ local function coupDeMain(joueur, d)
 	end
 	local gain = math.max(1, math.floor(ch.offre.paye * C.AIDE.paye))
 	d.argent += gain
+	B.compta(d, gain, "Gameplay", "coup de main")
 	ch.aide = joueur.DisplayName
 	G.annoncer(joueur, "+" .. gain .. " $", "argent")
 	G.annoncer(autre, joueur.DisplayName .. " t'aide !", "bravo")
@@ -9069,6 +9081,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 	elseif action == "cadeau" then
 		if d.cadeau then
 			d.argent += d.cadeau
+			B.compta(d, d.cadeau, "TimedReward", "cadeau du jour")
 			d.cadeau = nil
 			d.jourCadeau = d.aujourdhui
 			afficherCarriere(d)
@@ -9115,6 +9128,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		local prix = C.PrixDe(valeur, niveau)
 		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
+			B.compta(d, -prix, "Shop", valeur)
 			d.niveaux[valeur] = niveau + 1
 			compter(joueur, 7)
 			if valeur == "mousse" then -- on essaie tout de suite la nouvelle mousse
@@ -9218,6 +9232,7 @@ MarketplaceService.ProcessReceipt = function(recu)
 	if not table.find(d.recus, recu.PurchaseId) then
 		if depart then
 			B.packDeDepart(d)
+			B.compta(d, C.DEPART.pieces, "IAP", "pack de départ")
 		elseif style then
 			G.packStyle(d)
 			task.spawn(garerCamion, joueur)
@@ -9225,6 +9240,7 @@ MarketplaceService.ProcessReceipt = function(recu)
 			d.coffrets[coffret.cle] += coffret.lot
 		else
 			d.argent += pieces
+			B.compta(d, pieces, "IAP", "pack " .. pieces)
 		end
 		table.insert(d.recus, recu.PurchaseId)
 		if #d.recus > 60 then table.remove(d.recus, 1) end
@@ -9441,6 +9457,17 @@ local CODES = {
 }
 
 local donnees, envoyer, carriere
+
+-- LES COMPTES : d'où vient l'argent du jeu et où il part (create.roblox.com → Statistiques → Économie).
+-- montant = $ gagnés (ou dépensés, si négatif). L'argent est déjà compté dans d.argent.
+local AnalyticsService = game:GetService("AnalyticsService")
+function B.compta(d, montant, genre, quoi)
+	if montant == 0 or montant ~= montant then return end
+	pcall(function()
+		AnalyticsService:LogEconomyEvent(d.argentStat.Parent.Parent, if montant > 0 then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink,
+			"Dollars", math.abs(montant), math.max(0, d.argent), Enum.AnalyticsEconomyTransactionType[genre].Name, quoi)
+	end)
+end
 local retour = Instance.new("RemoteEvent") -- serveur → joueur : réponse à un code, récompense reçue
 retour.Name = "Retour"
 retour.Parent = ReplicatedStorage
@@ -9531,11 +9558,12 @@ function B.charger(d, s)
 	d.amis, d.amisIci, d.pass = 0, {}, false
 	d.codes, d.depart = s.codes or {}, s.depart == true
 	d.missions, d.depuis = s.missions, os.clock()
+	d.propose = s.propose or {} -- les deux petites propositions : 1 = à montrer, 2 = déjà vue
 	if not d.missions then tirer(d) end
 	aJour(d)
 end
 function B.garder(d)
-	return { codes = d.codes, depart = d.depart, missions = d.missions }
+	return { codes = d.codes, depart = d.depart, missions = d.missions, propose = d.propose }
 end
 
 function B.arriver(joueur)
@@ -9569,7 +9597,10 @@ end
 function B.voitureFinie(d, gains, etoiles, demandes, parle, lieu)
 	aJour(d)
 	avancer(d, "voitures", 1)
-	if etoiles == 5 then avancer(d, "etoiles", 1) end
+	if etoiles == 5 then
+		avancer(d, "etoiles", 1)
+		d.propose.ami = d.propose.ami or 1 -- sa première voiture parfaite : le bon moment pour inviter un ami
+	end
 	if parle then
 		avancer(d, "parler", 1)
 		avancer(d, "demandes", demandes)
@@ -9617,7 +9648,8 @@ end
 
 function B.etat(d)
 	aJour(d)
-	return { missions = d.missions.liste, prix = d.missions.prix, pris = d.missions.pris == true, amis = d.amis, pass = d.pass, depart = d.depart, presence = presence(d) }
+	return { missions = d.missions.liste, prix = d.missions.prix, pris = d.missions.pris == true, amis = d.amis, pass = d.pass, depart = d.depart, presence = presence(d),
+		propose = { ami = d.propose.ami == 1, depart = C.DEPART.id > 0 and d.lavages >= 2 and not d.depart and d.propose.depart ~= 2 and d.sauvegarde ~= "lecture" } }
 end
 
 -- Pack de départ reçu. Acheté deux fois par erreur, il est quand même donné : on ne garde jamais l'argent sans rien donner.
@@ -9627,8 +9659,9 @@ function B.packDeDepart(d)
 	d.depart = true
 end
 
-local function donner(joueur, d, argent, texte)
+local function donner(joueur, d, argent, texte, quoi)
 	d.argent += argent
+	B.compta(d, argent, "TimedReward", quoi)
 	carriere(d)
 	retour:FireClient(joueur, true, texte)
 	envoyer(joueur)
@@ -9640,14 +9673,19 @@ function B.action(joueur, d, action, valeur)
 		local m = d.missions.liste[valeur]
 		if m and m.fait >= m.n and not m.pris then
 			m.pris = true
-			donner(joueur, d, m.prix, "+" .. m.prix .. " $")
+			donner(joueur, d, m.prix, "+" .. m.prix .. " $", "mission")
 		end
 	elseif action == "presence" then
 		local c = presence(d)
 		if c and c.reste <= 0 then
 			d.missions.presents = (d.missions.presents or 0) + 1
 			d.depuis = os.clock()
-			donner(joueur, d, c.prix, "+" .. c.prix .. " $")
+			donner(joueur, d, c.prix, "+" .. c.prix .. " $", "presence")
+		end
+	elseif action == "vu" and (valeur == "ami" or valeur == "depart") then -- montrée une fois, plus jamais ensuite
+		if d.propose[valeur] ~= 2 then
+			d.propose[valeur] = 2
+			pcall(function() AnalyticsService:LogCustomEvent(joueur, if valeur == "ami" then "Invitation proposée" else "Pack de départ proposé") end)
 		end
 	elseif action == "coffreDuJour" then
 		for _, m in d.missions.liste do
@@ -9655,7 +9693,7 @@ function B.action(joueur, d, action, valeur)
 		end
 		if not d.missions.pris then
 			d.missions.pris = true
-			donner(joueur, d, d.missions.prix, "+" .. d.missions.prix .. " $")
+			donner(joueur, d, d.missions.prix, "+" .. d.missions.prix .. " $", "coffre du jour")
 		end
 	elseif action == "code" and type(valeur) == "string" and #valeur <= 30 then
 		local maintenant = os.clock()
@@ -9674,7 +9712,7 @@ function B.action(joueur, d, action, valeur)
 			for _, cle in { "prestige", "diamant" } do
 				if c[cle] then d.coffrets[cle] += c[cle] end
 			end
-			donner(joueur, d, c.argent or 0, "Code accepté !")
+			donner(joueur, d, c.argent or 0, "Code accepté !", "code")
 		end
 	end
 end
@@ -9893,7 +9931,10 @@ function G.voitureFinie(joueur, d, offre, gagne, etoiles)
 			info.prime += math.floor(paye * C.ALBUM.complet)
 		end
 	end
-	if info then d.argent += info.prime end
+	if info then
+		d.argent += info.prime
+		G.compta(d, info.prime, "Gameplay", "album")
+	end
 	return info
 end
 
@@ -9929,6 +9970,7 @@ function G.action(joueur, d, action, valeur)
 		if not d.style.eus[valeur] then -- pas encore à lui : il l'achète, et on le pose tout de suite
 			if x.vip or d.argent < x.prix then return end
 			d.argent -= x.prix
+			G.compta(d, -x.prix, "Shop", "style " .. x.cle)
 			d.style.eus[valeur] = true
 			d.style[x.genre] = valeur
 			carriere(d)
@@ -10260,9 +10302,65 @@ local function afficher()
 	cOffres.Visible = place > 42
 	cOffres.Size = UDim2.fromOffset(448, place + 2)
 end
+---------------------------------------------------------------
+-- LES DEUX PROPOSITIONS : inviter un ami (après la première voiture à 5 étoiles) et le pack de départ (après 2 voitures).
+-- Chacune est montrée une seule fois dans toute la vie du joueur, chez lui, et jamais deux à la suite.
+---------------------------------------------------------------
+local carton = cadre(gui, 0, 0, 580, 252, FOND, 26)
+carton.AnchorPoint, carton.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+carton.Active, carton.Visible, carton.ZIndex = true, false, 5
+contour(carton, OR, 3, 0)
+local iCarton = { ami = I.icone(carton, "trophee", 26, 28, 84), depart = I.icone(carton, "argent", 26, 28, 84) }
+local titreCarton = texte(carton, 130, 22, 424, 40, "", 28, OR, GRAS, true)
+local texteCarton = texte(carton, 130, 64, 424, 86, "", 19, DOUX, NORMAL, true)
+local cestQuoi, dejaVu, attente, chezSoi = nil, {}, false, false
+local function fermerCarton()
+	cestQuoi, carton.Visible = nil, false
+end
+bouton(carton, 26, 168, 232, 60, "Non merci", 21, GRIS, fermerCarton)
+local ouiCarton = bouton(carton, 274, 168, 280, 60, "", 21, VERT, function()
+	local quoi = cestQuoi
+	fermerCarton()
+	if quoi == "ami" then
+		pcall(function() SocialService:PromptGameInvite(joueur) end)
+	elseif quoi == "depart" and sauvegarde ~= "lecture" and not bonus.depart then
+		MarketplaceService:PromptProductPurchase(joueur, C.DEPART.id)
+	end
+end)
+local function tranquille() -- chez lui, sans aucun panneau ouvert
+	return chezSoi and permis and not ouvert and not joueur:GetAttribute("Album") and joueur:GetAttribute("Panneau") == ""
+end
+local function proposer()
+	if attente or cestQuoi or not (bonus and bonus.propose) or not tranquille() then return end
+	if not (bonus.propose.ami and not dejaVu.ami or bonus.propose.depart and not dejaVu.depart) then return end
+	attente = true
+	task.delay(2.5, function() -- on le laisse d'abord arriver chez lui
+		local quoi
+		if tranquille() and bonus.propose.ami and not dejaVu.ami then
+			local ok, peut = pcall(function() return SocialService:CanSendGameInviteAsync(joueur) end)
+			if ok and peut then quoi = "ami" else dejaVu.ami = true end -- Roblox ne le permet pas à tous les comptes : on réessaiera un autre jour
+		end
+		if not quoi and bonus.propose.depart and not dejaVu.depart and oDepart.prix ~= "Acheter" then quoi = "depart" end -- jamais sans son vrai prix
+		if quoi and tranquille() then
+			dejaVu[quoi], cestQuoi = true, quoi
+			evAction:FireServer("vu", quoi)
+			for nom, icone in iCarton do icone.Visible = nom == quoi end
+			titreCarton.Text = if quoi == "ami" then "5 étoiles, bravo !" else "Pack de départ"
+			texteCarton.Text = if quoi == "ami" then "Lave avec un ami :\n+" .. C.AMIS.bonus * 100 .. " % d'argent par ami sur le serveur"
+				else nombre(C.DEPART.pieces) .. " $\n" .. C.DEPART.prestige .. " coffrets Prestige\nTu le retrouves quand tu veux dans « Bonus »."
+			ouiCarton.Text = if quoi == "ami" then "Inviter" else oDepart.prix
+			ouiCarton.BackgroundColor3 = if quoi == "ami" then BLEU else VIOLET
+			carton.Visible = true
+			son("bulle", 0.5, 1.2)
+			chezSoi = false -- la prochaine attendra son prochain retour
+		end
+		attente = false
+	end)
+end
 function montrer(oui)
 	if ouvert == oui then return end
 	ouvert = oui
+	if oui then fermerCarton() end
 	joueur:SetAttribute("Bonus", oui) -- l'autre écran ferme ses panneaux
 	if oui then
 		tCode.Text = ""
@@ -10273,10 +10371,14 @@ function montrer(oui)
 	afficher()
 end
 
+local phase = nil
 evEtat.OnClientEvent:Connect(function(etat)
 	bonus, sauvegarde = etat.bonus, etat.sauvegarde
 	if bonus and bonus.presence then finAttente = os.clock() + bonus.presence.reste end
 	afficher()
+	if etat.phase ~= phase then phase, chezSoi = etat.phase, etat.phase == "libre" end
+	if phase ~= "libre" then fermerCarton() end
+	proposer()
 end)
 ReplicatedStorage:WaitForChild("Retour").OnClientEvent:Connect(function(ok, contenu)
 	tCode.Text, tCode.TextColor3 = contenu, if ok then VERT else ROUGE
@@ -10287,12 +10389,19 @@ end)
 local function suivre()
 	local autre = joueur:GetAttribute("Panneau") or "cache"
 	permis = autre ~= "cache"
-	if autre ~= "" then montrer(false) end
+	if autre ~= "" then
+		montrer(false)
+		fermerCarton()
+	end
 	afficher()
+	proposer()
 end
 joueur:GetAttributeChangedSignal("Panneau"):Connect(suivre)
 joueur:GetAttributeChangedSignal("Album"):Connect(function()
-	if joueur:GetAttribute("Album") then montrer(false) end
+	if joueur:GetAttribute("Album") then
+		montrer(false)
+		fermerCarton()
+	end
 	afficher()
 end)
 suivre()
@@ -10780,7 +10889,22 @@ for i, titre in { "MAINTENANT", "APRÈS L'ACHAT" } do
 		barre = cadre(cadre(f, HAUT_GAUCHE, UDim2.fromOffset(14, 68), UDim2.fromOffset(229, 10), rgb(44, 52, 72), 5), HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), if i == 1 then CYAN else VERT, 5),
 	}
 end
+detail.packs = {}
+-- Pas assez d'argent : le plus petit pack de pièces qui suffit s'entoure d'or. Rien ne s'ouvre tout seul.
+function detail.conseiller(manque)
+	detail.conseil = nil
+	for i, pack in packs do
+		if manque > 0 and pack.pieces >= manque and (not detail.conseil or pack.pieces < packs[detail.conseil].pieces) then detail.conseil = i end
+	end
+	for i, l in detail.packs do l.trait.Transparency = if i == detail.conseil then 0 else 1 end
+end
 detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fromOffset(524, 64), "", 26, VERT, function()
+	local l = detail.packs[detail.conseil]
+	if l then -- il touche « Acheter » sans avoir assez : le pack conseillé fait un petit signe
+		Ecran.enBas(pBoutique)
+		l.zoom.Scale = 1.08
+		animer(l.zoom, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 	evAction:FireServer("acheter", choisi)
 end)
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
@@ -10788,6 +10912,8 @@ for i, pack in packs do -- seulement quand les produits Robux existent
 	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. "\n+" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
 		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
 	end)
+	detail.packs[i] = { trait = contour(b, OR, 4, 1), zoom = Instance.new("UIScale") }
+	detail.packs[i].zoom.Parent = b
 	task.spawn(function() -- le vrai prix, tel que Roblox le connaît
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(pack.id, Enum.InfoType.Product) end)
 		if ok and info and info.PriceInRobux then b.Text ..= "  •  " .. info.PriceInRobux .. " Robux" end
@@ -11332,6 +11458,8 @@ local function montrerBoutique()
 	detail.achat.Text = if prix then "Acheter : " .. nombre(prix) .. " $" else "Niveau maximum atteint"
 	detail.achat.BackgroundColor3 = if prix and etat.argent >= prix then VERT else GRIS
 	detail.manque.Text = if not prix then "" elseif etat.argent >= prix then "Tu as assez d'argent !" else "Il te manque " .. nombre(prix - etat.argent) .. " $"
+	detail.conseiller(if prix then prix - etat.argent else 0)
+	if detail.conseil then detail.manque.Text ..= "  •  Le pack entouré d'or suffit" end
 end
 function choisir(cle)
 	choisi = cle

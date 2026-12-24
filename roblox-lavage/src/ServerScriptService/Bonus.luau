@@ -15,6 +15,17 @@ local CODES = {
 }
 
 local donnees, envoyer, carriere
+
+-- LES COMPTES : d'où vient l'argent du jeu et où il part (create.roblox.com → Statistiques → Économie).
+-- montant = $ gagnés (ou dépensés, si négatif). L'argent est déjà compté dans d.argent.
+local AnalyticsService = game:GetService("AnalyticsService")
+function B.compta(d, montant, genre, quoi)
+	if montant == 0 or montant ~= montant then return end
+	pcall(function()
+		AnalyticsService:LogEconomyEvent(d.argentStat.Parent.Parent, if montant > 0 then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink,
+			"Dollars", math.abs(montant), math.max(0, d.argent), Enum.AnalyticsEconomyTransactionType[genre].Name, quoi)
+	end)
+end
 local retour = Instance.new("RemoteEvent") -- serveur → joueur : réponse à un code, récompense reçue
 retour.Name = "Retour"
 retour.Parent = ReplicatedStorage
@@ -105,11 +116,12 @@ function B.charger(d, s)
 	d.amis, d.amisIci, d.pass = 0, {}, false
 	d.codes, d.depart = s.codes or {}, s.depart == true
 	d.missions, d.depuis = s.missions, os.clock()
+	d.propose = s.propose or {} -- les deux petites propositions : 1 = à montrer, 2 = déjà vue
 	if not d.missions then tirer(d) end
 	aJour(d)
 end
 function B.garder(d)
-	return { codes = d.codes, depart = d.depart, missions = d.missions }
+	return { codes = d.codes, depart = d.depart, missions = d.missions, propose = d.propose }
 end
 
 function B.arriver(joueur)
@@ -143,7 +155,10 @@ end
 function B.voitureFinie(d, gains, etoiles, demandes, parle, lieu)
 	aJour(d)
 	avancer(d, "voitures", 1)
-	if etoiles == 5 then avancer(d, "etoiles", 1) end
+	if etoiles == 5 then
+		avancer(d, "etoiles", 1)
+		d.propose.ami = d.propose.ami or 1 -- sa première voiture parfaite : le bon moment pour inviter un ami
+	end
 	if parle then
 		avancer(d, "parler", 1)
 		avancer(d, "demandes", demandes)
@@ -191,7 +206,8 @@ end
 
 function B.etat(d)
 	aJour(d)
-	return { missions = d.missions.liste, prix = d.missions.prix, pris = d.missions.pris == true, amis = d.amis, pass = d.pass, depart = d.depart, presence = presence(d) }
+	return { missions = d.missions.liste, prix = d.missions.prix, pris = d.missions.pris == true, amis = d.amis, pass = d.pass, depart = d.depart, presence = presence(d),
+		propose = { ami = d.propose.ami == 1, depart = C.DEPART.id > 0 and d.lavages >= 2 and not d.depart and d.propose.depart ~= 2 and d.sauvegarde ~= "lecture" } }
 end
 
 -- Pack de départ reçu. Acheté deux fois par erreur, il est quand même donné : on ne garde jamais l'argent sans rien donner.
@@ -201,8 +217,9 @@ function B.packDeDepart(d)
 	d.depart = true
 end
 
-local function donner(joueur, d, argent, texte)
+local function donner(joueur, d, argent, texte, quoi)
 	d.argent += argent
+	B.compta(d, argent, "TimedReward", quoi)
 	carriere(d)
 	retour:FireClient(joueur, true, texte)
 	envoyer(joueur)
@@ -214,14 +231,19 @@ function B.action(joueur, d, action, valeur)
 		local m = d.missions.liste[valeur]
 		if m and m.fait >= m.n and not m.pris then
 			m.pris = true
-			donner(joueur, d, m.prix, "+" .. m.prix .. " $")
+			donner(joueur, d, m.prix, "+" .. m.prix .. " $", "mission")
 		end
 	elseif action == "presence" then
 		local c = presence(d)
 		if c and c.reste <= 0 then
 			d.missions.presents = (d.missions.presents or 0) + 1
 			d.depuis = os.clock()
-			donner(joueur, d, c.prix, "+" .. c.prix .. " $")
+			donner(joueur, d, c.prix, "+" .. c.prix .. " $", "presence")
+		end
+	elseif action == "vu" and (valeur == "ami" or valeur == "depart") then -- montrée une fois, plus jamais ensuite
+		if d.propose[valeur] ~= 2 then
+			d.propose[valeur] = 2
+			pcall(function() AnalyticsService:LogCustomEvent(joueur, if valeur == "ami" then "Invitation proposée" else "Pack de départ proposé") end)
 		end
 	elseif action == "coffreDuJour" then
 		for _, m in d.missions.liste do
@@ -229,7 +251,7 @@ function B.action(joueur, d, action, valeur)
 		end
 		if not d.missions.pris then
 			d.missions.pris = true
-			donner(joueur, d, d.missions.prix, "+" .. d.missions.prix .. " $")
+			donner(joueur, d, d.missions.prix, "+" .. d.missions.prix .. " $", "coffre du jour")
 		end
 	elseif action == "code" and type(valeur) == "string" and #valeur <= 30 then
 		local maintenant = os.clock()
@@ -248,7 +270,7 @@ function B.action(joueur, d, action, valeur)
 			for _, cle in { "prestige", "diamant" } do
 				if c[cle] then d.coffrets[cle] += c[cle] end
 			end
-			donner(joueur, d, c.argent or 0, "Code accepté !")
+			donner(joueur, d, c.argent or 0, "Code accepté !", "code")
 		end
 	end
 end

@@ -73,6 +73,9 @@ local panneaux, doigt, elan = {}, nil, nil
 local function defiler(p, y)
 	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
 end
+function E.enBas(p) -- montre le bas d'un panneau trop haut pour l'écran
+	if panneaux[p] and panneaux[p].max then defiler(p, math.huge) end
+end
 -- Roblox compte la réduction de l'écran (UIScale) deux fois dans la hauteur à défiler : on mesure ce qu'il donne et on corrige
 local function ajuster(p)
 	local d, vu, taille = panneaux[p], p.AbsoluteCanvasSize.Y, p.AbsoluteSize.Y

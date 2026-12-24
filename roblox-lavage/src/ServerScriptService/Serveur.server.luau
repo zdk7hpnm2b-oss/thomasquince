@@ -20,6 +20,7 @@ local P = require(ReplicatedStorage:WaitForChild("Personnages"))
 local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 local B = require(script.Parent:WaitForChild("Bonus"))
 local G = require(script.Parent:WaitForChild("Progres"))
+G.compta = B.compta
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -807,6 +808,7 @@ local function terminer(joueur)
 	local total = paye + pourboire + prime + bonus + pari + bonusSerie
 	local bonusAmis, bonusPass = B.voitureFinie(d, total - prime, etoiles, reussies, ch.parle, ch.offre.lieu)
 	d.argent += total + bonusAmis + bonusPass
+	B.compta(d, total + bonusAmis + bonusPass, "Gameplay", "lavage")
 	local merite = prime + math.floor((total - prime) / formule.paye) -- le classement ne compte pas l'avantage acheté en Robux
 	d.gagne += merite
 	d.lavages += 1
@@ -961,6 +963,7 @@ local function coupDeMain(joueur, d)
 	end
 	local gain = math.max(1, math.floor(ch.offre.paye * C.AIDE.paye))
 	d.argent += gain
+	B.compta(d, gain, "Gameplay", "coup de main")
 	ch.aide = joueur.DisplayName
 	G.annoncer(joueur, "+" .. gain .. " $", "argent")
 	G.annoncer(autre, joueur.DisplayName .. " t'aide !", "bravo")
@@ -1032,6 +1035,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 	elseif action == "cadeau" then
 		if d.cadeau then
 			d.argent += d.cadeau
+			B.compta(d, d.cadeau, "TimedReward", "cadeau du jour")
 			d.cadeau = nil
 			d.jourCadeau = d.aujourdhui
 			afficherCarriere(d)
@@ -1078,6 +1082,7 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 		local prix = C.PrixDe(valeur, niveau)
 		if niveau < niveauMax[valeur] and d.argent >= prix then
 			d.argent -= prix
+			B.compta(d, -prix, "Shop", valeur)
 			d.niveaux[valeur] = niveau + 1
 			compter(joueur, 7)
 			if valeur == "mousse" then -- on essaie tout de suite la nouvelle mousse
@@ -1181,6 +1186,7 @@ MarketplaceService.ProcessReceipt = function(recu)
 	if not table.find(d.recus, recu.PurchaseId) then
 		if depart then
 			B.packDeDepart(d)
+			B.compta(d, C.DEPART.pieces, "IAP", "pack de départ")
 		elseif style then
 			G.packStyle(d)
 			task.spawn(garerCamion, joueur)
@@ -1188,6 +1194,7 @@ MarketplaceService.ProcessReceipt = function(recu)
 			d.coffrets[coffret.cle] += coffret.lot
 		else
 			d.argent += pieces
+			B.compta(d, pieces, "IAP", "pack " .. pieces)
 		end
 		table.insert(d.recus, recu.PurchaseId)
 		if #d.recus > 60 then table.remove(d.recus, 1) end

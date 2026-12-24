@@ -178,6 +178,7 @@ L.MOTS = {
 	["Cadeau prêt !"] = "Gift ready!",
 	["Ta première voiture t'attend !"] = "Your first car is waiting!",
 	["MISSIONS DU JOUR"] = "DAILY MISSIONS", ["COFFRE DU JOUR : récupère les 3 missions"] = "DAILY CHEST: claim all 3 missions", ["En cours"] = "In progress", ["Récupérer"] = "Claim", ["Reçu"] = "Claimed",
+	["Lave avec un ami :"] = "Wash with a friend:", ["Non merci"] = "No thanks", ["5 étoiles, bravo !"] = "5 stars, great job!", ["Le pack entouré d'or suffit"] = "The gold-framed pack covers it", ["Tu le retrouves quand tu veux dans « Bonus »."] = "Find it any time in \"Bonus\".",
 	["JOUE AVEC TES AMIS"] = "PLAY WITH FRIENDS", ["Inviter"] = "Invite", ["Aucun ami ici"] = "No friends here", ["CODE CADEAU"] = "GIFT CODE", ["Écris ton code"] = "Type your code", ["Valider"] = "Redeem",
 	["OFFRES"] = "OFFERS", ["Argent x2"] = "2x Cash", ["Chaque lavage rapporte le double, pour toujours"] = "Every wash pays double, forever", ["Pack de départ"] = "Starter Pack", ["Acheter"] = "Buy", ["Activé"] = "Active",
 	["Bientôt en vente"] = "Coming soon", ["Ce code n'existe pas"] = "This code doesn't exist", ["Ce code est terminé"] = "This code has expired", ["Code déjà utilisé"] = "Code already used", ["Code accepté !"] = "Code redeemed!", ["Bonus"] = "Bonus",

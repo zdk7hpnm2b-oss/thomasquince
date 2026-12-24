@@ -471,7 +471,22 @@ for i, titre in { "MAINTENANT", "APRÈS L'ACHAT" } do
 		barre = cadre(cadre(f, HAUT_GAUCHE, UDim2.fromOffset(14, 68), UDim2.fromOffset(229, 10), rgb(44, 52, 72), 5), HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), if i == 1 then CYAN else VERT, 5),
 	}
 end
+detail.packs = {}
+-- Pas assez d'argent : le plus petit pack de pièces qui suffit s'entoure d'or. Rien ne s'ouvre tout seul.
+function detail.conseiller(manque)
+	detail.conseil = nil
+	for i, pack in packs do
+		if manque > 0 and pack.pieces >= manque and (not detail.conseil or pack.pieces < packs[detail.conseil].pieces) then detail.conseil = i end
+	end
+	for i, l in detail.packs do l.trait.Transparency = if i == detail.conseil then 0 else 1 end
+end
 detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fromOffset(524, 64), "", 26, VERT, function()
+	local l = detail.packs[detail.conseil]
+	if l then -- il touche « Acheter » sans avoir assez : le pack conseillé fait un petit signe
+		Ecran.enBas(pBoutique)
+		l.zoom.Scale = 1.08
+		animer(l.zoom, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 	evAction:FireServer("acheter", choisi)
 end)
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
@@ -479,6 +494,8 @@ for i, pack in packs do -- seulement quand les produits Robux existent
 	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. "\n+" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
 		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
 	end)
+	detail.packs[i] = { trait = contour(b, OR, 4, 1), zoom = Instance.new("UIScale") }
+	detail.packs[i].zoom.Parent = b
 	task.spawn(function() -- le vrai prix, tel que Roblox le connaît
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(pack.id, Enum.InfoType.Product) end)
 		if ok and info and info.PriceInRobux then b.Text ..= "  •  " .. info.PriceInRobux .. " Robux" end
@@ -1023,6 +1040,8 @@ local function montrerBoutique()
 	detail.achat.Text = if prix then "Acheter : " .. nombre(prix) .. " $" else "Niveau maximum atteint"
 	detail.achat.BackgroundColor3 = if prix and etat.argent >= prix then VERT else GRIS
 	detail.manque.Text = if not prix then "" elseif etat.argent >= prix then "Tu as assez d'argent !" else "Il te manque " .. nombre(prix - etat.argent) .. " $"
+	detail.conseiller(if prix then prix - etat.argent else 0)
+	if detail.conseil then detail.manque.Text ..= "  •  Le pack entouré d'or suffit" end
 end
 function choisir(cle)
 	choisi = cle

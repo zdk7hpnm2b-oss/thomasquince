@@ -73,6 +73,8 @@ Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et
 - **Amis** : +10 % d'argent par ami présent, 4 au plus (`C.AMIS`), et un bouton pour inviter.
 - **Badge** au-dessus de la tête, vu par les autres joueurs (`C.Titres`).
 - **Argent x2** (pass, `C.PASS`) et **pack de départ** (produit, `C.DEPART`) : invisibles en jeu tant que leur numéro vaut 0.
+- **Deux propositions**, montrées une seule fois chacune : inviter un ami (après la première voiture à 5 étoiles) et le pack de départ (après 2 voitures). Dans l'atelier, le plus petit pack de pièces qui suffit s'entoure d'or quand il manque de l'argent.
+- **Statistiques** : les premiers pas des nouveaux joueurs, et d'où vient et où part l'argent du jeu (`B.compta`), sur create.roblox.com → Statistiques.
 - **Nouveau joueur** : sa première voiture démarre toute seule au bout de 5 secondes.
 
 ## 📖 Album, style, coup de main et options (touche K)

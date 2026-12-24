@@ -263,9 +263,65 @@ local function afficher()
 	cOffres.Visible = place > 42
 	cOffres.Size = UDim2.fromOffset(448, place + 2)
 end
+---------------------------------------------------------------
+-- LES DEUX PROPOSITIONS : inviter un ami (après la première voiture à 5 étoiles) et le pack de départ (après 2 voitures).
+-- Chacune est montrée une seule fois dans toute la vie du joueur, chez lui, et jamais deux à la suite.
+---------------------------------------------------------------
+local carton = cadre(gui, 0, 0, 580, 252, FOND, 26)
+carton.AnchorPoint, carton.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+carton.Active, carton.Visible, carton.ZIndex = true, false, 5
+contour(carton, OR, 3, 0)
+local iCarton = { ami = I.icone(carton, "trophee", 26, 28, 84), depart = I.icone(carton, "argent", 26, 28, 84) }
+local titreCarton = texte(carton, 130, 22, 424, 40, "", 28, OR, GRAS, true)
+local texteCarton = texte(carton, 130, 64, 424, 86, "", 19, DOUX, NORMAL, true)
+local cestQuoi, dejaVu, attente, chezSoi = nil, {}, false, false
+local function fermerCarton()
+	cestQuoi, carton.Visible = nil, false
+end
+bouton(carton, 26, 168, 232, 60, "Non merci", 21, GRIS, fermerCarton)
+local ouiCarton = bouton(carton, 274, 168, 280, 60, "", 21, VERT, function()
+	local quoi = cestQuoi
+	fermerCarton()
+	if quoi == "ami" then
+		pcall(function() SocialService:PromptGameInvite(joueur) end)
+	elseif quoi == "depart" and sauvegarde ~= "lecture" and not bonus.depart then
+		MarketplaceService:PromptProductPurchase(joueur, C.DEPART.id)
+	end
+end)
+local function tranquille() -- chez lui, sans aucun panneau ouvert
+	return chezSoi and permis and not ouvert and not joueur:GetAttribute("Album") and joueur:GetAttribute("Panneau") == ""
+end
+local function proposer()
+	if attente or cestQuoi or not (bonus and bonus.propose) or not tranquille() then return end
+	if not (bonus.propose.ami and not dejaVu.ami or bonus.propose.depart and not dejaVu.depart) then return end
+	attente = true
+	task.delay(2.5, function() -- on le laisse d'abord arriver chez lui
+		local quoi
+		if tranquille() and bonus.propose.ami and not dejaVu.ami then
+			local ok, peut = pcall(function() return SocialService:CanSendGameInviteAsync(joueur) end)
+			if ok and peut then quoi = "ami" else dejaVu.ami = true end -- Roblox ne le permet pas à tous les comptes : on réessaiera un autre jour
+		end
+		if not quoi and bonus.propose.depart and not dejaVu.depart and oDepart.prix ~= "Acheter" then quoi = "depart" end -- jamais sans son vrai prix
+		if quoi and tranquille() then
+			dejaVu[quoi], cestQuoi = true, quoi
+			evAction:FireServer("vu", quoi)
+			for nom, icone in iCarton do icone.Visible = nom == quoi end
+			titreCarton.Text = if quoi == "ami" then "5 étoiles, bravo !" else "Pack de départ"
+			texteCarton.Text = if quoi == "ami" then "Lave avec un ami :\n+" .. C.AMIS.bonus * 100 .. " % d'argent par ami sur le serveur"
+				else nombre(C.DEPART.pieces) .. " $\n" .. C.DEPART.prestige .. " coffrets Prestige\nTu le retrouves quand tu veux dans « Bonus »."
+			ouiCarton.Text = if quoi == "ami" then "Inviter" else oDepart.prix
+			ouiCarton.BackgroundColor3 = if quoi == "ami" then BLEU else VIOLET
+			carton.Visible = true
+			son("bulle", 0.5, 1.2)
+			chezSoi = false -- la prochaine attendra son prochain retour
+		end
+		attente = false
+	end)
+end
 function montrer(oui)
 	if ouvert == oui then return end
 	ouvert = oui
+	if oui then fermerCarton() end
 	joueur:SetAttribute("Bonus", oui) -- l'autre écran ferme ses panneaux
 	if oui then
 		tCode.Text = ""
@@ -276,10 +332,14 @@ function montrer(oui)
 	afficher()
 end
 
+local phase = nil
 evEtat.OnClientEvent:Connect(function(etat)
 	bonus, sauvegarde = etat.bonus, etat.sauvegarde
 	if bonus and bonus.presence then finAttente = os.clock() + bonus.presence.reste end
 	afficher()
+	if etat.phase ~= phase then phase, chezSoi = etat.phase, etat.phase == "libre" end
+	if phase ~= "libre" then fermerCarton() end
+	proposer()
 end)
 ReplicatedStorage:WaitForChild("Retour").OnClientEvent:Connect(function(ok, contenu)
 	tCode.Text, tCode.TextColor3 = contenu, if ok then VERT else ROUGE
@@ -290,12 +350,19 @@ end)
 local function suivre()
 	local autre = joueur:GetAttribute("Panneau") or "cache"
 	permis = autre ~= "cache"
-	if autre ~= "" then montrer(false) end
+	if autre ~= "" then
+		montrer(false)
+		fermerCarton()
+	end
 	afficher()
+	proposer()
 end
 joueur:GetAttributeChangedSignal("Panneau"):Connect(suivre)
 joueur:GetAttributeChangedSignal("Album"):Connect(function()
-	if joueur:GetAttribute("Album") then montrer(false) end
+	if joueur:GetAttribute("Album") then
+		montrer(false)
+		fermerCarton()
+	end
 	afficher()
 end)
 suivre()
