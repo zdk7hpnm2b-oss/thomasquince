@@ -7,6 +7,7 @@ local C = require(script.Parent:WaitForChild("Config"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local A = {}
 
+local GRAINS = { [Enum.Material.Limestone] = true, [Enum.Material.Concrete] = true, [Enum.Material.Plaster] = true, [Enum.Material.Slate] = true, [Enum.Material.Sandstone] = true }
 function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	local p = Instance.new(if forme == "WedgePart" then "WedgePart" else "Part")
 	if forme and forme ~= "WedgePart" then
@@ -15,6 +16,8 @@ function A.bloc(parent, taille, cframe, couleur, matiere, forme)
 	p.Size = taille
 	p.CFrame = cframe
 	p.Color = couleur
+	-- Sur une petite pièce (rebord, encadrement, marche), le grain de la pierre fait une bouillie floue : on la laisse lisse
+	if GRAINS[matiere] and taille.X + taille.Y + taille.Z - math.max(taille.X, taille.Y, taille.Z) - math.min(taille.X, taille.Y, taille.Z) < 1.5 then matiere = Enum.Material.SmoothPlastic end
 	p.Material = matiere or Enum.Material.Plastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -394,7 +397,7 @@ function A.briller(peinture, couleur, propre, cire)
 	for _, p in peinture.Parent:GetChildren() do
 		if p.Name == "peinture" then
 			p.Color = couleur:Lerp(boue, 0.6 * (1 - propre))
-			p.Reflectance = propre * (0.14 + 0.03 * cire)
+			p.Reflectance = propre * (0.19 + 0.03 * cire)
 		end
 	end
 end

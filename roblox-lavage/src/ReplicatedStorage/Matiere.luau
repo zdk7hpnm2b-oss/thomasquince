@@ -76,7 +76,7 @@ local function fabriquer(points, faces, epaisseur, adouci)
 		maille:SetFaceNormals(id, { normales[f[1]], normales[f[2]], normales[f[3]] })
 		maille:SetFaceColors(id, { couleurs[f[1]], couleurs[f[2]], couleurs[f[3]] })
 	end
-	local part = AssetService:CreateMeshPartAsync(Figer.figer(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
+	local part = AssetService:CreateMeshPartAsync(Figer.figer(maille), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth

@@ -3,7 +3,7 @@
 Langue source : anglais. Copier uniquement le texte de chaque bloc.
 
 ## English (source)
-Name: Car Wash at Home 🧽
+Name: Car Wash 🧽
 ```
 🧽 Wash the dirtiest cars in town, right at your clients' homes!
 
@@ -21,7 +21,7 @@ Name: Car Wash at Home 🧽
 ```
 
 ## Français
-Nom : Lavage à domicile 🧽
+Nom : Car Wash 🧽
 ```
 🧽 Lave les voitures les plus sales de la ville, directement chez tes clients !
 
@@ -39,7 +39,7 @@ Nom : Lavage à domicile 🧽
 ```
 
 ## Español
-Nombre: Lavado de coches a domicilio 🧽
+Nombre: Car Wash 🧽
 ```
 🧽 ¡Lava los coches más sucios de la ciudad, en casa de tus clientes!
 
@@ -57,7 +57,7 @@ Nombre: Lavado de coches a domicilio 🧽
 ```
 
 ## Português (Brasil)
-Nome: Lava-rápido em casa 🧽
+Nome: Car Wash 🧽
 ```
 🧽 Lave os carros mais sujos da cidade, na casa dos seus clientes!
 
@@ -75,7 +75,7 @@ Nome: Lava-rápido em casa 🧽
 ```
 
 ## Deutsch
-Name: Autowäsche zu Hause 🧽
+Name: Car Wash 🧽
 ```
 🧽 Wasche die dreckigsten Autos der Stadt, direkt bei deinen Kunden zu Hause!
 
@@ -93,7 +93,7 @@ Name: Autowäsche zu Hause 🧽
 ```
 
 ## Italiano
-Nome: Autolavaggio a domicilio 🧽
+Nome: Car Wash 🧽
 ```
 🧽 Lava le auto più sporche della città, direttamente a casa dei clienti!
 

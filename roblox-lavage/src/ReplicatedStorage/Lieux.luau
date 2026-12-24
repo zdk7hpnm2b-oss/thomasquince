@@ -313,10 +313,10 @@ function X.maison(cle, q, graine)
 end
 -- Ce qui change autour de la maison : l'allée et les plantes
 X.STYLE = {
-	dubai = { sol = { 226, 214, 192 }, matiereSol = "Limestone", arbre = "palmier", bord = { 236, 224, 200 } },
-	campagne = { sol = { 176, 158, 130 }, matiereSol = "Pebble", arbre = "arbre", herbe = true },
+	dubai = { sol = { 226, 214, 192 }, matiereSol = "Concrete", arbre = "palmier", bord = { 236, 224, 200 } },
+	campagne = { sol = { 176, 158, 130 }, matiereSol = "Concrete", arbre = "arbre", herbe = true },
 	ville = { sol = { 120, 122, 128 }, matiereSol = "Concrete", arbre = "haie" },
-	montagne = { sol = { 150, 152, 160 }, matiereSol = "Cobblestone", arbre = "sapin", bord = { 240, 245, 252 }, neige = true },
+	montagne = { sol = { 150, 152, 160 }, matiereSol = "Concrete", arbre = "sapin", bord = { 240, 245, 252 }, neige = true },
 }
 
 ---------------------------------------------------------------
@@ -599,7 +599,7 @@ function X.construire(cle, parent, socle, D, scene)
 	local large = if w.etroite then 24 else 26
 	for _, x in { -1, 1 } do
 		bloc(socle, Vector3.new(1800, 0.3, large), o * CFrame.new(x * 900, 0.02, 58), w.route, M.Asphalt)
-		for _, z in { 41.5, 74.5 } do bloc(socle, Vector3.new(1800, 0.5, 7), o * CFrame.new(x * 900, 0.05, z), w.trottoir, w.matTrottoir or M.Pavement) end
+		for _, z in { 41.5, 74.5 } do bloc(socle, Vector3.new(1800, 0.5, 7), o * CFrame.new(x * 900, 0.05, z), w.trottoir, w.matTrottoir or M.Concrete) end
 	end
 	for x = -demi, demi, 18 do bloc(parent, Vector3.new(8, 0.1, 0.5), o * CFrame.new(x, 0.16, 53.2), rgb(236, 236, 230)) end
 	local m = Instance.new("Model")

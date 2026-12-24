@@ -312,10 +312,10 @@ C.SonFontaine, C.SonPigeons, C.SonVoiture = 9120557577, 9113444620, 9112886237
 -- luxe : plus il est haut, plus la voiture à laver est belle. des / jusqua = premiers et derniers quartiers (1 à 6) où l'on y va
 C.Lieux = {
 	{ cle = "village", luxe = 2, nom = "Village", z = 0, trottoirs = { 41, 75.2 }, voies = { 49, 57.4 } },
-	{ cle = "dubai", luxe = 5, des = 3, nom = "Dubaï", z = 23000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 17.1, teinte = { 255, 238, 212 }, brume = { 240, 218, 184 }, densite = 0.3 },
-	{ cle = "campagne", luxe = 1, jusqua = 3, nom = "Campagne", z = -11000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 10.4, teinte = { 255, 252, 238 }, brume = { 206, 224, 236 }, densite = 0.28 },
-	{ cle = "ville", luxe = 3, nom = "Grande ville", z = -22000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 14, teinte = { 248, 248, 252 }, brume = { 196, 208, 222 }, densite = 0.36 },
-	{ cle = "montagne", luxe = 4, nom = "Montagne", z = -33000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 11.2, teinte = { 240, 246, 255 }, brume = { 214, 228, 246 }, densite = 0.3, neige = true },
+	{ cle = "dubai", luxe = 5, des = 3, nom = "Dubaï", z = 23000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 17.1, teinte = { 255, 238, 212 }, brume = { 240, 218, 184 }, densite = 0.2 },
+	{ cle = "campagne", luxe = 1, jusqua = 3, nom = "Campagne", z = -11000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 10.4, teinte = { 255, 252, 238 }, brume = { 206, 224, 236 }, densite = 0.18 },
+	{ cle = "ville", luxe = 3, nom = "Grande ville", z = -22000, trottoirs = { 41, 75.2 }, voies = { 49, 61 }, heure = 14, teinte = { 248, 248, 252 }, brume = { 196, 208, 222 }, densite = 0.24 },
+	{ cle = "montagne", luxe = 4, nom = "Montagne", z = -33000, trottoirs = { 41, 75.2 }, voies = { 50, 62 }, heure = 11.2, teinte = { 240, 246, 255 }, brume = { 214, 228, 246 }, densite = 0.22, neige = true },
 }
 C.LIEU = {}
 for i, l in C.Lieux do C.LIEU[l.cle] = i end
@@ -334,25 +334,25 @@ C.Quartiers = {
 			{ nom = "Compacta", style = "compacte", couleur = { 128, 140, 156 } },
 			{ nom = "Familia Break", style = "break", couleur = { 36, 76, 142 } },
 		} },
-	{ nom = "Beau quartier", niveau = 6, paye = 210, xp = 120, sol = { 168, 158, 144 }, matiereSol = "Cobblestone", arbre = "haie",
+	{ nom = "Beau quartier", niveau = 6, paye = 210, xp = 120, sol = { 168, 158, 144 }, matiereSol = "Concrete", arbre = "haie",
 		maison = { l = 46, h = 19, mur = { 246, 242, 232 }, matMur = "Plaster", toit = { 74, 78, 88 }, matToit = "RoofShingles", garages = 2, volets = { 52, 56, 64 } },
 		voitures = {
 			{ nom = "Berlina S", style = "berline", couleur = { 24, 32, 56 } },
 			{ nom = "Titan 4x4", style = "suv", couleur = { 38, 62, 48 } },
 		} },
-	{ nom = "Quartier chic", niveau = 10, paye = 460, xp = 200, sol = { 150, 152, 158 }, matiereSol = "Slate", arbre = "haie",
+	{ nom = "Quartier chic", niveau = 10, paye = 460, xp = 200, sol = { 150, 152, 158 }, matiereSol = "Concrete", arbre = "haie",
 		maison = { l = 50, h = 20, mur = { 244, 244, 242 }, matMur = "Plaster", toit = { 48, 50, 56 }, matToit = "Concrete", plat = true, garages = 2, accent = "WoodPlanks" },
 		voitures = {
 			{ nom = "Vento GT", style = "sport", couleur = { 196, 20, 28 } },
 			{ nom = "Imperator SUV", style = "suv", couleur = { 22, 22, 26 } },
 		} },
-	{ nom = "Villas", niveau = 14, paye = 1050, xp = 320, sol = { 190, 188, 184 }, matiereSol = "Pavement", arbre = "palmier",
+	{ nom = "Villas", niveau = 14, paye = 1050, xp = 320, sol = { 190, 188, 184 }, matiereSol = "Concrete", arbre = "palmier",
 		maison = { l = 54, h = 21, mur = { 252, 252, 250 }, matMur = "Plaster", toit = { 36, 38, 44 }, matToit = "Concrete", plat = true, garages = 2, balcon = true, piscine = true, accent = "Slate" },
 		voitures = {
 			{ nom = "Furia V10", style = "supercar", couleur = { 255, 122, 16 } },
 			{ nom = "Tempesta", style = "supercar", couleur = { 24, 170, 160 } },
 		} },
-	{ nom = "Manoir", niveau = 19, paye = 2500, xp = 500, sol = { 226, 218, 200 }, matiereSol = "Limestone", arbre = "palmier",
+	{ nom = "Manoir", niveau = 19, paye = 2500, xp = 500, sol = { 226, 218, 200 }, matiereSol = "Concrete", arbre = "palmier",
 		maison = { l = 62, h = 24, mur = { 248, 238, 218 }, matMur = "Limestone", toit = { 44, 56, 76 }, matToit = "RoofShingles", garages = 3, colonnes = true, fontaine = true, volets = { 44, 56, 76 } },
 		voitures = {
 			{ nom = "Hypernova One", style = "supercar", couleur = { 86, 40, 190 } },

@@ -113,7 +113,7 @@ function H.village(parent, demi)
 		local a, b = if s == 1 then demi else -PORTEE, if s == 1 then PORTEE else -demi
 		etendue(parent, a, b, 45, 71, 0.15, rgb(58, 58, 62), M.Asphalt, true)
 		for _, z in { 41, 75 } do
-			etendue(parent, a, b, z - 3, z + 3, 0.28, rgb(184, 182, 178), M.Pavement, true)
+			etendue(parent, a, b, z - 3, z + 3, 0.28, rgb(184, 182, 178), M.Concrete, true)
 		end
 		for i = 0, 13 do
 			local x = s * (demi + 30 + i * 54)

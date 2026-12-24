@@ -697,12 +697,12 @@ end
 
 -- Sol de la cour, murs et toit de l'atelier selon le niveau de la maison
 local BASES = {
-	{ cour = rgb(222, 212, 194), matCour = M.Pavement, mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal },
-	{ cour = rgb(214, 206, 192), matCour = M.Pavement, mur = rgb(232, 228, 218), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
-	{ cour = rgb(196, 190, 180), matCour = M.Cobblestone, mur = rgb(212, 206, 194), matMur = M.Brick, toit = rgb(52, 56, 64), matToit = M.Metal },
-	{ cour = rgb(168, 160, 148), matCour = M.Cobblestone, mur = rgb(240, 240, 238), matMur = M.Plaster, toit = rgb(44, 46, 52), matToit = M.Metal },
-	{ cour = rgb(214, 204, 186), matCour = M.Pavement, mur = rgb(250, 248, 243), matMur = M.Plaster, toit = rgb(250, 249, 245), matToit = M.Plaster },
-	{ cour = rgb(236, 226, 206), matCour = M.Limestone, mur = rgb(250, 248, 243), matMur = M.Limestone, toit = rgb(250, 249, 245), matToit = M.Marble },
+	{ cour = rgb(222, 212, 194), matCour = M.Concrete, mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal },
+	{ cour = rgb(214, 206, 192), matCour = M.Concrete, mur = rgb(232, 228, 218), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
+	{ cour = rgb(196, 190, 180), matCour = M.Concrete, mur = rgb(212, 206, 194), matMur = M.Brick, toit = rgb(52, 56, 64), matToit = M.Metal },
+	{ cour = rgb(168, 160, 148), matCour = M.Concrete, mur = rgb(240, 240, 238), matMur = M.Plaster, toit = rgb(44, 46, 52), matToit = M.Metal },
+	{ cour = rgb(214, 204, 186), matCour = M.Concrete, mur = rgb(250, 248, 243), matMur = M.Plaster, toit = rgb(250, 249, 245), matToit = M.Plaster },
+	{ cour = rgb(236, 226, 206), matCour = M.Marble, mur = rgb(250, 248, 243), matMur = M.Limestone, toit = rgb(250, 249, 245), matToit = M.Marble },
 }
 local VILLA5 = { l = 40, etages = 2, style = "moderne", mur = { 250, 248, 243 }, accent = { 190, 160, 126 }, garage = true }
 local VILLA6 = { l = 40, etages = 3, style = "moderne", mur = { 252, 250, 246 }, accent = { 222, 204, 172 }, garage = true }
@@ -774,7 +774,7 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	for _, x in { -14.6, 14.6 } do q(0.35, 11.5, 0.5, x, 6, 13, rgb(70, 72, 78), M.Metal) end
 	q(33, 2.6, 0.5, 0, 14.4, 15.4, rgb(22, 26, 36), M.Metal)
 	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, rgb(64, 205, 255), M.Neon) end -- enseigne lumineuse
-	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "LAVAGE AUTO  •  " .. nomJoueur, rgb(22, 26, 36), BLANC)
+	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "CAR WASH  •  " .. nomJoueur, rgb(22, 26, 36), BLANC)
 	if vieux then
 		for _, x in { -9, 9 } do -- projecteurs de façade
 			q(0.14, 0.14, 1.4, x, 16, 16.2, NOIR, M.Metal)
@@ -1007,7 +1007,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	local b = BASES[niveau]
 	local vue = p(80, 1, 40, -8, 6, -22, BLANC) -- repère de la caméra quand la maison s'agrandit
 	vue.Name, vue.Transparency, vue.CanCollide, vue.CanQuery = "Vue", 1, false, false
-	p(62, 0.2, 48, 4, 0.1, 10, b.cour, b.matCour)
+	p(62, 0.2, 48, 4, 0.1, 10, b.cour:Lerp(NOIR, 0.4), M.Concrete) -- sombre : on le voit entre les dalles, comme de vrais joints
 
 	-- LA MAISON
 	local place = sol * CFrame.new(-34, 0, -16)
@@ -1115,11 +1115,11 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	end
 
 	-- Panneau du camion
-	local borne = p(1.4, 3.4, 0.5, 14.8, 1.8, 3, rgb(28, 32, 42), M.Metal)
+	local borne = p(3.6, 2.4, 0.5, 14.8, 1.5, 3, rgb(28, 32, 42), M.Metal) -- assez large pour « CAMINHÃO » ou « FURGONE »
 	ecriteau(borne, Enum.NormalId.Back, "MON\nCAMION", BLANC)
 	invite(borne, "Améliorer mon camion", "Camion", "Camion")
 
-	p(1.6, 0.12, 0.54, 14.8, 3.56, 3, rgb(64, 205, 255), M.Neon)
+	p(3.8, 0.12, 0.54, 14.8, 2.76, 3, rgb(64, 205, 255), M.Neon)
 	-- Classement mondial des laveurs, au bord de la cour
 	local tableau = p(0.4, 8, 11, -26.4, 6.2, 14, rgb(18, 24, 38), M.Metal)
 	p(0.6, 0.3, 11.6, -26.4, 10.3, 14, rgb(255, 202, 66), M.Neon)

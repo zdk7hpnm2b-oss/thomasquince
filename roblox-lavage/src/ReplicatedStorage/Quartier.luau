@@ -381,7 +381,7 @@ function Q.paysage(parent, z, xs, ecart, socle)
 			bloc(parent, Vector3.one * (1.3 + d % 2 * 0.3), CFrame.new(x + 6 + d * 2.6, 1, z + 56 + (d % 2 - 0.5) * 0.6), ({ rgb(236, 92, 128), VERT, rgb(250, 205, 70), rgb(178, 96, 200) })[(k + d) % 4 + 1], M.LeafyGrass, "Ball").CanCollide = false
 		end
 		if k % 2 == 0 then palmier(parent, CFrame.new(x, 0.6, z + 56), 18 + k % 3, true) end
-		for _, zt in { 41, 71 } do rueQ(5, 0.06, 6, x, 0.31, zt, rgb(214, 196, 166), M.Pavement).CanCollide = false end
+		for _, zt in { 41, 71 } do rueQ(5, 0.06, 6, x, 0.31, zt, rgb(214, 196, 166), M.Concrete).CanCollide = false end
 	end
 	for x = -largeur / 2 + 35, largeur / 2 - 35, 55 do -- lampadaires à double tête
 		for _, zt in { 43.2, 68.8 } do

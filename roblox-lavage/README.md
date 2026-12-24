@@ -1,4 +1,4 @@
-# 🧽 Lavage à domicile — prototype Roblox
+# 🧽 Car Wash — jeu Roblox
 
 Tu laves les voitures des particuliers, chez eux. Plus la voiture est propre, meilleure est la note. Plus ta réputation monte, plus tes clients sont riches.
 
