@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 27 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 28 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2664,7 +2664,12 @@ local function defiler(p, y)
 	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
 end
 function E.enBas(p) -- montre le bas d'un panneau trop haut pour l'écran
-	if panneaux[p] and panneaux[p].max then defiler(p, math.huge) end
+	local function bas()
+		if panneaux[p] and panneaux[p].max then defiler(p, math.huge) end
+	end
+	bas()
+	-- Le panneau grandit en s'ouvrant : une fois en place, on redescend tout en bas (sinon les boutons des packs sont coupés)
+	task.delay(0.4, function() if p.Visible then bas() end end)
 end
 -- Roblox compte la réduction de l'écran (UIScale) deux fois dans la hauteur à défiler : on mesure ce qu'il donne et on corrige
 local function ajuster(p)
@@ -3028,7 +3033,7 @@ function G.construire(parent, a, niveau, photo)
 	for _, x in { -4.4, 4.4 } do led(0.14, 0.18, 18, x, 0.38, 2.6) end
 	if niveau >= 3 then
 		for _, s in { -1, 1 } do
-			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal)
+			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal).Name = "Pilier"
 			q(1.5, 0.3, 2.6, s * 5.2, 0.5, 2.6, NOIR, M.Metal)
 			q(0.5, 0.7, 1.7, s * 4.6, 4.2, 2.6, NOIR, M.Metal).CanCollide = false
 			for _, z in { -1, 1 } do -- bras du pont (on passe dessous sans se cogner la tête)
@@ -13948,13 +13953,21 @@ end
 ---------------------------------------------------------------
 local bases = workspace:WaitForChild("Bases")
 local vitrines = {} -- podium -> voiture
+local piliers = {} -- les poteaux du pont élévateur, tout près
 local PRES_VITRINE = if tactile then 180 else 260
 local function trierVitrines(ici)
 	local places = {}
+	table.clear(piliers)
 	for _, b in bases:GetChildren() do
 		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
 		if podium then table.insert(places, podium) end
 		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
+		local premiere = expo and expo:FindFirstChild("Voiture1")
+		if premiere and (premiere.Position - ici).Magnitude < 90 then
+			for _, p in b:GetDescendants() do
+				if p.Name == "Pilier" then table.insert(piliers, p) end
+			end
+		end
 	end
 	-- Après un achat, le garage est reconstruit : une voiture dont la place existe toujours y reste, sans disparaître
 	local perdues = {}
@@ -14019,10 +14032,15 @@ local function voilerVitrines(dt)
 	local oeil = workspace.CurrentCamera
 	local perso = Players.LocalPlayer.Character
 	local tete = perso and perso:FindFirstChild("Head")
+	local libre = oeil.CameraType == Enum.CameraType.Custom
+	for _, p in piliers do -- un poteau collé à la caméra devient presque invisible
+		local d = (p.CFrame.Position - oeil.CFrame.Position) * Vector3.new(1, 0, 1)
+		p.LocalTransparencyModifier = if libre then math.clamp((6.5 - d.Magnitude) / 2.5, 0, 0.85) else 0
+	end
 	for _, v in vitrines do
 		if not v.demi then continue end
 		-- Quand le jeu montre le garage lui-même (visite, achat), on ne cache rien
-		local but = if tete and oeil.CameraType == Enum.CameraType.Custom and coupe(v, oeil.CFrame.Position, tete.CFrame.Position) then 1 else 0
+		local but = if tete and libre and coupe(v, oeil.CFrame.Position, tete.CFrame.Position) then 1 else 0
 		if v.voile ~= but then
 			v.voile = if but > v.voile then math.min(1, v.voile + dt * 9) else math.max(0, v.voile - dt * 5)
 			for _, p in v.parts do p.LocalTransparencyModifier = v.voile end

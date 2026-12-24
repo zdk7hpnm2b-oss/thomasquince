@@ -68,7 +68,7 @@ function G.construire(parent, a, niveau, photo)
 	for _, x in { -4.4, 4.4 } do led(0.14, 0.18, 18, x, 0.38, 2.6) end
 	if niveau >= 3 then
 		for _, s in { -1, 1 } do
-			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal)
+			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal).Name = "Pilier"
 			q(1.5, 0.3, 2.6, s * 5.2, 0.5, 2.6, NOIR, M.Metal)
 			q(0.5, 0.7, 1.7, s * 4.6, 4.2, 2.6, NOIR, M.Metal).CanCollide = false
 			for _, z in { -1, 1 } do -- bras du pont (on passe dessous sans se cogner la tête)

@@ -430,13 +430,21 @@ end
 ---------------------------------------------------------------
 local bases = workspace:WaitForChild("Bases")
 local vitrines = {} -- podium -> voiture
+local piliers = {} -- les poteaux du pont élévateur, tout près
 local PRES_VITRINE = if tactile then 180 else 260
 local function trierVitrines(ici)
 	local places = {}
+	table.clear(piliers)
 	for _, b in bases:GetChildren() do
 		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
 		if podium then table.insert(places, podium) end
 		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
+		local premiere = expo and expo:FindFirstChild("Voiture1")
+		if premiere and (premiere.Position - ici).Magnitude < 90 then
+			for _, p in b:GetDescendants() do
+				if p.Name == "Pilier" then table.insert(piliers, p) end
+			end
+		end
 	end
 	-- Après un achat, le garage est reconstruit : une voiture dont la place existe toujours y reste, sans disparaître
 	local perdues = {}
@@ -501,10 +509,15 @@ local function voilerVitrines(dt)
 	local oeil = workspace.CurrentCamera
 	local perso = Players.LocalPlayer.Character
 	local tete = perso and perso:FindFirstChild("Head")
+	local libre = oeil.CameraType == Enum.CameraType.Custom
+	for _, p in piliers do -- un poteau collé à la caméra devient presque invisible
+		local d = (p.CFrame.Position - oeil.CFrame.Position) * Vector3.new(1, 0, 1)
+		p.LocalTransparencyModifier = if libre then math.clamp((6.5 - d.Magnitude) / 2.5, 0, 0.85) else 0
+	end
 	for _, v in vitrines do
 		if not v.demi then continue end
 		-- Quand le jeu montre le garage lui-même (visite, achat), on ne cache rien
-		local but = if tete and oeil.CameraType == Enum.CameraType.Custom and coupe(v, oeil.CFrame.Position, tete.CFrame.Position) then 1 else 0
+		local but = if tete and libre and coupe(v, oeil.CFrame.Position, tete.CFrame.Position) then 1 else 0
 		if v.voile ~= but then
 			v.voile = if but > v.voile then math.min(1, v.voile + dt * 9) else math.max(0, v.voile - dt * 5)
 			for _, p in v.parts do p.LocalTransparencyModifier = v.voile end
