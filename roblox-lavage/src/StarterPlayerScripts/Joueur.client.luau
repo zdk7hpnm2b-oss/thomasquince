@@ -1056,7 +1056,7 @@ function rafraichir()
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
 	pResultat.Visible = etat.phase == "resultat" and not ouvert and not Ecran.final.en
 	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu
-		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible)
+		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible or Ecran.intro.en)
 	end
 	fAvant.Visible = pResultat.Visible and not Ecran.tel
 	bourse.Visible, fiche.Visible = calme or not Ecran.tel, etat.phase == "libre" or not Ecran.tel

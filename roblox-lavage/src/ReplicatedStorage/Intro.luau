@@ -3,6 +3,8 @@
      4) la petite maison devient une villa  5) on rentre à la maison.
      Tout est construit dans le ciel, sur l'écran de ce joueur seulement. ]]
 local Players = game:GetService("Players")
+local C = require(script.Parent:WaitForChild("Config"))
+local Ecran = require(script.Parent:WaitForChild("Ecran"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local L = require(script.Parent:WaitForChild("Lavage"))
 local P = require(script.Parent:WaitForChild("Personnages"))
@@ -11,6 +13,7 @@ local D = require(script.Parent:WaitForChild("Decor"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local H = { en = nil }
 local joueur = Players.LocalPlayer
+local function manettes(oui) pcall(function() game:GetService("GuiService").TouchControlsEnabled = oui end) end -- joystick et saut de Roblox (téléphone)
 local rgb, M, V = Color3.fromRGB, Enum.Material, Vector3.new
 local BLANC, OR, CYAN, NOIR = Color3.new(1, 1, 1), rgb(255, 202, 66), rgb(64, 205, 255), rgb(26, 28, 34)
 local MAGASIN, ALLEE, TERRAIN = CFrame.new(9000, 800, 6000), CFrame.new(9000, 800, 9000), CFrame.new(6000, 800, 9000)
@@ -77,6 +80,59 @@ local function cacher(e)
 	local gui = joueur.PlayerGui
 	for _, g in gui:GetChildren() do un(g) end
 	e.ecoute = gui.ChildAdded:Connect(un)
+end
+
+---------------------------------------------------------------
+-- LA BANDE-SON : la musique dure toute l'histoire, les bruits vont et viennent en douceur
+---------------------------------------------------------------
+local pistes
+local function preparerSons()
+	if not pistes then
+		pistes = {}
+		for nom, r in C.SonsHistoire do
+			local s = Instance.new("Sound")
+			s.Name, s.SoundId, s.Looped, s.Volume = "Histoire_" .. nom, "rbxassetid://" .. r.id, true, 0
+			s.SoundGroup = Ecran.groupe("Machines") -- réglable dans les Options
+			if r.debut then
+				s.PlaybackRegionsEnabled, s.LoopRegion = true, NumberRange.new(r.debut, r.fin)
+			end
+			s.Parent = game:GetService("SoundService")
+			pistes[nom] = { s = s, r = r, v = 0 }
+		end
+	end
+	local liste = {}
+	for _, x in pistes do table.insert(liste, x.s) end
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(liste) end) end)
+end
+local function melanger(e, n, dt)
+	for nom, x in pistes do
+		local but = x.r.scenes[n]
+		if nom == "jet" and not e.arrose or nom == "mousse" and not e.savonne then but = 0 end
+		x.v += (but - x.v) * (1 - math.exp(-(if nom == "jet" then 14 else 5) * dt))
+		x.s.Volume = x.v
+		if but > 0 and not x.s.IsPlaying then
+			x.s:Play()
+			if x.r.debut then x.s.TimePosition = x.r.debut end
+		elseif but == 0 and x.v < 0.01 and x.s.IsPlaying then
+			x.s:Stop()
+		end
+	end
+end
+local function taire() -- la musique s'éteint doucement quand le jeu commence
+	task.spawn(function()
+		for k = 1, 12 do
+			if H.en then return end -- l'histoire a été relancée
+			for _, x in pistes do
+				x.v *= 0.72
+				x.s.Volume = x.v
+			end
+			task.wait(0.1)
+		end
+		for _, x in pistes do
+			x.s:Stop()
+			x.v = 0
+		end
+	end)
 end
 
 ---------------------------------------------------------------
@@ -286,7 +342,10 @@ local function changerScene(e, n)
 	e.scene.Name, e.duo = "Scene", {}
 	SCENES[n](e)
 	e.scene.Parent = e.dossier
-	if n == 1 then e.son("passage", 0.35, 0.8) elseif n == 3 then e.son("seau", 0.5) end
+	if n == 1 then e.son("demarrage", 0.35, 1.1)
+	elseif n == 2 then e.son("portiere", 0.55)
+	elseif n == 3 then e.son("seau", 0.5)
+	elseif n == 4 then e.son("passage", 0.35) end
 end
 
 -- son(nom, volume, vitesse) ; fini() quand l'histoire se termine ou qu'on la passe
@@ -302,6 +361,8 @@ function H.jouer(son, fini)
 	qui.Text, dit.Text, prix.Text, noir.BackgroundTransparency = "", "", "", 0
 	ecran.Enabled = true
 	cacher(e)
+	manettes(false)
+	preparerSons()
 	local reste = 3
 	for nom, f in { moi = moi, ami = function() return P.creer(212, false) end, vendeur = function() return P.creer(77, true) end } do
 		task.spawn(function()
@@ -326,6 +387,8 @@ function H.arreter()
 	e.dossier:Destroy()
 	for g in caches do g.Enabled = true end
 	ecran.Enabled = false
+	manettes(true)
+	taire()
 	require(script.Parent:WaitForChild("Guide")).debut = nil -- le but du jeu se réaffiche en arrivant à la maison
 	e.fini()
 end
@@ -362,6 +425,7 @@ function H.image(dt)
 		end
 	end
 	if n == 1 then T.avancer(e.route, t * 30) end
+	melanger(e, n, math.min(dt, 0.1))
 	for nom, cf in e.duo do placer(e, nom, if n == 1 then e.route.ici * cf else cf, n == 1) end
 	-- Les sous-titres, et le geste de celui qui parle
 	local suivant = TEXTES[e.texte + 1]
@@ -371,7 +435,7 @@ function H.image(dt)
 		e.son("bulle", 0.45, if suivant[4] == "moi" then 1.2 else 0.95)
 		local m = suivant[4] and e.gens[suivant[4]]
 		if m and m.Parent and n > 1 then P.jouer(m, suivant[5], false) end -- assis dans la voiture, on ne gesticule pas
-		if e.texte == 5 then e.son("argent", 0.6) elseif e.texte == 7 then e.son("bravo", 0.35) end
+		if e.texte == 5 then e.son("argent", 0.6) end
 	end
 	-- Un court passage au noir entre deux scènes
 	local debut = if n == 1 then 0 else FINS[n - 1]
@@ -389,6 +453,7 @@ function H.image(dt)
 		local demi = Formes[e.style].L / 2 + 0.8
 		local passe = t - debut
 		local savon, lave = math.clamp((passe - 0.4) / 0.9, 0, 1), math.clamp((passe - 1.5) / 1.5, 0, 1)
+		e.savonne, e.arrose = savon > 0 and lave < 0.3, lave > 0 and lave < 1
 		local fs, front = demi - 2 * demi * savon, demi - 2 * demi * lave
 		for i = #e.plaques, 1, -1 do
 			if e.plaques[i].z > front then
@@ -411,6 +476,7 @@ function H.image(dt)
 			if not e.paye then
 				e.paye = true
 				e.son("argent", 0.6)
+				e.son("ding", 0.4)
 			end
 		end
 		for k, g in e.gouttes do
@@ -425,7 +491,10 @@ function H.image(dt)
 		if k ~= e.vu then
 			if e.logis[e.vu] then e.logis[e.vu].f.Parent = nil end
 			e.logis[k].f.Parent = e.scene
-			if e.vu > 0 then e.son("bravo", 0.25, 0.9 + k * 0.1) end
+			if e.vu > 0 then
+				e.son("etape", 0.5, 0.8 + k * 0.12) -- un ton plus haut à chaque maison
+				if k == #MAISONS then e.son("bravo", 0.45) end
+			end
 			e.vu, e.change = k, t
 			e.pousse = k > 1
 		end

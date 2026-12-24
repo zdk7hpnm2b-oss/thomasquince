@@ -149,3 +149,4 @@ Les habitants sont animés sur l'écran de chaque joueur, seulement autour de lu
 ## 🙏 Crédits
 
 Icônes : *Free Icon Pack* de [@gvesster](https://linktr.ee/gvesster), utilisées dans le jeu selon sa licence. Ne pas les revendre ni les redistribuer comme pack.
+- **Musique de l'histoire du début** : « Sunny Pop » (Kosinus, APM Music), bibliothèque audio de Roblox, à n'utiliser que dans Roblox.

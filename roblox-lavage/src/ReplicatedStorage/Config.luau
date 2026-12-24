@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 16 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 17 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -304,6 +304,15 @@ C.Boucles = {
 	aspire = { id = 9126149838, volume = 0.5, vitesse = 1, debut = 1, fin = 18 },                     -- les miettes dans le tuyau
 	oiseaux = { id = 9112835068, volume = 0.16 }, rue = { id = 9112833822, volume = 0.2 },            -- quartier calme
 	mer = { id = 9119677305, volume = 0.22 }, mouettes = { id = 9112870623, volume = 0.05 },
+}
+-- LA BANDE-SON DE L'HISTOIRE DU DÉBUT : volume dans chaque scène (1 à 5). Musique sous licence Roblox (APM Music), bruitages ProSoundEffects.
+C.SonsHistoire = {
+	musique = { id = 1839765827, scenes = { 0.32, 0.26, 0.24, 0.36, 0.34 } },                 -- « Sunny Pop », Kosinus
+	cabriolet = { id = 9112734197, scenes = { 0.4, 0, 0, 0, 0 }, debut = 12, fin = 34 },      -- un cabriolet qui roule
+	camion = { id = 9112886237, scenes = { 0, 0, 0, 0, 0.35 }, debut = 2, fin = 25 },
+	oiseaux = { id = 9112835068, scenes = { 0, 0, 0.2, 0.2, 0 } },
+	jet = { id = 9113726050, scenes = { 0, 0, 0.4, 0, 0 }, debut = 8, fin = 18 },             -- seulement pendant que l'eau coule
+	mousse = { id = 9119063369, scenes = { 0, 0, 0.5, 0, 0 }, debut = 2, fin = 29 },
 }
 C.SonFontaine, C.SonPigeons, C.SonVoiture = 9120557577, 9113444620, 9112886237
 
