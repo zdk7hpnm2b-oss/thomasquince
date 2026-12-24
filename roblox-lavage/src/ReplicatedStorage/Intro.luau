@@ -204,6 +204,12 @@ local function placer(e, nom, cf, assis)
 	end
 end
 local function ranger(e)
+	local lance = e.lance
+	if lance then -- on pose la lance : les bras redeviennent libres
+		for _, ik in lance.iks do ik:Destroy() end
+		if lance.piste then lance.piste:Stop(0) end
+		e.lance = nil
+	end
 	for nom, m in e.gens do
 		m.Parent, e.poses[nom] = nil, nil
 	end
@@ -262,6 +268,125 @@ local function boule(e, d, cf, couleur, vue)
 	b.CanCollide, b.CanQuery, b.CastShadow, b.Transparency = false, false, false, vue or 0
 	return b
 end
+---------------------------------------------------------------
+-- LA LANCE HAUTE PRESSION : tenue dans la main du joueur, reliée à sa machine par un tuyau
+---------------------------------------------------------------
+local PLACE_LAVEUR, BOUT = V(8.9, 0, -0.4), 2.75 -- où il se tient ; longueur de la lance, de la main à la buse
+local TENIR = 507768375 -- animation officielle de Roblox : le bras tendu qui tient un objet
+local NOIR_MAT, FILETS, ANNEAUX = rgb(24, 25, 29), 9, 12
+local LE_LONG = CFrame.Angles(0, math.pi / 2, 0) -- cylindre dans le sens de la lance
+local function creerLance(e)
+	local dossier = Instance.new("Folder")
+	dossier.Name, dossier.Parent = "Lance", e.scene
+	local l = { pieces = {}, filets = {}, anneaux = {}, iks = {}, dossier = dossier }
+	local function morceau(x, y, z, cf, couleur, matiere, forme)
+		local p = A.bloc(dossier, V(x, y, z), ALLEE, couleur, matiere, forme)
+		p.CanCollide, p.CanQuery = false, false
+		table.insert(l.pieces, { p = p, cf = cf, taille = p.Size })
+		return p
+	end
+	morceau(0.22, 0.62, 0.3, CFrame.new(0, -0.1, 0.05) * CFrame.Angles(0.3, 0, 0), NOIR_MAT, M.SmoothPlastic) -- poignée
+	morceau(0.3, 0.34, 0.95, CFrame.new(0, 0.26, -0.22), rgb(245, 196, 40), M.SmoothPlastic) -- corps du pistolet
+	morceau(0.08, 0.24, 0.08, CFrame.new(0, 0, -0.24), NOIR_MAT, M.SmoothPlastic) -- gâchette
+	morceau(0.62, 0.26, 0.26, CFrame.new(0, 0.26, -0.98) * LE_LONG, NOIR_MAT, M.Rubber, "Cylinder") -- poignée avant
+	morceau(1.4, 0.17, 0.17, CFrame.new(0, 0.26, -1.9) * LE_LONG, rgb(112, 118, 128), M.Metal, "Cylinder") -- tube
+	morceau(0.3, 0.28, 0.28, CFrame.new(0, 0.26, -BOUT + 0.1) * LE_LONG, rgb(40, 170, 84), M.SmoothPlastic, "Cylinder") -- buse
+	for k = 1, FILETS do
+		local f = A.bloc(dossier, V(1, 0.05, 0.05), ALLEE, rgb(226, 243, 255), M.Neon, "Cylinder")
+		f.Transparency, f.CanCollide, f.CanQuery, f.CastShadow = 1, false, false, false
+		l.filets[k] = f
+	end
+	for k = 1, ANNEAUX do
+		local a = A.bloc(dossier, V(1, 0.17, 0.17), ALLEE, NOIR_MAT, M.Rubber, "Cylinder")
+		a.CanCollide, a.CanQuery = false, false
+		l.anneaux[k] = a
+	end
+	-- La machine, posée derrière lui
+	l.machine = ALLEE * V(9.4, 0.9, -4.4)
+	require(script.Parent:WaitForChild("Objets")).creer(dossier, "jet", 2, ALLEE * CFrame.new(9.4, 0, -4.4) * CFrame.Angles(0, -0.6, 0), 1)
+	-- La brume : au bout de la buse, et là où l'eau frappe
+	local function brume(taille, vitesse, vie, angle)
+		local socle = A.bloc(dossier, V(0.2, 0.2, 0.2), ALLEE, BLANC)
+		socle.Transparency, socle.CanCollide, socle.CanQuery = 1, false, false
+		local b = Instance.new("ParticleEmitter")
+		b.Texture, b.LightInfluence, b.Enabled, b.Rate = "rbxasset://textures/particles/smoke_main.dds", 0.6, false, 70
+		b.Size, b.Transparency = NumberSequence.new(taille * 0.3, taille), NumberSequence.new(0.6, 1)
+		b.Speed, b.Lifetime, b.SpreadAngle = NumberRange.new(vitesse * 0.6, vitesse), NumberRange.new(vie * 0.6, vie), Vector2.new(angle, angle)
+		b.EmissionDirection, b.Acceleration = Enum.NormalId.Front, V(0, -7, 0)
+		b.Parent = socle
+		return { socle = socle, b = b }
+	end
+	l.sortie, l.choc = brume(0.9, 26, 0.2, 5), brume(2.2, 7, 0.55, 65)
+	e.lance = l
+end
+-- À chaque image : la lance suit la vraie main, et l'eau part de la buse
+local function arroser(e, vers, actif, mousse, t)
+	local l, m = e.lance, e.gens.moi
+	local corps = e.duo.moi
+	local main = m and m.Parent and (m:FindFirstChild("RightHand") or m:FindFirstChild("Right Arm"))
+	local haut = if m then m:GetAttribute("haut") else 3
+	local taille = math.clamp(haut / 3, 0.5, 1.35)
+	if main and l.porteur ~= m then
+		l.porteur = m
+		local piste = P.jouer(m, TENIR, true)
+		if piste then pcall(function() piste.Priority = Enum.AnimationPriority.Action2 end) end
+		l.piste = piste
+		local function tenir(cote) -- la main droite sur la poignée, la gauche à l'avant de la lance
+			local mainIci, bras = m:FindFirstChild(cote .. "Hand"), m:FindFirstChild(cote .. "UpperArm")
+			if not (mainIci and bras) then return nil end
+			local prise = A.bloc(l.dossier, V(0.1, 0.1, 0.1), ALLEE, BLANC)
+			prise.Transparency, prise.CanCollide, prise.CanQuery = 1, false, false
+			local ok, ik = pcall(function()
+				local ik = Instance.new("IKControl")
+				ik.Name, ik.Type, ik.SmoothTime = "Tenir" .. cote, Enum.IKControlType.Position, 0
+				ik.ChainRoot, ik.EndEffector, ik.Target = bras, mainIci, prise
+				ik.Parent = m:FindFirstChildOfClass("Humanoid")
+				return ik
+			end)
+			if ok then table.insert(l.iks, ik) end
+			return prise
+		end
+		l.droite, l.gauche = tenir("Right"), tenir("Left")
+	end
+	if l.droite then l.droite.CFrame = corps * CFrame.new(0.55 * taille, haut * 1.12, -0.75 * taille) end
+	local ici = if main then main.Position else (corps * CFrame.new(0.9, haut * 1.1, -0.9)).Position
+	if main and main.Name == "Right Arm" then ici = (main.CFrame * CFrame.new(0, -main.Size.Y / 2, 0)).Position end
+	local place = CFrame.lookAt(ici, vers)
+	for _, x in l.pieces do
+		x.p.Size = x.taille * taille
+		x.p.CFrame = place * CFrame.new(x.cf.Position * taille) * x.cf.Rotation
+	end
+	if l.gauche then l.gauche.CFrame = place * CFrame.new(0, 0.12 * taille, -0.75 * taille) end
+	-- Le tuyau : de la poignée au sol, puis jusqu'à la machine
+	local a, d = (place * CFrame.new(0, -0.4 * taille, 0.15)).Position, l.machine
+	local b, c = a + V(0.6, -a.Y + ALLEE.Position.Y - 0.6, 0), V(a.X + 1.6, ALLEE.Position.Y - 0.5, d.Z + 1)
+	local avant = a
+	for k, anneau in l.anneaux do
+		local s = k / ANNEAUX
+		local q = a * (1 - s) ^ 3 + b * 3 * s * (1 - s) ^ 2 + c * 3 * s * s * (1 - s) + d * s ^ 3
+		q = V(q.X, math.max(q.Y, ALLEE.Position.Y + 0.1), q.Z)
+		anneau.Size = V((q - avant).Magnitude + 0.08, 0.17, 0.17)
+		anneau.CFrame = CFrame.lookAt((avant + q) / 2, q) * LE_LONG
+		avant = q
+	end
+	-- L'eau : des filets très fins qui s'ouvrent en éventail, et tremblent un peu
+	local buse = (place * CFrame.new(0, 0.26 * taille, -BOUT * taille)).Position
+	local vise = CFrame.lookAt(buse, vers)
+	for k, f in l.filets do
+		if actif then
+			local ecart = (k - (FILETS + 1) / 2) / FILETS
+			local bout = vers + vise.UpVector * (ecart * 2.1 + math.sin(t * 47 + k * 2.1) * 0.07) + vise.RightVector * math.sin(t * 39 + k * 1.7) * 0.12
+			local gros = if mousse then 0.15 else 0.075 + k % 3 * 0.02
+			f.Size = V((bout - buse).Magnitude, gros, gros)
+			f.CFrame = CFrame.lookAt((buse + bout) / 2, bout) * LE_LONG
+			f.Color = if mousse then BLANC else rgb(176, 220, 255)
+		end
+		f.Transparency = if actif then 0.15 + k % 3 * 0.15 else 1
+	end
+	l.sortie.socle.CFrame, l.choc.socle.CFrame = vise, CFrame.lookAt(vers, buse)
+	l.sortie.b.Enabled, l.choc.b.Enabled = actif, actif
+end
+
 local SCENES = {
 	function(e) -- 1) en voiture avec l'ami
 		T.decor(e.route, "")
@@ -323,13 +448,11 @@ local SCENES = {
 		end
 		e.boue.Parent = e.scene
 		for _, b in e.boue:GetChildren() do table.insert(e.plaques, { p = b, z = e.sol:PointToObjectSpace(b.Position).Z }) end
-		e.jet = p(1, 0.6, 0.6, 0, 0, 0, rgb(196, 236, 255), M.Glass, "Cylinder")
-		e.coeur = p(1, 0.2, 0.2, 0, 0, 0, rgb(240, 250, 255), M.Neon, "Cylinder")
-		e.jet.Transparency, e.coeur.Transparency = 1, 1
-		for k = 1, 14 do table.insert(e.gouttes, boule(e, 0.3 + k % 4 * 0.16, ALLEE, rgb(222, 244, 255), 1)) end
+		creerLance(e)
+		for k = 1, 16 do table.insert(e.gouttes, boule(e, 0.1 + k % 4 * 0.05, ALLEE, rgb(226, 244, 255), 1)) end
 		e.duo = {
-			moi = CFrame.lookAt(ALLEE * V(7.5, 0, 2), ALLEE * V(-1, 0, 4)),
-			ami = CFrame.lookAt(ALLEE * V(11.6, 0, 1), ALLEE * V(4, 0, 9)),
+			moi = CFrame.lookAt(ALLEE * PLACE_LAVEUR, ALLEE * V(-1, 0, 4)),
+			ami = CFrame.lookAt(ALLEE * V(12.2, 0, -2.4), ALLEE * V(4, 0, 9)),
 		}
 	end,
 	function(e) -- 4) le but : la petite maison devient une villa
@@ -473,7 +596,7 @@ function H.image(dt)
 		qui.Text, dit.Text = suivant[2], suivant[3]
 		e.son("bulle", 0.45, if suivant[4] == "moi" then 1.2 else 0.95)
 		local m = suivant[4] and e.gens[suivant[4]]
-		if m and m.Parent and n > 1 then P.jouer(m, suivant[5], false) end -- assis dans la voiture, on ne gesticule pas
+		if m and m.Parent and n > 1 and not (n == 3 and suivant[4] == "moi") then P.jouer(m, suivant[5], false) end -- assis dans la voiture, ou la lance à la main, on ne gesticule pas
 		if e.texte == 5 then e.son("argent", 0.6) end
 	end
 	-- Un court passage au noir entre deux scènes
@@ -502,16 +625,14 @@ function H.image(dt)
 		end
 		for _, m in e.mousse do m.p.Transparency = if m.z > front or m.z < fs then 1 else 0.06 end
 		for _, b in e.peintes do b.Color = rgb(230, 60, 52):Lerp(rgb(112, 92, 68), 0.75 * (1 - lave)) end -- terne et sale, puis éclatante
-		local actif = lave > 0 and lave < 1
-		e.jet.Transparency, e.coeur.Transparency = if actif then 0.45 else 1, if actif then 0.25 else 1
-		local main = math.clamp((if e.gens.moi then e.gens.moi:GetAttribute("haut") else 3) * 1.15, 1, 5.5) -- à hauteur de SES mains
-		local de, vers = ALLEE * V(6.3, main, 3), e.sol * V(1.9, 2.9, front)
-		if actif then -- le jet d'eau, de la main jusqu'à la voiture, et ses éclaboussures
-			local long = (vers - de).Magnitude
-			local place = CFrame.lookAt((de + vers) / 2, vers) * CFrame.Angles(0, math.pi / 2, 0)
-			e.jet.Size, e.coeur.Size = V(long, 0.6, 0.6), V(long, 0.28, 0.28)
-			e.jet.CFrame, e.coeur.CFrame = place, place
-		elseif lave >= 1 then
+		-- La mousse d'abord, puis l'eau : le même geste, de l'avant à l'arrière, avec un petit va-et-vient de haut en bas
+		local mousse = savon > 0 and savon < 1
+		local actif = mousse or lave > 0 and lave < 1
+		local vers = e.sol * V(2.6, 2.7 + math.sin(passe * 8) * 0.9, if lave > 0 then front else fs)
+		local vise = ALLEE:PointToObjectSpace(vers)
+		e.duo.moi = CFrame.lookAt(ALLEE * PLACE_LAVEUR, ALLEE * V(vise.X, 0, vise.Z)) -- il tourne avec sa lance
+		arroser(e, vers, actif, mousse, t)
+		if lave >= 1 then
 			prix.Text = "+50 $"
 			if not e.paye then
 				e.paye = true
@@ -522,9 +643,9 @@ function H.image(dt)
 		for k, g in e.gouttes do
 			local v = (t * 2.6 + k * 0.37) % 1
 			g.Transparency = if actif then 0.25 + v * 0.7 else 1
-			g.CFrame = CFrame.new(vers + V(math.sin(k * 2.4) * v * 2.2 + v * 1.2, v * 3 - v * v * 3.6 + 0.2, math.cos(k * 2.4) * v * 2.2))
+			g.CFrame = CFrame.new(vers + V(math.sin(k * 2.4) * v * 1.8 + v * 1.4, v * 2.6 - v * v * 3.8 + 0.1, math.cos(k * 2.4) * v * 1.8))
 		end
-		e.vue = ALLEE * voir(V(10 - 6 * doux(a), 5.8, 16 - 2 * doux(a)), V(2, 3, 0))
+		e.vue = ALLEE * voir(V(6.6 - 2 * doux(a), 4.7, 10.4 - 0.8 * doux(a)), V(4.4, 2.6, -0.5)) -- de profil : on voit bien la lance et le jet
 	elseif n == 4 then
 		local passe, k = t - debut, 0
 		for i, m in MAISONS do if passe >= m[1] then k = i end end
