@@ -75,7 +75,8 @@ Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et
 - **Argent x2** (pass, `C.PASS`) et **pack de départ** (produit, `C.DEPART`) : invisibles en jeu tant que leur numéro vaut 0.
 - **Deux propositions**, montrées une seule fois chacune : inviter un ami (après la première voiture à 5 étoiles) et le pack de départ (après 2 voitures). Dans l'atelier, le plus petit pack de pièces qui suffit s'entoure d'or quand il manque de l'argent.
 - **Statistiques** : les premiers pas des nouveaux joueurs, et d'où vient et où part l'argent du jeu (`B.compta`), sur create.roblox.com → Statistiques.
-- **Nouveau joueur** : sa première voiture démarre toute seule au bout de 5 secondes.
+- **Nouveau joueur** : après l'histoire, une visite de 17 secondes montre le garage (`G.VISITE` dans `Guide.luau`), puis sa première voiture démarre toute seule. Le guide s'arrête après cette première voiture.
+- **Chez le client** : rien dans les mains tant qu'on ne lui a pas parlé ; l'outil arrive ensuite.
 
 ## 📖 Album, style, coup de main et options (touche K)
 
@@ -86,7 +87,7 @@ Les 5 produits sont créés sur create.roblox.com et branchés dans `C.Packs` et
 - **Options** : volumes, vitesse de la caméra, graphismes légers.
 - **Badges** : crée-les sur create.roblox.com, puis colle les numéros dans `C.BADGES`.
 - **L'histoire du début** (5 scènes, 20 secondes, première partie seulement, à revoir dans Album > Options) : `Intro.luau`.
-- **Le trajet** : `Trajet.luau`, la petite scène du camion (les portes se ferment, il roule, on arrive). **Le client** sort de chez lui, rentre et revient dire merci : `Vie.client.luau`. **Les flèches** des 3 premières voitures : `Guide.luau`.
+- **Le trajet** : `Trajet.luau`, la petite scène du camion (les portes se ferment, il roule, on arrive). **Le client** sort de chez lui, rentre et revient dire merci : `Vie.client.luau`. **Les flèches** de la première voiture : `Guide.luau`.
 - **Le final** avant/après de chaque lavage : `Final.luau`. Mousse et boue en 3D : `Matiere.luau` (même autorisation « Mesh / Image APIs » que les icônes ; sans elle, formes simples).
 
 ## 📱 Le téléphone

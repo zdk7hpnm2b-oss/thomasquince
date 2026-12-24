@@ -845,7 +845,7 @@ end
 ---------------------------------------------------------------
 -- METTRE L'ÉCRAN À JOUR
 ---------------------------------------------------------------
-local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte },
+local guide = require(ReplicatedStorage:WaitForChild("Guide")).creer(gui, { cadre = cadre, contour = contour, texte = texte, bouton = bouton },
 	{ clients = bClients, boutique = bBoutique, echelle = bEchelle, cadeau = bCadeau, laver = bLaver, partir = cartes[1].partir }, tactile)
 
 -- LA PLACE DE CHAQUE CHOSE : ordinateur et tablette comme d'habitude, téléphone à part. Rien ne se touche.
@@ -1058,7 +1058,7 @@ function rafraichir()
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
 	local menu = ouvert ~= nil or Ecran.menu(joueur)
-	hud.Visible = etat.phase ~= "trajet" and not visite and not (Ecran.tel and menu) and not Ecran.final.en
+	hud.Visible = etat.phase ~= "trajet" and not visite and not guide.tour and not (Ecran.tel and menu) and not Ecran.final.en
 	bClients.Visible = calme
 	bRentrer.Visible = travail
 	bEchelle.Visible = travail
@@ -1071,11 +1071,11 @@ function rafraichir()
 	if etat.cadeau then tCadeau.Text = (if Ecran.tel then "Cadeau du jour" else "Cadeau du jour " .. etat.jours) .. "\n+" .. nombre(etat.cadeau) .. " $" end
 	travailUI.Visible = libre
 	viseur.Visible = libre
-	bLaver.Visible = libre and tactile
+	bLaver.Visible = libre and tactile and not (etat.client and not etat.client.parle) -- le pistolet arrive quand on a parlé au client
 	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
 	pResultat.Visible = etat.phase == "resultat" and not ouvert and not Ecran.final.en
 	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu
-		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible or Ecran.intro.en)
+		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible or Ecran.intro.en or guide.tour)
 	end
 	fAvant.Visible = pResultat.Visible and not Ecran.tel
 	bourse.Visible, fiche.Visible = calme or not Ecran.tel, etat.phase == "libre" or not Ecran.tel
@@ -1096,7 +1096,7 @@ function rafraichir()
 	if travail then
 		local e = C.Etapes[etat.etape]
 		chantierUI.tEtape.Text = e.titre .. "  " .. etat.rang .. "/" .. #etat.etapes .. "  •  " .. etat.voiture
-		chantierUI.tConsigne.Text = if C.Dedans(etat.etape) and not etat.assis then (if not etat.client.parle then "Le client a les clés : va lui parler" elseif not etat.kit then "Prends le kit intérieur derrière ton camion" else "Entre dans la voiture") else e.consigne
+		chantierUI.tConsigne.Text = if etat.client and not etat.client.parle and not C.Dedans(etat.etape) then "Ton client t'attend : va lui parler" elseif C.Dedans(etat.etape) and not etat.assis then (if not etat.client.parle then "Le client a les clés : va lui parler" elseif not etat.kit then "Prends le kit intérieur derrière ton camion" else "Entre dans la voiture") else e.consigne
 		animer(barre, 0.15, { Size = UDim2.fromScale(etat.progression, 1) })
 		chantierUI.tPourcent.Text = math.floor(etat.progression * 100) .. "%"
 		local groupe = {} -- les étapes de cette mission, dehors ou dedans
@@ -1169,7 +1169,7 @@ function rafraichir()
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
 	joueur:SetAttribute("Dialogue", ouvert == "dialogue") -- le client attend la fin du dialogue pour rentrer (Vie.client)
-	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en or Ecran.intro.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
+	joueur:SetAttribute("Panneau", if not calme or visite or guide.tour or Ecran.final.en or Ecran.intro.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
 for _, nom in { "Bonus", "Album" } do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
@@ -1178,7 +1178,7 @@ for _, nom in { "Bonus", "Album" } do
 end
 
 function montrer(nom)
-	if Ecran.intro.en or etat and etat.phase == "trajet" then nom = nil end
+	if Ecran.intro.en or guide.tour or etat and etat.phase == "trajet" then nom = nil end
 	if nom == "clients" and etat and etat.phase == "travail" then nom = nil end
 	ouvert = if ouvert == nom then nil else nom
 	if ouvert then
@@ -1387,6 +1387,11 @@ local dialogueA = 0 -- la touche T ouvre et ferme : un seul des deux par appui
 local function parlerAuClient()
 	if not etat or etat.phase ~= "travail" or ouvert or os.clock() - dialogueA < 0.3 then return end
 	dialogueA = os.clock()
+	local lui, perso = teteDuClient(), joueur.Character
+	if lui and perso and not etat.client.parle and (lui.Position - perso:GetPivot().Position).Magnitude > 38 then
+		annoncer("Approche-toi de ton client", OR, 1.4)
+		return
+	end
 	evAction:FireServer("parler")
 	ouvert = "dialogue"
 	local tete = teteDuClient()
@@ -1488,9 +1493,25 @@ function entrerOuSortir()
 end
 
 local dernierTic = 0
+-- La visite du garage, juste après l'histoire : l'atelier, le camion, la maison, la prochaine voiture
+function Ecran.visiterGarage()
+	if not etat or etat.phase ~= "libre" or Ecran.intro.en or Ecran.menu(joueur) then return end
+	ouvert = nil
+	guide.commencerTour(function()
+		camera.CameraType = Enum.CameraType.Custom
+		local perso = joueur.Character
+		if perso and etat.phase == "libre" and not Ecran.intro.en then
+			local ici = perso:GetPivot()
+			camera.CFrame = CFrame.lookAt((ici * CFrame.new(0, 5, 14)).Position, ici.Position)
+		end
+		rafraichir()
+	end)
+	rafraichir()
+end
 -- L'histoire du début : à la toute première partie, ou quand on la redemande dans Album > Options
 function Ecran.histoire()
 	if not etat or etat.phase ~= "libre" or Ecran.intro.en then return end
+	guide.finirTour()
 	ouvert = nil
 	Ecran.intro.jouer(son, function()
 		camera.CameraType = Enum.CameraType.Custom
@@ -1616,14 +1637,16 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		if premiere then Ecran.histoire() end
 		task.spawn(function()
 			local revue -- s'il revoit l'histoire pendant l'attente, l'attente recommence
+			while Ecran.intro.en do task.wait(0.25) end
+			if premiere then Ecran.visiterGarage() end
 			repeat
-				while Ecran.intro.en do task.wait(0.5) end
+				while Ecran.intro.en or guide.tour do task.wait(0.5) end
 				revue = false
-				for _ = 1, if premiere then 50 else 6 do
+				for _ = 1, if premiere then 16 else 6 do
 					task.wait(0.5)
 					if Ecran.intro.en then revue = true break end
 				end
-			until not revue -- après l'histoire, on lui laisse le temps de toucher « Clients » lui-même
+			until not revue -- après l'histoire et la visite, on lui laisse le temps de toucher « Clients » lui-même
 			if etat.phase ~= "libre" or etat.lavages > 0 or ouvert or Ecran.menu(joueur) then return end
 			annoncer("Ta première voiture t'attend !", OR, 2)
 			task.wait(2)
@@ -1710,7 +1733,7 @@ end)
 -- À CHAQUE IMAGE
 ---------------------------------------------------------------
 -- (rangé dans une table : Luau accepte au plus 200 variables par script)
-local geste = { dernierReste = 0, dernierEnvoi = 0, dernierFrottement = 0, debutTour = nil, recul = 0, contact = nil, melange = 0, poids = CFrame.identity, tourTete = 0, prochainFlocon = 0 }
+local geste = { dernierReste = 0, dernierEnvoi = 0, dernierFrottement = 0, debutTour = nil, recul = 0, contact = nil, melange = 0, poids = CFrame.identity, tourTete = 0, prochainFlocon = 0, sorti = 0, rappel = 0 }
 local GRAVITE = Vector3.new(0, -34, 0)
 
 -- Le tuyau part de la lance, traîne par terre et rejoint le camion
@@ -1758,7 +1781,13 @@ end)
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	local attente = etat ~= nil and etat.phase == "travail" and C.Dedans(etat.etape) and not cabine -- dehors, avant de monter dans la voiture
-	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not (attente and not etat.kit)
+	local muet = etat ~= nil and etat.phase == "travail" and etat.client ~= nil and not etat.client.parle -- pas encore parlé au client : rien dans les mains
+	local travail = etat ~= nil and etat.phase == "travail" and not ouvert and not muet and not (attente and not etat.kit)
+	geste.sorti = if travail then math.min(1, geste.sorti + dt * 3) else 0 -- l'outil monte dans la main
+	if muet and appuie and not survol and t - geste.rappel > 2.5 then
+		geste.rappel = t
+		annoncer("Parle d'abord à ton client !", OR, 1.4)
+	end
 	guide.montrer(attente and etat.client.parle and not ouvert, etat and etat.kit, t, etat, ouvert)
 	if survol and not survol:IsDescendantOf(workspace) then viser(nil) end -- le camion vient d'être refait
 	local actif = travail and appuie and not survol and not attente
@@ -1767,6 +1796,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if Ecran.intro.en then
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = Ecran.intro.image(dt) or camera.CFrame
+	elseif guide.tour then
+		if etat.phase ~= "libre" or ouvert then guide.finirTour() else
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = guide.vue(dt) or camera.CFrame
+		end
 	elseif Ecran.trajet.en then
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = Ecran.trajet.image(dt)
@@ -1827,7 +1861,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local teinte = if touche then CYAN else BLANC
 		traitViseur.Color, point.BackgroundColor3 = teinte, teinte
 	end
-	viseur.Visible = (travail or attente) and not ouvert and not survol
+	viseur.Visible = (travail or attente and not muet) and not ouvert and not survol
 	local lave = actif and touche ~= nil
 	local rendu = lavable and rendus[lavable]
 	local regard, haut = camera.CFrame.LookVector, camera.CFrame.UpVector
@@ -1848,7 +1882,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- L'outil a du poids : il arrive un peu en retard quand on tourne la tête
 	local orientation = camera.CFrame.Rotation
 	geste.poids = geste.poids:Lerp(orientation, 1 - math.exp(-16 * dt))
-	local base = CFrame.new(camera.CFrame.Position) * orientation:Lerp(geste.poids, 0.6) * CFrame.new(0.95, -0.8, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
+	local base = CFrame.new(camera.CFrame.Position) * orientation:Lerp(geste.poids, 0.6) * CFrame.new(0.95, -0.8 - 1.6 * (1 - geste.sorti) ^ 2, -1.75) * CFrame.Angles(math.rad(4), math.rad(9), 0) * bouge
 	local pose = lave and buse == nil
 	if pose then
 		local n = touche.Normal
@@ -1877,7 +1911,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local avecPerche = travail and not dedans and not attente and buse == nil
 	local poignet = base
 	if avecPerche then -- la main reste devant soi et serre la perche, l'outil part au bout
-		local tenue = camera.CFrame * CFrame.new(0.95, -1.05, -1.7) * bouge
+		local tenue = camera.CFrame * CFrame.new(0.95, -1.05 - 1.6 * (1 - geste.sorti) ^ 2, -1.7) * bouge
 		local vers = base.Position + base.UpVector * 0.25
 		poignet = CFrame.lookAt(tenue.Position:Lerp(base.Position, 0.06), vers, haut)
 		tendrePerche(vers, poignet.Position + poignet.UpVector * -0.12 * grandeur, true)

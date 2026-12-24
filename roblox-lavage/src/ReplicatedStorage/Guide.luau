@@ -1,4 +1,5 @@
---[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant les toutes premières voitures, puis disparaît.
+--[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant la toute première voiture, puis disparaît.
+Avant elle, une petite visite montre le garage au nouveau joueur.
 Il affiche aussi, en haut, un message si la sauvegarde ne marche pas. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local G = {}
@@ -8,14 +9,15 @@ local OR, ROUGE = Color3.fromRGB(255, 202, 66), Color3.fromRGB(196, 52, 48)
 function G.conseil(etat, ouvert, tactile, dedans)
 	if etat.phase == "trajet" or ouvert == "dialogue" or ouvert == "boutique" then return nil end
 	local premiere = etat.lavages == 0
+	if not premiere then return nil end -- une seule partie : ensuite, la barre du haut suffit
 	if etat.phase == "travail" then
-		if etat.client and C.Dedans(etat.etape) and not etat.assis then -- avant de monter dans la voiture : toujours expliqué
+		if etat.client and C.Dedans(etat.etape) and not etat.assis then -- avant de monter dans la voiture
 			if not etat.client.parle then return "Va parler à ton client : il a les clés de la voiture" end
 			if not etat.kit then return "Prends le kit intérieur, posé derrière ton camion", "echelle" end
 			return "Tu as le kit : va à la voiture et entre dedans", "echelle"
 		end
-		if not premiere or not etat.client then return nil end
-		if not etat.client.parle and etat.rang == 1 and etat.progression < 0.35 then
+		if not etat.client then return nil end
+		if not etat.client.parle then
 			return if tactile then "Suis les flèches jaunes et touche « Parler »" else "Suis les flèches jaunes et appuie sur T pour parler à ton client"
 		end
 		local p = etat.progression
@@ -34,23 +36,19 @@ function G.conseil(etat, ouvert, tactile, dedans)
 		end
 		return nil
 	end
-	if premiere then
-		if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »", "partir" end
-		if not G.debut then G.debut = os.clock() end
-		if os.clock() - G.debut < 5 then return "Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !" end
-		return if tactile then "Bienvenue ! Touche « Clients » pour trouver ta première voiture" else "Bienvenue ! Appuie sur T pour trouver ta première voiture", "clients"
-	end
-	-- Après les premières voitures : le cadeau, puis le premier achat
-	if ouvert or etat.lavages > 5 then return nil end
-	if etat.cadeau then return "Un cadeau t'attend : ouvre-le !", "cadeau" end
-	local moinsCher = math.huge
-	for cle, niveau in etat.niveaux do
-		if niveau > 1 then return nil end
-		if C.Prix[cle] then moinsCher = math.min(moinsCher, C.Prix[cle][1]) end
-	end
-	if etat.argent >= moinsCher then return "Tu as assez d'argent pour ton premier achat !", "boutique" end
-	return "Encore " .. moinsCher - etat.argent .. " $ avant ton premier achat"
+	if ouvert == "clients" then return "Choisis une voiture, puis clique sur « J'y vais ! »", "partir" end
+	return if tactile then "Bienvenue ! Touche « Clients » pour trouver ta première voiture" else "Bienvenue ! Appuie sur T pour trouver ta première voiture", "clients"
 end
+
+-- La visite du garage (voir plus bas)
+G.ARRET = 3.4 -- secondes par arrêt
+G.VISITE = {
+	{ texte = "Ton atelier : ici, tu améliores ton matériel", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
+	{ texte = "Ton ordinateur : ici, tu choisis tes clients", a = Vector3.new(14, 6.6, -19), b = Vector3.new(17, 6.2, -24), vers = Vector3.new(26, 4.4, -36) },
+	{ texte = "Ton camion : il t'emmène chez tes clients", a = Vector3.new(6, 6, 31), b = Vector3.new(10, 5.5, 27), vers = Vector3.new(23, 4, 13) },
+	{ texte = "Ta maison : agrandis-la jusqu'au palais !", a = Vector3.new(-9, 8, 14), b = Vector3.new(-17, 7, 6), vers = Vector3.new(-34, 6, -16) },
+	{ texte = "La prochaine voiture à débloquer : monte de niveau !", a = Vector3.new(4, 7, 16), b = Vector3.new(-2, 6, 15), vers = Vector3.new(-7, 2.5, -3) },
+}
 
 -- Le message de sauvegarde
 function G.alerte(etat)
@@ -99,6 +97,7 @@ function G.creer(gui, outils, boutons, tactile)
 	local telephone = nil
 	local guide = {}
 	function guide.maj(etat, ouvert, dedans)
+		if guide.tour then return end
 		local contenu
 		contenu, cible = G.conseil(etat, ouvert, tactile, dedans)
 		if telephone and (ouvert or joueur:GetAttribute("Bonus")) then contenu = nil end -- le menu a besoin de toute la place
@@ -153,9 +152,9 @@ function G.creer(gui, outils, boutons, tactile)
 		end
 		chemin.Parent = workspace
 	end
-	-- Pendant les 3 premières voitures : vers le client, puis vers la voiture
+	-- Pendant la première voiture : vers le client, puis vers la voiture
 	local function ouAller(etat, ouvert)
-		if not etat or etat.phase ~= "travail" or ouvert or etat.lavages > 2 or etat.rang ~= 1 or not etat.client then return nil end
+		if not etat or etat.phase ~= "travail" or ouvert or etat.lavages > 0 or etat.rang ~= 1 or not etat.client then return nil end
 		local chantier = workspace.Chantiers:FindFirstChild(tostring(joueur.UserId))
 		local lavable = chantier and chantier:FindFirstChild("Lavable")
 		local sol = lavable and lavable:GetAttribute("sol")
@@ -209,6 +208,42 @@ function G.creer(gui, outils, boutons, tactile)
 			end
 		end
 		if guide.studio and bandeau.Visible and t - guide.debut > 15 then bandeau.Visible = false end
+	end
+
+	-- LA VISITE DU GARAGE : cinq arrêts. oeil = où est la caméra (elle glisse de a vers b), vers = ce qu'elle regarde.
+	-- Les places sont celles de Decor.base, mesurées depuis le milieu du terrain.
+	local passer = outils.bouton(gui, Vector2.new(1, 1), UDim2.new(1, -30, 1, -24), UDim2.fromOffset(150, 54), "Passer", 21, Color3.fromRGB(52, 60, 82), function() guide.finirTour() end)
+	passer.Name, passer.Visible, passer.ZIndex = "PasserVisite", false, 30
+	function guide.commencerTour(fini)
+		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
+		local repere = base and base:FindFirstChild("Vue")
+		if not repere then return end
+		guide.tour = { t = 0, n = 0, sol = repere.CFrame * CFrame.new(8, -6, 22), fini = fini }
+		cible, passer.Visible, bulle.Visible = nil, true, false
+	end
+	function guide.finirTour()
+		local tour = guide.tour
+		if not tour then return end
+		guide.tour, guide.contenu = nil, nil
+		bulle.Visible, passer.Visible = false, false
+		tour.fini()
+	end
+	function guide.vue(dt)
+		local tour = guide.tour
+		tour.t += math.min(dt, 0.1)
+		local n = math.floor(tour.t / G.ARRET) + 1
+		local arret = G.VISITE[n]
+		if not arret then
+			guide.finirTour()
+			return nil
+		end
+		if n ~= tour.n then
+			tour.n, depuis = n, os.clock()
+			texte.Text, bulle.Visible = arret.texte, true
+		end
+		local a = tour.t / G.ARRET - n + 1
+		a = a * a * (3 - 2 * a)
+		return CFrame.lookAt(tour.sol * arret.a:Lerp(arret.b, a), tour.sol * arret.vers)
 	end
 	return guide
 end
