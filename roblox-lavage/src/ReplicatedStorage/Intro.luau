@@ -159,11 +159,43 @@ local function moi() -- une copie de l'avatar du joueur
 	m:SetAttribute("haut", if haut > 1 and haut < 6 then haut else 3)
 	return m
 end
+-- Dans la voiture, chaque avatar s'assoit à SA hauteur (chat, tout petit, géant...) : on mesure le bas de son corps une fois assis
+local SIEGE = 2.85
+local function asseoir(e, nom, m, racine)
+	local bas = m:FindFirstChild("LowerTorso") or m:FindFirstChild("Torso")
+	if not bas then return 3.55 end
+	if not e.assis[nom] then
+		e.assis[nom] = { t = e.t }
+		-- trop large ou trop grand pour le siège : on le réduit un peu, dans la voiture seulement
+		local buste = m:FindFirstChild("UpperTorso") or bas
+		local taille = math.clamp(math.min(2.5 / buste.Size.X, 3.6 / m:GetAttribute("haut")), 0.45, 1)
+		if taille < 1 then
+			pcall(function()
+				local vraie = m:GetScale()
+				m:ScaleTo(vraie * taille)
+				e.assis[nom].vraie = vraie
+			end)
+		end
+	end
+	local a = e.assis[nom]
+	if not a.y or e.t - a.t < 0.8 then -- le temps que la pose assise s'installe (l'écran sort à peine du noir)
+		local c = bas.CFrame
+		local demi = (math.abs(c.RightVector.Y) * bas.Size.X + math.abs(c.UpVector.Y) * bas.Size.Y + math.abs(c.LookVector.Y) * bas.Size.Z) / 2
+		a.y = math.clamp(SIEGE - 0.12 + racine.Position.Y - (c.Position.Y - demi), 2.9, 8)
+	end
+	return a.y
+end
 local function placer(e, nom, cf, assis)
 	local m = e.gens[nom]
 	if not m then return end -- pas encore prêt : l'histoire continue sans lui
-	m:FindFirstChild("HumanoidRootPart").CFrame = cf * CFrame.new(0, if assis then 0 else m:GetAttribute("haut"), 0)
+	local racine = m:FindFirstChild("HumanoidRootPart")
 	if m.Parent ~= e.dossier then m.Parent = e.dossier end
+	if not assis and e.assis[nom] then -- il descend de voiture : il reprend sa vraie taille
+		local vraie = e.assis[nom].vraie
+		if vraie then pcall(function() m:ScaleTo(vraie) end) end
+		e.assis[nom] = nil
+	end
+	racine.CFrame = cf * CFrame.new(0, if assis then asseoir(e, nom, m, racine) else m:GetAttribute("haut"), 0)
 	local pose = if assis then ASSIS else REPOS
 	if e.poses[nom] ~= pose then
 		e.poses[nom] = pose
@@ -234,7 +266,7 @@ local SCENES = {
 	function(e) -- 1) en voiture avec l'ami
 		T.decor(e.route, "")
 		cabriolet(e)
-		e.duo = { ami = CFrame.new(-1.45, 3.55, -1.2) * CFrame.Angles(0, math.pi, 0), moi = CFrame.new(1.45, 3.55, -1.2) * CFrame.Angles(0, math.pi, 0) }
+		e.duo = { ami = CFrame.new(-1.45, 0, -1.2) * CFrame.Angles(0, math.pi, 0), moi = CFrame.new(1.45, 0, -1.2) * CFrame.Angles(0, math.pi, 0) }
 	end,
 	function(e) -- 2) chez le vendeur : l'arrière du camion est ouvert, on voit tout le matériel
 		local p = poseur(e.scene, MAGASIN)
@@ -248,6 +280,7 @@ local SCENES = {
 			p(1.2, 0.3, 30, k * 14, 26.2, -12, BLANC, M.Neon)
 			p(0.8, 26, 0.8, k * 18 + 9, 13, -29, rgb(196, 200, 206), M.Metal)
 		end
+		for _, b in e.scene:GetChildren() do b.CastShadow = false end -- murs et toit sans ombre : le garage reste clair du début à la fin
 		local enseigne = p(20, 3.6, 0.6, -27, 16.5, -28, rgb(24, 120, 220))
 		D.ecriteau(enseigne, Enum.NormalId.Back, "CAMIONS À VENDRE", BLANC)
 		T.alleger(T.copier(workspace.Bases:FindFirstChild("Camion" .. joueur.UserId), MAGASIN * CFrame.new(-4.5, 0, -11) * CFrame.Angles(0, math.rad(196), 0), e.scene))
@@ -353,7 +386,7 @@ function H.jouer(son, fini)
 	if H.en then return end
 	joueur = Players.LocalPlayer
 	if not ecran then creerEcran() end
-	local e = { son = son, fini = fini, t = -1, n = 0, texte = 0, gens = {}, poses = {}, pistes = {}, scene = Instance.new("Folder"), dossier = Instance.new("Folder"), debut = os.clock() }
+	local e = { son = son, fini = fini, t = -1, n = 0, texte = 0, gens = {}, assis = {}, poses = {}, pistes = {}, scene = Instance.new("Folder"), dossier = Instance.new("Folder"), debut = os.clock() }
 	e.route = { dossier = Instance.new("Folder"), defile = {}, places = {}, cadres = {} }
 	e.dossier.Name = "Histoire"
 	e.dossier.Parent = workspace
@@ -367,10 +400,16 @@ function H.jouer(son, fini)
 	for nom, f in { moi = moi, ami = function() return P.creer(212, false) end, vendeur = function() return P.creer(77, true) end } do
 		task.spawn(function()
 			local ok, m = pcall(f)
+			if ok and m then
+				if H.en == e then
+					e.gens[nom] = m
+					pcall(function() game:GetService("ContentProvider"):PreloadAsync({ m }) end) -- vêtements et textures : jamais d'avatar gris
+				else
+					m:Destroy()
+				end
+			end
 			reste -= 1
 			if reste == 0 then e.pret = true end
-			if not (ok and m) then return end
-			if H.en == e then e.gens[nom] = m else m:Destroy() end
 		end)
 	end
 end
@@ -403,8 +442,8 @@ local function voir(oeil, but) return CFrame.lookAt(oeil, but) end
 function H.image(dt)
 	local e = H.en
 	if not e then return nil end
-	if e.t < 0 then -- on attend les personnages, 4 secondes au plus
-		if not e.pret and os.clock() - e.debut < 4 then return e.vue or workspace.CurrentCamera.CFrame end
+	if e.t < 0 then -- on attend les personnages et leurs vêtements, 6 secondes au plus
+		if not e.pret and os.clock() - e.debut < 6 then return e.vue or workspace.CurrentCamera.CFrame end
 		e.t = 0
 	else
 		e.t += math.min(dt, 0.1)
@@ -448,7 +487,7 @@ function H.image(dt)
 		e.vue = e.route.ici * voir(V(1.8 - 1.6 * doux(a), 6 + saut, 7.4 - 1.6 * doux(a)), V(-0.7 + 1.2 * b, 5 + saut, -1.2))
 	elseif n == 2 then
 		if t > 9.4 then prix.Text = "VENDU !" end
-		e.vue = MAGASIN * voir(V(3.5 - 3.5 * doux(a), 6.4, 19 - 4.5 * doux(a)), V(-1, 4.2, -3))
+		e.vue = MAGASIN * voir(V(3.5 - 2.5 * doux(a), 6.4, 19.5 - 2.3 * doux(a)), V(-1, 3.3, -3))
 	elseif n == 3 then
 		local demi = Formes[e.style].L / 2 + 0.8
 		local passe = t - debut
@@ -465,7 +504,8 @@ function H.image(dt)
 		for _, b in e.peintes do b.Color = rgb(230, 60, 52):Lerp(rgb(112, 92, 68), 0.75 * (1 - lave)) end -- terne et sale, puis éclatante
 		local actif = lave > 0 and lave < 1
 		e.jet.Transparency, e.coeur.Transparency = if actif then 0.45 else 1, if actif then 0.25 else 1
-		local de, vers = ALLEE * V(6.3, 3.5, 3), e.sol * V(1.9, 2.9, front)
+		local main = math.clamp((if e.gens.moi then e.gens.moi:GetAttribute("haut") else 3) * 1.15, 1, 5.5) -- à hauteur de SES mains
+		local de, vers = ALLEE * V(6.3, main, 3), e.sol * V(1.9, 2.9, front)
 		if actif then -- le jet d'eau, de la main jusqu'à la voiture, et ses éclaboussures
 			local long = (vers - de).Magnitude
 			local place = CFrame.lookAt((de + vers) / 2, vers) * CFrame.Angles(0, math.pi / 2, 0)

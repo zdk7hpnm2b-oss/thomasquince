@@ -14,6 +14,10 @@ end
 local compte, menus
 pcall(function() compte = game:GetService("Players").LocalPlayer.LocaleId end)
 pcall(function() menus = game:GetService("LocalizationService").RobloxLocaleId end)
+-- Dans Studio seulement : le testeur de langue change la langue des menus, pas celle du compte
+pcall(function()
+	if game:GetService("RunService"):IsStudio() and type(menus) == "string" and string.lower(menus) ~= "en-us" then compte = menus end
+end)
 L.code = C.LANGUE or choisir(if type(compte) == "string" and #compte >= 2 then compte else menus) or "en"
 local rang = Langues.codes[L.code] -- la colonne dans Langues.luau (rien = français ou anglais)
 

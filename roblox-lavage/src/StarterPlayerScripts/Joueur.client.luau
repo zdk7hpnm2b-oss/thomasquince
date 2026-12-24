@@ -1596,8 +1596,15 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		local premiere = etat.sauvegarde ~= "lecture" and not (etat.progres and etat.progres.options and etat.progres.options.vu)
 		if premiere then Ecran.histoire() end
 		task.spawn(function()
-			while Ecran.intro.en do task.wait(0.5) end
-			task.wait(if premiere then 25 else 3) -- après l'histoire, on lui laisse le temps de toucher « Clients » lui-même
+			local revue -- s'il revoit l'histoire pendant l'attente, l'attente recommence
+			repeat
+				while Ecran.intro.en do task.wait(0.5) end
+				revue = false
+				for _ = 1, if premiere then 50 else 6 do
+					task.wait(0.5)
+					if Ecran.intro.en then revue = true break end
+				end
+			until not revue -- après l'histoire, on lui laisse le temps de toucher « Clients » lui-même
 			if etat.phase ~= "libre" or etat.lavages > 0 or ouvert or Ecran.menu(joueur) then return end
 			annoncer("Ta première voiture t'attend !", OR, 2)
 			task.wait(2)
