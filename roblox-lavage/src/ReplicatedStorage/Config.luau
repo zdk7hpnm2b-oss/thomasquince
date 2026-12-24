@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 23 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 24 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -49,6 +49,7 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
+	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
 	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
@@ -59,20 +60,22 @@ C.Boutique = {
 	{ cle = "interieur", titre = "Kit intérieur", effet = "Aspire et frotte plus large", niveaux = { "Vieil aspirateur", "Aspirateur compact", "Aspirateur puissant", "Aspirateur pro", "Station pro complète" } },
 	{ cle = "cire", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
 }
--- PRIX : pour passer au niveau 2, 3, 4, 5 (et 6 pour la maison). Le jeu doit durer des heures : monte ou baisse ces nombres.
+-- PRIX : pour passer au niveau 2, 3, 4, 5 (et 6 pour le garage et la maison). Le jeu doit durer des heures : monte ou baisse ces nombres.
 C.Prix = {
-	mousse = { 180, 1400, 11000, 70000 },
-	gant = { 150, 1200, 9500, 60000 },
-	brosse = { 130, 1000, 8000, 50000 },
-	jet = { 260, 2000, 16000, 95000 },
-	serviette = { 140, 1100, 9000, 55000 },
-	interieur = { 200, 1600, 12000, 75000 },
-	cire = { 400, 3200, 24000, 140000 },
-	camion = { 1500, 12000, 85000, 450000 },
-	maison = { 2500, 20000, 140000, 700000, 3500000 },
+	mousse = { 180, 2000, 25000, 200000 },
+	gant = { 150, 1700, 21000, 170000 },
+	brosse = { 130, 1500, 18000, 150000 },
+	jet = { 260, 3000, 36000, 240000 },
+	serviette = { 140, 1600, 20000, 160000 },
+	interieur = { 200, 2400, 28000, 210000 },
+	cire = { 400, 4800, 40000, 250000 },
+	camion = { 1500, 18000, 180000, 1400000 },
+	garage = { 800, 12000, 150000, 1000000, 5000000 },
+	maison = { 2500, 30000, 250000, 1400000, 8000000 },
 }
 C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
+C.BONUS_GARAGE = 0.1
 C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
 C.Pourboire = { 0, 0.15, 0.3, 0.5, 0.8 }        -- avec une note de 5 étoiles
@@ -110,6 +113,8 @@ end
 function C.Effet(cle, niveau)
 	if cle == "maison" then
 		return string.format("+%d %% d'XP", C.BONUS_MAISON * (niveau - 1) * 100), niveau / 6
+	elseif cle == "garage" then
+		return string.format("+%d %% d'argent", C.BONUS_GARAGE * (niveau - 1) * 100), niveau / 6
 	elseif cle == "camion" then
 		return string.format("+%d %% d'argent", C.BONUS_CAMION * (niveau - 1) * 100), niveau / 5
 	elseif cle == "cire" then
@@ -123,6 +128,12 @@ end
 -- NIVEAU DU JOUEUR : plus la note est bonne, plus on gagne d'expérience (XP)
 function C.XpPour(niveau) -- XP nécessaire pour finir ce niveau
 	return math.floor(60 * niveau ^ 1.55 / 10 + 0.5) * 10
+end
+function C.Article(cle)
+	for _, article in C.Boutique do
+		if article.cle == cle then return article end
+	end
+	return nil
 end
 C.PRIME_NIVEAU = 25 -- pièces offertes à chaque niveau (× le niveau)
 
@@ -198,6 +209,8 @@ C.Packs = {
 	{ id = 3750700885, pieces = 5000, nom = "Petite caisse" },
 	{ id = 3750701149, pieces = 40000, nom = "Grosse caisse" },
 	{ id = 3750701467, pieces = 250000, nom = "Coffre-fort" },
+	{ id = 0, pieces = 1500000, nom = "Camion blindé" },
+	{ id = 0, pieces = 10000000, nom = "Banque" },
 }
 
 -- LES DEUX OFFRES. PASS = un « Pass » (create.roblox.com → Monétisation → Passes), acheté une fois, gardé à vie.

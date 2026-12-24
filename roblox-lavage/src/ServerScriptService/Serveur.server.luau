@@ -521,7 +521,7 @@ local function proposer(d)
 			if vues[q.voitures[modele].nom] then modele = modele % #q.voitures + 1 end
 		end
 		vues[q.voitures[modele].nom] = true
-		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
+		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1) + C.BONUS_GARAGE * (d.niveaux.garage - 1)
 		local m = C.Missions[missions[i]]
 		-- prix et XP d'un lavage extérieur normal ; la mission en donne une part
 		local prix = q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)
@@ -584,7 +584,7 @@ local function inventerDemandes(d, offre, etapes)
 		local nom
 		if cle == "mousse" then -- seulement une mousse que le joueur possède
 			dem.valeur = math.random(1, d.niveaux.mousse)
-			nom = C.Boutique[3].niveaux[dem.valeur]
+			nom = C.Article("mousse").niveaux[dem.valeur]
 		elseif cle == "buse" then
 			dem.valeur = ({ 1, 2, 4 })[math.random(1, 3)]
 			nom = string.lower(C.Buses[dem.valeur].nom)
@@ -1091,11 +1091,11 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 				G.teinter(d)
 			end
 			construireBase(joueur) -- le nouveau matériel est exposé tout de suite dans l'atelier
-			if valeur == "maison" and d.lieu == "base" and d.phase ~= "trajet" then
+			if (valeur == "maison" or valeur == "garage") and d.lieu == "base" and d.phase ~= "trajet" then
 				deplacer(joueur, d.placeBase)
 			end
 			envoyer(joueur)
-			if valeur ~= "maison" and d.phase ~= "trajet" then
+			if valeur ~= "maison" and valeur ~= "garage" and d.phase ~= "trajet" then
 				garerCamion(joueur) -- le nouveau matériel apparaît tout de suite dans le camion
 			end
 		end

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX33"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX34"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX35"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX34"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX35"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX36"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 23 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 24 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -1076,6 +1076,7 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
+	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
 	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
@@ -1086,20 +1087,22 @@ C.Boutique = {
 	{ cle = "interieur", titre = "Kit intérieur", effet = "Aspire et frotte plus large", niveaux = { "Vieil aspirateur", "Aspirateur compact", "Aspirateur puissant", "Aspirateur pro", "Station pro complète" } },
 	{ cle = "cire", titre = "Cire", effet = "Pourboires et brillance", niveaux = { "Aucune cire", "Cire simple", "Cire brillante", "Cire céramique", "Cire diamant" } },
 }
--- PRIX : pour passer au niveau 2, 3, 4, 5 (et 6 pour la maison). Le jeu doit durer des heures : monte ou baisse ces nombres.
+-- PRIX : pour passer au niveau 2, 3, 4, 5 (et 6 pour le garage et la maison). Le jeu doit durer des heures : monte ou baisse ces nombres.
 C.Prix = {
-	mousse = { 180, 1400, 11000, 70000 },
-	gant = { 150, 1200, 9500, 60000 },
-	brosse = { 130, 1000, 8000, 50000 },
-	jet = { 260, 2000, 16000, 95000 },
-	serviette = { 140, 1100, 9000, 55000 },
-	interieur = { 200, 1600, 12000, 75000 },
-	cire = { 400, 3200, 24000, 140000 },
-	camion = { 1500, 12000, 85000, 450000 },
-	maison = { 2500, 20000, 140000, 700000, 3500000 },
+	mousse = { 180, 2000, 25000, 200000 },
+	gant = { 150, 1700, 21000, 170000 },
+	brosse = { 130, 1500, 18000, 150000 },
+	jet = { 260, 3000, 36000, 240000 },
+	serviette = { 140, 1600, 20000, 160000 },
+	interieur = { 200, 2400, 28000, 210000 },
+	cire = { 400, 4800, 40000, 250000 },
+	camion = { 1500, 18000, 180000, 1400000 },
+	garage = { 800, 12000, 150000, 1000000, 5000000 },
+	maison = { 2500, 30000, 250000, 1400000, 8000000 },
 }
 C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
+C.BONUS_GARAGE = 0.1
 C.Rayon = { 1.5, 1.9, 2.4, 3.1, 4 }             -- taille de la zone nettoyée
 C.ForceBrosse = { 1, 1.5, 2.2, 3.2, 5 }
 C.Pourboire = { 0, 0.15, 0.3, 0.5, 0.8 }        -- avec une note de 5 étoiles
@@ -1137,6 +1140,8 @@ end
 function C.Effet(cle, niveau)
 	if cle == "maison" then
 		return string.format("+%d %% d'XP", C.BONUS_MAISON * (niveau - 1) * 100), niveau / 6
+	elseif cle == "garage" then
+		return string.format("+%d %% d'argent", C.BONUS_GARAGE * (niveau - 1) * 100), niveau / 6
 	elseif cle == "camion" then
 		return string.format("+%d %% d'argent", C.BONUS_CAMION * (niveau - 1) * 100), niveau / 5
 	elseif cle == "cire" then
@@ -1150,6 +1155,12 @@ end
 -- NIVEAU DU JOUEUR : plus la note est bonne, plus on gagne d'expérience (XP)
 function C.XpPour(niveau) -- XP nécessaire pour finir ce niveau
 	return math.floor(60 * niveau ^ 1.55 / 10 + 0.5) * 10
+end
+function C.Article(cle)
+	for _, article in C.Boutique do
+		if article.cle == cle then return article end
+	end
+	return nil
 end
 C.PRIME_NIVEAU = 25 -- pièces offertes à chaque niveau (× le niveau)
 
@@ -1225,6 +1236,8 @@ C.Packs = {
 	{ id = 3750700885, pieces = 5000, nom = "Petite caisse" },
 	{ id = 3750701149, pieces = 40000, nom = "Grosse caisse" },
 	{ id = 3750701467, pieces = 250000, nom = "Coffre-fort" },
+	{ id = 0, pieces = 1500000, nom = "Camion blindé" },
+	{ id = 0, pieces = 10000000, nom = "Banque" },
 }
 
 -- LES DEUX OFFRES. PASS = un « Pass » (create.roblox.com → Monétisation → Passes), acheté une fois, gardé à vie.
@@ -1418,6 +1431,7 @@ return C
 local Players = game:GetService("Players")
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
+local G = require(script.Parent:WaitForChild("Garage"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
 local O = require(script.Parent:WaitForChild("Objets"))
 local P = require(script.Parent:WaitForChild("Personnages"))
@@ -1653,7 +1667,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	p(6, 0.14, 2.5, 0, 2.2, -10.9, rgb(58, 62, 70), M.DiamondPlate)
 	for _, x in { -3, 3 } do p(0.1, 0.4, 2.7, x, 2.3, -10.85, ACIER, M.Metal) end
 	ecriteau(p(6.1, 0.8, 0.12, 0, 2, -12.2, NOIR), Enum.NormalId.Front, "MOUSSES ET BUSES", rgb(255, 214, 90))
-	for i, nom in C.Boutique[3].niveaux do
+	for i, nom in C.Article("mousse").niveaux do
 		local ouvert, choisi = i <= niveaux.mousse, choix.mousse == i
 		local teinte = C.RGB(C.CouleurMousse[i])
 		local m = aPrendre(dossier, "mousse", i, nom, "couleur de ta mousse", ouvert, choisi)
@@ -2115,7 +2129,7 @@ local function invite(part, action, objet, nom)
 	i.Parent = part
 end
 
--- Sol de la cour, murs et toit de l'atelier selon le niveau de la maison
+-- Sol de la cour et murs selon le niveau de la maison (l'atelier a ses propres niveaux : Garage.luau)
 local BASES = {
 	{ cour = rgb(222, 212, 194), matCour = M.Concrete, mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal },
 	{ cour = rgb(214, 206, 192), matCour = M.Concrete, mur = rgb(232, 228, 218), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
@@ -2134,15 +2148,20 @@ local function affiche(parent, taille, cf, face, contenu, fond, encre)
 	return ecriteau(bloc(parent, taille, cf, fond), face, contenu, encre)
 end
 
-local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
+local function atelier(parent, a, niveaux, nomJoueur, photo)
+	local niveau = niveaux.garage
+	local b = G.STYLES[niveau]
 	local q = poseur(parent, a)
 	local vieux = niveau <= 2
-	local metal = if vieux then rgb(40, 138, 158) else rgb(66, 72, 82)
+	local metal = b.metal
 	local matMetal = M.Metal
 
-	-- Dalle : béton usé avec joints et taches d'huile, carrelage quand la maison est belle
-	q(32, 0.3, 26, 0, 0.15, 0, if vieux then rgb(190, 194, 198) else rgb(158, 160, 164), M.Concrete)
-	if niveau >= 3 then
+	-- Dalle : béton usé avec joints et taches d'huile, sol peint en bleu, puis carrelage, puis marbre et or
+	q(32, 0.3, 26, 0, 0.15, 0, ({ rgb(190, 194, 198), rgb(70, 108, 164), rgb(158, 160, 164), rgb(36, 38, 48), rgb(248, 245, 238), rgb(30, 30, 36) })[niveau], if niveau >= 5 then M.Marble else M.Concrete).Reflectance = ({ 0, 0.05, 0.03, 0.15, 0.15, 0.2 })[niveau]
+	if niveau >= 4 then
+		for x = -12, 12, 6 do q(0.12, 0.03, 25.6, x, 0.31, 0, b.neon, if niveau == 4 then M.Neon else M.Metal) end
+		for z = -9, 9, 6 do q(31, 0.03, 0.12, 0, 0.31, z, b.neon, if niveau == 4 then M.Neon else M.Metal) end
+	elseif niveau == 3 then
 		for x = -12, 12, 8 do
 			for z = -8, 8, 8 do
 				q(4, 0.32, 4, x, 0.15, z, rgb(66, 70, 78), M.CeramicTiles)
@@ -2193,7 +2212,7 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	bloc(parent, Vector3.new(29.4, 1.7, 1.7), a * CFrame.new(0, 11.9, 12.2), rgb(206, 208, 212), matMetal, "Cylinder")
 	for _, x in { -14.6, 14.6 } do q(0.35, 11.5, 0.5, x, 6, 13, rgb(70, 72, 78), M.Metal) end
 	q(33, 2.6, 0.5, 0, 14.4, 15.4, rgb(22, 26, 36), M.Metal)
-	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, rgb(64, 205, 255), M.Neon) end -- enseigne lumineuse
+	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, b.neon, M.Neon) end -- enseigne lumineuse
 	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "CAR WASH  •  " .. nomJoueur, rgb(22, 26, 36), BLANC)
 	if vieux then
 		for _, x in { -9, 9 } do -- projecteurs de façade
@@ -2376,7 +2395,9 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 		q(0.4, 0.5, 1.4 - k * 0.4, -13.2, 0.65, 5.6 + k * 0.7, if k == 0 then rgb(190, 60, 46) else NOIR, M.Fabric)
 	end
 
+	G.construire(parent, a, niveau, photo)
 	-- AU SOL : cric rouleur, seaux avec mousse, jerrican, cônes
+	if niveau == 1 then -- la place est ensuite prise par la voiture exposée
 	local cr = poseur(parent, a * CFrame.new(-3, 0.3, 2) * CFrame.Angles(0, 0.7, 0))
 	for _, dx in { -0.75, 0.75 } do cr(0.2, 0.7, 4, dx, 0.6, 0, rgb(206, 40, 34), M.Metal) end
 	cr(1.4, 0.24, 1.8, 0, 0.75, -0.8, rgb(206, 40, 34), M.Metal)
@@ -2392,16 +2413,14 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 			bloc(parent, Vector3.new(0.7, 0.5, 0.7), seau * CFrame.new(math.cos(k * 1.05) * 0.45, 1.85, math.sin(k * 1.05) * 0.45), BLANC, M.Snow, "Ball").Size = Vector3.new(0.65, 0.65, 0.65)
 		end
 	end
+	end
 	O.creer(parent, "gant", math.max(2, niveaux.gant), a * CFrame.new(9.3, 0.3, 4.4), 0.5)
-	for _, x in { -11, 11 } do -- cônes de chantier
+	for _, x in { -10, 11 } do -- cônes de chantier
 		local cone = a * CFrame.new(x, 0, 15)
 		bloc(parent, Vector3.new(1.4, 0.14, 1.4), cone * CFrame.new(0, 0.27, 0), rgb(232, 92, 30))
 		for k = 0, 4 do
 			colonne(parent, 1 - k * 0.18, 0.4, cone * CFrame.new(0, 0.5 + k * 0.38, 0), if k == 2 then BLANC else rgb(232, 92, 30))
 		end
-	end
-	if niveau >= 3 then -- coin salon
-		q(6, 0.06, 7, 6, 0.36, 1.6, rgb(150, 60, 54), M.Carpet)
 	end
 	return carriere
 end
@@ -2419,6 +2438,13 @@ function D.logis(parent, place, niveau)
 	else
 		Q.villa(parent, place, if niveau == 5 then VILLA5 else VILLA6)
 	end
+end
+
+-- Le garage seul, pour la photo de la boutique
+function D.garage(parent, niveaux, niveau, nomJoueur)
+	local futur = table.clone(niveaux)
+	futur.garage = niveau
+	atelier(parent, CFrame.identity, futur, nomJoueur, true)
 end
 
 function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
@@ -2473,7 +2499,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		for k = 1, 3 do
 			p(11.4, 0.3, 0.4, -7, (h - 5) * k / 4 + 3.5, -17.8, NOIR, M.Metal)
 		end
-		for e = 0, niveau - 5 do
+		for e = G.ETAGES[niveaux.garage], niveau - 5 do -- au-dessus des étages du garage
 			local y, recule = 15.4 + e * 9.5, e * 4
 			p(32, 9, 23 - recule, 16, y + 4.5, -27.5 - recule / 2, b.mur, M.Plaster)
 			p(34, 0.8, 27 - recule, 16, y + 9.4, -26.5 - recule / 2, BLANC, M.Plaster)
@@ -2502,6 +2528,12 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	p(0.4, 2, 0.3, -21, 1, 4, NOIR, M.Metal)
 	ecriteau(panneau, Enum.NormalId.Back, "MA\nMAISON", BLANC)
 	invite(panneau, "Agrandir ma maison", "Maison", "Maison")
+	-- Panneau « mon garage », à l'entrée
+	local plaque = p(3.6, 2.4, 0.3, 1.6, 3, -10, rgb(66, 104, 164), M.SmoothPlastic)
+	p(3.8, 0.12, 0.34, 1.6, 4.26, -10, rgb(255, 202, 66), M.Neon)
+	p(0.4, 2, 0.3, 1.6, 1, -10, NOIR, M.Metal)
+	ecriteau(plaque, Enum.NormalId.Back, "MON\nGARAGE", BLANC)
+	invite(plaque, "Agrandir mon garage", "Garage", "Garage")
 	-- Bordures, place du camion peinte au sol, bacs à fleurs
 	for _, x in { -27.4, 35.4 } do
 		p(0.8, 0.5, 48, x, 0.25, 10, rgb(196, 192, 184), M.Concrete)
@@ -2518,7 +2550,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		end
 	end
 
-	local carriere = atelier(parent, sol * CFrame.new(16, 0, -26), niveau, b, niveaux, nomJoueur)
+	local carriere = atelier(parent, sol * CFrame.new(16, 0, -26), niveaux, nomJoueur)
 
 	-- Jardin
 	if niveau >= 2 then
@@ -2926,7 +2958,149 @@ function F.image(dt)
 end
 
 return F
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant la toute première voiture, puis disparaît.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">Garage</string><ProtectedString name="Source"><![CDATA[--[[ LE GARAGE QUI GRANDIT : ce que chaque niveau ajoute autour de l'atelier (Decor.luau).
+     2) une voiture exposée  3) le pont élévateur  4) les néons et un étage vitré  5) le marbre et l'or
+     6) deux étages, et la voiture en or qui tourne sur le toit.
+     Repère a = milieu de l'atelier, au sol, ouvert vers +Z. ]]
+local A = require(script.Parent:WaitForChild("Atelier"))
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local NOIR, BLANC, ACIER, OR = rgb(26, 27, 31), Color3.new(1, 1, 1), rgb(150, 155, 164), rgb(226, 170, 48)
+local COUCHE = CFrame.Angles(0, 0, math.pi / 2)
+local G = {}
+
+-- Murs, toit, sol et lumière de chaque niveau
+G.STYLES = {
+	{ mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal, metal = rgb(40, 138, 158), neon = rgb(64, 205, 255) },
+	{ mur = rgb(236, 240, 244), matMur = M.Metal, toit = rgb(38, 62, 104), matToit = M.Metal, metal = rgb(36, 92, 176), neon = rgb(64, 205, 255) },
+	{ mur = rgb(92, 98, 110), matMur = M.Concrete, toit = rgb(40, 44, 52), matToit = M.Metal, metal = rgb(200, 44, 38), neon = rgb(255, 84, 64) },
+	{ mur = rgb(44, 47, 58), matMur = M.SmoothPlastic, toit = rgb(30, 32, 40), matToit = M.Metal, metal = rgb(70, 74, 88), neon = rgb(186, 84, 255) },
+	{ mur = rgb(246, 243, 236), matMur = M.Marble, toit = rgb(244, 241, 234), matToit = M.Marble, metal = rgb(206, 160, 70), neon = rgb(255, 206, 104) },
+	{ mur = rgb(38, 38, 46), matMur = M.Marble, toit = rgb(28, 28, 34), matToit = M.Marble, metal = rgb(226, 176, 62), neon = rgb(255, 196, 60) },
+}
+G.ETAGES = { 0, 0, 0, 1, 1, 2 }
+
+-- Voitures exposées : style, couleur, x, y, z, angle, tourne
+local HAUT = 14 -- le sol du premier étage
+local EXPO = {
+	{},
+	{ { "compacte", rgb(30, 110, 220), 0, 0.5, 2.6, 0 } },
+	{ { "sport", rgb(200, 24, 30), 0, 4.5, 2.6, 0 } },
+	{ { "sport", rgb(200, 24, 30), 0, 4.5, 2.6, 0 }, { "supercar", rgb(24, 196, 200), -7.6, HAUT + 0.5, -1, 0.35 }, { "supercar", rgb(255, 122, 16), 7.6, HAUT + 0.5, -1, -0.35 } },
+	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "berline", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(200, 24, 30), 0, HAUT + 0.5, -1, 0 }, { "suv", rgb(240, 240, 244), 10, HAUT + 0.5, -1, -0.3 } },
+	{ { "supercar", rgb(150, 40, 220), 0, 4.5, 2.6, 0 }, { "sport", rgb(20, 22, 30), -10, HAUT + 0.5, -1, 0.3 }, { "supercar", rgb(200, 24, 30), 0, HAUT + 0.5, -1, 0 }, { "supercar", rgb(24, 196, 200), 10, HAUT + 0.5, -1, -0.3 },
+		{ "supercar", rgb(255, 122, 16), -7.6, HAUT + 10, -3, 0.35 }, { "berline", rgb(240, 240, 244), 7.6, HAUT + 10, -3, -0.35 }, { "supercar", rgb(226, 170, 48), 0, HAUT + 24.8, 2.6, 0, true } },
+}
+
+local function poseur(parent, repere)
+	return function(x, y, z, dx, dy, dz, couleur, matiere, forme, angle)
+		local cf = repere * CFrame.new(dx, dy, dz)
+		return A.bloc(parent, Vector3.new(x, y, z), if angle then cf * angle else cf, couleur, matiere, forme)
+	end
+end
+
+function G.construire(parent, a, niveau, photo)
+	if niveau < 2 then return end
+	local q, style = poseur(parent, a), G.STYLES[niveau]
+	local neon, luxe = style.neon, niveau >= 5
+	local function led(x, y, z, dx, dy, dz, couleur, angle)
+		local p = q(x, y, z, dx, dy, dz, couleur or neon, M.Neon, nil, angle)
+		p.CastShadow, p.CanCollide = false, false
+		return p
+	end
+
+	-- Le cadre de lumière autour de l'entrée
+	for _, x in { -16.2, 16.2 } do led(0.3, 13, 0.3, x, 6.6, 13.3) end
+	if niveau >= 4 then
+		for _, x in { -16.2, 16.2 } do led(0.25, 0.25, 26, x, 13, 0) end
+		-- Plafond : six hexagones lumineux
+		for i = 0, 5 do
+			local centre = a * CFrame.new(-9 + i % 3 * 9, 11.5, -4 + i // 3 * 9.6)
+			for k = 0, 5 do
+				local p = A.bloc(parent, Vector3.new(2.6, 0.12, 0.2), centre * CFrame.Angles(0, k * math.pi / 3, 0) * CFrame.new(0, 0, 2.2), if luxe or (i + i // 3) % 2 == 0 then neon else rgb(64, 205, 255), M.Neon)
+				p.CastShadow, p.CanCollide = false, false
+			end
+		end
+	end
+
+	-- La place d'exposition au milieu, puis le pont élévateur
+	q(8.6, 0.16, 18, 0, 0.36, 2.6, if luxe then rgb(30, 30, 36) else rgb(52, 56, 66), if luxe then M.Marble else M.DiamondPlate)
+	for _, x in { -4.4, 4.4 } do led(0.14, 0.18, 18, x, 0.38, 2.6) end
+	if niveau >= 3 then
+		for _, s in { -1, 1 } do
+			q(0.9, 9.6, 1.5, s * 5.2, 5.1, 2.6, style.metal, M.Metal)
+			q(1.5, 0.3, 2.6, s * 5.2, 0.5, 2.6, NOIR, M.Metal)
+			q(0.5, 0.7, 1.7, s * 4.6, 4.2, 2.6, NOIR, M.Metal)
+			for _, z in { -1, 1 } do -- bras du pont
+				q(3, 0.3, 0.5, s * 3.4, 4.1, 2.6 + z * 2.2, NOIR, M.Metal, nil, CFrame.Angles(0, s * z * 0.8, 0))
+				q(0.8, 0.45, 0.8, s * 2.4, 4.3, 2.6 + z * 3.3, ACIER, M.Metal)
+			end
+		end
+	end
+
+	-- Les étages : une vitrine géante, avec les plus belles voitures
+	for e = 0, G.ETAGES[niveau] - 1 do
+		local y, recule = HAUT + e * 9.5, e * 4
+		local prof = 23 - recule
+		local z = -1.5 - recule / 2
+		q(33, 0.5, prof + 3, 0, y + 0.1, z + 1.5, style.toit, style.matToit)
+		q(31.4, 0.1, prof - 0.6, 0, y + 0.4, z, if luxe then rgb(246, 243, 236) else rgb(52, 56, 66), if luxe then M.Marble else M.SmoothPlastic).Reflectance = 0.12
+		q(32, 9, 0.6, 0, y + 4.6, z - prof / 2, style.mur, style.matMur) -- mur du fond
+		for _, x in { -15.9, 15.9 } do
+			q(0.3, 8.6, prof, x, y + 4.7, z, rgb(150, 196, 214), M.Glass).Transparency = 0.7
+			q(0.6, 9, 0.6, x, y + 4.6, z + prof / 2, style.metal, M.Metal)
+		end
+		q(31.4, 8.6, 0.2, 0, y + 4.7, z + prof / 2, rgb(170, 214, 230), M.Glass).Transparency = 0.82
+		for _, x in { -5.3, 5.3 } do q(0.3, 9, 0.4, x, y + 4.6, z + prof / 2, style.metal, M.Metal) end
+		q(34, 0.8, prof + 4, 0, y + 9.3, z + 1, style.toit, style.matToit)
+		led(34.1, 0.22, 0.3, 0, y + 8.95, z + prof / 2 + 3)
+		led(33.1, 0.18, 0.25, 0, y + 0.1, z + prof / 2 + 3)
+		for _, x in { -10, 0, 10 } do -- lampes au plafond, spots au sol
+			local lampe = led(6, 0.12, 0.5, x, y + 8.8, z + 1, rgb(255, 250, 236))
+			local l = Instance.new("PointLight")
+			l.Color, l.Brightness, l.Range = rgb(255, 244, 224), 1.4, 18
+			l.Parent = lampe
+		end
+	end
+	if niveau == 6 then -- le toit : un plateau tournant, deux faisceaux et un garde-corps en verre
+		local y = HAUT + 19.4
+		A.bloc(parent, Vector3.new(0.6, 11, 11), a * CFrame.new(0, y + 4.5, 2.6) * COUCHE, NOIR, M.Metal, "Cylinder")
+		A.bloc(parent, Vector3.new(4.4, 5, 5), a * CFrame.new(0, y + 2.2, 2.6) * COUCHE, OR, M.Metal, "Cylinder")
+		local bague = A.bloc(parent, Vector3.new(0.2, 11.4, 11.4), a * CFrame.new(0, y + 4.7, 2.6) * COUCHE, neon, M.Neon, "Cylinder")
+		bague.CastShadow = false
+		A.bloc(parent, Vector3.new(0.4, 10.4, 10.4), a * CFrame.new(0, y + 5.05, 2.6) * COUCHE, rgb(246, 243, 236), M.Marble, "Cylinder")
+		for _, x in { -14, 14 } do
+			q(2, 1.6, 2, x, y + 0.9, -4, OR, M.Metal)
+			if not photo then
+				local f = q(90, 1.8, 1.8, 0, 0, 0, rgb(255, 232, 170), M.Neon, "Cylinder")
+				f.CFrame = a * CFrame.new(x, y + 1.6, -4) * CFrame.Angles(-0.25, 0, if x < 0 then 0.3 else -0.3) * CFrame.new(0, 45, 0) * COUCHE
+				f.Transparency, f.CastShadow, f.CanCollide, f.CanQuery = 0.86, false, false, false
+			end
+		end
+		q(31, 1.8, 0.15, 0, y + 1.2, 7.6, rgb(178, 212, 224), M.Glass).Transparency = 0.6
+	end
+
+	-- Les voitures : posées par l'écran de chaque joueur, une à une et seulement de près (Vie.client)
+	local expo = Instance.new("Folder")
+	expo.Name = "Expo"
+	for i, v in EXPO[niveau] do
+		local place = a * CFrame.new(v[3], v[4], v[5]) * CFrame.Angles(0, v[6], 0)
+		if photo then
+			if A.estPret(v[1]) then A.vehicule(parent, v[1], v[2], place, true, true) end
+			continue
+		end
+		local repere = A.bloc(expo, Vector3.one, place, BLANC)
+		repere.Name, repere.Transparency, repere.CanCollide, repere.CanQuery = "Voiture" .. i, 1, false, false
+		repere:SetAttribute("style", v[1])
+		repere:SetAttribute("couleur", v[2])
+		repere:SetAttribute("place", place)
+		if not v[7] then repere:SetAttribute("fixe", true) end
+	end
+	expo.Parent = parent
+end
+
+return G
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--[[ LE GUIDE : une bulle en bas de l'écran explique quoi faire pendant la toute première voiture, puis disparaît.
 Avant elle, une petite visite montre le garage au nouveau joueur.
 Il affiche aussi, en haut, un message si la sauvegarde ne marche pas. ]]
 local C = require(script.Parent:WaitForChild("Config"))
@@ -2971,7 +3145,7 @@ end
 -- La visite du garage (voir plus bas)
 G.ARRET = 3.4 -- secondes par arrêt
 G.VISITE = {
-	{ texte = "Ton atelier : ici, tu améliores ton matériel", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
+	{ texte = "Ton garage : améliore-le jusqu'au garage de fou !", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
 	{ texte = "Ton ordinateur : ici, tu choisis tes clients", a = Vector3.new(14, 6.6, -19), b = Vector3.new(17, 6.2, -24), vers = Vector3.new(26, 4.4, -36) },
 	{ texte = "Ton camion : il t'emmène chez tes clients", a = Vector3.new(12, 7, 35), b = Vector3.new(12.5, 6, 29), vers = Vector3.new(23, 4, 13) },
 	{ texte = "Ta maison : agrandis-la jusqu'au palais !", a = Vector3.new(-9, 8, 14), b = Vector3.new(-17, 7, 6), vers = Vector3.new(-34, 6, -16) },
@@ -3177,7 +3351,7 @@ function G.creer(gui, outils, boutons, tactile)
 end
 
 return G
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">Horizon</string><ProtectedString name="Source"><![CDATA[--[[ HORIZON : prolonge le monde dans toutes les directions pour qu'on n'en voie jamais le bout.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Horizon</string><ProtectedString name="Source"><![CDATA[--[[ HORIZON : prolonge le monde dans toutes les directions pour qu'on n'en voie jamais le bout.
      Loin du joueur, les maisons sont simples (peu de pièces) : la brume cache la différence. ]]
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
@@ -3430,7 +3604,7 @@ function H.bordDeMer(parent, z, demi)
 end
 
 return H
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">Icones</string><ProtectedString name="Source"><![CDATA[--[[ ICÔNES : fichier fabriqué par outils/icones.py. Icônes de @gvesster (Free Icon Pack), utilisées dans le jeu avec sa licence. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Icones</string><ProtectedString name="Source"><![CDATA[--[[ ICÔNES : fichier fabriqué par outils/icones.py. Icônes de @gvesster (Free Icon Pack), utilisées dans le jeu avec sa licence. ]]
 return { taille = 96, lettres = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$&*+-/", images = {
 	argent = { "2aa03cfff88e1dff0e2b36ff15583aff6aad38ff138e45ff8dd591ff4cb75cfffed89cff64c66dfffeb068ff9baf2efff4e9d0ffa76526fffecb6affec6d19ff00007f0226264dff58312effdec122ff016740ff71492bff78cb84ff9998a8ff4b3c41ff4c4c6eff706e83ffbfc028ffd3b882ff00000000009345ff030335fd38b742ff007231fffeb41efffe941efffec41cff0000370c0000550328aa43fffdb524ff0303347403033490fefcfaff19a343fffd7b22ff030335d103033450fd9523ff045934ff0303342efea917ff3cc243ff006b2fff017842ff040435b2071535ffd57924ffd19825ffdb8d22ff", "D818MD4LD91LY2D3MqD84LD2PUF2UPLD3MD81MDY&F7QYD3LD77MD2VF11&VLD2MqD73MDLQF14UPLD3MD72VUF6c2F10QYD3LD61MD4LDLQF7XG2ad*F9&VLD2M2D56MD2L3D2YUF6*a!G3!NdcF9UPLD3MD55LQUF2&QF7dN!G6!GdcF10QYD3MD49LD2VUF11*d!G4NG5!Gad*F9&VLD2M2D47L&F12cN!G4E3NG6!NdcF9UPLD3MD41LD2PF13dG5NE6SG6!GdcF10QYD3MD37MD2Y&F7zrF3cf!G4E11NG5!Gad*F9UVLD2M2D33MDLPF7rxR2xrXaG4NE14NG6!NdcF9UPLD3MD29MD2VUF7AmR5gja2GSE17SG6!GacF10QYD3MD26qDLQF7rmR2mi2mR3mjEaE20NG5!GfX*F9UVLD2MD22LD2VUF6rxRmokIZ2IOo2imghE15SE6NG6!NdcF9UPLD24Y&F7yCoOZ2I2O3I2Z2IOoblGS2E7SNG4SE5SG6!GacF10QYD18MD2PF7*nOIZIO3I4O5I4blhG15SE6NG5!GfX*F9YD18YUF7vbKIO3I12O3I3OleG13hNE7NG6!NdcF7ULD14qDPF7clI27OleG12E10SG6!GacF6VD13MDPF7vbI27OI2OleG9NE13NG5!GfdF4PD14LF6c-I31K4BeG7NE15G6a#F4PD12LDVF4*nI22K17teG6E14NG5aHXF4PD12LDPF4nI13K29tlG4NE12G5aH#HXF4PD12LMVF4pJ2IK41tlhG2NE9NG5aH4XF4PD12qDPF4pJ3ZIK41tleG2NE6G6a#H4XF4PD10LDLQF5pbJ5IK41tleE5SG5aH#H5XF4PD9qDYUF6ne2-J3WJIK32I9OlaE2NG5a#H7XF4PD7MD2PF7dNG3e-J3WJIK19I19OI3leG4aH#H8XF4PD6MDL&F7d!G4SEe-J3WJIK7I31OI3beGaH#H9XF4PD4MD2VF7cN!G4E5e-J3WJZI38OI3l#H11XF4PD3LDLQF7dG5NE5NG2e-J5ZI39ZbH12XF4PD4VUF6ca!G4SE5G6e-J5ZI35ZJ2-H12XF4PD2LQF7XG5NE7NG7e-J5ZI32ZJ3/H12XF4PDLUF6*a!G4SE10G8e-J5ZI25OI3ZJ4/H12XF4PM&F6dN!G4E13G9e-J5ZI4O2I14O3I2OJ6/H12XF4PVF6d!G4NE14NG10e-J5ZI5O5I5O3I2ZObJ7/H12XF4P2F4cN!G5SE14SG12e-J5ZO2IZ2I3O5IZIOoi2WJWJ5/H12XF4PQF4fG9SE12SG14e-J2WJWoi3oO2IZ3IOoiR2iWJWJ6/H12XF4PQF4$E2SG8NE10G17e-J3bWiR4mioimR4kbJWJ7/H12XF4PQF4$E4SG8NE7NhG18e-J3bWiR10kbW2J8/H12#F4PQF4$E7NG7NE6SG20e-JWJbWkmR5mb2WJ10/H12cF4PQF4$E9NG8SE5SG4NSE7SNGhGE2e-JWJbWkmR2mWJWJ11/H10#*F5VQF4$E11NG8SE5SNE13SE5e-JWJ2biRkbWJ12/H9dF6ULQF4$E13SG8SE23G3lW2bpkRkbWJ12/H7#cF7YDQF4$E15SG8NE19NG5a+TpkRWJWJ12/H6X*F6&LD2QF4$E17SG8NE16G6a#+TpkmbWJ13/H5dF7PD4QF4$E20NG7NSE11SG5aH#H+TpkibWJ13/H3#cF6UVD5QF4$E22NG2a2G4SE8NG5aH#H2+TpkobWJ13/H2XF7&LDLD4QF4$E24hj2Ga3G2SE5G3a2Ga#H4+Tpk2bWJ13-HcF7PD2MD5QF4$E26hj3hGa3NESa3Gjhf#H5+TpkWJWJ13/cF6UYDMD7QF4$E26fEhwg2j2hGaGhj2gh$#H6+T2bJ16+F6QD2LD8QF4$E28fEfwg3j2wg3f#2H7+T2bJ16bF5VD2MD9QF4$E30fENjg5hf#H9+T2bJ15ZnF4QDLD11QF4$E32fENhg2hH#H10+T2bJ15nF5PMLD11QF4$E36Nf#H12+T2bJ14vF6YD13QF4$E37H14+T2bJ12/sF6PD14QF4$E37H14+T2bJ11nF7PDqD13QF4XE37H14+T2bJ10nF7VD16PF5*XfE34H14+T2bJ8bsF6&LDLD15LF7*dfE32H14+T2bJ7+cF6QD2MD17VF9d$E30H14+T2bJ6nF7VD22VUF9c$E28H14+T2bJ5sF6UYDLD20qDLV&F9cuE26H14+T2bJ3/cF6QLDLD22MD3V&F9cXfE23H14T4J2nF7PD28MD3YQF9*XfE21H14nTb2JvF6UYDMD29MD3YQF9*dfE19H12#*FcsnsF6&LDLD32qMD2LPUF9c$E17H11dF12PD2MD36MD2LPUF9c$E15H10cF12VD42LD3V&F9cuE13H8X*F11UYDLD43MD3Y&F9*XfE10H7dF12QLDMD46MD3YQF9*dfE8H5#cF6UVLVP2YD56LQF10d$E6H4X*F6&LD61MD2LPUF9c$E4H3cF7PD2MDL3D58MD2LVUF9cuE2H#cF6UYD68LD3V&F9cuXF7QLDLD69MD3YQF16VD2MD72MD3YQF12&YDMD77MD2LPUF8QD2LD80LD2LPUF4UVD86MD3VQ2VLDMD87MD6MD90MLMLD339" },
 	clients = { "9f1e4bff250c3bffa75673ffe097adffde2c52ff252b54ff9095aaff505573ffe3708cff94738aff708ea1ff560c3dffe45776ff521441ff596583ffd7b6c6ffa30438ff9ab0c2fff1d4dcff3c526effbfdae4ff00000000030334fee1e8effff7365bffc9d7e3ffdae4ecff7294a4ff88a1b6ff657b8effeff6faff698595ff869bb1ff0000360a000055030404342ecf254dffab1345ff030334cd161844ffabb8c8fff62d53ff242751ffc6c9d6ff030334b05d798bff0202344f0303348e598291ff4e5777ffec4567ff2f365cff384566ff03033470cf4a6aff00007f02c6d2deff646886ffb9c4d2ff721b46ff", "v36IH2Iv23IHv9HIv51&Hv10Hv17Iv4HJ5Hv4Iv47Iv4HJU4JHv21JVMw7MVJv51JVSw8S#Jv2Iv10Iv2UMw13MUv2Iv41Iv2UMw14SJv10IvJMw17SJvIv39IvJSw18VHv7IvUw21UvIv37IvUw21SHv5Iv#w8fZ!3Zfw8UvIv35Iv#w8fZ!t2!ZNw7MHv5Uw6N!TF7TXNw6Jv&v33&vUw6N!TF8oZw6SHI2vJw6!DF2D2T3D2F2D!w5MH&v34Jw6!TF2DT5D2F2Tfw5VvHvSw5hFDTD3F2D6FXw5#vHv31&vSw5XFDT2DF4D4TF2Zw5JvJw5XFTD2F2kB3F3D2TF!w5Hv2Iv30Jw5XFT2F3B5F2D4Ffw4SHVw4ZFTDF2B9FD3Ffw4SUv2&v24IHIHvSw4ZFTDFB10F2D2FTw5Mw5TFDFB12FD2Fhw6MUv22IHv5Hw5TFDFB13FD2F!w9QFD2FB4T!fXFB4FD2Ffw7VHv18Iv3HJ#SMw5ZFTDB6TXhFB5D2FTw9!FDFB4Zw5!B4FTFtw8MHv&v13Iv3JVMw9XFTFB4Tfw4!B4FD2FZw8tWTFB3Zwb3n2lcB3FDFDa/w7MHv13Iv2UMw12hFDFB3ow7fFB3FTFXwb2ln/3c2$3Y2Ky8jB3DTDYy2aw6SI2v12UMw14hWTFB2Db3n3/2acB3FDWDy24$B3FDW$y4nw5#vIv7&vHVw11bn/a2c$3Y2y9eyjB2FDTDYy24gB2FDW$y5nw5Jv9HMw8blaKy22mB3D2T$y24jB2FDWcy6bw4VvIv4&vJMw6blaLKy24YB3FDW$y24jB2FDW$y6Kw5Hv6HMw6lL3Ky25YB3FDW$y23eFB2FDW$y7/w4#v4IHSw5baL3Py26$B3FDT$y23cB3D3Yy7Kw4Sv3IvVw5lL4Ky27jB2kD3Yy22YFB2FDWDy9bw3MHv&vJw5lL4Ky27eFB2FDWDy22YgB3FDWcy9nw4Jv&vSw4bL5y28jB3FDWcy15Ke2K2$cFB3FD2W$y9/w4JIvJw5aL4Ky26ejB3FD2Wcy14Kecj2FB5FD2WDy10aw4JIvSw4lL5y21K3e$jFB4FDTDey13PK2FB7FD3W$y10aw4JvHw5aL4Ky19PeajF2B6FD2Wcy14K2ejB6FD3Wcy11aw4JvUw4lL5iy19KejkB7FD2WDey14K2ecB4F2D3Wcy12/w4JvVw4aL3a2sey18KecB6F2D3W$y15K3ejBF2D3W2cy13/w4JvMw4L4qcxYy17PK3FB3F2D4Wcy16PK4DWTFW2Dmy14/w4JHw4bL4qiEmy18K2eckF2D4WDmy18K4ahD2hcy16/w4J2w4lL4qdEiPy17K4cWD3W2j$y20K3e2K2Py17/w4J2w4lL5sEdPy17K5cD3hcy24K3Py18e/w4J2w4lL3a2xEdPy18K5a3Ky30P7y2eY3a4/bw4J2w4lL3qcE2pPy19K6Py19P5y4Y2m2i3d3p2R2zCw10HJw4bL3qiE2sy33P7y2Y3mi3d4pR3z4A4z4AGw9VvIMw4a2q2dE2xyPy18P7y2eY2mi3d4p2R2z4A3z18AFw8MHv2Vw4bcdpxE3dmYyP3yP5y4Y2m2i2d4p2R2*z3A3z31ADw6MVHv3Jw5bDsE7sd2m2i3d4pR3z4A3z43Aow4UH2v4IvVw5NkCO-2OC3uAz4A3z43A13EXw4Hv2Iv4IvVw4QBkF3k4-z33A8x24!w3MHv10w4fB9-z21A6x38Zw3Mv11Mw3fB9-z11A5x48AQw3Sv11Mw3fGB8-z2A4x58zNw3Sv11Mw3QC4G4Czx49A3x10AxRw4VvIv9Mw3QC7GCzx50E2x10AEOw4#vHv9Mw3QC7GCAx27A7x11ExAzRO2Ax9AEgw4#vHv9Mw3QC7GCAx15A8x4E7x8AE-hZQNw3Rx9AEGw4UvIv9Mw3QC7GCAx15E8xAzROgGgD+hgEAx5AEGw6NRx9AEgw4UvIv9Mw3QC7GCAx13A*ROgGF+XhZQNw7b+EAx5AEDw7Rx9AEDw4Jv11Mw3fGC6GCAx12zfbw19DEAx6AQw7Rx9AEow4Hv11Mw3NGC6Grx13zNw20+EAx3A2EDw8Rx9AEhw4Hv11Mw3NGC6Grx13zQw20DEAxAxE2gw9Rx10Efw3MHv11Mw3NGC6Grx13zQw20DEAxExOXw10Rx10AQw3Mv12Sw3NGC6Grx13zQw19f*x2A+Qw12Rx10zNw3SvIv10Sw3NGC6GOx13zQw18Xx2Axzw13bRx10-w4SvIv10Sw3NBCGC4GOx13zNw5NQZXhw7FExAx2zNw12Nzx10Ow4VvIv10Sw4BCGC4GOx13AD2GgORzAEzZw6CEAx4zNw12Nzx10Cw4#vHv8IvVw4BCGC4GOx14E5x2EONw5Z*EA2x4zNw12Nzx9AGw4UvHv8IvVw4kCGC4GOx14A6Egw7+GOxEx4zw4QDNw6Nzx8A2kw4UvIv8IvVw4kCGC4GOx18AEGw11Qgx2Axz!hDOxAbw6Nzx8zADw4JvIv8HvVw4FCGC4GOx18EDw14hzxAx2E4Rw7Nzx8zAow4Jv10Hv#w4DCGC4GOx18+w16hx4A3xRw7Nzx7A*AXw4Hv10Hv#w4DCGC4GOx16AEXw17gEAx3AxRw7Nzx7z3!w4Hv10IvUw4oCGC4GOx18zNw16QAx4AxRw7Nzx6Az3Zw3MIv10IvJw4XCGC4GOx17AEGw2N+GCgfw9OEAx2AxRw7Nzx6z4Qw3Mv13Jw4!CGC4GOx20XDAE5Xw8GEAx2AxRw7Nzx5z4-Nw3Sv13Hw4QCGC4GOx21ExA4E-w8gEAx2AxRw7Nzx4Az4-Nw3VvHv12Mw3NGC5GOx19A3x6*Nw7gEAx2AxRw7Qx5z5Ow4VvHv10IvVw4FCGC3GOx16A2xExAx4AEOw8GEAx2AxRw7Qx4z5ACw4#vHv10Hv#w4XCGC3GOx13A2xE2xO-EA4xEow8-EAx2AxRw7Qx3Az5Agw4UvIv12Jw4ZCGC3GOx13E2zg+QwNRE4xDw8Qx5AxRw7Qx2Az5*Aow4JvIv12&Mw4kCGC2GOx12zGXNw5b+Gg+Qw9DEAx3AxRw7Qx2z8Qw4Hv13Hv#w4XCGC2GOx10AECw22Nzx5AxRw7Qxz8Ow4Sv14&vJw4NGCGCGOx12AQw21GEAx4AEOw7Qz7*AXw4#vHv15Sw4XCGCGrx11AEGw20+EAx5AEOw7Nz8Ow5Hv15IvUw4bBC2GCAx12Ehw18+Ex7AEOwNQ!XDFCz7A!w4SvIv15&vSw4!CG2Czx13AZw15NGEx10ARzxE2A3z5*ADw5Jv&v15IvJw5DCG2*x12AxA+w12NDzEAx14Az*2z6AFw5VvIv17IvSw4NBCBOx13AxEO+Qw5NZXGzExAx14Az7*zADw5MH&v20Hw5QGC2Ax14AE2ARO3-*xE2xAx15z7*zAO!w6Jv&v19IvUw5QGCOxAx13A2x2E4x2A2x15Az5*z2A-+w7UvIv21HvVw5QBC*xAx16A4x17Az*2z4AzOoNw7UvIv23I&Sw5boCAxA2x25A6x3AzA4z-CDZw8MJvIv26HSw6QDRE2xA3x14A4x3E6xz*-OGgDXZNw10VHvIv28HSw7f+OAE3x2A9x3E4x2*-gGD+hfQNw16SJv34Vw9QXG-zxE9xAROGDXfQNw23SJv2Iv34UMw11NZh+D5+XfQw28M#Jv38IvH#Mw45M2VUJv3&2v37Iv2HUSw34M2SV2#UJ2Hv5Hv42Iv3J#Sw23MSV#UJ2Hv11IHv47Hv4HJ#VSMw9M2S#UJH2v11IH2I2v55I2v5H2J7H2v8IHI3v68IH2&v12IH2Iv50" },
@@ -3450,7 +3624,7 @@ return { taille = 96, lettres = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU
 	couronne = { "f3545cff975f29ffd75232ffeea31bfff790a4ff281834ff5d2333ffeb2a5dff68502bfffee5a7ffffe11dfffed263ffea6e89fff2ead6ff272851ff9e1744ff4c4b6cffbb9724ffa59fa2fffeac51ff761240ffde373bff666581ffb2b2c1ff00000000fec41cff040335fdfed41efffd7c27fff6365bffd11a48ff00003a09fc6a28fffe8427fffcb91eff00005503fdfdfafffba722ff0303342fd52348fffd9625ff03033471030334cf0202344d040434b003033491ea2954fffcb523ff2b1832fffbc623ffe75a2ffffed322ff8c382effae8624ffc79824ff00007f02532431ffdb3846fffca7b7ff48372fff", "y808Jy4Jy185MTQ4TMy3FJ2Fy80RA8Ry7&y77FA10MFPS2PMy76JySA10Q2A5TFy73FyPA5W2A12QFy19Jy4Fy46JyMA5gGCbA12Qy17Jy3F2y4JFy43FQA4WG2CHgA12SyJy15MTQA2SPMFy4F2y37JyTA5cGC4WA4i$qA5TyFy10JyFTA8QSRMy5&y33JyMA5!GCHC2HCWA2fdjKqA5PyFy8FyMQA13QTPMy36FQA4*GCHC4HcA2dlK3oA5Ry8FyRA19SMy&y30JyTA5YGC7Hb2VK4noA5My6FyRA7*WA13Ry30JyMA5bGC9HdjK5nfA4QF3y4MA6*YGCcb*WA10Fy30JQA4*GCHC7HdlK7xA5Ty3F2MA6!GC3H3Ccb*A7Py28JyPA5YGC9dVK9sA5P2Q2A7bGC8H4$bA4Sy29FA5!GC9HdjK4l2K4qA14!GCHC8HLIz2fA3Sy3JFy2JFy18JyTA4WG2C8HdlK4lz2XjK2noA12!GCHC8OLIz2#A4Ty11Fy16MA5cGC9OVK3nXzX2zBlK2sA11gGCHC8OLIz3iA4Ry3RTS3PMy3Jy12FySA4gGC9HdjK2nXzXz2XZBZnKwA5fg2fgGC10OLz4IA5FyFSA7SPFy2Jy7&Fy2MA5YGC9dtK2nXzXz3B2ZB2jKoAfpE2N2ENDGH2C6OLIz3BbA4Ty2TA11TMy3Jy6JMSA4!GCHC7HdnKjXzXz4B3ZBzlsgNUNE7vCHC4HLIz5WA4MyRA14SMy3Fy2MTQA6YGC8HdlKjz2Xz4B6ZzkaENE2ame3maNGHC2HLIz4B#A4Sy&TA5WA10SMy2MSA8!GCHC7OLKjz7B8ZBVNE+e-e5-eaGHCOLz6/A4RyFSA4cGc!WA9T2A10YGC8Hdj2z8B9ZkGh-eaD5ae-aGOLIz5dA4QFy2SA4YG4c*A18gGCH3C5dtjz8B10ZBXeaUD7UaeadVz5BiA4PyFyPA4!G2C2H2cgA12gup2N+vcYCH2C2HLVz9B11ZBaUD10htdz6IWA4Fy3MA4WG2C3OVzLbfA7uE2UE7NcCHCOLz9B12ZBLhD10aOIz6rA4Sy5SA4!GCHCHVz2BIiA4fpUE11hEYCLIz9B14XaD9haIz6BiA4RyJy3RA5YGC2HLz4Bd/AfE9+am2a2NhYIz9B16aD10OIz6IWA4Fy6SA4!GCHCOIz6bE8ae-e-4emHIz9B14ZBaUD8aLIz6$A4SyJy3JyMA5YGC2HLz6BCE5Nm-2ema2hDa2LIz8B17aUD8CIz6BbA4RyFy4&ySA4!GCHCOIz6BHENE2e3aD6Uadz8B17XaD9OIz7iA4Fy6JyMA5YGC2HLz7BCE2m-aD8haIz8B15ZkOhD8aLIz7WA3Qy10SA4bGCHCOIz8cheaUD9CIz7B15ZBVD10adz7LA4SyJy6JyRA4gG2C2HLz8Ia2D10hCIz7B14ZBXaD9hCIz7$A4PyFy8JQA4cGC3OIz8OUD11aIz6B16XahD10CIz7#A4RyJy7FyPA4!GCHCHLz9aD12Cz6B14ZBYUD11HIz7#A4RyJy9MA4gGCHC2OIz8LD13Cz4B14ZBLED12HIz7#A4MyJy10QA4YGC3HVz9aD12haIz2B14ZBYED12HIz7#A4RyJy8FyTA4bGC3HLz9HhD12UcIB17+EUD11OIz7#A4PyJy8JyRA4!GC4OIz8LD14ECzB15XNEND11OIz7$A4TyFy8&yMA4gGC4HVz9aD13EcIB15VNE2ND8UDLIz7IfA3Sy12FA4*GC4HLz9ahD11UE+LB15z+E3NU2D2U2NEYIz9fA3QFy11FA4*GC4HLIz8ChD11NE+LB14z2YENE9NHIz9iA4Fy11JQA3*GC5OIz8HhD11E2cLB14z2OENE6NE2GdIz8BbA4MyJy9FA4*GC5OIz8OD11N2EYIB13z4cENE3N2E2GLIz9BbA4RyJy9MA4gGC5OVz8OD10UE3HzB13z4LNE6NCLIz11#A4RyFy7JyMA4!GC5OVz8OUD8UENE+LzB12z6LcN3cGLIz13$A4PyFy7FyPA4bGC5OVz8LEUD6NE2NECIB13z8VL2Iz16$A4PyFy7FyTA4cGC5OVz8VNENU3NE3NEcLXB12z29$A4PyFy9QA3WG2C5OVz9+E8NENOVB12z30$A4PyFy8FA4gG2C5OIz9ChN6E2+OIZB12z30$A4PyFy8FA4gG2C4HLIz10chE5NYLzB13z31#A4PyFy8MA4gGCHC3HLz12Cc+2cGOIzB14z31#A4RyFy6JyMA4!GC5HLz14I2zB17z31BbA4RyJy6JyRA4bGC5OLz16BZB16z31BiA4My8FyPA4bGC5OVz16B17z33iA4Fy8JyTA4cC6OIz15B18z33fA3QJy8JySA4YC6OIz15B17z28B5IfA3Sy11QA3WGC6OIz14B18z13B3z3I2Ld$2#3b4#bA4TyFy8FA4gGC5HOIz14B17z7B2z2Id$b2i2/fWA18RyJy8MA4gGC5HLIz13B18zB2z2L$bi2f2A27Fy8JyRA4!GC5HLIz12B16kBzd#i/fA33Py9FyPA4cC6HLIz12B12kBXrbiWA37Py&y8JyTA4bC7OIz11B9kBXri/fA22Q2S2T2P3R9Fy11FyPA5bHC5OIz11B5k2Xdb/fA18QSTPRM2F&y18Jy12MA6/CHC3OIz10B3kBV#iWA16QSPRMFJy10J2F5J8y13&yPA6WcHC2OIz9BkBdb/A15QTPMFy7&F2J2y34JyPA7bHCHVz7BzdbfA14STRMy6JF2y43&yMQA6*COLz4Bzdb/A13QTRFy5JFJy49FyFSA6WcVz2BI#/A12QTRFy5FJy55Jy2PA7bI$ifA11QTMFy4FJy61JyMQA6WA11SPMy4J2y66FyFTA14QPMy4FJy70Jy2PA10QPMy4Fy76JyMQA6TRy4Fy80FyFPQ2SPFy3Fy92J2y88Fy3Fy842" },
 	stats = { "d9234dffa61546ff016f31ff01013713fb991dff150f35ec00005d020303345e0303349d379ef5ff199d3aff5a113bff1fa449fff3f3f8ff6a1644ff4eacf9ffe2506bffa9a987ffa1dbfaff12225bff58d3feff22629fff674d2bff53a850ffb09769ffe994a9ff226deffffece51ffe26c8bff105d5dff5d69dbffa30539ff906728fffecd24ff1a84a2ffb25e5affcf0e3cffa35d9eff99d09fff3cc243ff64c966ffb58721ff96b7feffcf652dff3ec4ffff6c5d5dffe1b068ff18308cff40bc3eff5f8e9bff00000000040335fdf7375bff32a7feff38b742ff4cc9fefffec41cfffeb51eff019345ff3276feff", "Y220gd5g2Y103g4d3g2Y71dhi2h5d5Y19d5gY56dfZ12f3i4h4d6Y64dfZ29f3i4h2dY53dYhZ40fdYdY49gYiZ42hYdY50fZ4b2Fb2ol4f3Z26hYgY48dZ4fbzqKa11b6ol4f3Z11hYgY5gY39gYdZ4lFJnzaK6a20b3lZ6hY3d3Y40gYhZ4lbFzn2z3C2q2a23bZ6d2iZ2fidYgY36dYiZ4b4n7z2Cqa22bZ5fZ6fdYdY37iZ4b2Fbnz!3a5!18a6bZ12fdYdY35dfZ3fb2FJnqa!31aoZ13dYdY34dZ4fb2FCna!33bZ14hYdY31gYhZ4lb2Fz2a!34Z7blZ6hYdY30dYhZ4ob2FzCa!34oZ6b2lZ6hYgY29gYiZ4b4zq!35bZ6b3lZ6iY30gYiZ4b4C!37Z6b5Z6idY29dfZ3fb4q!37bl2f2lb4!bZ6idYgY26dZ4lb4!9o8b8a3!10a6b4!2afZ5fdYdY23gYhZ4lb4!9Z19b3!8a7b2!3afZ5fdYdY22dYhZ4ob4!8aZ19lb2!8a7ba!5lZ6dYdY21gYiZ4b4a!8bZ19fb2a!14a!7oZ6hYgY22fZ4b4a!8oZ20b3!23oZ6hY22dZ4fb4a!8oZ20lb2!24oZ6dY21dZ4lb4!9fZ20fb2a!24bZ5fY19gYhZ4lb4!8aZ7t2Dv2j3vtZ5b3!25bZ5Y19dYhZ4b5!8btDv2j2p&2u7&pvDtZ2lb!25afZ4Y21iZ4b4a!7aLu&u4&12u2&pvDoa!23oZ6Y21fZ4b4a!7aLs2u&7S2&12#La!20bZ7hY20dZ4fb4a!8E/Qn3s2us6upj#7jvZf2Zftftba4!6bfZ7idY20dZ4lb4!8aE/A/Qn7sp2#10jvZ2f2wGwflb3a!4aoZ8hY20g2hZ4lb4!8a/4Apn3p#16XPe+*2H2*2Rb2a!2aoZ8idY18dgY3iZ4b4a!8C/5AQn2#17MH*9Rba2qewf2Z5hY2gY13gdY4dhiZ5b4a!8L/6pn2#16jM*10HR!e*4+wZ4dgdY11g2Y4dhiZ7fb4a!8E/6pns#15j&reB9H2e*+e+2HGZ4dY9gdY4d2ifZ10fb4!9E/7ns#15&2re3UB3He3+2e+3*2wZ4dY7gY4dhiZ14lb4!8aE/7ns#14&3re5+11*3wZ4dY9dhfZ14lb2ab4!8q/7As2#13p&3re9+6*4wZ4dY5gYhfZ13flba6b2a!8L/7AQs#12p&4re4+11*4wZ4dY6hZ12foba10ba!8L/7Apu#11j&5re4+10*5lZ3fdY5dZ9flba15!9E/8p2#10j&6re4+9*6fZ3fgY5hZ6flba15!12E/9j#10&7re4+8*7fZ3fY6hZ4lba15!14aE/9j#9&8re4+7*8fZ3iY6hZ4la12!18a/10j#8p&8re4+7*7+fZ3iY6dZ4lbqCq7!20bA/9j#7j&9re4+6*8+fZ3iYgY4dZ4fb2qzCq2a!22oA/9j#6j&10re4+5*9eZ4iYdY5iZ4b3!27oA/9j#6&11re4+4*10eZ4iYdY5iZ4ob2a!22a!qyxp/9j#5&12re4+3*11eZ4iYdY5hZ4lb2a!18a!2Jyx$2kOspA/6j#4p&12re4+2*12eZ4hYdY5dZ4fb3!15a!qJx2$6kOnQ/6j#3p&13re4+2*12eZ4hYdY5dfZ3fb3!12a!qJx2$10kOn2p/4j#2j&14re4+*13PZ4hYgY4gYiZ4b3a!8a!qJx2$10k2$OMn3p/3j#2&14Sre4*14PZ4hYgY4dYhZ5b2a!7qJx$13xOM2sMx2Wm/3j#&15#re4*14GZ4hYgY6dZ6ba!4qTck$14m2xm-k5m/3j&15j#re4*14GZ4hYgY7iZ6b!bofc4k$8m2-5k2-2mx$km/3#&14j#2re4*12+2GZ4dYgY7giZ6fZ2fc5k$m3-13m$3km/3p&13p#3re4*11+2*wZ4dYgY9iZ8fc6k-16$4km/3#&13#4re4*10+3*wZ4dY10gYhZ7fc6k-15$5k$/3j&12#5ye4*10+3*wZ4dY11dYhZ6fc6k-14$6k$/3j&11#6ye3+*9+4*wZ4dY12gYdiZ5c7-13m$6k$/3j&10j#6ye3+*8+6lZ4dY16iZ4c7-12m$9/3j&9p#7ye3+*7+7lZ3fdY14dgiZ4c7-12$10/3j&8p#8ye3+*6+8fZ3fY15dYhZ4c7-11$11j/2j&8#9ye3+*6+8fZ3fY15dYhZ4c7-10$12j/2j&7#10ye3+*5+8efZ3fY15dYhZ4c7-9m$11kj/2j&6j#10ye3+*4+9efZ3iY15gYhZ4c7m-7m$12kj/2j&5j#11ye3+*3+10efZ3iY15gYhZ4c7m-6m$13kj/2j&4p#12ye3+*2+11eZ4iYgY13gYdZ4fc6m-6$14kj/2j&4#13ye3+*+11*eZ4iYgY15dZ4fc6k-5$15kv/2j&3#14ye3+*+9ePwfZ4iYdY15dZ4fc6k-4$15-kI/2j&2#15Ue3+6*+eGwfZ7hYdY15dZ4fc6k-3m$14m-kI/2j&j#15TRe2+5eGlZ10fdY17dZ4fc6k-2m$14m-2kI/2jp#16tZGe+ePwfZ12fdY18dfZ3fc6k-2$14m-3kI/2j#16jvZ2fwfZ13ihdY20fZ3fc7-$15-4kI/3#12j2#jvtZ14fihdY21gYfZ3fc7$15-5kI/3#9j3AvtZ14fhd2Y4gY19gYiZ4c6k$14m-5kI/3#6j#jvt2Z14ihdY4dgY22dYiZ4fc6$13m-7cV/2#2j2#jvtZ14fihdY4dgY25gYdZ5fc5$12m-6m-DZt/#jAvtZ13fhd3Y3gdY30gYiZ5c5$12-8mcZ2t3Z13ihdY5dgY34gYfZ5c4m$10-m-5Dcf2Z14fihdY4gY41dZ5fc3k$9-4mDcfZ15fhd2Y4dY43gYhZ5fc2k$7Nm-Dcf2Z15ihdY4dgY47dYhZ5c2k$4N2mc2fZ15fihdY4dgY51dYiZ5ckN2$mcf2Z13fihd2gY3gdY57dfZ5k2cfZ14ihdgY5dgY59gYdZ19fihdY4g2Y65dYhZ15ihd2Y4dY70dYiZ10fihdY4dgY74gdiZ6ihdY4gdY81hi3hdY4dgY90g2Y88gdgdgY70" },
 } }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Images</string><ProtectedString name="Source"><![CDATA[--[[ IMAGES DE L'ÉCRAN : icônes du pack, et « photos » en 3D (voitures, maisons, matériel) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Images</string><ProtectedString name="Source"><![CDATA[--[[ IMAGES DE L'ÉCRAN : icônes du pack, et « photos » en 3D (voitures, maisons, matériel) ]]
 local AssetService = game:GetService("AssetService")
 local C = require(script.Parent:WaitForChild("Config"))
 local Icones = require(script.Parent:WaitForChild("Icones"))
@@ -3639,7 +3813,7 @@ function I.cadrer(v, angle, hauteur, marge)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Intro</string><ProtectedString name="Source"><![CDATA[--[[ L'HISTOIRE : 20 secondes, seulement à la toute première partie (et quand on veut la revoir dans Album > Options).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Intro</string><ProtectedString name="Source"><![CDATA[--[[ L'HISTOIRE : 20 secondes, seulement à la toute première partie (et quand on veut la revoir dans Album > Options).
      1) un ami en voiture propose le business  2) on achète le camion  3) on comprend le travail
      4) la petite maison devient une villa  5) on rentre à la maison.
      Tout est construit dans le ciel, sur l'écran de ce joueur seulement. ]]
@@ -3669,7 +3843,7 @@ local TEXTES = {
 	{ 7, "LE VENDEUR", "Ce camion est parfait, tout le matériel est dedans !", "vendeur", MONTRE },
 	{ 9.4, "TOI", "Je le prends !", "moi", BRAVO },
 	{ 11.2, "LE TRAVAIL", "Rends chaque voiture toute propre : le client te paie !", "moi", MONTRE },
-	{ 15.1, "TON BUT", "Améliore ton matériel et agrandis ta maison !", "ami", BRAVO },
+	{ 15.1, "TON BUT", "Construis un garage de fou et agrandis ta maison !", "ami", BRAVO },
 	{ 17.9, "TON AMI", "Allez, on rentre à la maison et on commence !" },
 }
 -- La maison grandit : quel niveau on montre, et à quel moment de la scène
@@ -4202,7 +4376,7 @@ function H.image(dt)
 end
 
 return H
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit sur l'écran de chaque joueur dans la langue de son compte Roblox.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Langue</string><ProtectedString name="Source"><![CDATA[--[[ LA TRADUCTION : le jeu est écrit en français, et traduit sur l'écran de chaque joueur dans la langue de son compte Roblox.
 Français, anglais (ici), espagnol, portugais, allemand, italien (dans Langues.luau). Pour les autres langues, le jeu
 s'affiche en anglais et Roblox le traduit lui-même (à activer sur create.roblox.com, page « Localization »).
 Pour changer une phrase anglaise, modifie la partie de droite. {1}, {2}... = ce qui change (un nom, un nombre). ]]
@@ -4266,6 +4440,7 @@ L.MOTS = {
 	["Un lavage express : mousse, gant, rinçage."] = "An express wash: foam, scrub, rinse.", ["Occupez-vous seulement de l'intérieur."] = "Just take care of the inside.",
 	["Je veux tout l'extérieur, comme neuf."] = "I want the whole outside, like new.", ["Je veux tout : dehors et dedans."] = "I want it all: outside and inside.",
 	-- boutique
+	["Tout de suite !"] = "Get it now!", ["Mon garage"] = "My garage", ["+10 % d'argent par niveau"] = "+10% cash per level", ["Vieux garage"] = "Old garage", ["Garage rénové"] = "Renovated garage", ["Garage moderne"] = "Modern garage", ["Garage néon"] = "Neon garage", ["Garage de luxe"] = "Luxury garage", ["Garage de fou"] = "Insane garage", ["MON\nGARAGE"] = "MY\nGARAGE", ["Agrandir mon garage"] = "Upgrade my garage", ["Garage"] = "Garage",
 	["Ma maison"] = "My house", ["Camion"] = "Truck", ["Canon à mousse"] = "Foam cannon", ["Gant de lavage"] = "Wash mitt", ["Brosse à jantes"] = "Rim brush",
 	["Haute pression"] = "Pressure washer", ["Séchage"] = "Drying", ["Kit intérieur"] = "Interior kit", ["Cire"] = "Wax",
 	["+10 % d'XP par niveau"] = "+10% XP per level", ["+20 % d'argent par niveau"] = "+20% cash per level", ["Jet de mousse plus large"] = "Wider foam spray",
@@ -4349,7 +4524,7 @@ L.MOTS = {
 	["Ce camion est parfait, tout le matériel est dedans !"] = "This truck is perfect, all the gear is inside!",
 	["Je le prends !"] = "I'll take it!",
 	["Rends chaque voiture toute propre : le client te paie !"] = "Make every car spotless and the client pays you!",
-	["Améliore ton matériel et agrandis ta maison !"] = "Upgrade your gear and grow your house!",
+	["Construis un garage de fou et agrandis ta maison !"] = "Build an insane garage and grow your house!",
 	["Allez, on rentre à la maison et on commence !"] = "Come on, let's go home and get started!",
 	["Passer"] = "Skip",
 	["VENDU !"] = "SOLD!",
@@ -4367,7 +4542,7 @@ L.MOTS = {
 	["Bonjour ! C'est pour ma voiture."] = "Hello! It's for my car.",
 	["À tout à l'heure !"] = "See you later!",
 	["Merci !"] = "Thank you!",
-	["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = "Your goal: wash cars, earn cash and upgrade your house!",
+	["Ton but : lave des voitures, gagne de l'argent et construis un garage de fou !"] = "Your goal: wash cars, earn cash and build an insane garage!",
 	["Suis les flèches jaunes et touche « Parler »"] = "Follow the yellow arrows and tap “Talk”",
 	["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = "Follow the yellow arrows and press T to talk to your client",
 	["Bienvenue ! Appuie sur T pour trouver ta première voiture"] = "Welcome! Press T to find your first car", ["Bienvenue ! Touche « Clients » pour trouver ta première voiture"] = "Welcome! Tap “Clients” to find your first car",
@@ -4382,7 +4557,7 @@ L.MOTS = {
 	["Cadeau prêt !"] = "Gift ready!",
 	["Ta première voiture t'attend !"] = "Your first car is waiting!",
 	["MISSIONS DU JOUR"] = "DAILY MISSIONS", ["COFFRE DU JOUR : récupère les 3 missions"] = "DAILY CHEST: claim all 3 missions", ["En cours"] = "In progress", ["Récupérer"] = "Claim", ["Reçu"] = "Claimed",
-	["Ton atelier : ici, tu améliores ton matériel"] = "Your garage: upgrade your gear here", ["Ton camion : il t'emmène chez tes clients"] = "Your truck: it takes you to your clients", ["Ta maison : agrandis-la jusqu'au palais !"] = "Your house: upgrade it into a palace!", ["La prochaine voiture à débloquer : monte de niveau !"] = "The next car to unlock: level up!", ["Parle d'abord à ton client !"] = "Talk to your client first!", ["Approche-toi de ton client"] = "Get closer to your client", ["Ton client t'attend : va lui parler"] = "Your client is waiting: go talk to them",
+	["Ton garage : améliore-le jusqu'au garage de fou !"] = "Your garage: upgrade it into an insane garage!", ["Ton camion : il t'emmène chez tes clients"] = "Your truck: it takes you to your clients", ["Ta maison : agrandis-la jusqu'au palais !"] = "Your house: upgrade it into a palace!", ["La prochaine voiture à débloquer : monte de niveau !"] = "The next car to unlock: level up!", ["Parle d'abord à ton client !"] = "Talk to your client first!", ["Approche-toi de ton client"] = "Get closer to your client", ["Ton client t'attend : va lui parler"] = "Your client is waiting: go talk to them",
 	["Ton ordinateur : ici, tu choisis tes clients"] = "Your computer: pick your clients here", ["Lave avec un ami :"] = "Wash with a friend:", ["Non merci"] = "No thanks", ["5 étoiles, bravo !"] = "5 stars, great job!", ["Le pack entouré d'or suffit"] = "The gold-framed pack covers it", ["Tu le retrouves quand tu veux dans « Bonus »."] = "Find it any time in \"Bonus\".",
 	["JOUE AVEC TES AMIS"] = "PLAY WITH FRIENDS", ["Inviter"] = "Invite", ["Aucun ami ici"] = "No friends here", ["CODE CADEAU"] = "GIFT CODE", ["Écris ton code"] = "Type your code", ["Valider"] = "Redeem",
 	["OFFRES"] = "OFFERS", ["Argent x2"] = "2x Cash", ["Chaque lavage rapporte le double, pour toujours"] = "Every wash pays double, forever", ["Pack de départ"] = "Starter Pack", ["Acheter"] = "Buy", ["Activé"] = "Active",
@@ -4427,7 +4602,7 @@ L.MODELES = {
 	{ "+{1} % d'XP", "+{1}% XP" }, { "+{1} % d'argent", "+{1}% cash" }, { "Pourboire +{1} %", "Tips +{1}%" }, { "Vitesse × {1}", "Speed × {1}" }, { "Zone de {1} cm", "{1} cm area" },
 	{ "Avant : {1} %", "Front: {1}%" }, { "Arrière : {1} %", "Back: {1}%" }, { "{1} • à domicile", "{1} • at your door" },
 	{ "« {1} »", "“{1}”" }, { "•  {1}", "•  {1}" }, { "[E] {1}", "[E] {1}" }, { "{1}  [{2}]", "{1}  [{2}]" }, { "{1} VIP", "{1} VIP" }, { "{1}  (x{2})", "{1}  (x{2})" },
-	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" },
+	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" }, { "{1} Robux", "{1} Robux" },
 }
 
 local modeles = {}
@@ -4496,7 +4671,7 @@ function L.t(s)
 end
 L.traduire = traduire
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Langues</string><ProtectedString name="Source"><![CDATA[--[[ LES AUTRES LANGUES : espagnol, portugais du Brésil, allemand, italien (dans cet ordre). L'anglais est dans Langue.luau.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Langues</string><ProtectedString name="Source"><![CDATA[--[[ LES AUTRES LANGUES : espagnol, portugais du Brésil, allemand, italien (dans cet ordre). L'anglais est dans Langue.luau.
 {1}, {2}... = ce qui change (un nom, un nombre). Pour corriger une phrase, modifie-la entre les guillemets. ]]
 return {
 	codes = { es = 1, pt = 2, de = 3, it = 4 },
@@ -4512,7 +4687,7 @@ return {
 		["Ce camion est parfait, tout le matériel est dedans !"] = { "Este camión es perfecto, ¡lleva todo el material dentro!", "Este caminhão é perfeito, com todo o material dentro!", "Dieser Truck ist perfekt, die ganze Ausrüstung ist drin!", "Questo furgone è perfetto, con tutta l'attrezzatura dentro!" },
 		["Je le prends !"] = { "¡Me lo llevo!", "Vou levar!", "Den nehme ich!", "Lo prendo!" },
 		["Rends chaque voiture toute propre : le client te paie !"] = { "Deja cada coche impecable: ¡el cliente te paga!", "Deixe cada carro brilhando: o cliente paga você!", "Mach jedes Auto blitzblank: Der Kunde bezahlt dich!", "Fai brillare ogni auto: il cliente ti paga!" },
-		["Améliore ton matériel et agrandis ta maison !"] = { "¡Mejora tu material y amplía tu casa!", "Melhore seu material e amplie sua casa!", "Verbessere deine Ausrüstung und bau dein Haus aus!", "Migliora l'attrezzatura e ingrandisci la casa!" },
+		["Construis un garage de fou et agrandis ta maison !"] = { "¡Crea un garaje increíble y amplía tu casa!", "Monte uma garagem insana e amplie sua casa!", "Bau eine Mega-Garage und vergrößere dein Haus!", "Crea un garage pazzesco e ingrandisci la casa!" },
 		["Allez, on rentre à la maison et on commence !"] = { "¡Venga, vamos a casa y empezamos!", "Vamos para casa começar!", "Los, ab nach Hause, wir fangen an!", "Dai, andiamo a casa e iniziamo!" },
 		["Passer"] = { "Saltar", "Pular", "Überspringen", "Salta" },
 		["VENDU !"] = { "¡VENDIDO!", "VENDIDO!", "VERKAUFT!", "VENDUTO!" },
@@ -4529,7 +4704,7 @@ return {
 		["Bonjour ! C'est pour ma voiture."] = { "¡Hola! Es para mi coche.", "Olá! É para o meu carro.", "Hallo! Es geht um mein Auto.", "Salve! È per la mia auto." },
 		["À tout à l'heure !"] = { "¡Hasta luego!", "Até já!", "Bis gleich!", "A dopo!" },
 		["Merci !"] = { "¡Gracias!", "Obrigado!", "Danke!", "Grazie!" },
-		["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = { "Tu objetivo: ¡lava coches, gana dinero y amplía tu casa!", "Seu objetivo: lave carros, ganhe dinheiro e amplie sua casa!", "Dein Ziel: Wasche Autos, verdiene Geld und bau dein Haus aus!", "Il tuo obiettivo: lava auto, guadagna soldi e ingrandisci la casa!" },
+		["Ton but : lave des voitures, gagne de l'argent et construis un garage de fou !"] = { "Tu objetivo: ¡lava coches, gana dinero y crea un garaje increíble!", "Seu objetivo: lave carros, ganhe dinheiro e monte uma garagem insana!", "Dein Ziel: Wasche Autos, verdiene Geld und bau eine Mega-Garage!", "Il tuo obiettivo: lava auto, guadagna soldi e crea un garage pazzesco!" },
 		["Suis les flèches jaunes et touche « Parler »"] = { "Sigue las flechas amarillas y toca «Hablar»", "Siga as setas amarelas e toque em “Conversar”", "Folge den gelben Pfeilen und tippe auf „Reden“", "Segui le frecce gialle e tocca «Parla»" },
 		["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = { "Sigue las flechas amarillas y pulsa T para hablar con tu cliente", "Siga as setas amarelas e aperte T para falar com o cliente", "Folge den gelben Pfeilen und drück T, um mit deinem Kunden zu reden", "Segui le frecce gialle e premi T per parlare con il cliente" },
 		["Quitter"] = { "Salir", "Sair", "Verlassen", "Esci" },
@@ -4634,6 +4809,18 @@ return {
 		["Occupez-vous seulement de l'intérieur."] = { "Ocúpate solo del interior.", "Cuide só do interior.", "Kümmere dich nur um innen.", "Occupati solo degli interni." },
 		["Je veux tout l'extérieur, comme neuf."] = { "Quiero todo el exterior como nuevo.", "Quero todo o exterior como novo.", "Ich will außen alles wie neu.", "Voglio tutto l'esterno come nuovo." },
 		["Je veux tout : dehors et dedans."] = { "Lo quiero todo: por fuera y por dentro.", "Quero tudo: por fora e por dentro.", "Ich will alles: außen und innen.", "Voglio tutto: fuori e dentro." },
+		["Tout de suite !"] = { "¡Ahora mismo!", "Agora mesmo!", "Sofort haben!", "Subito tuo!" },
+		["Mon garage"] = { "Mi garaje", "Minha garagem", "Meine Garage", "Il mio garage" },
+		["+10 % d'argent par niveau"] = { "+10% de dinero por nivel", "+10% de dinheiro por nível", "+10 % Geld pro Stufe", "+10% soldi per livello" },
+		["Vieux garage"] = { "Garaje viejo", "Garagem velha", "Alte Garage", "Vecchio garage" },
+		["Garage rénové"] = { "Garaje renovado", "Garagem reformada", "Renovierte Garage", "Garage rinnovato" },
+		["Garage moderne"] = { "Garaje moderno", "Garagem moderna", "Moderne Garage", "Garage moderno" },
+		["Garage néon"] = { "Garaje neón", "Garagem neon", "Neon-Garage", "Garage neon" },
+		["Garage de luxe"] = { "Garaje de lujo", "Garagem de luxo", "Luxusgarage", "Garage di lusso" },
+		["Garage de fou"] = { "Garaje increíble", "Garagem insana", "Mega-Garage", "Garage pazzesco" },
+		["MON\nGARAGE"] = { "MI\nGARAJE", "MINHA\nGARAGEM", "MEINE\nGARAGE", "IL MIO\nGARAGE" },
+		["Agrandir mon garage"] = { "Ampliar mi garaje", "Ampliar minha garagem", "Meine Garage ausbauen", "Ingrandisci il garage" },
+		["Garage"] = { "Garaje", "Garagem", "Garage", "Garage" },
 		["Ma maison"] = { "Mi casa", "Minha casa", "Mein Haus", "La mia casa" },
 		["Camion"] = { "Camión", "Caminhão", "Truck", "Furgone" },
 		["Canon à mousse"] = { "Cañón de espuma", "Canhão de espuma", "Schaumkanone", "Cannone a schiuma" },
@@ -4929,7 +5116,7 @@ return {
 		["En cours"] = { "En curso", "Em andamento", "Läuft", "In corso" },
 		["Récupérer"] = { "Reclamar", "Resgatar", "Abholen", "Riscuoti" },
 		["Reçu"] = { "Recibido", "Recebido", "Erhalten", "Ricevuto" },
-		["Ton atelier : ici, tu améliores ton matériel"] = { "Tu taller: aquí mejoras tu equipo", "Sua oficina: aqui você melhora seu equipamento", "Deine Werkstatt: Hier verbesserst du deine Ausrüstung", "La tua officina: qui migliori l'attrezzatura" },
+		["Ton garage : améliore-le jusqu'au garage de fou !"] = { "Tu garaje: ¡mejóralo hasta que sea increíble!", "Sua garagem: melhore até ficar insana!", "Deine Garage: Bau sie zur Mega-Garage aus!", "Il tuo garage: miglioralo fino a renderlo pazzesco!" },
 		["Ton camion : il t'emmène chez tes clients"] = { "Tu camión: te lleva a tus clientes", "Seu caminhão: ele leva você até os clientes", "Dein Truck: Er bringt dich zu deinen Kunden", "Il tuo furgone: ti porta dai clienti" },
 		["Ta maison : agrandis-la jusqu'au palais !"] = { "Tu casa: ¡amplíala hasta tener un palacio!", "Sua casa: aumente até virar um palácio!", "Dein Haus: Bau es zum Palast aus!", "La tua casa: ingrandiscila fino al palazzo!" },
 		["La prochaine voiture à débloquer : monte de niveau !"] = { "El próximo coche: ¡sube de nivel!", "O próximo carro: suba de nível!", "Das nächste Auto: Steig im Level auf!", "La prossima auto: sali di livello!" },
@@ -5135,9 +5322,10 @@ return {
 		{ "{1}  {2}/{3}", "{1}  {2}/{3}", "{1}  {2}/{3}", "{1}  {2}/{3}" },
 		{ "{1}: {2}", "{1}: {2}", "{1}: {2}", "{1}: {2}" },
 		{ "{1}. {2}", "{1}. {2}", "{1}. {2}", "{1}. {2}" },
+		{ "{1} Robux", "{1} Robux", "{1} Robux", "{1} Robux" },
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Lavage</string><ProtectedString name="Source"><![CDATA[--[[ LAVAGE : la physique du nettoyage.
      1) Les règles, communes au serveur (qui juge) et à l'écran (qui réagit tout de suite).
      2) Le rendu : boue, mousse qui gonfle, coule et goutte, eau qui perle. Fait sur l'écran de chaque joueur. ]]
 local C = require(script.Parent:WaitForChild("Config"))
@@ -5678,7 +5866,7 @@ function V:peindre(p, vu)
 end
 
 return L
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Lieux</string><ProtectedString name="Source"><![CDATA[--[[ LES LIEUX : où habitent les clients. Le village est dans Village.luau ; ici Dubaï, la campagne, la grande ville et la montagne.
      Chaque lieu est un vrai monde à part (rue, voisins, horizon), et chaque maison de client est tirée au hasard. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -6308,7 +6496,7 @@ function X.maisonVide(cle, D, sol, i)
 end
 
 return X
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Matiere</string><ProtectedString name="Source"><![CDATA[--[[ MATIÈRE : les vraies formes de la mousse et de la boue, calculées une seule fois au démarrage, puis copiées.
      - mousse : une nappe crémeuse et bosselée, dont le bord s'enfonce dans la carrosserie : les nappes se fondent entre elles.
      - boue   : une fine couche au contour irrégulier, qui s'efface sur les bords.
      - eclats : une giclée de petites projections de boue.
@@ -6463,7 +6651,7 @@ function Mat.preparer()
 end
 
 return Mat
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Objets</string><ProtectedString name="Source"><![CDATA[--[[ OBJETS : le matériel de lavage en 3D, à chaque niveau. Sert dans l'atelier ET dans les images de la boutique.
      O.creer(parent, cle, niveau, cf, echelle) : cf = milieu du dessous de l'objet, l'avant vers +Z, environ 3 de haut ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -6811,7 +6999,7 @@ function O.creer(parent, cle, niveau, cf, echelle)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Personnages</string><ProtectedString name="Source"><![CDATA[--[[ PERSONNAGES : fabrique les clients et les habitants (corps R15, coiffures, vêtements) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local P = {}
@@ -6952,7 +7140,7 @@ function P.preparer()
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX21"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Quartier</string><ProtectedString name="Source"><![CDATA[--[[ QUARTIER DU LOBBY : villas de luxe mitoyennes, plage, mer, gratte-ciel. Et la vieille baraque du début. ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Q = {}
@@ -7422,7 +7610,7 @@ function Q.voitures(parent, z, xs, ecart)
 end
 
 return Q
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX22"><Properties><string name="Name">Trajet</string><ProtectedString name="Source"><![CDATA[--[[ LE TRAJET : une petite scène de 2 à 3 secondes. Les portes du camion se ferment, puis il roule vers le client.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Trajet</string><ProtectedString name="Source"><![CDATA[--[[ LE TRAJET : une petite scène de 2 à 3 secondes. Les portes du camion se ferment, puis il roule vers le client.
      Tout est construit très haut dans le ciel, sur l'écran de ce joueur seulement : pendant ce temps, le vrai décor se charge. ]]
 local A = require(script.Parent:WaitForChild("Atelier"))
 local Formes = require(script.Parent:WaitForChild("Carrosseries"))
@@ -7672,7 +7860,7 @@ function T.image(dt)
 end
 
 return T
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX23"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX24"><Properties><string name="Name">Village</string><ProtectedString name="Source"><![CDATA[--[[ VILLAGE DES CLIENTS : maisons mitoyennes, commerces, placettes, mobilier de rue.
      V.SCENES dit où se trouvent les habitants (Habitants.luau les anime sur l'écran de chaque joueur). ]]
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
@@ -8088,7 +8276,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX36"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX24"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX37"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX25"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -8611,7 +8799,7 @@ local function proposer(d)
 			if vues[q.voitures[modele].nom] then modele = modele % #q.voitures + 1 end
 		end
 		vues[q.voitures[modele].nom] = true
-		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1)
+		local bonus = 1 + C.BONUS_CAMION * (d.niveaux.camion - 1) + C.BONUS_GARAGE * (d.niveaux.garage - 1)
 		local m = C.Missions[missions[i]]
 		-- prix et XP d'un lavage extérieur normal ; la mission en donne une part
 		local prix = q.paye * C.Salete[salete].bonus * bonus * (0.9 + math.random() * 0.2)
@@ -8674,7 +8862,7 @@ local function inventerDemandes(d, offre, etapes)
 		local nom
 		if cle == "mousse" then -- seulement une mousse que le joueur possède
 			dem.valeur = math.random(1, d.niveaux.mousse)
-			nom = C.Boutique[3].niveaux[dem.valeur]
+			nom = C.Article("mousse").niveaux[dem.valeur]
 		elseif cle == "buse" then
 			dem.valeur = ({ 1, 2, 4 })[math.random(1, 3)]
 			nom = string.lower(C.Buses[dem.valeur].nom)
@@ -9181,11 +9369,11 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 				G.teinter(d)
 			end
 			construireBase(joueur) -- le nouveau matériel est exposé tout de suite dans l'atelier
-			if valeur == "maison" and d.lieu == "base" and d.phase ~= "trajet" then
+			if (valeur == "maison" or valeur == "garage") and d.lieu == "base" and d.phase ~= "trajet" then
 				deplacer(joueur, d.placeBase)
 			end
 			envoyer(joueur)
-			if valeur ~= "maison" and d.phase ~= "trajet" then
+			if valeur ~= "maison" and valeur ~= "garage" and d.phase ~= "trajet" then
 				garerCamion(joueur) -- le nouveau matériel apparaît tout de suite dans le camion
 			end
 		end
@@ -9484,7 +9672,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX25"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX26"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ BONUS : missions du jour, amis présents, codes cadeaux, avantage « Argent x2 » et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -9762,7 +9950,7 @@ function B.action(joueur, d, action, valeur)
 end
 
 return B
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX26"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX27"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -10039,7 +10227,7 @@ function G.annoncer(joueur, texte, son)
 end
 
 return G
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX38"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX37"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX27"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX39"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX38"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -10081,7 +10269,7 @@ while true do
 		nuage.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 26, 0))
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10460,7 +10648,7 @@ task.spawn(function()
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10672,7 +10860,11 @@ local hud = cadre(gui, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
 local bourse = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 58), UDim2.fromOffset(268, 62), FOND, 18, 0.1)
 contour(bourse, TRAIT, 1.5, 0.4)
 I.icone(bourse, "argent", 8, 6, 50)
-local tArgent = texte(bourse, 68, 0, 192, 62, "0", 31, BLANC, GRAS, true)
+local tArgent = texte(bourse, 68, 0, 146, 62, "0", 29, BLANC, GRAS, true)
+Ecran.plus = bouton(bourse, Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0), UDim2.fromOffset(44, 44), "+", 32, rgb(150, 92, 236), function() -- ouvre l'atelier, là où sont les packs
+	montrer("boutique")
+	Ecran.enBas(Ecran.boutique)
+end)
 
 local fiche = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 128), UDim2.fromOffset(268, 122), FOND, 18, 0.1)
 contour(fiche, TRAIT, 1.5, 0.4)
@@ -10883,6 +11075,7 @@ for _, pack in C.Packs do
 	if pack.id > 0 then table.insert(packs, pack) end
 end
 local pBoutique, eBoutique = panneau(1180, if #packs > 0 then 776 else 700, "Atelier : améliorer", "ameliorer")
+Ecran.boutique = pBoutique
 I.icone(pBoutique, "argent", 800, 16, 48)
 local tBourse = texte(pBoutique, 856, 18, 230, 44, "", 29, OR, GRAS, true)
 local choisi, choisir = "mousse", nil
@@ -10891,21 +11084,27 @@ for i, article in C.Boutique do
 	articles[article.cle] = article
 	local tuile = Instance.new("TextButton")
 	tuile.Text, tuile.AutoButtonColor = "", true
-	tuile.Position = UDim2.fromOffset(28 + (i - 1) % 3 * 183, 82 + (i - 1) // 3 * 196)
-	tuile.Size = UDim2.fromOffset(175, 188)
+	-- Le garage et la maison en grand, puis le matériel : 2 rangées de 4
+	local l = if i <= 2 then 266 else 131
+	tuile.Position = if i <= 2 then UDim2.fromOffset(28 + (i - 1) * 275, 82) else UDim2.fromOffset(28 + (i - 3) % 4 * 136.7, 278 + (i - 3) // 4 * 196)
+	tuile.Size = UDim2.fromOffset(l, 188)
 	tuile.BackgroundColor3, tuile.BorderSizePixel = CARTE, 0
 	tuile.Parent = pBoutique
 	arrondir(tuile, 18)
 	local ligne = {
 		trait = contour(tuile, TRAIT, 1.5, 0.5),
-		photo = I.vitrine(tuile, 9, 9, 157, 84, 13, STUDIO_HAUT, STUDIO_BAS),
-		niveau = texte(tuile, 11, 119, 156, 16, "", 14, DOUX, NORMAL, true),
+		photo = I.vitrine(tuile, 9, 9, l - 18, 84, 13, STUDIO_HAUT, STUDIO_BAS),
+		niveau = texte(tuile, 11, 119, l - 19, 16, "", 14, DOUX, NORMAL, true),
 		icone = I.icone(tuile, "argent", 8, 150, 32),
-		prix = texte(tuile, 44, 149, 126, 34, "", 18, OR, GRAS, true),
+		prix = texte(tuile, 44, 149, l - 49, 34, "", 18, OR, GRAS, true),
 		points = {},
 	}
-	texte(tuile, 11, 96, 158, 24, article.titre, 18, BLANC, GRAS, true)
-	local large = 156 / #article.niveaux
+	for _, t in { texte(tuile, 11, 96, l - 17, 22, article.titre, 18, BLANC, GRAS, true), ligne.prix } do -- les longs mots rétrécissent
+		local limite = Instance.new("UITextSizeConstraint")
+		limite.MaxTextSize, t.TextScaled = 18, true
+		limite.Parent = t
+	end
+	local large = (l - 19) / #article.niveaux
 	for k = 1, #article.niveaux do
 		ligne.points[k] = cadre(tuile, HAUT_GAUCHE, UDim2.fromOffset(11 + (k - 1) * large, 139), UDim2.fromOffset(large - 4, 8), GRIS, 4)
 	end
@@ -10941,6 +11140,13 @@ function detail.conseiller(manque)
 		if manque > 0 and pack.pieces >= manque and (not detail.conseil or pack.pieces < packs[detail.conseil].pieces) then detail.conseil = i end
 	end
 	for i, l in detail.packs do l.trait.Transparency = if i == detail.conseil then 0 else 1 end
+	-- « Tout de suite » : le bouton violet, seulement quand on connaît le vrai prix du pack
+	local l = detail.packs[detail.conseil]
+	local direct = l ~= nil and l.robux ~= nil
+	detail.direct.Visible = direct
+	detail.achat.Size = UDim2.fromOffset(if direct then 254 else 524, 64)
+	detail.achat.TextSize = if direct then 20 else 26
+	if direct then detail.direct.Text = "Tout de suite !\n" .. l.robux .. " Robux" end
 end
 detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fromOffset(524, 64), "", 26, VERT, function()
 	local l = detail.packs[detail.conseil]
@@ -10951,16 +11157,40 @@ detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fro
 	end
 	evAction:FireServer("acheter", choisi)
 end)
+-- Acheter tout de suite : le pack qui suffit, puis l'article choisi. Le reste de l'argent est gardé.
+detail.direct = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(292, 474), UDim2.fromOffset(254, 64), "", 21, rgb(150, 92, 236), function()
+	local pack = packs[detail.conseil]
+	if not pack or etat.sauvegarde == "lecture" then return end
+	detail.veut = { cle = choisi, niveau = etat.niveaux[choisi], jusque = os.clock() + 180 }
+	MarketplaceService:PromptProductPurchase(joueur, pack.id)
+end)
+detail.direct.Name, detail.direct.Visible = "ToutDeSuite", false
+MarketplaceService.PromptProductPurchaseFinished:Connect(function(qui, _, achete)
+	if qui == joueur.UserId and not achete then detail.veut = nil end -- il a changé d'avis
+end)
+function detail.finir() -- l'argent du pack est arrivé : on prend l'article voulu
+	local v = detail.veut
+	if not v then return end
+	if os.clock() > v.jusque or etat.niveaux[v.cle] ~= v.niveau then detail.veut = nil return end
+	if etat.argent >= C.PrixDe(v.cle, v.niveau) then
+		detail.veut = nil
+		evAction:FireServer("acheter", v.cle)
+	end
+end
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
 for i, pack in packs do -- seulement quand les produits Robux existent
-	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. "\n+" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
+	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 1134 / #packs, 686), UDim2.fromOffset(1134 / #packs - 10, 62), "+" .. nombre(pack.pieces) .. " $", 21, rgb(150, 92, 236), function()
 		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
 	end)
 	detail.packs[i] = { trait = contour(b, OR, 4, 1), zoom = Instance.new("UIScale") }
 	detail.packs[i].zoom.Parent = b
 	task.spawn(function() -- le vrai prix, tel que Roblox le connaît
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(pack.id, Enum.InfoType.Product) end)
-		if ok and info and info.PriceInRobux then b.Text ..= "  •  " .. info.PriceInRobux .. " Robux" end
+		if ok and info and info.PriceInRobux then
+			b.Text ..= "\n" .. info.PriceInRobux .. " Robux"
+			detail.packs[i].robux = info.PriceInRobux
+			if ouvert == "boutique" then rafraichir() end
+		end
 	end)
 end
 
@@ -11324,7 +11554,8 @@ function Ecran.disposer()
 		local bord = Ecran.droite
 		bourse.Position, bourse.Size = UDim2.new(1, -212 + bord, 0, 10), UDim2.fromOffset(212, 46)
 		bourse.icone_argent.Position, bourse.icone_argent.Size = UDim2.fromOffset(8, 4), UDim2.fromOffset(38, 38)
-		tArgent.Position, tArgent.Size, tArgent.TextSize = UDim2.fromOffset(54, 0), UDim2.fromOffset(150, 46), 25
+		tArgent.Position, tArgent.Size, tArgent.TextSize = UDim2.fromOffset(54, 0), UDim2.fromOffset(112, 46), 21
+		Ecran.plus.Size, Ecran.plus.Position = UDim2.fromOffset(36, 36), UDim2.new(1, -5, 0.5, 0)
 		fiche.Position, fiche.Size, fiche.ClipsDescendants = UDim2.new(1, -212 + bord, 0, 62), UDim2.fromOffset(212, 70), true
 		rondNiveau.Size, tNiveau.Size, tNiveau.TextSize = UDim2.fromOffset(50, 50), UDim2.fromOffset(50, 50), 25
 		tXp.Position, tXp.Size = UDim2.fromOffset(70, 6), UDim2.fromOffset(136, 20)
@@ -11455,10 +11686,12 @@ end
 
 -- Photo d'un article à un certain niveau
 local function photographierArticle(photo, cle, niveau, angle)
-	local signature = cle .. niveau .. (if cle == "camion" then table.concat({ etat.niveaux.mousse, etat.niveaux.jet, etat.niveaux.cire, tostring(A.estPret("camion")) }, "-") else "")
+	local signature = cle .. niveau .. (if cle == "camion" then table.concat({ etat.niveaux.mousse, etat.niveaux.jet, etat.niveaux.cire, tostring(A.estPret("camion")) }, "-") elseif cle == "garage" then tostring(A.estPret("supercar")) else "")
 	I.remplir(photo, signature, function(m)
 		if cle == "maison" then
 			D.logis(m, CFrame.identity, niveau)
+		elseif cle == "garage" then
+			D.garage(m, etat.niveaux, niveau, joueur.DisplayName)
 		elseif cle == "camion" then
 			local futur = table.clone(etat.niveaux)
 			futur.camion = niveau
@@ -11467,7 +11700,8 @@ local function photographierArticle(photo, cle, niveau, angle)
 			O.creer(m, cle, niveau, CFrame.identity)
 		end
 	end)
-	I.cadrer(photo, angle, if cle == "maison" then 0.2 else 0.3, if cle == "maison" then 0.86 else 1.05)
+	local grand = cle == "maison" or cle == "garage"
+	I.cadrer(photo, angle, if grand then 0.2 else 0.3, if grand then 0.86 else 1.05)
 end
 
 local function montrerBoutique()
@@ -11991,6 +12225,7 @@ function Ecran.histoire()
 end
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
+	detail.finir()
 	recuA = os.clock()
 	local phaseAvant = avant and avant.phase
 	if etat.phase == "travail" and etat.assis and C.Dedans(etat.etape) then
@@ -12064,8 +12299,10 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		son("argent", 0.5)
 	end
 	if etat.phase == "trajet" then visite = nil end
-	if avant and etat.niveaux.maison > avant.niveaux.maison then
-		annoncer(C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
+	local agrandi = avant and (if etat.niveaux.garage > avant.niveaux.garage then "garage" elseif etat.niveaux.maison > avant.niveaux.maison then "maison" else nil)
+	if agrandi then
+		Ecran.agrandi = agrandi
+		annoncer(C.Article(agrandi).niveaux[etat.niveaux[agrandi]] .. " !", OR, 3)
 		son("bravo", 0.4)
 		if etat.lieu == "base" and etat.phase == "libre" then
 			ouvert, visite = nil, os.clock()
@@ -12145,8 +12382,8 @@ ProximityPromptService.PromptTriggered:Connect(function(invite)
 		if invite.Parent == teteDuClient() then parlerAuClient() end
 	elseif invite.Name == "Clients" then
 		montrer("clients")
-	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
-		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Camion" then "camion" else "mousse"
+	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Garage" or invite.Name == "Camion" then
+		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Garage" then "garage" elseif invite.Name == "Camion" then "camion" else "mousse"
 		montrer("boutique")
 	end
 end)
@@ -12282,14 +12519,16 @@ RunService.RenderStepped:Connect(function(dt)
 			camera.CFrame = vue * CFrame.new(3.4, 0, 0) -- la voiture à gauche, la note à droite
 		end
 	elseif visite then
-		-- La caméra fait le tour de la nouvelle maison
+		-- La caméra fait le tour de la nouvelle maison, ou du nouveau garage
 		geste.debutTour = geste.debutTour or t
 		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
 		local vue = base and base:FindFirstChild("Vue")
 		local a = (t - visite) / 7
 		if vue then
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.CFrame = CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
+			camera.CFrame = if Ecran.agrandi == "garage" -- l'entrée de près, puis on recule et on monte jusqu'au toit
+				then CFrame.lookAt(vue.Position + Vector3.new(10 + a * 8, 1 + a * a * 26, 32 + a * 30), vue.Position + Vector3.new(24, 1 + a * 9, -6))
+				else CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
 		end
 		if a >= 1 then
 			visite = nil
@@ -12302,7 +12541,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- L'article choisi tourne doucement sur lui-même
 	if ouvert == "boutique" and detail.photo.contenu then
-		if choisi == "maison" then
+		if choisi == "maison" or choisi == "garage" then
 			I.cadrer(detail.photo, math.sin(t * 0.4) * 0.6, 0.2, 0.9)
 		else
 			I.cadrer(detail.photo, (if choisi == "camion" then 2.5 else 0.45) + t * 0.5, 0.3)
@@ -12537,7 +12776,7 @@ A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -13101,7 +13340,7 @@ task.spawn(function() -- panneau ouvert : le classement et les voisins restent �
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
 
 local suivis = setmetatable({}, { __mode = "k" })
@@ -13138,7 +13377,7 @@ for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGu
 		if i % 4000 == 0 then task.wait() end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13572,19 +13811,35 @@ local bases = workspace:WaitForChild("Bases")
 local vitrines = {} -- podium -> voiture
 local PRES_VITRINE = if tactile then 180 else 260
 local function trierVitrines(ici)
-	for podium, v in vitrines do
-		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then
-			v.m:Destroy()
-			vitrines[podium] = nil
-		end
-	end
+	local places = {}
 	for _, b in bases:GetChildren() do
-		local podium = b:FindFirstChild("Podium")
-		local style = podium and podium:GetAttribute("style")
+		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
+		if podium then table.insert(places, podium) end
+		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
+	end
+	-- Après un achat, le garage est reconstruit : une voiture dont la place existe toujours y reste, sans disparaître
+	local perdues = {}
+	for podium, v in vitrines do
+		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then perdues[podium] = v end
+	end
+	for ancien, v in perdues do
+		vitrines[ancien] = nil
+		local garde
+		for _, neuf in places do
+			if neuf ~= ancien and not vitrines[neuf] and (neuf.Position - ancien.Position).Magnitude < 0.1
+				and neuf:GetAttribute("style") == ancien:GetAttribute("style") and neuf:GetAttribute("couleur") == ancien:GetAttribute("couleur") then
+				garde = neuf
+				break
+			end
+		end
+		if garde then vitrines[garde] = v else v.m:Destroy() end
+	end
+	for _, podium in places do
+		local style, fixe = podium:GetAttribute("style"), podium:GetAttribute("fixe")
 		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
-			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, false)
+			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), if fixe then podium:GetAttribute("place") else CFrame.identity, true, podium.Name ~= "Podium")
 			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
-			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place") }
+			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place"), fixe = fixe }
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.CanCollide, p.CanQuery = false, false
@@ -13599,6 +13854,7 @@ local function trierVitrines(ici)
 end
 local function tournerVitrines(t)
 	for _, v in vitrines do
+		if v.fixe then continue end
 		local base = v.place * CFrame.Angles(0, t * 0.35, 0)
 		for i, cf in v.liste do v.cadres[i] = base * cf end
 		workspace:BulkMoveTo(v.parts, v.cadres, Enum.BulkMoveMode.FireCFrameChanged)

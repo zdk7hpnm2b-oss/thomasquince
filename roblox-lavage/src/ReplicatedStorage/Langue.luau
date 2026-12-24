@@ -62,6 +62,7 @@ L.MOTS = {
 	["Un lavage express : mousse, gant, rinçage."] = "An express wash: foam, scrub, rinse.", ["Occupez-vous seulement de l'intérieur."] = "Just take care of the inside.",
 	["Je veux tout l'extérieur, comme neuf."] = "I want the whole outside, like new.", ["Je veux tout : dehors et dedans."] = "I want it all: outside and inside.",
 	-- boutique
+	["Tout de suite !"] = "Get it now!", ["Mon garage"] = "My garage", ["+10 % d'argent par niveau"] = "+10% cash per level", ["Vieux garage"] = "Old garage", ["Garage rénové"] = "Renovated garage", ["Garage moderne"] = "Modern garage", ["Garage néon"] = "Neon garage", ["Garage de luxe"] = "Luxury garage", ["Garage de fou"] = "Insane garage", ["MON\nGARAGE"] = "MY\nGARAGE", ["Agrandir mon garage"] = "Upgrade my garage", ["Garage"] = "Garage",
 	["Ma maison"] = "My house", ["Camion"] = "Truck", ["Canon à mousse"] = "Foam cannon", ["Gant de lavage"] = "Wash mitt", ["Brosse à jantes"] = "Rim brush",
 	["Haute pression"] = "Pressure washer", ["Séchage"] = "Drying", ["Kit intérieur"] = "Interior kit", ["Cire"] = "Wax",
 	["+10 % d'XP par niveau"] = "+10% XP per level", ["+20 % d'argent par niveau"] = "+20% cash per level", ["Jet de mousse plus large"] = "Wider foam spray",
@@ -145,7 +146,7 @@ L.MOTS = {
 	["Ce camion est parfait, tout le matériel est dedans !"] = "This truck is perfect, all the gear is inside!",
 	["Je le prends !"] = "I'll take it!",
 	["Rends chaque voiture toute propre : le client te paie !"] = "Make every car spotless and the client pays you!",
-	["Améliore ton matériel et agrandis ta maison !"] = "Upgrade your gear and grow your house!",
+	["Construis un garage de fou et agrandis ta maison !"] = "Build an insane garage and grow your house!",
 	["Allez, on rentre à la maison et on commence !"] = "Come on, let's go home and get started!",
 	["Passer"] = "Skip",
 	["VENDU !"] = "SOLD!",
@@ -163,7 +164,7 @@ L.MOTS = {
 	["Bonjour ! C'est pour ma voiture."] = "Hello! It's for my car.",
 	["À tout à l'heure !"] = "See you later!",
 	["Merci !"] = "Thank you!",
-	["Ton but : lave des voitures, gagne de l'argent et agrandis ta maison !"] = "Your goal: wash cars, earn cash and upgrade your house!",
+	["Ton but : lave des voitures, gagne de l'argent et construis un garage de fou !"] = "Your goal: wash cars, earn cash and build an insane garage!",
 	["Suis les flèches jaunes et touche « Parler »"] = "Follow the yellow arrows and tap “Talk”",
 	["Suis les flèches jaunes et appuie sur T pour parler à ton client"] = "Follow the yellow arrows and press T to talk to your client",
 	["Bienvenue ! Appuie sur T pour trouver ta première voiture"] = "Welcome! Press T to find your first car", ["Bienvenue ! Touche « Clients » pour trouver ta première voiture"] = "Welcome! Tap “Clients” to find your first car",
@@ -178,7 +179,7 @@ L.MOTS = {
 	["Cadeau prêt !"] = "Gift ready!",
 	["Ta première voiture t'attend !"] = "Your first car is waiting!",
 	["MISSIONS DU JOUR"] = "DAILY MISSIONS", ["COFFRE DU JOUR : récupère les 3 missions"] = "DAILY CHEST: claim all 3 missions", ["En cours"] = "In progress", ["Récupérer"] = "Claim", ["Reçu"] = "Claimed",
-	["Ton atelier : ici, tu améliores ton matériel"] = "Your garage: upgrade your gear here", ["Ton camion : il t'emmène chez tes clients"] = "Your truck: it takes you to your clients", ["Ta maison : agrandis-la jusqu'au palais !"] = "Your house: upgrade it into a palace!", ["La prochaine voiture à débloquer : monte de niveau !"] = "The next car to unlock: level up!", ["Parle d'abord à ton client !"] = "Talk to your client first!", ["Approche-toi de ton client"] = "Get closer to your client", ["Ton client t'attend : va lui parler"] = "Your client is waiting: go talk to them",
+	["Ton garage : améliore-le jusqu'au garage de fou !"] = "Your garage: upgrade it into an insane garage!", ["Ton camion : il t'emmène chez tes clients"] = "Your truck: it takes you to your clients", ["Ta maison : agrandis-la jusqu'au palais !"] = "Your house: upgrade it into a palace!", ["La prochaine voiture à débloquer : monte de niveau !"] = "The next car to unlock: level up!", ["Parle d'abord à ton client !"] = "Talk to your client first!", ["Approche-toi de ton client"] = "Get closer to your client", ["Ton client t'attend : va lui parler"] = "Your client is waiting: go talk to them",
 	["Ton ordinateur : ici, tu choisis tes clients"] = "Your computer: pick your clients here", ["Lave avec un ami :"] = "Wash with a friend:", ["Non merci"] = "No thanks", ["5 étoiles, bravo !"] = "5 stars, great job!", ["Le pack entouré d'or suffit"] = "The gold-framed pack covers it", ["Tu le retrouves quand tu veux dans « Bonus »."] = "Find it any time in \"Bonus\".",
 	["JOUE AVEC TES AMIS"] = "PLAY WITH FRIENDS", ["Inviter"] = "Invite", ["Aucun ami ici"] = "No friends here", ["CODE CADEAU"] = "GIFT CODE", ["Écris ton code"] = "Type your code", ["Valider"] = "Redeem",
 	["OFFRES"] = "OFFERS", ["Argent x2"] = "2x Cash", ["Chaque lavage rapporte le double, pour toujours"] = "Every wash pays double, forever", ["Pack de départ"] = "Starter Pack", ["Acheter"] = "Buy", ["Activé"] = "Active",
@@ -223,7 +224,7 @@ L.MODELES = {
 	{ "+{1} % d'XP", "+{1}% XP" }, { "+{1} % d'argent", "+{1}% cash" }, { "Pourboire +{1} %", "Tips +{1}%" }, { "Vitesse × {1}", "Speed × {1}" }, { "Zone de {1} cm", "{1} cm area" },
 	{ "Avant : {1} %", "Front: {1}%" }, { "Arrière : {1} %", "Back: {1}%" }, { "{1} • à domicile", "{1} • at your door" },
 	{ "« {1} »", "“{1}”" }, { "•  {1}", "•  {1}" }, { "[E] {1}", "[E] {1}" }, { "{1}  [{2}]", "{1}  [{2}]" }, { "{1} VIP", "{1} VIP" }, { "{1}  (x{2})", "{1}  (x{2})" },
-	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" },
+	{ "{1} !", "{1}!" }, { "{1}  {2}/{3}", "{1}  {2}/{3}" }, { "{1} : {2}", "{1}: {2}" }, { "{1}. {2}", "{1}. {2}" }, { "{1} Robux", "{1} Robux" },
 }
 
 local modeles = {}

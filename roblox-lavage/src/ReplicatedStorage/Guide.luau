@@ -43,7 +43,7 @@ end
 -- La visite du garage (voir plus bas)
 G.ARRET = 3.4 -- secondes par arrêt
 G.VISITE = {
-	{ texte = "Ton atelier : ici, tu améliores ton matériel", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
+	{ texte = "Ton garage : améliore-le jusqu'au garage de fou !", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
 	{ texte = "Ton ordinateur : ici, tu choisis tes clients", a = Vector3.new(14, 6.6, -19), b = Vector3.new(17, 6.2, -24), vers = Vector3.new(26, 4.4, -36) },
 	{ texte = "Ton camion : il t'emmène chez tes clients", a = Vector3.new(12, 7, 35), b = Vector3.new(12.5, 6, 29), vers = Vector3.new(23, 4, 13) },
 	{ texte = "Ta maison : agrandis-la jusqu'au palais !", a = Vector3.new(-9, 8, 14), b = Vector3.new(-17, 7, 6), vers = Vector3.new(-34, 6, -16) },

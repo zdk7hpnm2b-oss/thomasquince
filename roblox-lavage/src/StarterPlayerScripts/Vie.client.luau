@@ -432,19 +432,35 @@ local bases = workspace:WaitForChild("Bases")
 local vitrines = {} -- podium -> voiture
 local PRES_VITRINE = if tactile then 180 else 260
 local function trierVitrines(ici)
-	for podium, v in vitrines do
-		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then
-			v.m:Destroy()
-			vitrines[podium] = nil
-		end
-	end
+	local places = {}
 	for _, b in bases:GetChildren() do
-		local podium = b:FindFirstChild("Podium")
-		local style = podium and podium:GetAttribute("style")
+		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
+		if podium then table.insert(places, podium) end
+		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
+	end
+	-- Après un achat, le garage est reconstruit : une voiture dont la place existe toujours y reste, sans disparaître
+	local perdues = {}
+	for podium, v in vitrines do
+		if not podium:IsDescendantOf(workspace) or (podium.Position - ici).Magnitude > PRES_VITRINE + 30 then perdues[podium] = v end
+	end
+	for ancien, v in perdues do
+		vitrines[ancien] = nil
+		local garde
+		for _, neuf in places do
+			if neuf ~= ancien and not vitrines[neuf] and (neuf.Position - ancien.Position).Magnitude < 0.1
+				and neuf:GetAttribute("style") == ancien:GetAttribute("style") and neuf:GetAttribute("couleur") == ancien:GetAttribute("couleur") then
+				garde = neuf
+				break
+			end
+		end
+		if garde then vitrines[garde] = v else v.m:Destroy() end
+	end
+	for _, podium in places do
+		local style, fixe = podium:GetAttribute("style"), podium:GetAttribute("fixe")
 		if style and not vitrines[podium] and (podium.Position - ici).Magnitude < PRES_VITRINE and A.estPret(style) then
-			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), CFrame.identity, true, false)
+			local m, peinture = A.vehicule(vie, style, podium:GetAttribute("couleur"), if fixe then podium:GetAttribute("place") else CFrame.identity, true, podium.Name ~= "Podium")
 			A.briller(peinture, podium:GetAttribute("couleur"), 1, 5)
-			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place") }
+			local v = { m = m, parts = {}, liste = {}, cadres = {}, place = podium:GetAttribute("place"), fixe = fixe }
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.CanCollide, p.CanQuery = false, false
@@ -459,6 +475,7 @@ local function trierVitrines(ici)
 end
 local function tournerVitrines(t)
 	for _, v in vitrines do
+		if v.fixe then continue end
 		local base = v.place * CFrame.Angles(0, t * 0.35, 0)
 		for i, cf in v.liste do v.cadres[i] = base * cf end
 		workspace:BulkMoveTo(v.parts, v.cadres, Enum.BulkMoveMode.FireCFrameChanged)

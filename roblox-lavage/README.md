@@ -55,6 +55,7 @@ Pour refabriquer le fichier Studio :
 | `Langues.luau` | Les phrases en espagnol, portugais, allemand et italien |
 | `Figer.luau` | Libère la mémoire des icônes et des formes une fois dessinées |
 | `Traduction.client.luau` | Traduit les textes sur l'écran de chaque joueur |
+| `Garage.luau` | Le garage du joueur : 6 niveaux, voitures exposées, pont, néons, étages vitrés, voiture en or |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Bonus.luau` | Missions du jour, codes cadeaux, cadeaux de présence, amis, badge, Argent x2, pack de départ |
 | `Bonus.client.luau` | Bouton et panneau « Bonus » |
@@ -146,6 +147,8 @@ Les habitants sont animés sur l'écran de chaque joueur, seulement autour de lu
 
 ## 🏆 Classement et prix
 
+- Le garage et la maison s'améliorent séparément : prix dans `C.Prix`, bonus d'argent du garage dans `C.BONUS_GARAGE`.
+- Bouton « Tout de suite » : le joueur achète en Robux le plus petit pack de `C.Packs` qui suffit, puis l'article est pris tout seul. Un pack avec `id = 0` est caché.
 - Le panneau devant chaque maison classe les joueurs selon l'argent **gagné en lavant** (jamais l'argent acheté en Robux).
 - Tous les prix sont dans `C.Prix` (`Config.luau`). Réglage actuel : environ 15 heures de jeu pour le palace (estimation).
 

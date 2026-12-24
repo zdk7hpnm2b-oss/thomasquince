@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local C = require(script.Parent:WaitForChild("Config"))
 local A = require(script.Parent:WaitForChild("Atelier"))
+local G = require(script.Parent:WaitForChild("Garage"))
 local Q = require(script.Parent:WaitForChild("Quartier"))
 local O = require(script.Parent:WaitForChild("Objets"))
 local P = require(script.Parent:WaitForChild("Personnages"))
@@ -237,7 +238,7 @@ function D.camion(parent, cf, niveaux, nomJoueur, choix)
 	p(6, 0.14, 2.5, 0, 2.2, -10.9, rgb(58, 62, 70), M.DiamondPlate)
 	for _, x in { -3, 3 } do p(0.1, 0.4, 2.7, x, 2.3, -10.85, ACIER, M.Metal) end
 	ecriteau(p(6.1, 0.8, 0.12, 0, 2, -12.2, NOIR), Enum.NormalId.Front, "MOUSSES ET BUSES", rgb(255, 214, 90))
-	for i, nom in C.Boutique[3].niveaux do
+	for i, nom in C.Article("mousse").niveaux do
 		local ouvert, choisi = i <= niveaux.mousse, choix.mousse == i
 		local teinte = C.RGB(C.CouleurMousse[i])
 		local m = aPrendre(dossier, "mousse", i, nom, "couleur de ta mousse", ouvert, choisi)
@@ -699,7 +700,7 @@ local function invite(part, action, objet, nom)
 	i.Parent = part
 end
 
--- Sol de la cour, murs et toit de l'atelier selon le niveau de la maison
+-- Sol de la cour et murs selon le niveau de la maison (l'atelier a ses propres niveaux : Garage.luau)
 local BASES = {
 	{ cour = rgb(222, 212, 194), matCour = M.Concrete, mur = rgb(240, 238, 230), matMur = M.WoodPlanks, toit = rgb(66, 78, 88), matToit = M.Metal },
 	{ cour = rgb(214, 206, 192), matCour = M.Concrete, mur = rgb(232, 228, 218), matMur = M.Concrete, toit = rgb(110, 112, 116), matToit = M.Metal },
@@ -718,15 +719,20 @@ local function affiche(parent, taille, cf, face, contenu, fond, encre)
 	return ecriteau(bloc(parent, taille, cf, fond), face, contenu, encre)
 end
 
-local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
+local function atelier(parent, a, niveaux, nomJoueur, photo)
+	local niveau = niveaux.garage
+	local b = G.STYLES[niveau]
 	local q = poseur(parent, a)
 	local vieux = niveau <= 2
-	local metal = if vieux then rgb(40, 138, 158) else rgb(66, 72, 82)
+	local metal = b.metal
 	local matMetal = M.Metal
 
-	-- Dalle : béton usé avec joints et taches d'huile, carrelage quand la maison est belle
-	q(32, 0.3, 26, 0, 0.15, 0, if vieux then rgb(190, 194, 198) else rgb(158, 160, 164), M.Concrete)
-	if niveau >= 3 then
+	-- Dalle : béton usé avec joints et taches d'huile, sol peint en bleu, puis carrelage, puis marbre et or
+	q(32, 0.3, 26, 0, 0.15, 0, ({ rgb(190, 194, 198), rgb(70, 108, 164), rgb(158, 160, 164), rgb(36, 38, 48), rgb(248, 245, 238), rgb(30, 30, 36) })[niveau], if niveau >= 5 then M.Marble else M.Concrete).Reflectance = ({ 0, 0.05, 0.03, 0.15, 0.15, 0.2 })[niveau]
+	if niveau >= 4 then
+		for x = -12, 12, 6 do q(0.12, 0.03, 25.6, x, 0.31, 0, b.neon, if niveau == 4 then M.Neon else M.Metal) end
+		for z = -9, 9, 6 do q(31, 0.03, 0.12, 0, 0.31, z, b.neon, if niveau == 4 then M.Neon else M.Metal) end
+	elseif niveau == 3 then
 		for x = -12, 12, 8 do
 			for z = -8, 8, 8 do
 				q(4, 0.32, 4, x, 0.15, z, rgb(66, 70, 78), M.CeramicTiles)
@@ -777,7 +783,7 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 	bloc(parent, Vector3.new(29.4, 1.7, 1.7), a * CFrame.new(0, 11.9, 12.2), rgb(206, 208, 212), matMetal, "Cylinder")
 	for _, x in { -14.6, 14.6 } do q(0.35, 11.5, 0.5, x, 6, 13, rgb(70, 72, 78), M.Metal) end
 	q(33, 2.6, 0.5, 0, 14.4, 15.4, rgb(22, 26, 36), M.Metal)
-	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, rgb(64, 205, 255), M.Neon) end -- enseigne lumineuse
+	for _, y in { 13.02, 15.78 } do q(33, 0.14, 0.2, 0, y, 15.75, b.neon, M.Neon) end -- enseigne lumineuse
 	affiche(parent, Vector3.new(30, 2.1, 0.1), a * CFrame.new(0, 14.4, 15.72), Enum.NormalId.Back, "CAR WASH  •  " .. nomJoueur, rgb(22, 26, 36), BLANC)
 	if vieux then
 		for _, x in { -9, 9 } do -- projecteurs de façade
@@ -960,7 +966,9 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 		q(0.4, 0.5, 1.4 - k * 0.4, -13.2, 0.65, 5.6 + k * 0.7, if k == 0 then rgb(190, 60, 46) else NOIR, M.Fabric)
 	end
 
+	G.construire(parent, a, niveau, photo)
 	-- AU SOL : cric rouleur, seaux avec mousse, jerrican, cônes
+	if niveau == 1 then -- la place est ensuite prise par la voiture exposée
 	local cr = poseur(parent, a * CFrame.new(-3, 0.3, 2) * CFrame.Angles(0, 0.7, 0))
 	for _, dx in { -0.75, 0.75 } do cr(0.2, 0.7, 4, dx, 0.6, 0, rgb(206, 40, 34), M.Metal) end
 	cr(1.4, 0.24, 1.8, 0, 0.75, -0.8, rgb(206, 40, 34), M.Metal)
@@ -976,16 +984,14 @@ local function atelier(parent, a, niveau, b, niveaux, nomJoueur)
 			bloc(parent, Vector3.new(0.7, 0.5, 0.7), seau * CFrame.new(math.cos(k * 1.05) * 0.45, 1.85, math.sin(k * 1.05) * 0.45), BLANC, M.Snow, "Ball").Size = Vector3.new(0.65, 0.65, 0.65)
 		end
 	end
+	end
 	O.creer(parent, "gant", math.max(2, niveaux.gant), a * CFrame.new(9.3, 0.3, 4.4), 0.5)
-	for _, x in { -11, 11 } do -- cônes de chantier
+	for _, x in { -10, 11 } do -- cônes de chantier
 		local cone = a * CFrame.new(x, 0, 15)
 		bloc(parent, Vector3.new(1.4, 0.14, 1.4), cone * CFrame.new(0, 0.27, 0), rgb(232, 92, 30))
 		for k = 0, 4 do
 			colonne(parent, 1 - k * 0.18, 0.4, cone * CFrame.new(0, 0.5 + k * 0.38, 0), if k == 2 then BLANC else rgb(232, 92, 30))
 		end
-	end
-	if niveau >= 3 then -- coin salon
-		q(6, 0.06, 7, 6, 0.36, 1.6, rgb(150, 60, 54), M.Carpet)
 	end
 	return carriere
 end
@@ -1003,6 +1009,13 @@ function D.logis(parent, place, niveau)
 	else
 		Q.villa(parent, place, if niveau == 5 then VILLA5 else VILLA6)
 	end
+end
+
+-- Le garage seul, pour la photo de la boutique
+function D.garage(parent, niveaux, niveau, nomJoueur)
+	local futur = table.clone(niveaux)
+	futur.garage = niveau
+	atelier(parent, CFrame.identity, futur, nomJoueur, true)
 end
 
 function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
@@ -1057,7 +1070,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		for k = 1, 3 do
 			p(11.4, 0.3, 0.4, -7, (h - 5) * k / 4 + 3.5, -17.8, NOIR, M.Metal)
 		end
-		for e = 0, niveau - 5 do
+		for e = G.ETAGES[niveaux.garage], niveau - 5 do -- au-dessus des étages du garage
 			local y, recule = 15.4 + e * 9.5, e * 4
 			p(32, 9, 23 - recule, 16, y + 4.5, -27.5 - recule / 2, b.mur, M.Plaster)
 			p(34, 0.8, 27 - recule, 16, y + 9.4, -26.5 - recule / 2, BLANC, M.Plaster)
@@ -1086,6 +1099,12 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	p(0.4, 2, 0.3, -21, 1, 4, NOIR, M.Metal)
 	ecriteau(panneau, Enum.NormalId.Back, "MA\nMAISON", BLANC)
 	invite(panneau, "Agrandir ma maison", "Maison", "Maison")
+	-- Panneau « mon garage », à l'entrée
+	local plaque = p(3.6, 2.4, 0.3, 1.6, 3, -10, rgb(66, 104, 164), M.SmoothPlastic)
+	p(3.8, 0.12, 0.34, 1.6, 4.26, -10, rgb(255, 202, 66), M.Neon)
+	p(0.4, 2, 0.3, 1.6, 1, -10, NOIR, M.Metal)
+	ecriteau(plaque, Enum.NormalId.Back, "MON\nGARAGE", BLANC)
+	invite(plaque, "Agrandir mon garage", "Garage", "Garage")
 	-- Bordures, place du camion peinte au sol, bacs à fleurs
 	for _, x in { -27.4, 35.4 } do
 		p(0.8, 0.5, 48, x, 0.25, 10, rgb(196, 192, 184), M.Concrete)
@@ -1102,7 +1121,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		end
 	end
 
-	local carriere = atelier(parent, sol * CFrame.new(16, 0, -26), niveau, b, niveaux, nomJoueur)
+	local carriere = atelier(parent, sol * CFrame.new(16, 0, -26), niveaux, nomJoueur)
 
 	-- Jardin
 	if niveau >= 2 then

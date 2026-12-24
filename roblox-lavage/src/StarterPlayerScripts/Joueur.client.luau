@@ -210,7 +210,11 @@ local hud = cadre(gui, HAUT_GAUCHE, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
 local bourse = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 58), UDim2.fromOffset(268, 62), FOND, 18, 0.1)
 contour(bourse, TRAIT, 1.5, 0.4)
 I.icone(bourse, "argent", 8, 6, 50)
-local tArgent = texte(bourse, 68, 0, 192, 62, "0", 31, BLANC, GRAS, true)
+local tArgent = texte(bourse, 68, 0, 146, 62, "0", 29, BLANC, GRAS, true)
+Ecran.plus = bouton(bourse, Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0), UDim2.fromOffset(44, 44), "+", 32, rgb(150, 92, 236), function() -- ouvre l'atelier, là où sont les packs
+	montrer("boutique")
+	Ecran.enBas(Ecran.boutique)
+end)
 
 local fiche = cadre(hud, HAUT_GAUCHE, UDim2.fromOffset(20, 128), UDim2.fromOffset(268, 122), FOND, 18, 0.1)
 contour(fiche, TRAIT, 1.5, 0.4)
@@ -421,6 +425,7 @@ for _, pack in C.Packs do
 	if pack.id > 0 then table.insert(packs, pack) end
 end
 local pBoutique, eBoutique = panneau(1180, if #packs > 0 then 776 else 700, "Atelier : améliorer", "ameliorer")
+Ecran.boutique = pBoutique
 I.icone(pBoutique, "argent", 800, 16, 48)
 local tBourse = texte(pBoutique, 856, 18, 230, 44, "", 29, OR, GRAS, true)
 local choisi, choisir = "mousse", nil
@@ -429,21 +434,27 @@ for i, article in C.Boutique do
 	articles[article.cle] = article
 	local tuile = Instance.new("TextButton")
 	tuile.Text, tuile.AutoButtonColor = "", true
-	tuile.Position = UDim2.fromOffset(28 + (i - 1) % 3 * 183, 82 + (i - 1) // 3 * 196)
-	tuile.Size = UDim2.fromOffset(175, 188)
+	-- Le garage et la maison en grand, puis le matériel : 2 rangées de 4
+	local l = if i <= 2 then 266 else 131
+	tuile.Position = if i <= 2 then UDim2.fromOffset(28 + (i - 1) * 275, 82) else UDim2.fromOffset(28 + (i - 3) % 4 * 136.7, 278 + (i - 3) // 4 * 196)
+	tuile.Size = UDim2.fromOffset(l, 188)
 	tuile.BackgroundColor3, tuile.BorderSizePixel = CARTE, 0
 	tuile.Parent = pBoutique
 	arrondir(tuile, 18)
 	local ligne = {
 		trait = contour(tuile, TRAIT, 1.5, 0.5),
-		photo = I.vitrine(tuile, 9, 9, 157, 84, 13, STUDIO_HAUT, STUDIO_BAS),
-		niveau = texte(tuile, 11, 119, 156, 16, "", 14, DOUX, NORMAL, true),
+		photo = I.vitrine(tuile, 9, 9, l - 18, 84, 13, STUDIO_HAUT, STUDIO_BAS),
+		niveau = texte(tuile, 11, 119, l - 19, 16, "", 14, DOUX, NORMAL, true),
 		icone = I.icone(tuile, "argent", 8, 150, 32),
-		prix = texte(tuile, 44, 149, 126, 34, "", 18, OR, GRAS, true),
+		prix = texte(tuile, 44, 149, l - 49, 34, "", 18, OR, GRAS, true),
 		points = {},
 	}
-	texte(tuile, 11, 96, 158, 24, article.titre, 18, BLANC, GRAS, true)
-	local large = 156 / #article.niveaux
+	for _, t in { texte(tuile, 11, 96, l - 17, 22, article.titre, 18, BLANC, GRAS, true), ligne.prix } do -- les longs mots rétrécissent
+		local limite = Instance.new("UITextSizeConstraint")
+		limite.MaxTextSize, t.TextScaled = 18, true
+		limite.Parent = t
+	end
+	local large = (l - 19) / #article.niveaux
 	for k = 1, #article.niveaux do
 		ligne.points[k] = cadre(tuile, HAUT_GAUCHE, UDim2.fromOffset(11 + (k - 1) * large, 139), UDim2.fromOffset(large - 4, 8), GRIS, 4)
 	end
@@ -479,6 +490,13 @@ function detail.conseiller(manque)
 		if manque > 0 and pack.pieces >= manque and (not detail.conseil or pack.pieces < packs[detail.conseil].pieces) then detail.conseil = i end
 	end
 	for i, l in detail.packs do l.trait.Transparency = if i == detail.conseil then 0 else 1 end
+	-- « Tout de suite » : le bouton violet, seulement quand on connaît le vrai prix du pack
+	local l = detail.packs[detail.conseil]
+	local direct = l ~= nil and l.robux ~= nil
+	detail.direct.Visible = direct
+	detail.achat.Size = UDim2.fromOffset(if direct then 254 else 524, 64)
+	detail.achat.TextSize = if direct then 20 else 26
+	if direct then detail.direct.Text = "Tout de suite !\n" .. l.robux .. " Robux" end
 end
 detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fromOffset(524, 64), "", 26, VERT, function()
 	local l = detail.packs[detail.conseil]
@@ -489,16 +507,40 @@ detail.achat = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(22, 474), UDim2.fro
 	end
 	evAction:FireServer("acheter", choisi)
 end)
+-- Acheter tout de suite : le pack qui suffit, puis l'article choisi. Le reste de l'argent est gardé.
+detail.direct = bouton(fDetail, HAUT_GAUCHE, UDim2.fromOffset(292, 474), UDim2.fromOffset(254, 64), "", 21, rgb(150, 92, 236), function()
+	local pack = packs[detail.conseil]
+	if not pack or etat.sauvegarde == "lecture" then return end
+	detail.veut = { cle = choisi, niveau = etat.niveaux[choisi], jusque = os.clock() + 180 }
+	MarketplaceService:PromptProductPurchase(joueur, pack.id)
+end)
+detail.direct.Name, detail.direct.Visible = "ToutDeSuite", false
+MarketplaceService.PromptProductPurchaseFinished:Connect(function(qui, _, achete)
+	if qui == joueur.UserId and not achete then detail.veut = nil end -- il a changé d'avis
+end)
+function detail.finir() -- l'argent du pack est arrivé : on prend l'article voulu
+	local v = detail.veut
+	if not v then return end
+	if os.clock() > v.jusque or etat.niveaux[v.cle] ~= v.niveau then detail.veut = nil return end
+	if etat.argent >= C.PrixDe(v.cle, v.niveau) then
+		detail.veut = nil
+		evAction:FireServer("acheter", v.cle)
+	end
+end
 detail.manque = texte(fDetail, 22, 544, 524, 28, "", 17, DOUX, NORMAL)
 for i, pack in packs do -- seulement quand les produits Robux existent
-	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 378, 686), UDim2.fromOffset(366, 62), pack.nom .. "\n+" .. nombre(pack.pieces) .. " $", 20, rgb(150, 92, 236), function()
+	local b = bouton(pBoutique, HAUT_GAUCHE, UDim2.fromOffset(28 + (i - 1) * 1134 / #packs, 686), UDim2.fromOffset(1134 / #packs - 10, 62), "+" .. nombre(pack.pieces) .. " $", 21, rgb(150, 92, 236), function()
 		if etat and etat.sauvegarde ~= "lecture" then MarketplaceService:PromptProductPurchase(joueur, pack.id) end
 	end)
 	detail.packs[i] = { trait = contour(b, OR, 4, 1), zoom = Instance.new("UIScale") }
 	detail.packs[i].zoom.Parent = b
 	task.spawn(function() -- le vrai prix, tel que Roblox le connaît
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(pack.id, Enum.InfoType.Product) end)
-		if ok and info and info.PriceInRobux then b.Text ..= "  •  " .. info.PriceInRobux .. " Robux" end
+		if ok and info and info.PriceInRobux then
+			b.Text ..= "\n" .. info.PriceInRobux .. " Robux"
+			detail.packs[i].robux = info.PriceInRobux
+			if ouvert == "boutique" then rafraichir() end
+		end
 	end)
 end
 
@@ -862,7 +904,8 @@ function Ecran.disposer()
 		local bord = Ecran.droite
 		bourse.Position, bourse.Size = UDim2.new(1, -212 + bord, 0, 10), UDim2.fromOffset(212, 46)
 		bourse.icone_argent.Position, bourse.icone_argent.Size = UDim2.fromOffset(8, 4), UDim2.fromOffset(38, 38)
-		tArgent.Position, tArgent.Size, tArgent.TextSize = UDim2.fromOffset(54, 0), UDim2.fromOffset(150, 46), 25
+		tArgent.Position, tArgent.Size, tArgent.TextSize = UDim2.fromOffset(54, 0), UDim2.fromOffset(112, 46), 21
+		Ecran.plus.Size, Ecran.plus.Position = UDim2.fromOffset(36, 36), UDim2.new(1, -5, 0.5, 0)
 		fiche.Position, fiche.Size, fiche.ClipsDescendants = UDim2.new(1, -212 + bord, 0, 62), UDim2.fromOffset(212, 70), true
 		rondNiveau.Size, tNiveau.Size, tNiveau.TextSize = UDim2.fromOffset(50, 50), UDim2.fromOffset(50, 50), 25
 		tXp.Position, tXp.Size = UDim2.fromOffset(70, 6), UDim2.fromOffset(136, 20)
@@ -993,10 +1036,12 @@ end
 
 -- Photo d'un article à un certain niveau
 local function photographierArticle(photo, cle, niveau, angle)
-	local signature = cle .. niveau .. (if cle == "camion" then table.concat({ etat.niveaux.mousse, etat.niveaux.jet, etat.niveaux.cire, tostring(A.estPret("camion")) }, "-") else "")
+	local signature = cle .. niveau .. (if cle == "camion" then table.concat({ etat.niveaux.mousse, etat.niveaux.jet, etat.niveaux.cire, tostring(A.estPret("camion")) }, "-") elseif cle == "garage" then tostring(A.estPret("supercar")) else "")
 	I.remplir(photo, signature, function(m)
 		if cle == "maison" then
 			D.logis(m, CFrame.identity, niveau)
+		elseif cle == "garage" then
+			D.garage(m, etat.niveaux, niveau, joueur.DisplayName)
 		elseif cle == "camion" then
 			local futur = table.clone(etat.niveaux)
 			futur.camion = niveau
@@ -1005,7 +1050,8 @@ local function photographierArticle(photo, cle, niveau, angle)
 			O.creer(m, cle, niveau, CFrame.identity)
 		end
 	end)
-	I.cadrer(photo, angle, if cle == "maison" then 0.2 else 0.3, if cle == "maison" then 0.86 else 1.05)
+	local grand = cle == "maison" or cle == "garage"
+	I.cadrer(photo, angle, if grand then 0.2 else 0.3, if grand then 0.86 else 1.05)
 end
 
 local function montrerBoutique()
@@ -1529,6 +1575,7 @@ function Ecran.histoire()
 end
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
+	detail.finir()
 	recuA = os.clock()
 	local phaseAvant = avant and avant.phase
 	if etat.phase == "travail" and etat.assis and C.Dedans(etat.etape) then
@@ -1602,8 +1649,10 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 		son("argent", 0.5)
 	end
 	if etat.phase == "trajet" then visite = nil end
-	if avant and etat.niveaux.maison > avant.niveaux.maison then
-		annoncer(C.Boutique[1].niveaux[etat.niveaux.maison] .. " !", OR, 3)
+	local agrandi = avant and (if etat.niveaux.garage > avant.niveaux.garage then "garage" elseif etat.niveaux.maison > avant.niveaux.maison then "maison" else nil)
+	if agrandi then
+		Ecran.agrandi = agrandi
+		annoncer(C.Article(agrandi).niveaux[etat.niveaux[agrandi]] .. " !", OR, 3)
 		son("bravo", 0.4)
 		if etat.lieu == "base" and etat.phase == "libre" then
 			ouvert, visite = nil, os.clock()
@@ -1683,8 +1732,8 @@ ProximityPromptService.PromptTriggered:Connect(function(invite)
 		if invite.Parent == teteDuClient() then parlerAuClient() end
 	elseif invite.Name == "Clients" then
 		montrer("clients")
-	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Camion" then
-		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Camion" then "camion" else "mousse"
+	elseif invite.Name == "Boutique" or invite.Name == "Maison" or invite.Name == "Garage" or invite.Name == "Camion" then
+		choisi = if invite.Name == "Maison" then "maison" elseif invite.Name == "Garage" then "garage" elseif invite.Name == "Camion" then "camion" else "mousse"
 		montrer("boutique")
 	end
 end)
@@ -1820,14 +1869,16 @@ RunService.RenderStepped:Connect(function(dt)
 			camera.CFrame = vue * CFrame.new(3.4, 0, 0) -- la voiture à gauche, la note à droite
 		end
 	elseif visite then
-		-- La caméra fait le tour de la nouvelle maison
+		-- La caméra fait le tour de la nouvelle maison, ou du nouveau garage
 		geste.debutTour = geste.debutTour or t
 		local base = workspace.Bases:FindFirstChild("Base" .. joueur.UserId)
 		local vue = base and base:FindFirstChild("Vue")
 		local a = (t - visite) / 7
 		if vue then
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.CFrame = CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
+			camera.CFrame = if Ecran.agrandi == "garage" -- l'entrée de près, puis on recule et on monte jusqu'au toit
+				then CFrame.lookAt(vue.Position + Vector3.new(10 + a * 8, 1 + a * a * 26, 32 + a * 30), vue.Position + Vector3.new(24, 1 + a * 9, -6))
+				else CFrame.lookAt(vue.Position + Vector3.new(-52 + a * 74, 9 + a * 12, 78), vue.Position + Vector3.new(-6, 5, 0))
 		end
 		if a >= 1 then
 			visite = nil
@@ -1840,7 +1891,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- L'article choisi tourne doucement sur lui-même
 	if ouvert == "boutique" and detail.photo.contenu then
-		if choisi == "maison" then
+		if choisi == "maison" or choisi == "garage" then
 			I.cadrer(detail.photo, math.sin(t * 0.4) * 0.6, 0.2, 0.9)
 		else
 			I.cadrer(detail.photo, (if choisi == "camion" then 2.5 else 0.45) + t * 0.5, 0.3)

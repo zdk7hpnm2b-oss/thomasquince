@@ -28,7 +28,7 @@ local TEXTES = {
 	{ 7, "LE VENDEUR", "Ce camion est parfait, tout le matériel est dedans !", "vendeur", MONTRE },
 	{ 9.4, "TOI", "Je le prends !", "moi", BRAVO },
 	{ 11.2, "LE TRAVAIL", "Rends chaque voiture toute propre : le client te paie !", "moi", MONTRE },
-	{ 15.1, "TON BUT", "Améliore ton matériel et agrandis ta maison !", "ami", BRAVO },
+	{ 15.1, "TON BUT", "Construis un garage de fou et agrandis ta maison !", "ami", BRAVO },
 	{ 17.9, "TON AMI", "Allez, on rentre à la maison et on commence !" },
 }
 -- La maison grandit : quel niveau on montre, et à quel moment de la scène
