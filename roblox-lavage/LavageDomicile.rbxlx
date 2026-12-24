@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 12 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 13 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2454,7 +2454,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	plateau:SetAttribute("style", reve.style)
 	plateau:SetAttribute("couleur", C.RGB(reve.couleur))
 	plateau:SetAttribute("place", pod * CFrame.new(0, 0.86, 0))
-	local pancarte = p(8.6, 1.5, 0.25, -7, 1.5, 6.8, rgb(22, 26, 36), M.Metal, nil, CFrame.Angles(-0.3, 0, 0))
+	local pancarte = p(8.6, 1.5, 0.25, -7, 1.5, 6.8, rgb(66, 104, 164), M.SmoothPlastic, nil, CFrame.Angles(-0.3, 0, 0))
 	ecriteau(pancarte, Enum.NormalId.Back, string.upper(reve.nom) .. "\n<font size=\"30\">" .. (if (niveauJoueur or 1) >= prochain.niveau then "Débloquée !" else "À laver dès le niveau " .. prochain.niveau) .. "</font>", BLANC)
 	if niveau >= 5 then
 		-- L'atelier est relié à la villa et gagne un étage : tout devient une seule grande maison
@@ -2488,7 +2488,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		colonne(parent, 1, 7, f * CFrame.new(0, 3.5, 0), pierre, M.Marble)
 	end
 	-- Panneau « ma maison »
-	local panneau = p(3.4, 2.4, 0.3, -21, 3, 4, rgb(22, 26, 36), M.Metal)
+	local panneau = p(3.4, 2.4, 0.3, -21, 3, 4, rgb(66, 104, 164), M.SmoothPlastic)
 	p(3.6, 0.12, 0.34, -21, 4.26, 4, rgb(64, 205, 255), M.Neon)
 	p(0.4, 2, 0.3, -21, 1, 4, NOIR, M.Metal)
 	ecriteau(panneau, Enum.NormalId.Back, "MA\nMAISON", BLANC)
@@ -2526,7 +2526,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	end
 
 	-- Panneau du camion
-	local borne = p(3.6, 2.4, 0.5, 14.8, 1.5, 3, rgb(28, 32, 42), M.Metal) -- assez large pour « CAMINHÃO » ou « FURGONE »
+	local borne = p(3.6, 2.4, 0.5, 14.8, 1.5, 3, rgb(66, 104, 164), M.SmoothPlastic) -- assez large pour « CAMINHÃO » ou « FURGONE »
 	ecriteau(borne, Enum.NormalId.Back, "MON\nCAMION", BLANC)
 	invite(borne, "Améliorer mon camion", "Camion", "Camion")
 
@@ -2622,12 +2622,21 @@ local panneaux, doigt, elan = {}, nil, nil
 local function defiler(p, y)
 	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
 end
+-- Roblox compte la réduction de l'écran (UIScale) deux fois dans la hauteur à défiler : on mesure ce qu'il donne et on corrige
+local function ajuster(p)
+	local d, vu, taille = panneaux[p], p.AbsoluteCanvasSize.Y, p.AbsoluteSize.Y
+	if not d or d.max <= 0 or vu <= 0 or taille <= 0 then return end
+	local voulu, k = d.total / d.h, p.CanvasSize.Y.Scale
+	local juste = math.clamp(k * voulu * taille / vu, voulu * 0.5, voulu * 8)
+	if math.abs(juste / k - 1) > 0.005 then p.CanvasSize = UDim2.fromScale(0, juste) end
+end
 UserInputService.InputBegan:Connect(function(i)
 	if i.UserInputType ~= Enum.UserInputType.Touch or doigt then return end
 	for p, d in panneaux do
 		local coin, taille = p.AbsolutePosition, p.AbsoluteSize
 		local x, y = i.Position.X - coin.X, i.Position.Y - coin.Y
 		if d.max > 0 and p.Visible and x >= 0 and y >= 0 and x <= taille.X and y <= taille.Y then
+			ajuster(p)
 			doigt, elan = { i = i, p = p, y = i.Position.Y, depart = p.CanvasPosition.Y, dernier = i.Position.Y, t = os.clock(), v = 0 }, nil
 			return
 		end
@@ -2675,7 +2684,7 @@ function E.panneau(p, hauteur)
 	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
 	p.Size = UDim2.fromOffset(largeur, h)
 	if E.tactile then
-		p.CanvasSize = UDim2.fromScale(0, hauteur / h)
+		p.CanvasSize = UDim2.fromScale(0, hauteur / h / (if hauteur > h then E.echelle else 1))
 		p.ScrollingEnabled, p.ScrollBarThickness = false, 0 -- le glissement et la barre sont faits ici (plus haut)
 		if not panneaux[p] then
 			local barre, coin = Instance.new("Frame"), Instance.new("UICorner")
@@ -2683,11 +2692,15 @@ function E.panneau(p, hauteur)
 			coin.CornerRadius, coin.Parent, barre.Parent = UDim.new(0, 4), barre, p
 			panneaux[p] = { barre = barre }
 			p:GetPropertyChangedSignal("CanvasPosition"):Connect(function() placerBarre(p) end)
+			for _, nom in { "AbsoluteCanvasSize", "AbsoluteSize", "Visible" } do
+				p:GetPropertyChangedSignal(nom):Connect(function() ajuster(p) end)
+			end
 		end
 		local d = panneaux[p]
 		d.max, d.h, d.total = math.max(0, hauteur - h), h, hauteur
 		if p.CanvasPosition.Y > d.max * E.echelle then defiler(p, 0) end
 		placerBarre(p)
+		ajuster(p)
 	end
 	if E.tel then
 		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)
@@ -10713,6 +10726,7 @@ function rafraichir()
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
+	joueur:SetAttribute("Dialogue", ouvert == "dialogue") -- le client attend la fin du dialogue pour rentrer (Vie.client)
 	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
 for _, nom in { "Bonus", "Album" } do
@@ -12647,7 +12661,7 @@ local function animerClient(h, dt, t)
 	if scene == "parle" then
 		-- Il écoute jusqu'à la fin du dialogue, dit au revoir, puis rentre
 		local moi = Players.LocalPlayer
-		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Panneau") == "dialogue" else t - h.depuis < 5
+		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Dialogue") == true else t - h.depuis < 5
 		if not h.part and not occupe and t - h.depuis > 1 then
 			h.part = t + 1.3
 			geste(h, SALUT)

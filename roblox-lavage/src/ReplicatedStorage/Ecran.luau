@@ -73,12 +73,21 @@ local panneaux, doigt, elan = {}, nil, nil
 local function defiler(p, y)
 	p.CanvasPosition = Vector2.new(0, math.clamp(y, 0, panneaux[p].max * E.echelle))
 end
+-- Roblox compte la réduction de l'écran (UIScale) deux fois dans la hauteur à défiler : on mesure ce qu'il donne et on corrige
+local function ajuster(p)
+	local d, vu, taille = panneaux[p], p.AbsoluteCanvasSize.Y, p.AbsoluteSize.Y
+	if not d or d.max <= 0 or vu <= 0 or taille <= 0 then return end
+	local voulu, k = d.total / d.h, p.CanvasSize.Y.Scale
+	local juste = math.clamp(k * voulu * taille / vu, voulu * 0.5, voulu * 8)
+	if math.abs(juste / k - 1) > 0.005 then p.CanvasSize = UDim2.fromScale(0, juste) end
+end
 UserInputService.InputBegan:Connect(function(i)
 	if i.UserInputType ~= Enum.UserInputType.Touch or doigt then return end
 	for p, d in panneaux do
 		local coin, taille = p.AbsolutePosition, p.AbsoluteSize
 		local x, y = i.Position.X - coin.X, i.Position.Y - coin.Y
 		if d.max > 0 and p.Visible and x >= 0 and y >= 0 and x <= taille.X and y <= taille.Y then
+			ajuster(p)
 			doigt, elan = { i = i, p = p, y = i.Position.Y, depart = p.CanvasPosition.Y, dernier = i.Position.Y, t = os.clock(), v = 0 }, nil
 			return
 		end
@@ -126,7 +135,7 @@ function E.panneau(p, hauteur)
 	local h = if E.tel then math.min(hauteur, E.libre) else hauteur
 	p.Size = UDim2.fromOffset(largeur, h)
 	if E.tactile then
-		p.CanvasSize = UDim2.fromScale(0, hauteur / h)
+		p.CanvasSize = UDim2.fromScale(0, hauteur / h / (if hauteur > h then E.echelle else 1))
 		p.ScrollingEnabled, p.ScrollBarThickness = false, 0 -- le glissement et la barre sont faits ici (plus haut)
 		if not panneaux[p] then
 			local barre, coin = Instance.new("Frame"), Instance.new("UICorner")
@@ -134,11 +143,15 @@ function E.panneau(p, hauteur)
 			coin.CornerRadius, coin.Parent, barre.Parent = UDim.new(0, 4), barre, p
 			panneaux[p] = { barre = barre }
 			p:GetPropertyChangedSignal("CanvasPosition"):Connect(function() placerBarre(p) end)
+			for _, nom in { "AbsoluteCanvasSize", "AbsoluteSize", "Visible" } do
+				p:GetPropertyChangedSignal(nom):Connect(function() ajuster(p) end)
+			end
 		end
 		local d = panneaux[p]
 		d.max, d.h, d.total = math.max(0, hauteur - h), h, hauteur
 		if p.CanvasPosition.Y > d.max * E.echelle then defiler(p, 0) end
 		placerBarre(p)
+		ajuster(p)
 	end
 	if E.tel then
 		p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, E.sousBarre)

@@ -1149,6 +1149,7 @@ function rafraichir()
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
 	guide.maj(etat, ouvert, cabine ~= nil)
+	joueur:SetAttribute("Dialogue", ouvert == "dialogue") -- le client attend la fin du dialogue pour rentrer (Vie.client)
 	joueur:SetAttribute("Panneau", if not calme or visite or Ecran.final.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
 for _, nom in { "Bonus", "Album" } do

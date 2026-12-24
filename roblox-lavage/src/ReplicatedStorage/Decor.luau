@@ -1047,7 +1047,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	plateau:SetAttribute("style", reve.style)
 	plateau:SetAttribute("couleur", C.RGB(reve.couleur))
 	plateau:SetAttribute("place", pod * CFrame.new(0, 0.86, 0))
-	local pancarte = p(8.6, 1.5, 0.25, -7, 1.5, 6.8, rgb(22, 26, 36), M.Metal, nil, CFrame.Angles(-0.3, 0, 0))
+	local pancarte = p(8.6, 1.5, 0.25, -7, 1.5, 6.8, rgb(66, 104, 164), M.SmoothPlastic, nil, CFrame.Angles(-0.3, 0, 0))
 	ecriteau(pancarte, Enum.NormalId.Back, string.upper(reve.nom) .. "\n<font size=\"30\">" .. (if (niveauJoueur or 1) >= prochain.niveau then "Débloquée !" else "À laver dès le niveau " .. prochain.niveau) .. "</font>", BLANC)
 	if niveau >= 5 then
 		-- L'atelier est relié à la villa et gagne un étage : tout devient une seule grande maison
@@ -1081,7 +1081,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 		colonne(parent, 1, 7, f * CFrame.new(0, 3.5, 0), pierre, M.Marble)
 	end
 	-- Panneau « ma maison »
-	local panneau = p(3.4, 2.4, 0.3, -21, 3, 4, rgb(22, 26, 36), M.Metal)
+	local panneau = p(3.4, 2.4, 0.3, -21, 3, 4, rgb(66, 104, 164), M.SmoothPlastic)
 	p(3.6, 0.12, 0.34, -21, 4.26, 4, rgb(64, 205, 255), M.Neon)
 	p(0.4, 2, 0.3, -21, 1, 4, NOIR, M.Metal)
 	ecriteau(panneau, Enum.NormalId.Back, "MA\nMAISON", BLANC)
@@ -1119,7 +1119,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	end
 
 	-- Panneau du camion
-	local borne = p(3.6, 2.4, 0.5, 14.8, 1.5, 3, rgb(28, 32, 42), M.Metal) -- assez large pour « CAMINHÃO » ou « FURGONE »
+	local borne = p(3.6, 2.4, 0.5, 14.8, 1.5, 3, rgb(66, 104, 164), M.SmoothPlastic) -- assez large pour « CAMINHÃO » ou « FURGONE »
 	ecriteau(borne, Enum.NormalId.Back, "MON\nCAMION", BLANC)
 	invite(borne, "Améliorer mon camion", "Camion", "Camion")
 

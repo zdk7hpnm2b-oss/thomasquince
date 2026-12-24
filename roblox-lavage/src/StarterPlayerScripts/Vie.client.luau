@@ -500,7 +500,7 @@ local function animerClient(h, dt, t)
 	if scene == "parle" then
 		-- Il écoute jusqu'à la fin du dialogue, dit au revoir, puis rentre
 		local moi = Players.LocalPlayer
-		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Panneau") == "dialogue" else t - h.depuis < 5
+		local occupe = if h.patron == moi.UserId then moi:GetAttribute("Dialogue") == true else t - h.depuis < 5
 		if not h.part and not occupe and t - h.depuis > 1 then
 			h.part = t + 1.3
 			geste(h, SALUT)
