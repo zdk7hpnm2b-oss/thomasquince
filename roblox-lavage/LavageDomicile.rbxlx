@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 20 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 21 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -1214,7 +1214,7 @@ C.Demandes = {
 	buse = { phrase = "Pour le rinçage, prenez la %s.", court = "Rincer : %s", conseil = "Change de buse à l'arrière de ton camion avant de rincer." },
 }
 C.TEMPS_PRESSE = { fixe = 90, parPoint = 0.3 } -- secondes laissées par un client pressé (+ selon la taille de la voiture)
-C.PARI = 0.3          -- pari : +30 % si tout est respecté, −30 % sinon
+C.DEFI = 0.3          -- défi : +30 % si tout est respecté, rien à perdre sinon
 C.SERIE = { bonus = 0.03, max = 10 } -- chaque 5 étoiles d'affilée ajoute 3 % (30 % au maximum)
 C.VIP = { chance = 0.12, paye = 2 }  -- clients VIP : rares, payés double
 C.CADEAU = { parJour = 0.6, joursMax = 7 } -- cadeau du jour, plus gros si on revient chaque jour
@@ -4331,7 +4331,7 @@ L.MOTS = {
 	["C'est noté !"] = "Got it!", ["Un conseil ?"] = "Any tips?", ["VOITURE TERMINÉE !"] = "CAR DONE!", ["Propreté"] = "Cleanliness", ["Payé"] = "Pay", ["Pourboire"] = "Tip", ["Demandes"] = "Requests", ["Série"] = "Streak", ["Expérience"] = "Experience",
 	["AVANT"] = "BEFORE", ["Client suivant"] = "Next client", ["Tu travailles pour les clients les plus riches de la ville !"] = "You work for the richest clients in town!", ["MAXIMUM"] = "MAX", ["NIVEAU MAX"] = "MAX LEVEL",
 	["Niveau maximum atteint"] = "Max level reached", ["Tu as assez d'argent !"] = "You have enough cash!", ["Passer à l'avant"] = "Move to the front", ["Passer à l'arrière"] = "Move to the back", ["Ranger l'échelle"] = "Put ladder away", ["Sortir l'échelle"] = "Get the ladder",
-	["Premier client !"] = "First client!", ["Va lui parler !"] = "Go talk to them!", ["Pari tenu !"] = "Deal!", ["demande respectée"] = "request fulfilled", ["pas parlé !"] = "didn't talk!", ["1 x 5 étoiles"] = "1 x 5 stars", ["à refaire !"] = "lost!", ["En route..."] = "On the way...",
+	["Premier client !"] = "First client!", ["Va lui parler !"] = "Go talk to them!", ["Défi accepté !"] = "Challenge accepted!", ["demande respectée"] = "request fulfilled", ["pas parlé !"] = "didn't talk!", ["1 x 5 étoiles"] = "1 x 5 stars", ["à refaire !"] = "lost!", ["En route..."] = "On the way...",
 	["changer de place"] = "switch seats", ["Ma base"] = "My base", ["LES PLUS GROS LAVEURS"] = "TOP CAR WASHERS", ["Débloquée !"] = "Unlocked!",
 	["Bonjour ! Venez me voir une minute."] = "Hello! Come talk to me for a minute.", ["Merci de m'écouter !"] = "Thanks for listening!",
 	["LAVAGE PREMIUM"] = "PREMIUM WASH", ["BOUTIQUE"] = "SHOP", ["clique ici"] = "click here", ["MOUSSES ET BUSES"] = "FOAMS & NOZZLES", ["CAR WASH"] = "CAR WASH",
@@ -4419,7 +4419,7 @@ L.MODELES = {
 	{ "Amis ici : {1}", "Friends here: {1}" }, { "Amis : {1}", "Friends: {1}" }, { "Argent x2 : {1}", "2x Cash: {1}" }, { "{1} coffrets Prestige", "{1} Prestige kits" },
 	{ "Coffrets {1} : bientôt en vente", "{1} kits: coming soon" }, { "acheter {1} coffrets : {2} Robux", "buy {1} kits: {2} Robux" }, { "acheter {1} coffrets (Robux)", "buy {1} kits (Robux)" },
 	{ "{1} coffrets", "{1} kits" }, { "{1} coffret", "{1} kit" }, { "paye x{1}", "pays x{1}" }, { "{1} : TERMINÉ", "{1}: DONE" }, { "Raté : {1}", "Missed: {1}" },
-	{ "Pari en cours : + ou - {1} %", "Bet on: + or - {1}%" }, { "Je parie !  (+ ou - {1} %)", "I bet!  (+ or - {1}%)" }, { "+{1} % de paye pour chaque", "+{1}% pay for each" },
+	{ "Défi en cours : +{1} %", "Challenge on: +{1}%" }, { "J'accepte le défi !  (+{1} %)", "Take the challenge!  (+{1}%)" }, { "+{1} % de paye pour chaque", "+{1}% pay for each" },
 	{ "Encore {1} avant ton premier achat", "{1} to go before your first upgrade" }, { "Il te manque {1}", "You need {1} more" }, { "Acheter : {1}", "Buy: {1}" }, { "Cadeau dans {1}", "Gift in {1}" }, { "Cadeau prêt !\n{1}", "Gift ready!\n{1}" }, { "Cadeau du jour {1}", "Daily gift {1}" },
 	{ "NIVEAU {1} !", "LEVEL {1}!" }, { "NIVEAU {1} > {2}", "LEVEL {1} > {2}" }, { "NIVEAU {1}", "LEVEL {1}" }, { "Niveau {1}", "Level {1}" },
 	{ "{1} voitures lavées", "{1} cars washed" }, { "Note moyenne : {1}", "Average rating: {1}" }, { "{1} lavages", "{1} washes" }, { "{1} lavage", "{1} wash" }, { "série {1}", "streak {1}" },
@@ -4875,7 +4875,7 @@ return {
 		["Sortir l'échelle"] = { "Sacar la escalera", "Pegar a escada", "Leiter holen", "Prendi la scala" },
 		["Premier client !"] = { "¡Primer cliente!", "Primeiro cliente!", "Erster Kunde!", "Primo cliente!" },
 		["Va lui parler !"] = { "¡Ve a hablar con el cliente!", "Vá falar com o cliente!", "Sprich mit dem Kunden!", "Vai a parlarci!" },
-		["Pari tenu !"] = { "¡Trato hecho!", "Aposta feita!", "Abgemacht!", "Affare fatto!" },
+		["Défi accepté !"] = { "¡Reto aceptado!", "Desafio aceito!", "Challenge angenommen!", "Sfida accettata!" },
 		["demande respectée"] = { "petición cumplida", "pedido atendido", "Wunsch erfüllt", "richiesta esaudita" },
 		["pas parlé !"] = { "¡no hablaste!", "não conversou!", "nicht geredet!", "non ci hai parlato!" },
 		["1 x 5 étoiles"] = { "1 x 5 estrellas", "1 x 5 estrelas", "1 x 5 Sterne", "1 x 5 stelle" },
@@ -5093,8 +5093,8 @@ return {
 		{ "paga x{1}", "paga x{1}", "zahlt x{1}", "paga x{1}" },
 		{ "{1}: LISTO", "{1}: PRONTO", "{1}: FERTIG", "{1}: FATTO" },
 		{ "Fallado: {1}", "Falhou: {1}", "Verpasst: {1}", "Fallito: {1}" },
-		{ "Apuesta: + o - {1}%", "Aposta: + ou - {1}%", "Wette läuft: + oder - {1} %", "Scommessa: + o - {1}%" },
-		{ "¡Apuesto!  (+ o - {1}%)", "Aposto!  (+ ou - {1}%)", "Ich wette!  (+ oder - {1} %)", "Scommetto!  (+ o - {1}%)" },
+		{ "Reto en curso: +{1}%", "Desafio ativo: +{1}%", "Challenge läuft: +{1} %", "Sfida in corso: +{1}%" },
+		{ "¡Acepto el reto!  (+{1}%)", "Aceito o desafio!  (+{1}%)", "Challenge annehmen!  (+{1} %)", "Accetto la sfida!  (+{1}%)" },
 		{ "+{1}% de pago por cada una", "+{1}% de pagamento por cada um", "+{1} % Lohn für jeden", "+{1}% di paga per ognuna" },
 		{ "Faltan {1} para tu primera compra", "Faltam {1} para sua primeira compra", "Noch {1} bis zum ersten Upgrade", "Mancano {1} al primo acquisto" },
 		{ "Te faltan {1}", "Faltam {1}", "Dir fehlen {1}", "Ti mancano {1}" },
@@ -8371,7 +8371,7 @@ local function envoyer(joueur)
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours, bonus = B.etat(d), progres = G.etat(d),
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		assis = ch and ch.assis, kit = ch and ch.kit,
-		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
+		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, defi = ch.defi,
 			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, decor = if d.lieu == "client" then d.decor else nil, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
@@ -8882,7 +8882,7 @@ local function terminer(joueur)
 	end
 	local tout = reussies == #inspection
 	local bonus = if ch.parle then math.floor(paye * car.bonus * reussies) else 0
-	local pari = if ch.pari then math.floor(paye * C.PARI) * (if tout then 1 else -1) else 0
+	local defi = if ch.defi then (if tout then math.floor(paye * C.DEFI) else 0) else 0
 	d.serie = if etoiles == 5 then d.serie + 1 else 0
 	local bonusSerie = math.floor(paye * C.SERIE.bonus * math.clamp(d.serie - 1, 0, C.SERIE.max))
 	local reaction = if etoiles <= 2 then C.Reactions[etoiles] elseif not ch.parle then C.Reactions[etoiles]
@@ -8895,7 +8895,7 @@ local function terminer(joueur)
 		d.niveau += 1
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
-	local total = paye + pourboire + prime + bonus + pari + bonusSerie
+	local total = paye + pourboire + prime + bonus + defi + bonusSerie
 	local bonusAmis, bonusPass = B.voitureFinie(d, total - prime, etoiles, reussies, ch.parle, ch.offre.lieu)
 	d.argent += total + bonusAmis + bonusPass
 	B.compta(d, total + bonusAmis + bonusPass, "Gameplay", "lavage")
@@ -8914,7 +8914,7 @@ local function terminer(joueur)
 	end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
-		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
+		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, defi = defi,
 		serie = d.serie, bonusSerie = bonusSerie, bonusAmis = bonusAmis, bonusPass = bonusPass, formule = ch.offre.formule, album = album, rare = ch.offre.rare, aide = ch.aide,
 		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete, mission = ch.offre.mission }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
@@ -9115,11 +9115,11 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 			compter(joueur, 3)
 			envoyer(joueur)
 		end
-	elseif action == "pari" then
-		-- Le pari se prend avant de commencer à frotter
-		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.rang == 1 then
-			d.chantier.pari = true
-			d.chantier.bulle.Text = "Pari tenu !"
+	elseif action == "defi" then
+		-- Le défi se prend avant de commencer à frotter
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.defi and d.chantier.rang == 1 then
+			d.chantier.defi = true
+			d.chantier.bulle.Text = "Défi accepté !"
 			envoyer(joueur)
 		end
 	elseif action == "cadeau" then
@@ -10750,7 +10750,7 @@ for i = 1, 3 do
 		icone = I.icone(l, "coche", 8, 6, 26), rond = contour(cadre(l, HAUT_GAUCHE, UDim2.fromOffset(12, 10), UDim2.fromOffset(18, 18), FOND, "rond"), GRIS, 2),
 		barre = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(42, 33), UDim2.fromOffset(0, 3), CYAN, 2) }
 end
-local lPari = texte(fListe, 12, 0, 288, 24, "", 16, OR)
+local lDefi = texte(fListe, 12, 0, 288, 24, "", 16, OR)
 local viseur = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(26, 26), BLANC, "rond", 1)
 viseur.Interactable = false
 local traitViseur = contour(viseur, BLANC, 2.5, 0.2)
@@ -11000,8 +11000,8 @@ bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 252), UDim2.fromOffset(258, 
 bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(301, 252), UDim2.fromOffset(258, 56), "Un conseil ?", 22, BLEU, function()
 	if etat.client and etat.client.demandes then dire(souhaits("conseil", "Alors, écoutez-moi bien :")) end
 end)
-local bPari = bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(574, 252), UDim2.fromOffset(258, 56), "", 19, rgb(224, 138, 24), function()
-	evAction:FireServer("pari")
+local bDefi = bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(574, 252), UDim2.fromOffset(258, 56), "", 19, rgb(224, 138, 24), function()
+	evAction:FireServer("defi")
 end)
 
 -- Résultat : à droite, pour laisser voir la voiture briller
@@ -11606,14 +11606,14 @@ function rafraichir()
 				l.barre.Size = UDim2.fromOffset(if fini or dem.reste then 0 else 184 * math.clamp(dem.part, 0, 1), 3)
 			end
 		end
-		lPari.Text = if cl.pari then "Pari en cours : + ou - " .. C.PARI * 100 .. " %" else ""
-		lPari.Position = UDim2.fromOffset(12, 60 + n * 46)
-		fListe.Size = UDim2.fromOffset(312, 64 + n * 46 + if cl.pari then 26 else 0)
+		lDefi.Text = if cl.defi then "Défi en cours : +" .. C.DEFI * 100 .. " %" else ""
+		lDefi.Position = UDim2.fromOffset(12, 60 + n * 46)
+		fListe.Size = UDim2.fromOffset(312, 64 + n * 46 + if cl.defi then 26 else 0)
 		dNom.Text, dCaractere.Text = cl.nom, car.nom .. (if cl.vip then " VIP" else "")
 		dPastille.BackgroundColor3 = C.RGB(car.couleur)
 		dBonus.Text = "+" .. math.round(car.bonus * 100) .. " % de paye pour chaque\ndemande respectée"
-		bPari.Text = if cl.pari then "Pari tenu !" else "Je parie !  (+ ou - " .. C.PARI * 100 .. " %)"
-		bPari.Visible = cl.pari or etat.rang == 1
+		bDefi.Text = if cl.defi then "Défi accepté !" else "J'accepte le défi !  (+" .. C.DEFI * 100 .. " %)"
+		bDefi.Visible = cl.defi or etat.rang == 1
 	end
 
 	-- Place parmi les laveurs du serveur
@@ -11774,7 +11774,7 @@ local function finDeVoiture(r)
 	bilan.rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	bilan.rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
 	bilan.rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
-	local demande = r.bonus + r.pari
+	local demande = r.bonus + r.defi
 	bilan.rLignes[4].Text = if not r.parle then "pas parlé !" else (if demande < 0 then "" else "+") .. nombre(demande) .. " $"
 	bilan.rLignes[4].TextColor3 = if demande < 0 then rgb(255, 110, 100) elseif r.parle then OR else DOUX
 	bilan.rLignes[5].Text = if r.serie >= 2 then r.serie .. " x 5 étoiles  +" .. nombre(r.bonusSerie) .. " $" elseif r.serie == 1 then "1 x 5 étoiles" else "à refaire !"
@@ -12023,7 +12023,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 				end
 			end
 		end
-		if cl.pari and not clAvant.pari then son("argent", 0.5, 1.2) end
+		if cl.defi and not clAvant.defi then son("argent", 0.5, 1.2) end
 	end
 	if avant and etat.kit and not avant.kit and phaseAvant == "travail" then
 		annoncer("Kit intérieur !", CYAN, 0.9)

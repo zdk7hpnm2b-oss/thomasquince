@@ -138,7 +138,7 @@ Chaque joueur clique sur les objets de **son** camion : 5 mousses, 5 buses, 10 p
 
 Chaque client a un caractère (cool, maniaque, pressé, influenceur, collectionneur, bavard) et 1 à 3 demandes. On va lui parler, on coche ses demandes pendant le lavage, il inspecte à la fin. Chaque demande respectée augmente la paye, mais seulement si on lui a parlé.
 
-Tout se règle dans `Config.luau` : `C.Caracteres` (phrases, nombre de demandes, bonus), `C.Demandes`, `C.TEMPS_PRESSE`, `C.PARI`, `C.SERIE` (5 étoiles d'affilée), `C.VIP` et `C.CADEAU` (cadeau du jour).
+Tout se règle dans `Config.luau` : `C.Caracteres` (phrases, nombre de demandes, bonus), `C.Demandes`, `C.TEMPS_PRESSE`, `C.DEFI` (le défi : +30 % si tout est respecté, rien à perdre), `C.SERIE` (5 étoiles d'affilée), `C.VIP` et `C.CADEAU` (cadeau du jour).
 
 ## 🏘️ La vie du village
 

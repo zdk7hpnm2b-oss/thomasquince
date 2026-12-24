@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 20 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 21 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -187,7 +187,7 @@ C.Demandes = {
 	buse = { phrase = "Pour le rinçage, prenez la %s.", court = "Rincer : %s", conseil = "Change de buse à l'arrière de ton camion avant de rincer." },
 }
 C.TEMPS_PRESSE = { fixe = 90, parPoint = 0.3 } -- secondes laissées par un client pressé (+ selon la taille de la voiture)
-C.PARI = 0.3          -- pari : +30 % si tout est respecté, −30 % sinon
+C.DEFI = 0.3          -- défi : +30 % si tout est respecté, rien à perdre sinon
 C.SERIE = { bonus = 0.03, max = 10 } -- chaque 5 étoiles d'affilée ajoute 3 % (30 % au maximum)
 C.VIP = { chance = 0.12, paye = 2 }  -- clients VIP : rares, payés double
 C.CADEAU = { parJour = 0.6, joursMax = 7 } -- cadeau du jour, plus gros si on revient chaque jour

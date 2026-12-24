@@ -288,7 +288,7 @@ for i = 1, 3 do
 		icone = I.icone(l, "coche", 8, 6, 26), rond = contour(cadre(l, HAUT_GAUCHE, UDim2.fromOffset(12, 10), UDim2.fromOffset(18, 18), FOND, "rond"), GRIS, 2),
 		barre = cadre(l, HAUT_GAUCHE, UDim2.fromOffset(42, 33), UDim2.fromOffset(0, 3), CYAN, 2) }
 end
-local lPari = texte(fListe, 12, 0, 288, 24, "", 16, OR)
+local lDefi = texte(fListe, 12, 0, 288, 24, "", 16, OR)
 local viseur = cadre(gui, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(26, 26), BLANC, "rond", 1)
 viseur.Interactable = false
 local traitViseur = contour(viseur, BLANC, 2.5, 0.2)
@@ -538,8 +538,8 @@ bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(28, 252), UDim2.fromOffset(258, 
 bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(301, 252), UDim2.fromOffset(258, 56), "Un conseil ?", 22, BLEU, function()
 	if etat.client and etat.client.demandes then dire(souhaits("conseil", "Alors, écoutez-moi bien :")) end
 end)
-local bPari = bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(574, 252), UDim2.fromOffset(258, 56), "", 19, rgb(224, 138, 24), function()
-	evAction:FireServer("pari")
+local bDefi = bouton(pDialogue, HAUT_GAUCHE, UDim2.fromOffset(574, 252), UDim2.fromOffset(258, 56), "", 19, rgb(224, 138, 24), function()
+	evAction:FireServer("defi")
 end)
 
 -- Résultat : à droite, pour laisser voir la voiture briller
@@ -1144,14 +1144,14 @@ function rafraichir()
 				l.barre.Size = UDim2.fromOffset(if fini or dem.reste then 0 else 184 * math.clamp(dem.part, 0, 1), 3)
 			end
 		end
-		lPari.Text = if cl.pari then "Pari en cours : + ou - " .. C.PARI * 100 .. " %" else ""
-		lPari.Position = UDim2.fromOffset(12, 60 + n * 46)
-		fListe.Size = UDim2.fromOffset(312, 64 + n * 46 + if cl.pari then 26 else 0)
+		lDefi.Text = if cl.defi then "Défi en cours : +" .. C.DEFI * 100 .. " %" else ""
+		lDefi.Position = UDim2.fromOffset(12, 60 + n * 46)
+		fListe.Size = UDim2.fromOffset(312, 64 + n * 46 + if cl.defi then 26 else 0)
 		dNom.Text, dCaractere.Text = cl.nom, car.nom .. (if cl.vip then " VIP" else "")
 		dPastille.BackgroundColor3 = C.RGB(car.couleur)
 		dBonus.Text = "+" .. math.round(car.bonus * 100) .. " % de paye pour chaque\ndemande respectée"
-		bPari.Text = if cl.pari then "Pari tenu !" else "Je parie !  (+ ou - " .. C.PARI * 100 .. " %)"
-		bPari.Visible = cl.pari or etat.rang == 1
+		bDefi.Text = if cl.defi then "Défi accepté !" else "J'accepte le défi !  (+" .. C.DEFI * 100 .. " %)"
+		bDefi.Visible = cl.defi or etat.rang == 1
 	end
 
 	-- Place parmi les laveurs du serveur
@@ -1312,7 +1312,7 @@ local function finDeVoiture(r)
 	bilan.rLignes[1].Text = math.floor(r.proprete * 100) .. " %"
 	bilan.rLignes[2].Text = nombre(r.paye) .. " $" .. (if r.formule > 1 then "  (x" .. C.Formules[r.formule].paye .. ")" else "")
 	bilan.rLignes[3].Text = "+" .. nombre(r.pourboire) .. " $"
-	local demande = r.bonus + r.pari
+	local demande = r.bonus + r.defi
 	bilan.rLignes[4].Text = if not r.parle then "pas parlé !" else (if demande < 0 then "" else "+") .. nombre(demande) .. " $"
 	bilan.rLignes[4].TextColor3 = if demande < 0 then rgb(255, 110, 100) elseif r.parle then OR else DOUX
 	bilan.rLignes[5].Text = if r.serie >= 2 then r.serie .. " x 5 étoiles  +" .. nombre(r.bonusSerie) .. " $" elseif r.serie == 1 then "1 x 5 étoiles" else "à refaire !"
@@ -1561,7 +1561,7 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 				end
 			end
 		end
-		if cl.pari and not clAvant.pari then son("argent", 0.5, 1.2) end
+		if cl.defi and not clAvant.defi then son("argent", 0.5, 1.2) end
 	end
 	if avant and etat.kit and not avant.kit and phaseAvant == "travail" then
 		annoncer("Kit intérieur !", CYAN, 0.9)

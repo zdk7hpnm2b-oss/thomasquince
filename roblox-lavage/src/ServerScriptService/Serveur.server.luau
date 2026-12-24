@@ -281,7 +281,7 @@ local function envoyer(joueur)
 		choix = d.choix, serie = d.serie, cadeau = d.cadeau, jours = d.jours, bonus = B.etat(d), progres = G.etat(d),
 		echelle = ch ~= nil and ch.echelle ~= nil,
 		assis = ch and ch.assis, kit = ch and ch.kit,
-		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, pari = ch.pari,
+		client = ch and { nom = ch.offre.client, caractere = ch.offre.caractere, vip = ch.offre.vip, parle = ch.parle, defi = ch.defi,
 			salut = C.Caracteres[ch.offre.caractere].salut .. "\n" .. C.Missions[ch.offre.mission].phrase, demandes = if ch.parle then bilan(ch, false) else nil },
 		phase = d.phase, lieu = d.lieu, decor = if d.lieu == "client" then d.decor else nil, argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux,
 		lavages = d.lavages, moyenne = moyenne(d), offres = d.offres, resultat = d.resultat, destination = d.destination,
@@ -792,7 +792,7 @@ local function terminer(joueur)
 	end
 	local tout = reussies == #inspection
 	local bonus = if ch.parle then math.floor(paye * car.bonus * reussies) else 0
-	local pari = if ch.pari then math.floor(paye * C.PARI) * (if tout then 1 else -1) else 0
+	local defi = if ch.defi then (if tout then math.floor(paye * C.DEFI) else 0) else 0
 	d.serie = if etoiles == 5 then d.serie + 1 else 0
 	local bonusSerie = math.floor(paye * C.SERIE.bonus * math.clamp(d.serie - 1, 0, C.SERIE.max))
 	local reaction = if etoiles <= 2 then C.Reactions[etoiles] elseif not ch.parle then C.Reactions[etoiles]
@@ -805,7 +805,7 @@ local function terminer(joueur)
 		d.niveau += 1
 		prime += C.PRIME_NIVEAU * d.niveau
 	end
-	local total = paye + pourboire + prime + bonus + pari + bonusSerie
+	local total = paye + pourboire + prime + bonus + defi + bonusSerie
 	local bonusAmis, bonusPass = B.voitureFinie(d, total - prime, etoiles, reussies, ch.parle, ch.offre.lieu)
 	d.argent += total + bonusAmis + bonusPass
 	B.compta(d, total + bonusAmis + bonusPass, "Gameplay", "lavage")
@@ -824,7 +824,7 @@ local function terminer(joueur)
 	end
 	d.resultat = {
 		etoiles = etoiles, proprete = note, paye = paye, pourboire = pourboire, xp = xp, prime = prime,
-		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, pari = pari,
+		reaction = reaction, client = ch.offre.client, inspection = inspection, parle = ch.parle, bonus = bonus, defi = defi,
 		serie = d.serie, bonusSerie = bonusSerie, bonusAmis = bonusAmis, bonusPass = bonusPass, formule = ch.offre.formule, album = album, rare = ch.offre.rare, aide = ch.aide,
 		avant = { quartier = ch.offre.quartier, modele = ch.offre.modele, salete = ch.offre.salete, mission = ch.offre.mission }, -- photo « avant »
 		niveau = if d.niveau > niveauAvant then d.niveau else nil,
@@ -1025,11 +1025,11 @@ evAction.OnServerEvent:Connect(function(joueur, action, valeur, formule)
 			compter(joueur, 3)
 			envoyer(joueur)
 		end
-	elseif action == "pari" then
-		-- Le pari se prend avant de commencer à frotter
-		if d.phase == "travail" and d.chantier.parle and not d.chantier.pari and d.chantier.rang == 1 then
-			d.chantier.pari = true
-			d.chantier.bulle.Text = "Pari tenu !"
+	elseif action == "defi" then
+		-- Le défi se prend avant de commencer à frotter
+		if d.phase == "travail" and d.chantier.parle and not d.chantier.defi and d.chantier.rang == 1 then
+			d.chantier.defi = true
+			d.chantier.bulle.Text = "Défi accepté !"
 			envoyer(joueur)
 		end
 	elseif action == "cadeau" then
