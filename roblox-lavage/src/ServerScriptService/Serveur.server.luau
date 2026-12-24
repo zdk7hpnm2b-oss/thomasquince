@@ -46,8 +46,8 @@ Lighting.ClockTime = 15.6
 Lighting.GeographicLatitude = 38
 -- Image nette : soleil moins fort (le blanc ne brûle plus), ombres bien découpées, très peu de brume et de halo
 Lighting.Brightness = 2.6
-Lighting.Ambient = Color3.fromRGB(44, 47, 54)
-Lighting.OutdoorAmbient = Color3.fromRGB(108, 111, 118)
+Lighting.Ambient = Color3.fromRGB(80, 82, 86)
+Lighting.OutdoorAmbient = Color3.fromRGB(146, 147, 150)
 Lighting.EnvironmentDiffuseScale = 0.6
 Lighting.EnvironmentSpecularScale = 1
 Lighting.ShadowSoftness = 0.05
@@ -57,7 +57,7 @@ effet("Sky", Lighting, { SunAngularSize = 14, StarCount = 0 })
 effet("Atmosphere", Lighting, { Density = 0.2, Offset = 0, Color = Color3.fromRGB(206, 220, 234), Decay = Color3.fromRGB(150, 172, 200), Glare = 0, Haze = 0.6 })
 effet("BloomEffect", Lighting, { Intensity = 0.12, Size = 10, Threshold = 2.2 })
 effet("SunRaysEffect", Lighting, { Intensity = 0.02, Spread = 0.4 })
-effet("ColorCorrectionEffect", Lighting, { Contrast = 0.16, Saturation = 0.12, TintColor = Color3.fromRGB(255, 252, 247) })
+effet("ColorCorrectionEffect", Lighting, { Contrast = 0.12, Saturation = 0.12, TintColor = Color3.fromRGB(255, 252, 247) })
 pcall(function()
 	effet("Clouds", workspace.Terrain, { Cover = 0.45, Density = 0.35, Color = Color3.fromRGB(255, 255, 255) })
 end)

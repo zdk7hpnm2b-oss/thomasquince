@@ -237,11 +237,11 @@ function H.bordDeMer(parent, z, demi)
 	for k = 0, 12 do
 		local x = -4200 + k * 700
 		colline(parent, x, z - 1350 - (k % 3) * 160, -40, 1300, 130 + (k * 41) % 80, 700, rgb(222, 196, 146), M.Sand)
-		colline(parent, x + 300, z - 2700, -60, 1900, 420 + (k * 89) % 380, 1300, rgb(172, 152, 132), M.Slate)
+		colline(parent, x + 300, z - 2700, -60, 1900, 250 + (k * 89) % 170, 1300, rgb(206, 194, 182), M.SmoothPlastic)
 	end
 	for _, s in { -1, 1 } do
-		colline(parent, s * 3600, z - 260, -50, 1700, 330, 700, rgb(186, 164, 134), M.Sand)
-		colline(parent, s * 4400, z + 900, -60, 1200, 420, 1500, rgb(158, 156, 148), M.Slate)
+		colline(parent, s * 3600, z - 260, -50, 1700, 210, 700, rgb(214, 196, 166), M.Sand)
+		colline(parent, s * 4400, z + 900, -60, 1900, 240, 1500, rgb(204, 200, 194), M.SmoothPlastic)
 	end
 	-- Petites îles au large
 	for k = 0, 5 do
