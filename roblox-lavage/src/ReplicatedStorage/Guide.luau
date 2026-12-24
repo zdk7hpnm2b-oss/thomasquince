@@ -96,7 +96,7 @@ function G.creer(gui, outils, boutons, tactile)
 	local cible, depuis = nil, 0
 	local telephone = nil
 	local guide = {}
-	function guide.maj(etat, ouvert, dedans)
+	function guide.maj(etat, ouvert, dedans, fusion) -- fusion = le conseil est déjà écrit dans la barre de l'étape
 		if guide.tour then return end
 		local contenu
 		contenu, cible = G.conseil(etat, ouvert, tactile, dedans)
@@ -106,7 +106,7 @@ function G.creer(gui, outils, boutons, tactile)
 			depuis = os.clock()
 		end
 		guide.contenu = contenu
-		bulle.Visible = contenu ~= nil
+		bulle.Visible = contenu ~= nil and not fusion
 		local alerte = G.alerte(etat)
 		if etat.sauvegarde == "studio" and os.clock() - guide.debut > 15 then alerte = nil end
 		guide.studio = etat.sauvegarde == "studio"

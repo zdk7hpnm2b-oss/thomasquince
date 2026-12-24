@@ -258,8 +258,8 @@ local tCadeau = texte(bCadeau, 68, 0, 194, 64, "", 19, BLANC, GRAS, true)
 -- PENDANT LE LAVAGE
 ---------------------------------------------------------------
 local travailUI = cadre(gui, HAUT, UDim2.new(0.5, 0, 0, 54), UDim2.fromOffset(620, 170), FOND, 24, 0.1)
-contour(travailUI, TRAIT, 1.5, 0.4)
 local chantierUI = {} -- (regroupés : Luau limite le nombre de variables)
+chantierUI.trait = contour(travailUI, TRAIT, 1.5, 0.4)
 chantierUI.tEtape = texte(travailUI, 20, 86, 440, 28, "", 24, BLANC, GRAS, true)
 chantierUI.tConsigne = texte(travailUI, 20, 114, 460, 22, "", 17, DOUX, NORMAL, true)
 chantierUI.tPourcent = texte(travailUI, 480, 90, 120, 46, "", 38, CYAN)
@@ -922,7 +922,11 @@ function Ecran.disposer()
 		-- (3 et 4 = Bonus et Album, dans leurs propres écrans)
 		for b, rang in { [bClients] = 1, [bBoutique] = 2, [bEchelle] = 1, [bRentrer] = 3, [bPlace] = 4 } do Ecran.tuile(b, rang) end
 		Ecran.carte(bCadeau, 138)
-		bSuivant.Position = UDim2.new(0.5, 10, 0, sous + 96)
+		if Ecran.large then -- juste sous l'étape : le milieu de l'écran reste libre
+			bSuivant.AnchorPoint, bSuivant.Position, bSuivant.Size = Vector2.new(1, 0), UDim2.new(1, -320 + bord, 0, 122), UDim2.fromOffset(240, 44)
+		else
+			bSuivant.Position = UDim2.new(0.5, 10, 0, sous + 96)
+		end
 		annonce.Position, annonce.TextSize = UDim2.fromScale(0.5, 0.6), 42
 		-- Fin du lavage : deux colonnes, tout tient sans glisser
 		pResultat.Size = UDim2.fromOffset(824, 470)
@@ -957,9 +961,10 @@ function Ecran.disposer()
 			r = saut.AbsoluteSize.X / 2
 			cx, cy = coin.X + r, coin.Y + r
 		end
-		local moi = 75 * e
-		local x, y = cx - r - moi - 22, math.min(cy, vue.Y - moi - 10)
-		bLaver.Size, bLaver.Position = UDim2.fromOffset(150, 150), UDim2.fromOffset(x / e, y / e)
+		local moi = 85 * e
+		-- un vrai espace entre les deux : le pouce ne saute plus par erreur
+		local x, y = cx - r - moi - 46, math.min(cy, vue.Y - moi - 10)
+		bLaver.Size, bLaver.Position = UDim2.fromOffset(170, 170), UDim2.fromOffset(x / e, y / e)
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Ecran.disposer)
@@ -1097,6 +1102,10 @@ end
 local function niveauOutil(e) -- le produit de lustrage vient du coffret, pas de la boutique
 	return if e.cle == "lustrage" then 2 + math.max(2, etat.formule) else etat.niveaux[e.kit or e.cle]
 end
+-- « Étape suivante » : pendant la première voiture, on l'encourage à finir. Le bouton ne vient que s'il est bloqué depuis 8 secondes.
+function Ecran.passer()
+	return etat.phase == "travail" and not ouvert and etat.progression >= C.PASSER_DES and (etat.lavages > 0 or os.clock() - (Ecran.avance or 0) > 8)
+end
 function rafraichir()
 	if not etat then return end
 	local travail = etat.phase == "travail"
@@ -1118,7 +1127,7 @@ function rafraichir()
 	travailUI.Visible = libre
 	viseur.Visible = libre
 	bLaver.Visible = libre and tactile and not (etat.client and not etat.client.parle) and not (C.Dedans(etat.etape) and not etat.assis) -- il arrive quand on a parlé au client, et dans la voiture pour l'intérieur
-	bSuivant.Visible = libre and etat.progression >= C.PASSER_DES
+	bSuivant.Visible = Ecran.passer()
 	pResultat.Visible = etat.phase == "resultat" and not ouvert and not Ecran.final.en
 	if tactile then -- le manche et le bouton de saut de Roblox s'effacent derrière un menu
 		game:GetService("GuiService").TouchControlsEnabled = not (menu or pResultat.Visible or Ecran.intro.en or guide.tour)
@@ -1213,7 +1222,13 @@ function rafraichir()
 
 	if ouvert == "clients" and etat.offres then montrerOffres() end
 	if ouvert == "boutique" then montrerBoutique() end
-	guide.maj(etat, ouvert, cabine ~= nil)
+	-- Sur téléphone, le conseil s'écrit dans la barre de l'étape, en or : jamais un cadre de plus sur le jeu
+	local fusion = Ecran.tel and libre
+	guide.maj(etat, ouvert, cabine ~= nil, fusion)
+	chantierUI.conseil = fusion and guide.contenu ~= nil
+	if chantierUI.conseil then chantierUI.tConsigne.Text = guide.contenu end
+	chantierUI.tConsigne.TextColor3 = if chantierUI.conseil then OR else DOUX
+	chantierUI.trait.Color, chantierUI.trait.Thickness, chantierUI.trait.Transparency = if chantierUI.conseil then OR else TRAIT, if chantierUI.conseil then 2.5 else 1.5, if chantierUI.conseil then 0 else 0.4
 	joueur:SetAttribute("Dialogue", ouvert == "dialogue") -- le client attend la fin du dialogue pour rentrer (Vie.client)
 	joueur:SetAttribute("Panneau", if not calme or visite or guide.tour or Ecran.final.en or Ecran.intro.en then "cache" else ouvert or "") -- pour l'écran « Bonus »
 end
@@ -1575,6 +1590,7 @@ function Ecran.histoire()
 end
 evEtat.OnClientEvent:Connect(function(nouveau)
 	avant, etat = etat, nouveau
+	if not avant or etat.etape ~= avant.etape or etat.progression ~= avant.progression then Ecran.avance = os.clock() end
 	detail.finir()
 	recuA = os.clock()
 	local phaseAvant = avant and avant.phase
@@ -2057,7 +2073,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if dedans and cabine.arriere and t - geste.dernierReste > 0.3 then
 		geste.dernierReste = t
 		local devant, derriere = cabine:restes(etat.etape)
-		chantierUI.tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [C] changer de place")
+		if not chantierUI.conseil then chantierUI.tConsigne.Text = string.format("Avant : %d %%  •  Arrière : %d %%%s", devant * 100, derriere * 100, if tactile then "" else "  •  [C] changer de place") end
 	end
 
 	-- Le client pressé regarde sa montre
@@ -2073,6 +2089,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	guide.image(t)
+	if travail and etat.lavages == 0 then bSuivant.Visible = Ecran.passer() end
 	if alerte.Enabled then rondAlerte.Position = UDim2.new(0.5, 0, 0.5, math.sin(t * 5) * 6) end
 
 	-- Sons continus
