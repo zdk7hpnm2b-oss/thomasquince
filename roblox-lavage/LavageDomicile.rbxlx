@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 22 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 23 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2973,7 +2973,7 @@ G.ARRET = 3.4 -- secondes par arrêt
 G.VISITE = {
 	{ texte = "Ton atelier : ici, tu améliores ton matériel", a = Vector3.new(15, 7, -4), b = Vector3.new(12, 6.4, -19), vers = Vector3.new(8, 4.6, -36) },
 	{ texte = "Ton ordinateur : ici, tu choisis tes clients", a = Vector3.new(14, 6.6, -19), b = Vector3.new(17, 6.2, -24), vers = Vector3.new(26, 4.4, -36) },
-	{ texte = "Ton camion : il t'emmène chez tes clients", a = Vector3.new(6, 6, 31), b = Vector3.new(10, 5.5, 27), vers = Vector3.new(23, 4, 13) },
+	{ texte = "Ton camion : il t'emmène chez tes clients", a = Vector3.new(12, 7, 35), b = Vector3.new(12.5, 6, 29), vers = Vector3.new(23, 4, 13) },
 	{ texte = "Ta maison : agrandis-la jusqu'au palais !", a = Vector3.new(-9, 8, 14), b = Vector3.new(-17, 7, 6), vers = Vector3.new(-34, 6, -16) },
 	{ texte = "La prochaine voiture à débloquer : monte de niveau !", a = Vector3.new(4, 7, 16), b = Vector3.new(-2, 6, 15), vers = Vector3.new(-7, 2.5, -3) },
 }
