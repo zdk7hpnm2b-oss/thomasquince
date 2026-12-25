@@ -3463,7 +3463,11 @@ end
 -- TITRES au-dessus des joueurs (donne envie de progresser… et d'avoir le VIP)
 do
 	local function titreDe(joueur: Player, profil: Profil): (string, Color3)
-		if profil.Possessions.Produits.PassVIP then
+		local rang = tonumber(joueur:GetAttribute("Top3Semaine"))
+		if rang and rang >= 1 and rang <= 3 then -- 🏆 top 3 du Drift Battle de la semaine (ModesServer)
+			return ({ "🥇 N°1 DE LA SEMAINE", "🥈 N°2 DE LA SEMAINE", "🥉 N°3 DE LA SEMAINE" })[rang],
+				({ Color3.fromRGB(255, 205, 40), Color3.fromRGB(215, 225, 235), Color3.fromRGB(230, 150, 80) })[rang]
+		elseif profil.Possessions.Produits.PassVIP then
 			return "👑 VIP", Color3.fromRGB(255, 205, 60)
 		elseif (joueur:GetAttribute("RecordBattle") or 0) >= 3000 then
 			return "🔥 ROI DU DRIFT", Color3.fromRGB(255, 120, 60)
@@ -3885,6 +3889,11 @@ do
 			serieJour = profil.SerieJours,
 			seriePrete = profil.JourSeriePris ~= jourActuel(),
 			groupe = (C.GroupeId or 0) ~= 0 and not profil.Possessions.Produits.BonusGroupe,
+			-- fenêtres déjà vues (nouveautés, offres montrées une seule fois)
+			vus = {
+				nouveautes = profil.Possessions.Produits["vu_" .. tostring((Config.Nouveautes or {}).Version)] == true,
+				packDepart = profil.Possessions.Produits.vu_packDepart == true or profil.Possessions.Produits.PackDemarrage == true,
+			},
 		}
 	end
 
@@ -3910,6 +3919,12 @@ do
 			if c and profil.JourSeriePris ~= jourActuel() then
 				profil.JourSeriePris = jourActuel()
 				donner(joueur, profil, c)
+			end
+		elseif action == "vu" and (indice == "nouveautes" or indice == "packDepart") then
+			local cle = if indice == "nouveautes" then "vu_" .. tostring((Config.Nouveautes or {}).Version) else "vu_packDepart"
+			if not profil.Possessions.Produits[cle] then
+				profil.Possessions.Produits[cle] = true
+				task.spawn(sauvegarder, joueur)
 			end
 		elseif action == "code" and type(indice) == "string" then
 			-- 🎟️ CODE CADEAU : une seule fois par joueur

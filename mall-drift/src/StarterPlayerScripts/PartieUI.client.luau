@@ -2431,6 +2431,17 @@ end -- (fin du bloc de la roue)
 cartePromo.Activated:Connect(function()
 	ouvrirMagasin("Offres")
 end)
+-- Les fenêtres d'offres (script Offres) ouvrent le magasin sur une catégorie
+joueur:GetAttributeChangedSignal("OuvrirMagasin"):Connect(function()
+	local categorie = joueur:GetAttribute("OuvrirMagasin")
+	if type(categorie) == "string" then
+		joueur:SetAttribute("OuvrirMagasin", nil)
+		if not fondMenu.Visible then
+			ouvrirMenu(true)
+		end
+		ouvrirMagasin(categorie)
+	end
+end)
 
 -- EN FOND DU MENU : la partie EN DIRECT. La caméra suit un kart qui roule
 -- (un autre joueur, un bot ou la police en poursuite) et change de pilote

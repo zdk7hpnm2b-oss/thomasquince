@@ -423,6 +423,7 @@ for i, e in ipairs(kartsTries) do
 			end
 			if pieces() < e.k.Prix then
 				afficherStatut(("Pas assez de pièces : %d 💰 (tu as %d)"):format(e.k.Prix, pieces()))
+				joueur:SetAttribute("ManquePieces", e.k.Prix - pieces()) -- (script Offres : pack de pièces conseillé)
 				return
 			end
 			local resultat = remotes:WaitForChild("Acheter", 120):InvokeServer({ type = "kart", nom = e.id })
@@ -1184,6 +1185,17 @@ boutonFermer.Activated:Connect(function()
 	-- On revient DIRECTEMENT au menu (pas de caméra qui repasse par le garage)
 	joueur:SetAttribute("RetourMenu", "direct")
 	fermer(true)
+end)
+
+-- Une fenêtre d'offre (script Offres) ferme le garage pour ouvrir le magasin
+joueur:GetAttributeChangedSignal("FermerGarage"):Connect(function()
+	if joueur:GetAttribute("FermerGarage") then
+		joueur:SetAttribute("FermerGarage", nil)
+		if menuOuvert then
+			joueur:SetAttribute("RetourMenu", "direct")
+			fermer(true)
+		end
+	end
 end)
 
 -- Bouton GARAGE du menu : on ouvre la personnalisation directement

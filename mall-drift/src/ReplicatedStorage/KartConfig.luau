@@ -534,6 +534,27 @@ Config.Codes = {
 	NOEL = { Pieces = 1000, Tours = 2, Fin = "2027-01-06" },
 }
 
+-- 🆕 NOUVEAUTÉS : fenêtre montrée UNE fois à chaque joueur quand la Version change.
+-- À chaque grosse mise à jour : change Version (ex. "v2", "v3"…) et la liste des Lignes.
+-- (Les joueurs qui reviennent voient tout de suite qu'il y a du nouveau → ils restent.)
+Config.Nouveautes = {
+	Version = "v2-relance",
+	Titre = "🆕 GROSSE MISE À JOUR !",
+	Lignes = {
+		"🎟️ CODES CADEAUX : essaie le code DRIFT !",
+		"👥 +10 % de pièces par ami dans ton serveur",
+		"🏆 Top 3 de la semaine : titre doré au-dessus de la tête",
+		"🏅 Nouveaux badges à collectionner",
+		"✨ Nouvelles icônes partout dans le jeu",
+	},
+}
+
+-- 💡 OFFRES AU BON MOMENT (comme dans Car Wash) : chacune n'est montrée qu'une seule fois.
+Config.Offres = {
+	MinutesAvantPackDepart = 6, -- le pack de démarrage est proposé après 6 min de jeu (s'il n'est pas déjà acheté)
+	MinutesEntreManquePieces = 4, -- « il te manque X 💰 » + le pack de pièces conseillé : au plus toutes les 4 min
+}
+
 -- 🏅 BADGES ROBLOX (comme dans Car Wash) : crée-les sur create.roblox.com > ton expérience >
 -- Engagement > Badges, puis colle leur numéro ici. 0 = badge pas encore créé (rien ne se passe).
 -- Les badges s'affichent sur la page du jeu et sur le profil des joueurs : c'est de la pub gratuite.

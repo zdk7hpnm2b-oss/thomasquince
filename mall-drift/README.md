@@ -345,6 +345,12 @@ mall-drift/
   Crée-les sur create.roblox.com → ton expérience → Engagement → Badges, puis colle leurs numéros
   dans `Config.Badges`. Tant qu'un numéro vaut 0, ce badge n'est pas donné.
 
+- **🏆 Top 3 de la semaine** : titre doré « N°1 / N°2 / N°3 DE LA SEMAINE » au-dessus de la tête (Drift Battle).
+- **🆕 Nouveautés** : fenêtre montrée une fois aux joueurs qui reviennent (`Config.Nouveautes` : change `Version` à chaque mise à jour).
+- **💡 Offres au bon moment** (`Config.Offres`, script `Offres`) : pack de démarrage proposé une seule fois après 6 min ;
+  au garage, « il te manque X 💰 » avec le plus petit pack de pièces qui suffit.
+- **🚀 Plan de relance** (titre, description, TikTok, pub, chiffres à suivre) : voir `RELANCE.md`.
+
 ## 🖼️ Icônes du menu
 
 58 icônes du **Free Icon Pack v3.1** de @gvesster (dossier `icones/`, aperçu : `icones/apercu_icones.png`).

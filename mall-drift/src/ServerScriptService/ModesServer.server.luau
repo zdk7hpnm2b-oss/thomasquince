@@ -150,6 +150,25 @@ local function top10(nom: string, s: OrderedDataStore?, croissant: boolean): { a
 	cache[nom] = { temps = os.clock(), top = liste }
 	return liste
 end
+-- 🏆 TOP 3 DE LA SEMAINE (Drift Battle) : attribut « Top3Semaine » = 1, 2 ou 3 sur les joueurs
+-- présents → titre doré au-dessus de leur tête (MallDriftServer). Vérifié toutes les 2 minutes.
+task.spawn(function()
+	task.wait(20)
+	while true do
+		local top = top10("semaine" .. semaine(), storeSemaine(semaine()), false)
+		local rangs: { [number]: number } = {}
+		for _, e in ipairs(top) do
+			if e.id and e.rang <= 3 then
+				rangs[e.id] = e.rang
+			end
+		end
+		for _, j in ipairs(Players:GetPlayers()) do
+			j:SetAttribute("Top3Semaine", rangs[j.UserId])
+		end
+		task.wait(120)
+	end
+end)
+
 Classements.OnServerInvoke = function(joueur: Player)
 	local n = semaine()
 	local s = storeSemaine(n)
