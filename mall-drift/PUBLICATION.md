@@ -10,6 +10,7 @@ Coche dans l'ordre. Compte environ 1 h 30 en tout.
 2. **Fichier → Publier sur Roblox** → *Créer une nouvelle expérience* → nom : **Golden Mall Drift**.
 3. **Accueil → Paramètres du jeu** :
    - **Sécurité** → active **Activer l'accès Studio aux services d'API** (OBLIGATOIRE pour tester les sauvegardes et les classements dans Studio).
+   - **Sécurité** → active aussi **Autoriser les API Mesh / Image** (OBLIGATOIRE pour que tous les joueurs voient les icônes), puis **Enregistrer**.
    - **Monétisation** → active les **Serveurs privés** (R$ 100 / mois conseillé).
    - **Avatar** → laisse par défaut.
 4. Laisse le jeu en **Privé** pour l'instant.

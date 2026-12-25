@@ -336,7 +336,17 @@ mall-drift/
 
 ## 🖼️ Icônes du menu
 
-Le dossier `icones/` contient 14 icônes PNG blanches (Lucide, licence ISC : usage commercial autorisé).
-1. Dans Studio : **Affichage > Gestionnaire de ressources**, bouton **Importation groupée**, choisis les 14 PNG.
-2. Clic droit sur chaque image > **Copier l'ID**, et colle le numéro dans `Config.Icones` (KartConfig).
-3. Tant qu'un numéro est à 0, l'emoji s'affiche à la place. Les icônes sont posées sur des pastilles colorées.
+58 icônes du **Free Icon Pack v3.1** de @gvesster (dossier `icones/`, aperçu : `icones/apercu_icones.png`).
+Elles sont **rangées dans le jeu** (module `IconesDessin`) et dessinées sur l'écran de chaque joueur,
+comme dans Lavage à domicile : **rien à envoyer sur Roblox, pas de modération, tout le monde les voit**.
+
+**Une seule chose à faire, obligatoire** : dans Studio, **Fichier > Paramètres de l'expérience > Sécurité**,
+active **« Autoriser les API Mesh / Image »** (Allow Mesh / Image APIs), puis **Enregistrer**.
+Sans ça, Roblox refuse le dessin et les emojis s'affichent à la place.
+
+Changer une icône : remplace le PNG dans `icones/` (ou modifie `outils/choisir_icones.py`), puis :
+```
+python3 outils/icones_module.py
+python3 outils/make_place.py src GoldenMallDrift.rbxlx
+```
+(`outils/envoyer_icones.py` reste là en secours, mais n'est plus nécessaire.)

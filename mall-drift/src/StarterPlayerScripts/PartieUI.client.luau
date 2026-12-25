@@ -562,7 +562,7 @@ local function carteMode(icone: string, titre: string, description: string, coul
 		img.Size = UDim2.new(1, -12, 1, -12)
 		img.Position = UDim2.fromOffset(6, 6)
 		img.BackgroundTransparency = 1
-		img.Image = image
+		Config.PoserIcone(img, image)
 		img.ZIndex = 24
 		img.Parent = pastille
 	end
@@ -1318,7 +1318,7 @@ for ordre, offre in ipairs(Config.Boutique or {}) do
 		img.Size = UDim2.new(1, -26, 1, -26)
 		img.Position = UDim2.fromOffset(13, 13)
 		img.BackgroundTransparency = 1
-		img.Image = image
+		Config.PoserIcone(img, image)
 		img.ZIndex = 35
 		img.Parent = tuile
 	else

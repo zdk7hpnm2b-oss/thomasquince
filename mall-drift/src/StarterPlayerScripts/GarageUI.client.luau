@@ -989,7 +989,7 @@ for _, offre in ipairs(Config.Boutique or {}) do
 		img.Size = UDim2.new(1, -20, 1, -20)
 		img.Position = UDim2.fromOffset(10, 10)
 		img.BackgroundTransparency = 1
-		img.Image = image
+		Config.PoserIcone(img, image)
 		img.Parent = tuile
 	else
 		local icone = etiquette(tuile, offre.Icone or "⭐", UDim2.new(1, -18, 1, -18), UDim2.fromOffset(9, 9), Color3.new(1, 1, 1))

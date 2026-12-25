@@ -296,17 +296,79 @@ Config.IconeDeLEmoji = {
 	["🛍"] = "Sac", ["🎈"] = "Ballon", ["🛡️"] = "Bouclier", ["🛡"] = "Bouclier", ["ℹ️"] = "Info",
 	["⏩"] = "Passer", ["➕"] = "Plus", ["🔢"] = "Code",
 }
--- true : les icônes ayant un ID s'affichent en image ; sinon (ou ID à 0) l'emoji reste.
+-- true : les icônes s'affichent en image ; false : emojis partout.
 Config.IconesActives = true
 -- Images que CE joueur n'a pas pu charger (rempli par le script Prechargement) : emoji à la place,
 -- jamais de carré gris.
 Config.IconesEnEchec = {} :: { [string]: boolean }
--- Renvoie l'image Roblox d'une icône (ou nil s'il faut garder l'emoji)
-function Config.ImageIcone(emojiOuNom: string): string?
+
+-- ICÔNES DESSINÉES DANS LE JEU (comme dans Lavage à domicile) : les pixels sont rangés dans
+-- le module IconesDessin et dessinés sur l'écran de chaque joueur. Rien à envoyer sur Roblox,
+-- pas de modération : tout le monde voit les mêmes icônes que toi.
+-- ⚠️ Il faut activer dans Studio : Paramètres de l'expérience > Sécurité >
+--    « Autoriser les API Mesh / Image » (Allow Mesh / Image APIs), puis enregistrer.
+local dessins: { [string]: any } = {} -- nom → Content (ou false si impossible)
+local dessinRefuse = false
+local function dessiner(nom: string): any
+	if dessins[nom] ~= nil then
+		return dessins[nom] or nil
+	end
+	dessins[nom] = false
+	if dessinRefuse or not game:GetService("RunService"):IsClient() then
+		return nil
+	end
+	local ok, resultat = pcall(function()
+		local Dessin = require(script.Parent:WaitForChild("IconesDessin"))
+		local source = Dessin.images[nom]
+		if not source then
+			return nil
+		end
+		local n = Dessin.taille
+		local couleursDe = {}
+		for i = 1, #Dessin.lettres do
+			local hex = string.sub(source[1], i * 8 - 7, i * 8)
+			if #hex == 8 then
+				local r, v, b, a = string.match(hex, "(..)(..)(..)(..)")
+				couleursDe[string.sub(Dessin.lettres, i, i)] = tonumber(a .. b .. v .. r, 16)
+			end
+		end
+		local pixels, place = buffer.create(n * n * 4), 0
+		for lettre, fois in string.gmatch(source[2], "(%D)(%d*)") do
+			for _ = 1, tonumber(fois) or 1 do
+				buffer.writeu32(pixels, place, couleursDe[lettre])
+				place += 4
+			end
+		end
+		local image = game:GetService("AssetService"):CreateEditableImage({ Size = Vector2.new(n, n) })
+		if not image then
+			error("mémoire des images pleine", 0)
+		end
+		image:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), pixels)
+		return Content.fromObject(image)
+	end)
+	if ok and resultat then
+		dessins[nom] = resultat
+		return resultat
+	end
+	if not ok then
+		dessinRefuse = true -- (une seule alerte au lieu d'une par icône)
+		warn("[Icônes] dessin impossible (active « Autoriser les API Mesh / Image » dans Paramètres de l'expérience > Sécurité) :", resultat)
+	end
+	return nil
+end
+
+-- Renvoie l'image d'une icône (ou nil s'il faut garder l'emoji) :
+-- d'abord l'icône dessinée dans le jeu, sinon l'image envoyée sur Roblox (Config.Icones).
+-- Pour la poser : Config.PoserIcone(imageLabel, image)
+function Config.ImageIcone(emojiOuNom: string): any
 	if not Config.IconesActives then
 		return nil
 	end
 	local nom = Config.IconeDeLEmoji[emojiOuNom] or emojiOuNom
+	local dessin = dessiner(nom)
+	if dessin then
+		return dessin
+	end
 	local id = Config.Icones[nom]
 	if type(id) == "number" and id > 0 then
 		local adresse = "rbxassetid://" .. id
@@ -316,6 +378,15 @@ function Config.ImageIcone(emojiOuNom: string): string?
 		return adresse
 	end
 	return nil
+end
+
+-- Pose une image renvoyée par Config.ImageIcone sur une ImageLabel / ImageButton
+function Config.PoserIcone(label: any, image: any)
+	if typeof(image) == "string" then
+		label.Image = image
+	else
+		label.ImageContent = image
+	end
 end
 
 -- ⏱ COURSE CHRONO : 3 tours du mall en passant par les portes lumineuses

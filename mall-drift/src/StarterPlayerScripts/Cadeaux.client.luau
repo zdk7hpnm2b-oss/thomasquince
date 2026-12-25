@@ -108,7 +108,7 @@ local function carte(ordre: number, icone: string, titre: string, couleur: Color
 		img.Size = UDim2.new(1, -14, 1, -14)
 		img.Position = UDim2.fromOffset(7, 7)
 		img.BackgroundTransparency = 1
-		img.Image = image
+		Config.PoserIcone(img, image)
 		img.ZIndex = 25
 		img.Parent = fondIcone
 	end

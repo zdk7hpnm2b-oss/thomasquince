@@ -8,7 +8,7 @@
 	    « ✕ »              →  [image croix] (l'icône remplit le bouton)
 	    « R$ 199 »         →  [image Robux] 199
 
-	Seulement si l'icône a un ID dans Config.Icones (KartConfig) : sinon l'emoji reste.
+	Seulement si l'icône peut être affichée (Config.ImageIcone, KartConfig) : sinon l'emoji reste.
 	Appelé par le script Traduction, juste après la traduction de chaque texte.
 ]]
 
@@ -60,13 +60,14 @@ local function symbole(texte: string, auDebut: boolean): boolean
 end
 
 -- → image, mode (« seul » / « debut » / « fin »), texte à afficher
-local function analyser(texte: string): (string?, string?, string?)
+local function analyser(texte: string): (any, string?, string?)
 	local propre = texte:match("^%s*(.-)%s*$") or texte
 	if propre == "" then
 		return nil
 	end
 	for _, e in ipairs(emojis) do
-		local image = Config.ImageIcone(e)
+		-- (l'image n'est demandée que si le texte commence ou finit par cet emoji)
+		local image = (commencePar(propre, e) or finitPar(propre, e)) and Config.ImageIcone(e)
 		if image then
 			if propre == e then
 				return image, "seul", ""
@@ -186,7 +187,7 @@ function IconesTexte.Appliquer(objet: Instance, texte: string): string
 		nouvelle.Parent = objet
 		img = nouvelle
 	end
-	(img :: ImageLabel).Image = image :: string
+	Config.PoserIcone(img :: ImageLabel, image)
 	objet:SetAttribute("IconeMode", mode)
 	brancher(objet)
 	task.defer(placer, objet) -- (après que Roblox a recalculé la taille du nouveau texte)
