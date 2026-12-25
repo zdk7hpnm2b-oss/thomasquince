@@ -9,7 +9,7 @@
 ## Les étapes
 
 1. **Filmer les plans** : colle `PROMPT_PLANS_A_FILMER.md` dans la conversation qui contrôle Roblox Studio.
-   Mets les 15 fichiers dans `tiktok/plans/` (noms exacts : `drone-mall.mp4`, `drift-fontaine.mp4`…).
+   Mets les 30 fichiers (dossiers A à F, tous ensemble) dans `tiktok/plans/` (noms exacts : `drone-mall.mp4`, `drift-fontaine.mp4`…).
 2. **Installer la voix** (une seule fois) :
    ```
    pip install kokoro-onnx soundfile pillow
