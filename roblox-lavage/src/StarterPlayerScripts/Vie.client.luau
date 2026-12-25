@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local P = require(ReplicatedStorage:WaitForChild("Personnages"))
@@ -23,7 +24,7 @@ local MARCHE, REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507777826, 507766388, 5
 local RUES = {
 	{ z = 12000, trottoirs = { 41, 71 }, voies = { 50.5, 61.5 }, demi = 940, base = true },
 }
-for _, l in C.Lieux do table.insert(RUES, { z = l.z, trottoirs = l.trottoirs, voies = l.voies, demi = 660 }) end
+for _, l in C.Lieux do table.insert(RUES, { z = l.z, trottoirs = l.trottoirs, voies = l.voies, demi = 660, cle = l.cle }) end
 local function rueIci(z) -- la rue la plus proche
 	local choix = RUES[1]
 	for _, r in RUES do
@@ -393,6 +394,38 @@ local function fabriquerVoiture(k)
 	v.bruit = bruiter(v.parts[1], C.SonVoiture, 0.35, 75, true)
 	return v
 end
+-- Les feux de la grande ville : 13 s de vert, 2 s d'orange, 6 s de rouge
+local ALLUME = { rgb(255, 64, 52), rgb(255, 190, 60), rgb(70, 230, 120) }
+local ETEINT = { rgb(120, 40, 36), rgb(120, 96, 36), rgb(36, 84, 52) }
+local function lampeAllumee(t)
+	local u = t % 21
+	return if u < 13 then 3 elseif u < 15 then 2 else 1
+end
+local function allumerFeux(lampe)
+	for _, p in CollectionService:GetTagged("Feu") do
+		local c = p:GetAttribute("lampe")
+		local matiere = if c == lampe then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		if p.Material ~= matiere or p.Color ~= (if c == lampe then ALLUME else ETEINT)[c] then
+			p.Material, p.Color = matiere, (if c == lampe then ALLUME else ETEINT)[c]
+		end
+	end
+end
+-- Les télécabines glissent le long du câble, en boucle sur leur terrain (150 studs)
+local morceaux, cadres = {}, {}
+local function avancerTelecabines(t)
+	table.clear(morceaux)
+	table.clear(cadres)
+	for _, p in CollectionService:GetTagged("Telecabine") do
+		local place, milieu = p:GetAttribute("place"), p:GetAttribute("milieu")
+		if place and milieu then
+			local dx = place.Position.X - milieu
+			table.insert(morceaux, p)
+			table.insert(cadres, place + Vector3.new((dx + 75 + p:GetAttribute("sens") * t * 7) % 150 - 75 - dx, 0, 0))
+		end
+	end
+	if #morceaux > 0 then workspace:BulkMoveTo(morceaux, cadres, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
 local function avancerVoiture(v, dt, rue, ici)
 	v.bruit.PlaybackSpeed = 0.85 + v.vitesse * 0.008 -- le moteur monte avec la vitesse
 	local portee = 330
@@ -414,6 +447,14 @@ local function avancerVoiture(v, dt, rue, ici)
 	end
 	for _, autre in voitures do
 		if autre ~= v and autre.sens == v.sens then gene(autre.x - v.sens * autre.demi, z, 34) end
+	end
+	if rue.cle == "ville" then
+		local lampe = lampeAllumee(os.clock())
+		for i = 1, if lampe == 3 then 0 else C.NOMBRE_TERRAINS do -- le passage piéton de chaque terrain
+			local bord = (i - (C.NOMBRE_TERRAINS + 1) / 2) * 150 + 34 - v.sens * 3
+			-- Trop près pour s'arrêter sans piler : elle passe
+			if (bord - v.x) * v.sens - v.demi > (if lampe == 2 then 13 else 4) then gene(bord, z, 28) end
+		end
 	end
 	v.vitesse += math.clamp(but - v.vitesse, -34 * dt, 9 * dt)
 	v.x += v.sens * v.vitesse * dt
@@ -619,6 +660,7 @@ RunService.Heartbeat:Connect(function(dt)
 		relireLavages()
 		trierVitrines(ici)
 		trierClients()
+		if rue.cle == "ville" then allumerFeux(lampeAllumee(t)) end
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -649,6 +691,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	if rue.cle == "montagne" then avancerTelecabines(t) end
 	for _, h in clients do
 		if h.patron == Players.LocalPlayer.UserId or (h.sol.Position - ici).Magnitude < VUE then animerClient(h, dt, t) end
 	end

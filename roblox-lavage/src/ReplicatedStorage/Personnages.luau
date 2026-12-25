@@ -23,8 +23,9 @@ local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
 		s.MeshType = Enum.MeshType[forme]
 		s.Parent = p
 	end
-	local lien = Instance.new("WeldConstraint")
+	local lien = Instance.new("Weld") -- place écrite en dur : une WeldConstraint gardait parfois un décalage après la copie
 	lien.Part0, lien.Part1 = corps, p
+	lien.C0 = CFrame.new(corps.Size * decalage)
 	lien.Parent = p
 	p.Parent = m
 	return p
@@ -33,19 +34,19 @@ end
 local function coiffer(m, a, cheveux, haut, enfant)
 	local v = Vector3.new
 	local style = a:NextInteger(1, 6)
-	coudre(m, "Head", v(1.12, 0.72, 1.12), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
+	coudre(m, "Head", v(1.2, 0.86, 1.2), v(0, 0.26, 0.1), cheveux, nil, "Sphere")
 	if style == 1 then -- cheveux longs
 		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
 	elseif style == 2 then -- chignon
 		coudre(m, "Head", v(0.5, 0.45, 0.5), v(0, 0.62, 0.36), cheveux, nil, "Sphere")
 	elseif style == 3 then -- casquette
-		coudre(m, "Head", v(1.16, 0.55, 1.16), v(0, 0.42, 0.02), haut, nil, "Sphere")
+		coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), haut, nil, "Sphere")
 		coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), haut)
 	elseif style == 4 and not enfant then -- chapeau de paille
 		coudre(m, "Head", v(1.9, 0.1, 1.9), v(0, 0.36, 0), rgb(226, 196, 134), nil, "Sphere")
-		coudre(m, "Head", v(1.05, 0.6, 1.05), v(0, 0.5, 0), rgb(226, 196, 134), nil, "Sphere")
+		coudre(m, "Head", v(1.24, 0.66, 1.24), v(0, 0.48, 0.07), rgb(226, 196, 134), nil, "Sphere")
 	elseif style == 5 then -- queue de cheval
-		coudre(m, "Head", v(0.34, 0.9, 0.34), v(0, 0.02, 0.72), cheveux, nil, "Sphere")
+		coudre(m, "Head", v(0.36, 0.95, 0.4), v(0, 0.06, 0.66), cheveux, nil, "Sphere")
 	end
 end
 

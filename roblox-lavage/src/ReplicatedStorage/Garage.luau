@@ -125,6 +125,12 @@ function G.construire(parent, a, niveau, photo)
 	expo.Name = "Expo"
 	for i, v in EXPO[niveau] do
 		local place = a * CFrame.new(v[3], v[4], v[5]) * CFrame.Angles(0, v[6], 0)
+		if v[4] >= HAUT and not v[7] then -- à l'étage : sur une estrade, sinon la dalle cache la voiture vue d'en bas
+			place *= CFrame.new(0, 1.6, if v[4] < HAUT + 5 then 1.2 else 0)
+			A.bloc(parent, Vector3.new(7, 1.6, 14), place * CFrame.new(0, -0.8, 0), NOIR, M.SmoothPlastic)
+			local bord = A.bloc(parent, Vector3.new(7.2, 0.2, 14.2), place * CFrame.new(0, -0.3, 0), neon, M.Neon)
+			bord.CastShadow, bord.CanCollide = false, false
+		end
 		if photo then
 			if A.estPret(v[1]) then A.vehicule(parent, v[1], v[2], place, true, true) end
 			continue

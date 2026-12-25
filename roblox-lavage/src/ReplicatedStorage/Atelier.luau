@@ -62,7 +62,7 @@ local function commun(a, b, options)
 end
 
 local ASPECT = {
-	peinture = { BLANC, Enum.Material.SmoothPlastic, 0.12 },
+	peinture = { BLANC, Enum.Material.SmoothPlastic, 0.06 },
 	verre = { Color3.fromRGB(14, 18, 22), Enum.Material.Glass, 0.3 },
 	phare = { Color3.fromRGB(92, 102, 114), Enum.Material.Glass, 0.35 },
 	jour = { Color3.fromRGB(255, 252, 240), Enum.Material.Neon, 0 },
@@ -243,7 +243,7 @@ local SOMBRE = Color3.fromRGB(24, 25, 28)
 -- Une boule allongée (rétroviseurs)
 local function galbe(parent, taille, cf, couleur)
 	local p = bloc(parent, taille, cf, couleur, Enum.Material.SmoothPlastic)
-	p.CanCollide, p.Reflectance = false, 0.14
+	p.CanCollide, p.Reflectance = false, 0.07
 	local m = Instance.new("SpecialMesh")
 	m.MeshType = Enum.MeshType.Sphere
 	m.Parent = p
@@ -398,7 +398,7 @@ function A.briller(peinture, couleur, propre, cire)
 	for _, p in peinture.Parent:GetChildren() do
 		if p.Name == "peinture" then
 			p.Color = couleur:Lerp(boue, 0.6 * (1 - propre))
-			p.Reflectance = propre * (0.19 + 0.03 * cire)
+			p.Reflectance = propre * (0.07 + 0.02 * cire) -- plus haut, le ciel délave la couleur (le rouge devient rose)
 		end
 	end
 end

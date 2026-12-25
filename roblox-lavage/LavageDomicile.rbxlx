@@ -62,7 +62,7 @@ local function commun(a, b, options)
 end
 
 local ASPECT = {
-	peinture = { BLANC, Enum.Material.SmoothPlastic, 0.12 },
+	peinture = { BLANC, Enum.Material.SmoothPlastic, 0.06 },
 	verre = { Color3.fromRGB(14, 18, 22), Enum.Material.Glass, 0.3 },
 	phare = { Color3.fromRGB(92, 102, 114), Enum.Material.Glass, 0.35 },
 	jour = { Color3.fromRGB(255, 252, 240), Enum.Material.Neon, 0 },
@@ -243,7 +243,7 @@ local SOMBRE = Color3.fromRGB(24, 25, 28)
 -- Une boule allongée (rétroviseurs)
 local function galbe(parent, taille, cf, couleur)
 	local p = bloc(parent, taille, cf, couleur, Enum.Material.SmoothPlastic)
-	p.CanCollide, p.Reflectance = false, 0.14
+	p.CanCollide, p.Reflectance = false, 0.07
 	local m = Instance.new("SpecialMesh")
 	m.MeshType = Enum.MeshType.Sphere
 	m.Parent = p
@@ -398,7 +398,7 @@ function A.briller(peinture, couleur, propre, cire)
 	for _, p in peinture.Parent:GetChildren() do
 		if p.Name == "peinture" then
 			p.Color = couleur:Lerp(boue, 0.6 * (1 - propre))
-			p.Reflectance = propre * (0.19 + 0.03 * cire)
+			p.Reflectance = propre * (0.07 + 0.02 * cire) -- plus haut, le ciel délave la couleur (le rouge devient rose)
 		end
 	end
 end
@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 28 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 29 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -3090,6 +3090,12 @@ function G.construire(parent, a, niveau, photo)
 	expo.Name = "Expo"
 	for i, v in EXPO[niveau] do
 		local place = a * CFrame.new(v[3], v[4], v[5]) * CFrame.Angles(0, v[6], 0)
+		if v[4] >= HAUT and not v[7] then -- à l'étage : sur une estrade, sinon la dalle cache la voiture vue d'en bas
+			place *= CFrame.new(0, 1.6, if v[4] < HAUT + 5 then 1.2 else 0)
+			A.bloc(parent, Vector3.new(7, 1.6, 14), place * CFrame.new(0, -0.8, 0), NOIR, M.SmoothPlastic)
+			local bord = A.bloc(parent, Vector3.new(7.2, 0.2, 14.2), place * CFrame.new(0, -0.3, 0), neon, M.Neon)
+			bord.CastShadow, bord.CanCollide = false, false
+		end
 		if photo then
 			if A.estPret(v[1]) then A.vehicule(parent, v[1], v[2], place, true, true) end
 			continue
@@ -4696,7 +4702,7 @@ L.MOTS = {
 	["Kit intérieur !"] = "Interior kit!", ["aspirateur, brosse et chiffon"] = "vacuum, brush and cloth", ["Tenez, voici les clés !"] = "Here, take the keys!",
 	["Village"] = "Village", ["Dubaï"] = "Dubai", ["Campagne"] = "Countryside", ["Grande ville"] = "Big city", ["Montagne"] = "Mountains",
 	-- le village
-	["BOULANGERIE"] = "BAKERY", ["CAFÉ DE LA PLACE"] = "SQUARE CAFÉ", ["ÉPICERIE"] = "GROCERY", ["FLEURISTE"] = "FLORIST", ["PIZZERIA"] = "PIZZERIA", ["LIBRAIRIE"] = "BOOKSTORE", ["COIFFEUR"] = "HAIR SALON", ["FROMAGERIE"] = "CHEESE SHOP", ["GLACIER"] = "ICE CREAM", ["OUVERT"] = "OPEN",
+	["BOULANGERIE"] = "BAKERY", ["CAFÉ DE LA PLACE"] = "SQUARE CAFÉ", ["ÉPICERIE"] = "GROCERY", ["FLEURISTE"] = "FLORIST", ["PIZZERIA"] = "PIZZERIA", ["LIBRAIRIE"] = "BOOKSTORE", ["COIFFEUR"] = "HAIR SALON", ["FROMAGERIE"] = "CHEESE SHOP", ["GLACIER"] = "ICE CREAM", ["PIZZA"] = "PIZZA", ["SUSHI"] = "SUSHI", ["BURGER"] = "BURGER", ["TACOS"] = "TACOS", ["DONUTS"] = "DONUTS", ["SNEAKERS"] = "SNEAKERS", ["GAMING"] = "GAMING", ["OUVERT"] = "OPEN",
 	["Un café, s'il vous plaît !"] = "A coffee, please!", ["Il fait bon aujourd'hui."] = "Lovely weather today.", ["Tu as vu cette voiture ?"] = "Did you see that car?", ["Ha ha ha !"] = "Ha ha ha!", ["Et toi, le travail ?"] = "So, how's work?", ["On prend un dessert ?"] = "Shall we get dessert?",
 	["Et voilà !"] = "Here you go!", ["Ça sera tout ?"] = "Will that be all?", ["J'arrive tout de suite !"] = "I'll be right there!", ["On est bien, ici."] = "It's nice here.", ["Regarde les pigeons !"] = "Look at the pigeons!", ["Mon petit-fils adore ce village."] = "My grandson loves this town.", ["Ah, le soleil..."] = "Ah, the sun...",
 	["Tu viens au marché ?"] = "Coming to the market?", ["Non, c'est pas vrai ?!"] = "No way, really?!", ["Ha ha, trop drôle !"] = "Ha ha, so funny!", ["On se retrouve à 18 h ?"] = "Meet at 6?", ["Le village est animé !"] = "The town is lively!",
@@ -5304,6 +5310,13 @@ return {
 		["COIFFEUR"] = { "PELUQUERÍA", "CABELEIREIRO", "FRISEUR", "PARRUCCHIERE" },
 		["FROMAGERIE"] = { "QUESERÍA", "QUEIJARIA", "KÄSELADEN", "FORMAGGERIA" },
 		["GLACIER"] = { "HELADERÍA", "SORVETERIA", "EISDIELE", "GELATERIA" },
+		["PIZZA"] = { "PIZZA", "PIZZA", "PIZZA", "PIZZA" },
+		["SUSHI"] = { "SUSHI", "SUSHI", "SUSHI", "SUSHI" },
+		["BURGER"] = { "BURGER", "BURGER", "BURGER", "BURGER" },
+		["TACOS"] = { "TACOS", "TACOS", "TACOS", "TACOS" },
+		["DONUTS"] = { "DONUTS", "DONUTS", "DONUTS", "DONUTS" },
+		["SNEAKERS"] = { "SNEAKERS", "SNEAKERS", "SNEAKERS", "SNEAKERS" },
+		["GAMING"] = { "GAMING", "GAMING", "GAMING", "GAMING" },
 		["OUVERT"] = { "ABIERTO", "ABERTO", "GEÖFFNET", "APERTO" },
 		["Un café, s'il vous plaît !"] = { "¡Un café, por favor!", "Um café, por favor!", "Einen Kaffee, bitte!", "Un caffè, per favore!" },
 		["Il fait bon aujourd'hui."] = { "Qué buen día hace.", "O tempo está gostoso hoje.", "Schönes Wetter heute.", "Si sta bene oggi." },
@@ -6318,6 +6331,22 @@ X.STYLE = {
 ---------------------------------------------------------------
 local MONDES = {}
 
+-- Une villa vue de loin : deux volumes décalés, étages vitrés, toits débordants, porte et piscine
+local function grandeVilla(parent, cf, k)
+	local mur = ({ BLANC, rgb(228, 206, 170), rgb(214, 190, 158) })[k % 3 + 1]
+	local s, etages = if k % 2 == 0 then 1 else -1, 2 + k % 3 // 2
+	local function q(l, h, prof, x, y, z, couleur, matiere) return loin(parent, Vector3.new(l, h, prof), cf * CFrame.new(x, y, z), couleur, matiere) end
+	q(26, etages * 9, 22, -s * 8, etages * 4.5, -11, mur, M.Plaster)
+	q(20, 9.4, 26, s * 14, 4.7, -9, mur:Lerp(BOIS, 0.35), M.Limestone)
+	q(29, 1, 25, -s * 8, etages * 9 + 0.4, -10.4, BLANC, M.Concrete)
+	q(22, 0.9, 28, s * 14, 9.7, -8.6, BLANC, M.Concrete)
+	for e = 0, etages - 1 do
+		q(20, 5.4, 0.6, -s * 8, e * 9 + 4.6, 0.1, VITRE, M.Glass)
+		if e > 0 then q(24, 1.8, 0.3, -s * 8, e * 9 + 1, 2, rgb(170, 206, 220), M.Glass) end
+	end
+	q(12, 6.6, 0.5, s * 15, 3.5, 4.1, rgb(112, 78, 52), M.WoodPlanks)
+	q(16, 0.5, 8, -s * 8, 0.24, 11, rgb(44, 178, 214), M.Glass)
+end
 MONDES.dubai = {
 	terre = rgb(226, 206, 166), matiere = M.Sand, trottoir = rgb(236, 226, 206), route = rgb(66, 66, 70),
 	place = function(parent, o, x, i, socle, scene)
@@ -6336,16 +6365,24 @@ MONDES.dubai = {
 			for k = -2, 2 do Q.palmier(parent, o * CFrame.new(x + (if z == 40 then ({ -68, -46, -23, 24, 58 })[k + 3] else k * 30 + 14), 0, if z == 40 then 36 else 81), 16 + (k + i) % 3 * 2, true) end
 		end
 		p(148, 0.3, 14, 0, 0.1, 86, rgb(118, 162, 76), M.Grass)
+		-- Derrière les villas : un parc, une allée et des palmiers au lieu du sable vide
+		p(150, 0.2, 18, 0, 0.06, -62, rgb(118, 162, 76), M.Grass)
+		p(150, 0.24, 5, 0, 0.08, -73.5, rgb(228, 216, 194), M.Limestone)
+		for k = -2, 2 do p(20, 1.8, 1.8, k * 30, 0.9, -69.6, rgb(66, 112, 52), M.LeafyGrass) end
+		for k = -1, 1 do Q.palmier(parent, o * CFrame.new(x + k * 50 + 12, 0, -61 - k % 2 * 4), 17 + (k + i) % 3 * 2, true) end
 		for k = -3, 3 do p(12, 1.8, 1.8, k * 20, 0.9, 82, rgb(66, 112, 52), M.LeafyGrass) end
 		for _, dx in { -55, 0, 55 } do lampe(parent, o * CFrame.new(x + dx, 0.3, 73.5) * DEMI_TOUR, rgb(134, 98, 62), true) end
 		scene(o * CFrame.new(x - 30, 0.3, 41), "causerie", { { -2, 0, -90, "debout" }, { 2, 0, 90, "debout" } }, { "Quelle vue !", "Tu as vu ce garage ?", "J'adore ce quartier." })
 	end,
 	horizon = function(m, o)
 		for k = 0, 15 do -- d'autres villas derrière, puis les tours
-			loin(m, Vector3.new(40, 20 + k % 3 * 8, 26), o * CFrame.new(-860 + k * 115, 10 + k % 3 * 4, -96 - k % 2 * 30), if k % 2 == 0 then BLANC else rgb(228, 206, 170), M.Plaster)
-			loin(m, Vector3.new(36, 6, 1), o * CFrame.new(-860 + k * 115, 14, -82.6 - k % 2 * 30), VITRE, M.Glass)
-			loin(m, Vector3.new(40, 24, 26), o * CFrame.new(-840 + k * 115, 12, 190 + k % 2 * 24), if k % 2 == 1 then BLANC else rgb(228, 206, 170), M.Plaster)
+			grandeVilla(m, o * CFrame.new(-860 + k * 115, 0, -112 - k % 2 * 22), k)
+			grandeVilla(m, o * CFrame.new(-840 + k * 115, 0, 190 + k % 2 * 24) * DEMI_TOUR, k + 1)
 		end
+		for k = 0, 22 do -- les palmiers entre les villas
+			Q.palmier(m, o * CFrame.new(-820 + k * 74, 0, if k % 3 == 2 then 172 else -88 - k % 2 * 8), 15 + k % 4 * 2, true)
+		end
+		for _, z in { -106, 192 } do loin(m, Vector3.new(1800, 0.3, 44), o * CFrame.new(0, -0.02, z), rgb(124, 164, 82), M.Grass) end
 		for k = 0, 33 do
 			local a = k * 2.399
 			local cote = if k % 4 == 0 then 1 else -1 -- la plupart derrière les clients
@@ -6438,17 +6475,30 @@ MONDES.campagne = {
 
 local ENSEIGNES = { rgb(206, 60, 52), rgb(44, 122, 190), rgb(238, 176, 48), rgb(54, 142, 92), rgb(132, 82, 170) }
 local BRIQUES = { rgb(150, 78, 62), rgb(196, 190, 182), rgb(110, 114, 124), rgb(178, 128, 96), rgb(222, 214, 200), rgb(124, 68, 58) }
-local function immeuble(parent, cf, l, n, k, socle)
+-- Des noms compris dans toutes les langues
+local MAGASINS = { "PIZZA", "SUSHI", "BURGER", "TACOS", "DONUTS", "SNEAKERS", "GAMING" }
+local function immeuble(parent, cf, l, n, k, socle, D)
 	local p = poseur(parent, cf)
 	local h, mur = 11 + n * 9, BRIQUES[k % #BRIQUES + 1]
 	p(l, h, 26, 0, h / 2, -13, mur, if k % 2 == 0 then M.Brick else M.Concrete)
 	A.silhouette(socle, cf, l, h, 26, mur)
 	p(l + 0.8, 1.4, 27, 0, h + 0.4, -13, mur:Lerp(NOIR, 0.35), M.Concrete)
 	-- Boutique au rez-de-chaussée
-	p(l - 3, 7, 0.4, 0, 4.2, 0.1, VITRE, M.Glass).Reflectance = 0.2
-	p(l - 1, 2, 1.2, 0, 9, 0.5, ENSEIGNES[k % #ENSEIGNES + 1], M.SmoothPlastic)
+	local teinte = ENSEIGNES[k % #ENSEIGNES + 1]
+	p(l - 1, 8, 0.4, 0, 4, 0, teinte:Lerp(NOIR, 0.55), M.SmoothPlastic)
+	local lueur = p(l * 0.58, 6.2, 0.1, -l * 0.16, 4.2, 0.22, rgb(255, 222, 164), M.Neon) -- l'intérieur éclairé
+	lueur.Transparency, lueur.CastShadow = 0.3, false
+	for m = -1, 1 do -- les produits en vitrine
+		local h = 1.6 + (m + k) % 3 * 0.7
+		p(l * 0.13, h, 0.3, -l * 0.16 + m * l * 0.18, 1.1 + h / 2, 0.36, ENSEIGNES[(k + m + 1) % #ENSEIGNES + 1]:Lerp(BLANC, 0.25), M.SmoothPlastic)
+	end
+	local vitre = p(l * 0.58, 6.2, 0.12, -l * 0.16, 4.2, 0.6, VITRE, M.Glass)
+	vitre.Transparency, vitre.Reflectance = 0.6, 0.12
+	D.ecriteau(p(l - 1, 2, 1.2, 0, 9, 0.5, teinte:Lerp(NOIR, 0.12), M.SmoothPlastic), Enum.NormalId.Back, MAGASINS[k % #MAGASINS + 1], BLANC)
 	p(l - 1, 0.25, 4, 0, 7.7, 2, ENSEIGNES[k % #ENSEIGNES + 1]:Lerp(BLANC, 0.3), M.Fabric, nil, CFrame.Angles(0.35, 0, 0))
-	p(4, 7.2, 0.5, l * 0.3, 3.6, 0.2, NOIR, M.Metal)
+	p(4.6, 7.4, 0.3, l * 0.3, 3.7, 0.25, teinte:Lerp(BLANC, 0.75), M.SmoothPlastic)
+	p(3.7, 6.7, 0.3, l * 0.3, 3.4, 0.35, VITRE, M.Glass).Reflectance = 0.2
+	p(0.2, 1.8, 0.3, l * 0.3 + 1.3, 3.6, 0.55, rgb(214, 216, 220), M.Metal)
 	for e = 1, n do
 		local y = 11 + (e - 1) * 9 + 4.6
 		if k % 3 == 0 then -- grandes baies
@@ -6465,15 +6515,20 @@ local function immeuble(parent, cf, l, n, k, socle)
 		p(l + 0.3, 0.5, 0.8, 0, y - 4.2, 0.2, mur:Lerp(BLANC, 0.35), M.Concrete)
 	end
 	if k % 3 == 0 then for f = -2, 2 do p(0.7, h - 11, 0.8, f * (l - 4) / 4, 11 + (h - 11) / 2, 0.25, mur, M.Concrete) end end
-	if k % 2 == 0 then colonne(parent, 7, 8, cf * CFrame.new(l * 0.2, h + 7, -14), rgb(140, 100, 70), M.WoodPlanks) end -- réservoir d'eau
+	if k % 2 == 0 then -- réservoir d'eau, posé sur son socle
+		p(5.6, 2.2, 5.6, l * 0.2, h + 2, -14, rgb(74, 78, 86), M.Metal)
+		colonne(parent, 7, 8, cf * CFrame.new(l * 0.2, h + 7, -14), rgb(140, 100, 70), M.WoodPlanks)
+		colonne(parent, 7.5, 0.6, cf * CFrame.new(l * 0.2, h + 11.2, -14), rgb(74, 78, 86), M.Metal)
+	end
 	p(5, 3, 4, -l * 0.25, h + 2.4, -12, rgb(176, 180, 186), M.Metal)
 end
 MONDES.ville = {
+	-- passage piéton au milieu de x + 34 : Vie.client y arrête les voitures au feu rouge
 	terre = rgb(146, 146, 148), matiere = M.Concrete, trottoir = rgb(188, 186, 182), route = rgb(52, 52, 56),
-	place = function(parent, o, x, i, socle, scene)
-		immeuble(parent, o * CFrame.new(x - 60, 0, 30), 27, 3 + i % 3, i * 2, socle)
-		immeuble(parent, o * CFrame.new(x - 33, 0, 30), 26, 5 - i % 3, i * 2 + 1, socle)
-		for k = 0, 4 do immeuble(parent, o * CFrame.new(x - 60 + k * 30, 0, 84) * DEMI_TOUR, 30, 3 + (i * 3 + k * 2) % 4, i * 5 + k, socle) end
+	place = function(parent, o, x, i, socle, scene, D)
+		immeuble(parent, o * CFrame.new(x - 60, 0, 30), 27, 3 + i % 3, i * 2, socle, D)
+		immeuble(parent, o * CFrame.new(x - 33, 0, 30), 26, 5 - i % 3, i * 2 + 1, socle, D)
+		for k = 0, 4 do immeuble(parent, o * CFrame.new(x - 60 + k * 30, 0, 84) * DEMI_TOUR, 30, 3 + (i * 3 + k * 2) % 4, i * 5 + k, socle, D) end
 		local p = poseur(parent, o * CFrame.new(x, 0, 0))
 		p(42, 0.24, 60, 39, 0.1, 4, rgb(120, 152, 80), M.Grass) -- le jardin du client, au milieu des immeubles
 		for _, dx in { -56, -24, 24, 56 } do
@@ -6485,7 +6540,11 @@ MONDES.ville = {
 		for _, z in { 43.4, 73 } do -- feux tricolores
 			colonne(parent, 0.4, 11, o * CFrame.new(x + 29.5, 5.5, z), NOIR, M.Metal)
 			p(1.3, 3.6, 1.2, 29.5, 11.4, z, NOIR, M.Metal)
-			for c = 0, 2 do p(0.8, 0.8, 0.3, 29.5, 12.5 - c * 1.1, z + (if z < 50 then 0.6 else -0.6), ({ rgb(120, 40, 36), rgb(120, 96, 36), rgb(70, 230, 120) })[c + 1], if c == 2 then M.Neon else M.SmoothPlastic) end
+			for c = 0, 2 do
+				local feu = p(0.8, 0.8, 0.3, 29.5, 12.5 - c * 1.1, z + (if z < 50 then 0.6 else -0.6), ({ rgb(120, 40, 36), rgb(120, 96, 36), rgb(70, 230, 120) })[c + 1], if c == 2 then M.Neon else M.SmoothPlastic)
+				feu:SetAttribute("lampe", c + 1) -- animé sur l'écran du joueur (Vie.client)
+				feu:AddTag("Feu")
+			end
 		end
 		-- Arrêt de bus, bouche d'incendie, poubelles
 		p(12, 0.3, 4, -46, 9, 42, rgb(60, 64, 72), M.Metal)
@@ -6550,9 +6609,17 @@ MONDES.montagne = {
 			p(150, 0.2, 0.2, 0, 44.4, 142 + z, NOIR, M.Metal)
 			for k = 0, 2 do
 				local dx = -60 + k * 50 + z * 3
-				p(0.2, 7, 0.2, dx, 41, 142 + z, NOIR, M.Metal)
-				p(5.4, 5, 4.4, dx, 36, 142 + z, ({ rgb(222, 60, 52), rgb(48, 130, 206), rgb(244, 184, 50) })[k + 1], M.Metal)
-				p(5.5, 2, 3.4, dx, 36.8, 142 + z, VITRE, M.Glass)
+				for _, morceau in {
+					p(0.2, 7, 0.2, dx, 41, 142 + z, NOIR, M.Metal),
+					p(5.4, 5, 4.4, dx, 36, 142 + z, ({ rgb(222, 60, 52), rgb(48, 130, 206), rgb(244, 184, 50) })[k + 1], M.Metal),
+					p(5.5, 2, 3.4, dx, 36.8, 142 + z, VITRE, M.Glass),
+				} do -- avance le long du câble, sur l'écran du joueur (Vie.client) : une boucle par terrain
+					morceau.CanCollide, morceau.CanQuery = false, false
+					morceau:SetAttribute("place", morceau.CFrame)
+					morceau:SetAttribute("milieu", x)
+					morceau:SetAttribute("sens", if z < 0 then 1 else -1)
+					morceau:AddTag("Telecabine")
+				end
 			end
 		end
 		scene(o * CFrame.new(x - 30, 0.3, 40.4), "causerie", { { -2, 0, -90, "debout" }, { 2, 0, 90, "debout" } }, { "Quelle vue !", "On est bien, ici.", "Bonjour, voisin !" })
@@ -7150,8 +7217,9 @@ local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
 		s.MeshType = Enum.MeshType[forme]
 		s.Parent = p
 	end
-	local lien = Instance.new("WeldConstraint")
+	local lien = Instance.new("Weld") -- place écrite en dur : une WeldConstraint gardait parfois un décalage après la copie
 	lien.Part0, lien.Part1 = corps, p
+	lien.C0 = CFrame.new(corps.Size * decalage)
 	lien.Parent = p
 	p.Parent = m
 	return p
@@ -7160,19 +7228,19 @@ end
 local function coiffer(m, a, cheveux, haut, enfant)
 	local v = Vector3.new
 	local style = a:NextInteger(1, 6)
-	coudre(m, "Head", v(1.12, 0.72, 1.12), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
+	coudre(m, "Head", v(1.2, 0.86, 1.2), v(0, 0.26, 0.1), cheveux, nil, "Sphere")
 	if style == 1 then -- cheveux longs
 		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
 	elseif style == 2 then -- chignon
 		coudre(m, "Head", v(0.5, 0.45, 0.5), v(0, 0.62, 0.36), cheveux, nil, "Sphere")
 	elseif style == 3 then -- casquette
-		coudre(m, "Head", v(1.16, 0.55, 1.16), v(0, 0.42, 0.02), haut, nil, "Sphere")
+		coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), haut, nil, "Sphere")
 		coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), haut)
 	elseif style == 4 and not enfant then -- chapeau de paille
 		coudre(m, "Head", v(1.9, 0.1, 1.9), v(0, 0.36, 0), rgb(226, 196, 134), nil, "Sphere")
-		coudre(m, "Head", v(1.05, 0.6, 1.05), v(0, 0.5, 0), rgb(226, 196, 134), nil, "Sphere")
+		coudre(m, "Head", v(1.24, 0.66, 1.24), v(0, 0.48, 0.07), rgb(226, 196, 134), nil, "Sphere")
 	elseif style == 5 then -- queue de cheval
-		coudre(m, "Head", v(0.34, 0.9, 0.34), v(0, 0.02, 0.72), cheveux, nil, "Sphere")
+		coudre(m, "Head", v(0.36, 0.95, 0.4), v(0, 0.06, 0.66), cheveux, nil, "Sphere")
 	end
 end
 
@@ -13527,6 +13595,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 local C = require(ReplicatedStorage:WaitForChild("Config"))
 local A = require(ReplicatedStorage:WaitForChild("Atelier"))
 local P = require(ReplicatedStorage:WaitForChild("Personnages"))
@@ -13546,7 +13615,7 @@ local MARCHE, REPOS, SALUT, RIRE, MONTRE, BRAVO, ASSIS = 507777826, 507766388, 5
 local RUES = {
 	{ z = 12000, trottoirs = { 41, 71 }, voies = { 50.5, 61.5 }, demi = 940, base = true },
 }
-for _, l in C.Lieux do table.insert(RUES, { z = l.z, trottoirs = l.trottoirs, voies = l.voies, demi = 660 }) end
+for _, l in C.Lieux do table.insert(RUES, { z = l.z, trottoirs = l.trottoirs, voies = l.voies, demi = 660, cle = l.cle }) end
 local function rueIci(z) -- la rue la plus proche
 	local choix = RUES[1]
 	for _, r in RUES do
@@ -13916,6 +13985,38 @@ local function fabriquerVoiture(k)
 	v.bruit = bruiter(v.parts[1], C.SonVoiture, 0.35, 75, true)
 	return v
 end
+-- Les feux de la grande ville : 13 s de vert, 2 s d'orange, 6 s de rouge
+local ALLUME = { rgb(255, 64, 52), rgb(255, 190, 60), rgb(70, 230, 120) }
+local ETEINT = { rgb(120, 40, 36), rgb(120, 96, 36), rgb(36, 84, 52) }
+local function lampeAllumee(t)
+	local u = t % 21
+	return if u < 13 then 3 elseif u < 15 then 2 else 1
+end
+local function allumerFeux(lampe)
+	for _, p in CollectionService:GetTagged("Feu") do
+		local c = p:GetAttribute("lampe")
+		local matiere = if c == lampe then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		if p.Material ~= matiere or p.Color ~= (if c == lampe then ALLUME else ETEINT)[c] then
+			p.Material, p.Color = matiere, (if c == lampe then ALLUME else ETEINT)[c]
+		end
+	end
+end
+-- Les télécabines glissent le long du câble, en boucle sur leur terrain (150 studs)
+local morceaux, cadres = {}, {}
+local function avancerTelecabines(t)
+	table.clear(morceaux)
+	table.clear(cadres)
+	for _, p in CollectionService:GetTagged("Telecabine") do
+		local place, milieu = p:GetAttribute("place"), p:GetAttribute("milieu")
+		if place and milieu then
+			local dx = place.Position.X - milieu
+			table.insert(morceaux, p)
+			table.insert(cadres, place + Vector3.new((dx + 75 + p:GetAttribute("sens") * t * 7) % 150 - 75 - dx, 0, 0))
+		end
+	end
+	if #morceaux > 0 then workspace:BulkMoveTo(morceaux, cadres, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
 local function avancerVoiture(v, dt, rue, ici)
 	v.bruit.PlaybackSpeed = 0.85 + v.vitesse * 0.008 -- le moteur monte avec la vitesse
 	local portee = 330
@@ -13937,6 +14038,14 @@ local function avancerVoiture(v, dt, rue, ici)
 	end
 	for _, autre in voitures do
 		if autre ~= v and autre.sens == v.sens then gene(autre.x - v.sens * autre.demi, z, 34) end
+	end
+	if rue.cle == "ville" then
+		local lampe = lampeAllumee(os.clock())
+		for i = 1, if lampe == 3 then 0 else C.NOMBRE_TERRAINS do -- le passage piéton de chaque terrain
+			local bord = (i - (C.NOMBRE_TERRAINS + 1) / 2) * 150 + 34 - v.sens * 3
+			-- Trop près pour s'arrêter sans piler : elle passe
+			if (bord - v.x) * v.sens - v.demi > (if lampe == 2 then 13 else 4) then gene(bord, z, 28) end
+		end
 	end
 	v.vitesse += math.clamp(but - v.vitesse, -34 * dt, 9 * dt)
 	v.x += v.sens * v.vitesse * dt
@@ -14142,6 +14251,7 @@ RunService.Heartbeat:Connect(function(dt)
 		relireLavages()
 		trierVitrines(ici)
 		trierClients()
+		if rue.cle == "ville" then allumerFeux(lampeAllumee(t)) end
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
 		if #passants < PASSANTS then
 			for _ = 1, 3 do
@@ -14172,6 +14282,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, h in passants do avancerPassant(h, dt, t, rue, ici) end
 	for _, v in voitures do avancerVoiture(v, dt, rue, ici) end
+	if rue.cle == "montagne" then avancerTelecabines(t) end
 	for _, h in clients do
 		if h.patron == Players.LocalPlayer.UserId or (h.sol.Position - ici).Magnitude < VUE then animerClient(h, dt, t) end
 	end
