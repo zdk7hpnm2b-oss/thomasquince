@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 29 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 30 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2968,6 +2968,7 @@ return F
      6) deux étages, et la voiture en or qui tourne sur le toit.
      Repère a = milieu de l'atelier, au sol, ouvert vers +Z. ]]
 local A = require(script.Parent:WaitForChild("Atelier"))
+local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local M = Enum.Material
 local rgb = Color3.fromRGB
 local NOIR, BLANC, ACIER, OR = rgb(26, 27, 31), Color3.new(1, 1, 1), rgb(150, 155, 164), rgb(226, 170, 48)
@@ -3091,8 +3092,9 @@ function G.construire(parent, a, niveau, photo)
 	for i, v in EXPO[niveau] do
 		local place = a * CFrame.new(v[3], v[4], v[5]) * CFrame.Angles(0, v[6], 0)
 		if v[4] >= HAUT and not v[7] then -- à l'étage : sur une estrade, sinon la dalle cache la voiture vue d'en bas
-			place *= CFrame.new(0, 1.6, if v[4] < HAUT + 5 then 1.2 else 0)
-			A.bloc(parent, Vector3.new(7, 1.6, 14), place * CFrame.new(0, -0.8, 0), NOIR, M.SmoothPlastic)
+			local haut = math.min(3, 8.1 - Formes[v[1]].H) -- le plus haut possible sous les lampes
+			place *= CFrame.new(0, haut, if v[4] < HAUT + 5 then 1.2 else 0)
+			A.bloc(parent, Vector3.new(7, haut, 14), place * CFrame.new(0, -haut / 2, 0), NOIR, M.SmoothPlastic)
 			local bord = A.bloc(parent, Vector3.new(7.2, 0.2, 14.2), place * CFrame.new(0, -0.3, 0), neon, M.Neon)
 			bord.CastShadow, bord.CanCollide = false, false
 		end
@@ -7228,7 +7230,7 @@ end
 local function coiffer(m, a, cheveux, haut, enfant)
 	local v = Vector3.new
 	local style = a:NextInteger(1, 6)
-	coudre(m, "Head", v(1.2, 0.86, 1.2), v(0, 0.26, 0.1), cheveux, nil, "Sphere")
+	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
 	if style == 1 then -- cheveux longs
 		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
 	elseif style == 2 then -- chignon
@@ -7270,6 +7272,7 @@ function P.creer(graine, riche, enfant)
 		local corps = m:FindFirstChild(nom)
 		if corps then corps.Color = couleur end
 	end
+	if enfant then m:ScaleTo(0.66) end -- avant de coudre : ScaleTo réduit la pièce ET sa forme, la coiffure rentrait dans la tête
 	coiffer(m, a, cheveux, haut, enfant)
 	if riche then
 		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))
@@ -7288,7 +7291,6 @@ function P.creer(graine, riche, enfant)
 			coudre(m, "UpperTorso", Vector3.new(0.7, 1, 0.08), Vector3.new(0, -0.1, -0.53), rgb(244, 240, 228))
 		end
 	end
-	if enfant then m:ScaleTo(0.66) end
 	-- Hauteur du bassin au-dessus du sol
 	local pied = m:FindFirstChild("LeftFoot")
 	local hauteur = if pied then racine.Position.Y - pied.Position.Y + pied.Size.Y / 2 else 0

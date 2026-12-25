@@ -3,6 +3,7 @@
      6) deux étages, et la voiture en or qui tourne sur le toit.
      Repère a = milieu de l'atelier, au sol, ouvert vers +Z. ]]
 local A = require(script.Parent:WaitForChild("Atelier"))
+local Formes = require(script.Parent:WaitForChild("Carrosseries"))
 local M = Enum.Material
 local rgb = Color3.fromRGB
 local NOIR, BLANC, ACIER, OR = rgb(26, 27, 31), Color3.new(1, 1, 1), rgb(150, 155, 164), rgb(226, 170, 48)
@@ -126,8 +127,9 @@ function G.construire(parent, a, niveau, photo)
 	for i, v in EXPO[niveau] do
 		local place = a * CFrame.new(v[3], v[4], v[5]) * CFrame.Angles(0, v[6], 0)
 		if v[4] >= HAUT and not v[7] then -- à l'étage : sur une estrade, sinon la dalle cache la voiture vue d'en bas
-			place *= CFrame.new(0, 1.6, if v[4] < HAUT + 5 then 1.2 else 0)
-			A.bloc(parent, Vector3.new(7, 1.6, 14), place * CFrame.new(0, -0.8, 0), NOIR, M.SmoothPlastic)
+			local haut = math.min(3, 8.1 - Formes[v[1]].H) -- le plus haut possible sous les lampes
+			place *= CFrame.new(0, haut, if v[4] < HAUT + 5 then 1.2 else 0)
+			A.bloc(parent, Vector3.new(7, haut, 14), place * CFrame.new(0, -haut / 2, 0), NOIR, M.SmoothPlastic)
 			local bord = A.bloc(parent, Vector3.new(7.2, 0.2, 14.2), place * CFrame.new(0, -0.3, 0), neon, M.Neon)
 			bord.CastShadow, bord.CanCollide = false, false
 		end

@@ -34,7 +34,7 @@ end
 local function coiffer(m, a, cheveux, haut, enfant)
 	local v = Vector3.new
 	local style = a:NextInteger(1, 6)
-	coudre(m, "Head", v(1.2, 0.86, 1.2), v(0, 0.26, 0.1), cheveux, nil, "Sphere")
+	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
 	if style == 1 then -- cheveux longs
 		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
 	elseif style == 2 then -- chignon
@@ -76,6 +76,7 @@ function P.creer(graine, riche, enfant)
 		local corps = m:FindFirstChild(nom)
 		if corps then corps.Color = couleur end
 	end
+	if enfant then m:ScaleTo(0.66) end -- avant de coudre : ScaleTo réduit la pièce ET sa forme, la coiffure rentrait dans la tête
 	coiffer(m, a, cheveux, haut, enfant)
 	if riche then
 		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))
@@ -94,7 +95,6 @@ function P.creer(graine, riche, enfant)
 			coudre(m, "UpperTorso", Vector3.new(0.7, 1, 0.08), Vector3.new(0, -0.1, -0.53), rgb(244, 240, 228))
 		end
 	end
-	if enfant then m:ScaleTo(0.66) end
 	-- Hauteur du bassin au-dessus du sol
 	local pied = m:FindFirstChild("LeftFoot")
 	local hauteur = if pied then racine.Position.Y - pied.Position.Y + pied.Size.Y / 2 else 0
