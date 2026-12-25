@@ -334,6 +334,17 @@ mall-drift/
 - **Groupe Roblox** : crée-le, mets son numéro dans `Config.Cadeaux.GroupeId` (bonus de 500 💰 pour le rejoindre).
 - **Pubs Roblox** : quand le jeu est stable, un petit budget en pub « Sponsor » sur le jour de la mise à jour.
 
+## 🎁 Repris de Car Wash (pour gagner des joueurs)
+
+- **🎟️ Codes cadeaux** : carte « Codes » dans le menu. Liste dans `Config.Codes` (KartConfig) :
+  DRIFT (200 💰), GOLDEN (300 💰 + 1 tour), DUBAI (500 💰), NOEL (1 000 💰 + 2 tours, jusqu'au 6 janvier 2027).
+  Un code par joueur, une seule fois. Donne-les dans tes TikToks et la description du jeu.
+- **👥 Bonus des amis** : +10 % de pièces par ami présent dans le serveur, 4 au plus (+40 %).
+  Réglages : `BonusAmisPourcent` et `AmisMax` dans `Config.Cadeaux`. Le bonus unique de 150 💰 reste.
+- **🏅 Badges Roblox** : Bienvenue, Premier drift, Niveau 5 / 10 / 20, Avec un ami, Code.
+  Crée-les sur create.roblox.com → ton expérience → Engagement → Badges, puis colle leurs numéros
+  dans `Config.Badges`. Tant qu'un numéro vaut 0, ce badge n'est pas donné.
+
 ## 🖼️ Icônes du menu
 
 58 icônes du **Free Icon Pack v3.1** de @gvesster (dossier `icones/`, aperçu : `icones/apercu_icones.png`).

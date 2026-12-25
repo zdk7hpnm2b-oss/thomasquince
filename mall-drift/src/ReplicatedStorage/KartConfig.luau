@@ -517,9 +517,36 @@ Config.Cadeaux = {
 	ProduitJackpot = 0,
 	PrixJackpot = "R$ 49",
 	BonusAmi = 150, -- 💰 pour toi ET ton ami quand vous jouez ensemble (1 fois par serveur)
+	-- 👥 BONUS DES AMIS (comme dans Car Wash) : +10 % de pièces par ami présent dans le serveur,
+	-- 4 amis au plus (+40 %). Ça donne envie d'inviter ses amis, donc plus de joueurs.
+	BonusAmisPourcent = 10,
+	AmisMax = 4,
 	GroupeId = 0, -- numéro de ton groupe Roblox (0 = pas de bonus de groupe)
 	BonusGroupe = 500, -- 💰 une seule fois pour avoir rejoint le groupe
 }
+-- 🎟️ CODES CADEAUX (comme dans Car Wash) : à donner dans tes TikToks, ta description, ton groupe…
+-- À écrire en MAJUSCULES. Pieces = 💰, Tours = tours de roue 🎡, Fin = dernier jour (facultatif, "AAAA-MM-JJ").
+-- Chaque joueur utilise un code une seule fois. Pour en ajouter un : copie une ligne, puis publie le jeu.
+Config.Codes = {
+	DRIFT = { Pieces = 200 },
+	GOLDEN = { Pieces = 300, Tours = 1 },
+	DUBAI = { Pieces = 500 },
+	NOEL = { Pieces = 1000, Tours = 2, Fin = "2027-01-06" },
+}
+
+-- 🏅 BADGES ROBLOX (comme dans Car Wash) : crée-les sur create.roblox.com > ton expérience >
+-- Engagement > Badges, puis colle leur numéro ici. 0 = badge pas encore créé (rien ne se passe).
+-- Les badges s'affichent sur la page du jeu et sur le profil des joueurs : c'est de la pub gratuite.
+Config.Badges = {
+	Bienvenue = 0, -- 1re visite
+	PremierDrift = 0, -- 1er drift réussi
+	Niveau5 = 0,
+	Niveau10 = 0,
+	Niveau20 = 0,
+	AvecUnAmi = 0, -- jouer dans le même serveur qu'un ami
+	Code = 0, -- utiliser un code cadeau
+}
+
 function Config.TexteCadeau(c): string
 	local morceaux = {}
 	if c.Pieces then

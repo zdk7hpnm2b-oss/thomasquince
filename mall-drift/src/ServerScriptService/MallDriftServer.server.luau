@@ -2729,6 +2729,45 @@ end
 local function multiplicateurPieces(profil: Profil): number
 	return if profil.Possessions.Produits.PassVIP then 2 else 1
 end
+-- 👥 Amis présents dans le serveur : +10 % de pièces chacun (attribut « AmisIci », compté plus bas)
+local function multiplicateurAmis(joueur: Player): number
+	local C = Config.Cadeaux or {}
+	local n = math.min(tonumber(joueur:GetAttribute("AmisIci")) or 0, C.AmisMax or 4)
+	return 1 + n * (C.BonusAmisPourcent or 10) / 100
+end
+
+-- 🏅 Badges Roblox (Config.Badges : 0 = pas encore créé)
+local BadgeService = game:GetService("BadgeService")
+local badgesDonnes: { [string]: boolean } = {}
+local function donnerBadge(joueur: Player, nom: string)
+	local id = (Config.Badges or {})[nom]
+	local cle = joueur.UserId .. "_" .. nom
+	if type(id) ~= "number" or id <= 0 or badgesDonnes[cle] then
+		return
+	end
+	badgesDonnes[cle] = true
+	task.spawn(function()
+		local ok, deja = pcall(function()
+			return BadgeService:UserHasBadgeAsync(joueur.UserId, id)
+		end)
+		if ok and not deja then
+			local reussi, e = pcall(function()
+				return BadgeService:AwardBadge(joueur.UserId, id)
+			end)
+			if not reussi then
+				badgesDonnes[cle] = nil
+				warn("[Badges] " .. nom .. " : " .. tostring(e))
+			end
+		end
+	end)
+end
+local function badgesNiveau(joueur: Player, niveau: number)
+	for _, n in ipairs({ 5, 10, 20 }) do
+		if niveau >= n then
+			donnerBadge(joueur, "Niveau" .. n)
+		end
+	end
+end
 
 local function versionPublique(profil: Profil)
 	local niveau, xpDansNiveau, xpRequis = Config.NiveauDepuisXP(profil.XP)
@@ -3365,7 +3404,10 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 
 	local niveauAvant = niveauDe(profil)
 	profil.XP += math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParXP) or 1))
-	local gainDrift = math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil)
+	local gainDrift = math.floor(math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil) * multiplicateurAmis(joueur))
+	if points > 0 then
+		donnerBadge(joueur, "PremierDrift")
+	end
 	profil.Pieces += gainDrift
 	stat("source", joueur, gainDrift, profil.Pieces, "Gameplay", "Drift")
 	if points > profil.Record then
@@ -3373,6 +3415,9 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 	end
 	local niveauApres = niveauDe(profil)
 	majClassement(joueur, profil)
+	if niveauApres > niveauAvant then
+		badgesNiveau(joueur, niveauApres)
+	end
 	ProfilMisAJour:FireClient(joueur, versionPublique(profil), niveauApres > niveauAvant and niveauApres or nil)
 end)
 
@@ -3383,11 +3428,14 @@ AjouterXP.Event:Connect(function(joueur: Player, quantite: number)
 	end
 	local niveauAvant = niveauDe(profil)
 	profil.XP += math.max(0, math.floor(quantite))
-	local gainXP = math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil)
+	local gainXP = math.floor(math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil) * multiplicateurAmis(joueur))
 	profil.Pieces += gainXP
 	stat("source", joueur, gainXP, profil.Pieces, "Gameplay", "Modes")
 	local niveauApres = niveauDe(profil)
 	majClassement(joueur, profil)
+	if niveauApres > niveauAvant then
+		badgesNiveau(joueur, niveauApres)
+	end
 	ProfilMisAJour:FireClient(joueur, versionPublique(profil), niveauApres > niveauAvant and niveauApres or nil)
 end)
 
@@ -3863,6 +3911,26 @@ do
 				profil.JourSeriePris = jourActuel()
 				donner(joueur, profil, c)
 			end
+		elseif action == "code" and type(indice) == "string" then
+			-- 🎟️ CODE CADEAU : une seule fois par joueur
+			local mot = string.upper((indice:gsub("%s", ""))):sub(1, 30)
+			local code = (Config.Codes or {})[mot]
+			local reponse
+			if not code then
+				reponse = "❌ Ce code n'existe pas"
+			elseif code.Fin and os.date("!%Y-%m-%d") > code.Fin then
+				reponse = "⏳ Ce code a expiré"
+			elseif profil.Possessions.Produits["code_" .. mot] then
+				reponse = "✔ Tu as déjà utilisé ce code"
+			else
+				profil.Possessions.Produits["code_" .. mot] = true
+				donner(joueur, profil, { Pieces = code.Pieces, Tours = code.Tours })
+				donnerBadge(joueur, "Code")
+				reponse = "🎁 " .. Config.TexteCadeau(code) .. " !"
+			end
+			local e = etat(joueur, profil)
+			e.reponseCode = reponse
+			return e
 		elseif action == "groupe" and (C.GroupeId or 0) ~= 0 and not profil.Possessions.Produits.BonusGroupe then
 			local ok, membre = pcall(function()
 				return joueur:IsInGroup(C.GroupeId)
@@ -3875,9 +3943,32 @@ do
 		return etat(joueur, profil)
 	end
 
+	-- 👥 Amis présents : chaque joueur compte ses amis dans le serveur (attribut « AmisIci »)
+	local sontAmis: { [string]: boolean } = {}
+	local function clePaire(a: Player, b: Player): string
+		return if a.UserId < b.UserId then (a.UserId .. "_" .. b.UserId) else (b.UserId .. "_" .. a.UserId)
+	end
+	local function recompterAmis(joueur: Player)
+		local n = 0
+		for _, autre in ipairs(Players:GetPlayers()) do
+			if autre ~= joueur and sontAmis[clePaire(joueur, autre)] then
+				n += 1
+			end
+		end
+		local avant = tonumber(joueur:GetAttribute("AmisIci")) or 0
+		joueur:SetAttribute("AmisIci", n)
+		if n > avant then
+			donnerBadge(joueur, "AvecUnAmi")
+			local pct = math.min(n, C.AmisMax or 4) * (C.BonusAmisPourcent or 10)
+			Alerte:FireClient(joueur, { etat = "message", texte = ("👥 %d ami%s ici : +%d %% de pièces !"):format(n, if n > 1 then "s" else "", pct) })
+		end
+	end
+
 	-- Jouer avec un ami = bonus pour les deux
 	local function arrivee(joueur: Player)
 		debutSession[joueur] = os.clock()
+		joueur:SetAttribute("AmisIci", 0)
+		task.delay(3, donnerBadge, joueur, "Bienvenue")
 		task.delay(8, function()
 			for _, autre in ipairs(Players:GetPlayers()) do
 				if autre ~= joueur and joueur.Parent then
@@ -3885,6 +3976,11 @@ do
 					local ok, amis = pcall(function()
 						return joueur:IsFriendsWith(autre.UserId)
 					end)
+					if ok and amis and not sontAmis[cle] then
+						sontAmis[cle] = true
+						recompterAmis(joueur)
+						recompterAmis(autre)
+					end
 					if ok and amis and not amisDejaRecompenses[cle] then
 						amisDejaRecompenses[cle] = true
 						for _, j in ipairs({ joueur, autre }) do
@@ -3906,6 +4002,12 @@ do
 	Players.PlayerRemoving:Connect(function(j)
 		debutSession[j] = nil
 		cadeauxPris[j] = nil
+		for _, autre in ipairs(Players:GetPlayers()) do
+			if autre ~= j and sontAmis[clePaire(j, autre)] then
+				sontAmis[clePaire(j, autre)] = nil
+				task.defer(recompterAmis, autre)
+			end
+		end
 	end)
 end
 

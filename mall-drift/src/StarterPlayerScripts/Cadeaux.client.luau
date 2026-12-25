@@ -153,12 +153,23 @@ end
 local carteCadeau, sousCadeau, pastilleCadeau = carte(1, "🎁", "Cadeau gratuit", Color3.fromRGB(170, 70, 255))
 local carteSerie, sousSerie, pastilleSerie = carte(2, "📅", "Série du jour", Color3.fromRGB(0, 200, 170))
 local carteAmis, sousAmis = carte(3, "👥", "Inviter des amis", Color3.fromRGB(50, 140, 255))
-sousAmis.Text = ("+%d pièces chacun"):format(Config.Cadeaux.BonusAmi or 150)
+-- 👥 +10 % de pièces par ami présent (comme dans Car Wash)
+local function majAmis()
+	local n = tonumber(joueur:GetAttribute("AmisIci")) or 0
+	local pct = Config.Cadeaux.BonusAmisPourcent or 10
+	sousAmis.Text = if n > 0
+		then ("%d ami%s ici : +%d %% 💰"):format(n, if n > 1 then "s" else "", math.min(n, Config.Cadeaux.AmisMax or 4) * pct)
+		else ("+%d %% de pièces par ami"):format(pct)
+end
+majAmis()
+joueur:GetAttributeChangedSignal("AmisIci"):Connect(majAmis)
 local carteNotif, sousNotif = carte(4, "🔔", "M'avertir", Color3.fromRGB(255, 190, 0))
 sousNotif.Text = "Ne rate aucune mise à jour"
 local carteGroupe, sousGroupe, pastilleGroupe = carte(5, "👪", "Rejoins le groupe", Color3.fromRGB(40, 210, 100))
 sousGroupe.Text = ("+%d 💰 une seule fois"):format(Config.Cadeaux.BonusGroupe or 500)
 carteGroupe.Visible = false
+local carteCodes, sousCodes = carte(6, "🎟️", "Codes", Color3.fromRGB(255, 120, 40))
+sousCodes.Text = "Entre un code cadeau"
 
 ---------------------------------------------------------------------
 -- Le panneau qui détaille les cadeaux
@@ -454,6 +465,103 @@ carteNotif.Activated:Connect(function()
 	end)
 	sousNotif.Text = if ok then "✔ Merci ! Tu seras averti" else "Pas disponible ici"
 end)
+---------------------------------------------------------------------
+-- 🎟️ CODES CADEAUX : une petite fenêtre avec une zone de texte
+---------------------------------------------------------------------
+local fenetreCode = Instance.new("Frame")
+fenetreCode.Name = "FenetreCode"
+fenetreCode.AnchorPoint = Vector2.new(0.5, 0.5)
+fenetreCode.Size = UDim2.fromOffset(340, 190)
+fenetreCode.Position = UDim2.fromScale(0.5, 0.5)
+fenetreCode.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+fenetreCode.Visible = false
+fenetreCode.ZIndex = 60
+fenetreCode.Parent = menu
+coins(fenetreCode, 10)
+local bordCode = Instance.new("UIStroke")
+bordCode.Color = Color3.fromRGB(255, 120, 40)
+bordCode.Thickness = 2
+bordCode.Parent = fenetreCode
+local titreCode = texte(fenetreCode, UDim2.new(1, -60, 0, 32), UDim2.fromOffset(16, 12), Color3.new(1, 1, 1))
+titreCode.FontFace = POLICE
+titreCode.Text = "🎟️ CODE CADEAU"
+titreCode.ZIndex = 61
+local fermerCode = Instance.new("TextButton")
+fermerCode.Size = UDim2.fromOffset(36, 36)
+fermerCode.Position = UDim2.new(1, -46, 0, 10)
+fermerCode.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+fermerCode.TextColor3 = Color3.new(1, 1, 1)
+fermerCode.Font = Enum.Font.FredokaOne
+fermerCode.TextSize = 20
+fermerCode.Text = "X"
+fermerCode.ZIndex = 61
+fermerCode.Parent = fenetreCode
+coins(fermerCode, 6)
+local zoneCode = Instance.new("TextBox")
+zoneCode.Size = UDim2.new(1, -32, 0, 44)
+zoneCode.Position = UDim2.fromOffset(16, 54)
+zoneCode.BackgroundColor3 = Color3.fromRGB(35, 35, 44)
+zoneCode.TextColor3 = Color3.new(1, 1, 1)
+zoneCode.PlaceholderText = "Ton code ici"
+zoneCode.PlaceholderColor3 = Color3.fromRGB(140, 140, 150)
+zoneCode.Font = Enum.Font.FredokaOne
+zoneCode.TextSize = 22
+zoneCode.Text = ""
+zoneCode.ClearTextOnFocus = false
+zoneCode.ZIndex = 61
+zoneCode.Parent = fenetreCode
+coins(zoneCode, 6)
+local valider = Instance.new("TextButton")
+valider.Size = UDim2.new(0, 110, 0, 40)
+valider.Position = UDim2.new(1, -126, 0, 108)
+valider.BackgroundColor3 = VERT
+valider.TextColor3 = Color3.new(1, 1, 1)
+valider.Font = Enum.Font.FredokaOne
+valider.TextSize = 20
+valider.Text = "OK"
+valider.ZIndex = 61
+valider.Parent = fenetreCode
+coins(valider, 6)
+local reponseCode = texte(fenetreCode, UDim2.new(1, -160, 0, 40), UDim2.fromOffset(16, 108), Color3.fromRGB(220, 220, 230), Enum.Font.GothamMedium)
+reponseCode.TextWrapped = true
+reponseCode.Text = ""
+reponseCode.ZIndex = 61
+local enCours = false
+local function envoyerCode()
+	if enCours or zoneCode.Text == "" then
+		return
+	end
+	enCours = true
+	reponseCode.Text = "…"
+	local ok, r = pcall(function()
+		return Cadeaux:InvokeServer("code", zoneCode.Text)
+	end)
+	if ok and r then
+		etat = r
+		reponseCode.Text = r.reponseCode or ""
+		if r.reponseCode and string.sub(r.reponseCode, 1, 4) == "🎁" then
+			zoneCode.Text = ""
+		end
+	else
+		reponseCode.Text = "Réessaie dans un instant"
+	end
+	task.wait(0.4)
+	enCours = false
+end
+valider.Activated:Connect(envoyerCode)
+zoneCode.FocusLost:Connect(function(entree)
+	if entree then
+		envoyerCode()
+	end
+end)
+fermerCode.Activated:Connect(function()
+	fenetreCode.Visible = false
+end)
+carteCodes.Activated:Connect(function()
+	reponseCode.Text = ""
+	fenetreCode.Visible = true
+end)
+
 carteGroupe.Activated:Connect(function()
 	if (Config.Cadeaux.GroupeId or 0) ~= 0 then
 		pcall(function()

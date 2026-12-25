@@ -1845,9 +1845,36 @@ Config.Cadeaux = {
 	ProduitJackpot = 0,
 	PrixJackpot = "R$ 49",
 	BonusAmi = 150, -- 💰 pour toi ET ton ami quand vous jouez ensemble (1 fois par serveur)
+	-- 👥 BONUS DES AMIS (comme dans Car Wash) : +10 % de pièces par ami présent dans le serveur,
+	-- 4 amis au plus (+40 %). Ça donne envie d'inviter ses amis, donc plus de joueurs.
+	BonusAmisPourcent = 10,
+	AmisMax = 4,
 	GroupeId = 0, -- numéro de ton groupe Roblox (0 = pas de bonus de groupe)
 	BonusGroupe = 500, -- 💰 une seule fois pour avoir rejoint le groupe
 }
+-- 🎟️ CODES CADEAUX (comme dans Car Wash) : à donner dans tes TikToks, ta description, ton groupe…
+-- À écrire en MAJUSCULES. Pieces = 💰, Tours = tours de roue 🎡, Fin = dernier jour (facultatif, "AAAA-MM-JJ").
+-- Chaque joueur utilise un code une seule fois. Pour en ajouter un : copie une ligne, puis publie le jeu.
+Config.Codes = {
+	DRIFT = { Pieces = 200 },
+	GOLDEN = { Pieces = 300, Tours = 1 },
+	DUBAI = { Pieces = 500 },
+	NOEL = { Pieces = 1000, Tours = 2, Fin = "2027-01-06" },
+}
+
+-- 🏅 BADGES ROBLOX (comme dans Car Wash) : crée-les sur create.roblox.com > ton expérience >
+-- Engagement > Badges, puis colle leur numéro ici. 0 = badge pas encore créé (rien ne se passe).
+-- Les badges s'affichent sur la page du jeu et sur le profil des joueurs : c'est de la pub gratuite.
+Config.Badges = {
+	Bienvenue = 0, -- 1re visite
+	PremierDrift = 0, -- 1er drift réussi
+	Niveau5 = 0,
+	Niveau10 = 0,
+	Niveau20 = 0,
+	AvecUnAmi = 0, -- jouer dans le même serveur qu'un ami
+	Code = 0, -- utiliser un code cadeau
+}
+
 function Config.TexteCadeau(c): string
 	local morceaux = {}
 	if c.Pieces then
@@ -2506,6 +2533,17 @@ local D: { { string } } = {
 	{ "Série du jour", "Daily streak", "Racha diaria" },
 	{ "Inviter des amis", "Invite friends", "Invitar amigos" },
 	{ "+%d pièces chacun", "+%d coins each", "+%d monedas cada uno" },
+	{ "+%d % de pièces par ami", "+%d% coins per friend", "+%d % de monedas por amigo" },
+	{ "%d ami%s ici : +%d % 💰", "%d friend%s here: +%d% 💰", "%d amigo%s aquí: +%d % 💰" },
+	{ "👥 %d ami%s ici : +%d % de pièces !", "👥 %d friend%s here: +%d% coins!", "👥 ¡%d amigo%s aquí: +%d % de monedas!" },
+	{ "Codes", "Codes", "Códigos" },
+	{ "Entre un code cadeau", "Enter a gift code", "Introduce un código" },
+	{ "🎟️ CODE CADEAU", "🎟️ GIFT CODE", "🎟️ CÓDIGO DE REGALO" },
+	{ "Ton code ici", "Your code here", "Tu código aquí" },
+	{ "❌ Ce code n'existe pas", "❌ This code doesn't exist", "❌ Este código no existe" },
+	{ "⏳ Ce code a expiré", "⏳ This code has expired", "⏳ Este código ha caducado" },
+	{ "✔ Tu as déjà utilisé ce code", "✔ You already used this code", "✔ Ya usaste este código" },
+	{ "Réessaie dans un instant", "Try again in a moment", "Inténtalo de nuevo en un momento" },
 	{ "M'avertir", "Notify me", "Avisarme" },
 	{ "Ne rate aucune mise à jour", "Never miss an update", "No te pierdas ninguna novedad" },
 	{ "Rejoins le groupe", "Join the group", "Únete al grupo" },
@@ -7245,6 +7283,45 @@ end
 local function multiplicateurPieces(profil: Profil): number
 	return if profil.Possessions.Produits.PassVIP then 2 else 1
 end
+-- 👥 Amis présents dans le serveur : +10 % de pièces chacun (attribut « AmisIci », compté plus bas)
+local function multiplicateurAmis(joueur: Player): number
+	local C = Config.Cadeaux or {}
+	local n = math.min(tonumber(joueur:GetAttribute("AmisIci")) or 0, C.AmisMax or 4)
+	return 1 + n * (C.BonusAmisPourcent or 10) / 100
+end
+
+-- 🏅 Badges Roblox (Config.Badges : 0 = pas encore créé)
+local BadgeService = game:GetService("BadgeService")
+local badgesDonnes: { [string]: boolean } = {}
+local function donnerBadge(joueur: Player, nom: string)
+	local id = (Config.Badges or {})[nom]
+	local cle = joueur.UserId .. "_" .. nom
+	if type(id) ~= "number" or id <= 0 or badgesDonnes[cle] then
+		return
+	end
+	badgesDonnes[cle] = true
+	task.spawn(function()
+		local ok, deja = pcall(function()
+			return BadgeService:UserHasBadgeAsync(joueur.UserId, id)
+		end)
+		if ok and not deja then
+			local reussi, e = pcall(function()
+				return BadgeService:AwardBadge(joueur.UserId, id)
+			end)
+			if not reussi then
+				badgesDonnes[cle] = nil
+				warn("[Badges] " .. nom .. " : " .. tostring(e))
+			end
+		end
+	end)
+end
+local function badgesNiveau(joueur: Player, niveau: number)
+	for _, n in ipairs({ 5, 10, 20 }) do
+		if niveau >= n then
+			donnerBadge(joueur, "Niveau" .. n)
+		end
+	end
+end
 
 local function versionPublique(profil: Profil)
 	local niveau, xpDansNiveau, xpRequis = Config.NiveauDepuisXP(profil.XP)
@@ -7881,7 +7958,10 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 
 	local niveauAvant = niveauDe(profil)
 	profil.XP += math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParXP) or 1))
-	local gainDrift = math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil)
+	local gainDrift = math.floor(math.floor(points / ((Config.Monnaie and Config.Monnaie.PointsParPiece) or 20)) * multiplicateurPieces(profil) * multiplicateurAmis(joueur))
+	if points > 0 then
+		donnerBadge(joueur, "PremierDrift")
+	end
 	profil.Pieces += gainDrift
 	stat("source", joueur, gainDrift, profil.Pieces, "Gameplay", "Drift")
 	if points > profil.Record then
@@ -7889,6 +7969,9 @@ DriftTermine.OnServerEvent:Connect(function(joueur: Player, points: any)
 	end
 	local niveauApres = niveauDe(profil)
 	majClassement(joueur, profil)
+	if niveauApres > niveauAvant then
+		badgesNiveau(joueur, niveauApres)
+	end
 	ProfilMisAJour:FireClient(joueur, versionPublique(profil), niveauApres > niveauAvant and niveauApres or nil)
 end)
 
@@ -7899,11 +7982,14 @@ AjouterXP.Event:Connect(function(joueur: Player, quantite: number)
 	end
 	local niveauAvant = niveauDe(profil)
 	profil.XP += math.max(0, math.floor(quantite))
-	local gainXP = math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil)
+	local gainXP = math.floor(math.floor(math.max(0, quantite) / ((Config.Monnaie and Config.Monnaie.XPParPiece) or 10)) * multiplicateurPieces(profil) * multiplicateurAmis(joueur))
 	profil.Pieces += gainXP
 	stat("source", joueur, gainXP, profil.Pieces, "Gameplay", "Modes")
 	local niveauApres = niveauDe(profil)
 	majClassement(joueur, profil)
+	if niveauApres > niveauAvant then
+		badgesNiveau(joueur, niveauApres)
+	end
 	ProfilMisAJour:FireClient(joueur, versionPublique(profil), niveauApres > niveauAvant and niveauApres or nil)
 end)
 
@@ -8379,6 +8465,26 @@ do
 				profil.JourSeriePris = jourActuel()
 				donner(joueur, profil, c)
 			end
+		elseif action == "code" and type(indice) == "string" then
+			-- 🎟️ CODE CADEAU : une seule fois par joueur
+			local mot = string.upper((indice:gsub("%s", ""))):sub(1, 30)
+			local code = (Config.Codes or {})[mot]
+			local reponse
+			if not code then
+				reponse = "❌ Ce code n'existe pas"
+			elseif code.Fin and os.date("!%Y-%m-%d") > code.Fin then
+				reponse = "⏳ Ce code a expiré"
+			elseif profil.Possessions.Produits["code_" .. mot] then
+				reponse = "✔ Tu as déjà utilisé ce code"
+			else
+				profil.Possessions.Produits["code_" .. mot] = true
+				donner(joueur, profil, { Pieces = code.Pieces, Tours = code.Tours })
+				donnerBadge(joueur, "Code")
+				reponse = "🎁 " .. Config.TexteCadeau(code) .. " !"
+			end
+			local e = etat(joueur, profil)
+			e.reponseCode = reponse
+			return e
 		elseif action == "groupe" and (C.GroupeId or 0) ~= 0 and not profil.Possessions.Produits.BonusGroupe then
 			local ok, membre = pcall(function()
 				return joueur:IsInGroup(C.GroupeId)
@@ -8391,9 +8497,32 @@ do
 		return etat(joueur, profil)
 	end
 
+	-- 👥 Amis présents : chaque joueur compte ses amis dans le serveur (attribut « AmisIci »)
+	local sontAmis: { [string]: boolean } = {}
+	local function clePaire(a: Player, b: Player): string
+		return if a.UserId < b.UserId then (a.UserId .. "_" .. b.UserId) else (b.UserId .. "_" .. a.UserId)
+	end
+	local function recompterAmis(joueur: Player)
+		local n = 0
+		for _, autre in ipairs(Players:GetPlayers()) do
+			if autre ~= joueur and sontAmis[clePaire(joueur, autre)] then
+				n += 1
+			end
+		end
+		local avant = tonumber(joueur:GetAttribute("AmisIci")) or 0
+		joueur:SetAttribute("AmisIci", n)
+		if n > avant then
+			donnerBadge(joueur, "AvecUnAmi")
+			local pct = math.min(n, C.AmisMax or 4) * (C.BonusAmisPourcent or 10)
+			Alerte:FireClient(joueur, { etat = "message", texte = ("👥 %d ami%s ici : +%d %% de pièces !"):format(n, if n > 1 then "s" else "", pct) })
+		end
+	end
+
 	-- Jouer avec un ami = bonus pour les deux
 	local function arrivee(joueur: Player)
 		debutSession[joueur] = os.clock()
+		joueur:SetAttribute("AmisIci", 0)
+		task.delay(3, donnerBadge, joueur, "Bienvenue")
 		task.delay(8, function()
 			for _, autre in ipairs(Players:GetPlayers()) do
 				if autre ~= joueur and joueur.Parent then
@@ -8401,6 +8530,11 @@ do
 					local ok, amis = pcall(function()
 						return joueur:IsFriendsWith(autre.UserId)
 					end)
+					if ok and amis and not sontAmis[cle] then
+						sontAmis[cle] = true
+						recompterAmis(joueur)
+						recompterAmis(autre)
+					end
 					if ok and amis and not amisDejaRecompenses[cle] then
 						amisDejaRecompenses[cle] = true
 						for _, j in ipairs({ joueur, autre }) do
@@ -8422,6 +8556,12 @@ do
 	Players.PlayerRemoving:Connect(function(j)
 		debutSession[j] = nil
 		cadeauxPris[j] = nil
+		for _, autre in ipairs(Players:GetPlayers()) do
+			if autre ~= j and sontAmis[clePaire(j, autre)] then
+				sontAmis[clePaire(j, autre)] = nil
+				task.defer(recompterAmis, autre)
+			end
+		end
 	end)
 end
 
@@ -14695,12 +14835,23 @@ end
 local carteCadeau, sousCadeau, pastilleCadeau = carte(1, "🎁", "Cadeau gratuit", Color3.fromRGB(170, 70, 255))
 local carteSerie, sousSerie, pastilleSerie = carte(2, "📅", "Série du jour", Color3.fromRGB(0, 200, 170))
 local carteAmis, sousAmis = carte(3, "👥", "Inviter des amis", Color3.fromRGB(50, 140, 255))
-sousAmis.Text = ("+%d pièces chacun"):format(Config.Cadeaux.BonusAmi or 150)
+-- 👥 +10 % de pièces par ami présent (comme dans Car Wash)
+local function majAmis()
+	local n = tonumber(joueur:GetAttribute("AmisIci")) or 0
+	local pct = Config.Cadeaux.BonusAmisPourcent or 10
+	sousAmis.Text = if n > 0
+		then ("%d ami%s ici : +%d %% 💰"):format(n, if n > 1 then "s" else "", math.min(n, Config.Cadeaux.AmisMax or 4) * pct)
+		else ("+%d %% de pièces par ami"):format(pct)
+end
+majAmis()
+joueur:GetAttributeChangedSignal("AmisIci"):Connect(majAmis)
 local carteNotif, sousNotif = carte(4, "🔔", "M'avertir", Color3.fromRGB(255, 190, 0))
 sousNotif.Text = "Ne rate aucune mise à jour"
 local carteGroupe, sousGroupe, pastilleGroupe = carte(5, "👪", "Rejoins le groupe", Color3.fromRGB(40, 210, 100))
 sousGroupe.Text = ("+%d 💰 une seule fois"):format(Config.Cadeaux.BonusGroupe or 500)
 carteGroupe.Visible = false
+local carteCodes, sousCodes = carte(6, "🎟️", "Codes", Color3.fromRGB(255, 120, 40))
+sousCodes.Text = "Entre un code cadeau"
 
 ---------------------------------------------------------------------
 -- Le panneau qui détaille les cadeaux
@@ -14996,6 +15147,103 @@ carteNotif.Activated:Connect(function()
 	end)
 	sousNotif.Text = if ok then "✔ Merci ! Tu seras averti" else "Pas disponible ici"
 end)
+---------------------------------------------------------------------
+-- 🎟️ CODES CADEAUX : une petite fenêtre avec une zone de texte
+---------------------------------------------------------------------
+local fenetreCode = Instance.new("Frame")
+fenetreCode.Name = "FenetreCode"
+fenetreCode.AnchorPoint = Vector2.new(0.5, 0.5)
+fenetreCode.Size = UDim2.fromOffset(340, 190)
+fenetreCode.Position = UDim2.fromScale(0.5, 0.5)
+fenetreCode.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+fenetreCode.Visible = false
+fenetreCode.ZIndex = 60
+fenetreCode.Parent = menu
+coins(fenetreCode, 10)
+local bordCode = Instance.new("UIStroke")
+bordCode.Color = Color3.fromRGB(255, 120, 40)
+bordCode.Thickness = 2
+bordCode.Parent = fenetreCode
+local titreCode = texte(fenetreCode, UDim2.new(1, -60, 0, 32), UDim2.fromOffset(16, 12), Color3.new(1, 1, 1))
+titreCode.FontFace = POLICE
+titreCode.Text = "🎟️ CODE CADEAU"
+titreCode.ZIndex = 61
+local fermerCode = Instance.new("TextButton")
+fermerCode.Size = UDim2.fromOffset(36, 36)
+fermerCode.Position = UDim2.new(1, -46, 0, 10)
+fermerCode.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+fermerCode.TextColor3 = Color3.new(1, 1, 1)
+fermerCode.Font = Enum.Font.FredokaOne
+fermerCode.TextSize = 20
+fermerCode.Text = "X"
+fermerCode.ZIndex = 61
+fermerCode.Parent = fenetreCode
+coins(fermerCode, 6)
+local zoneCode = Instance.new("TextBox")
+zoneCode.Size = UDim2.new(1, -32, 0, 44)
+zoneCode.Position = UDim2.fromOffset(16, 54)
+zoneCode.BackgroundColor3 = Color3.fromRGB(35, 35, 44)
+zoneCode.TextColor3 = Color3.new(1, 1, 1)
+zoneCode.PlaceholderText = "Ton code ici"
+zoneCode.PlaceholderColor3 = Color3.fromRGB(140, 140, 150)
+zoneCode.Font = Enum.Font.FredokaOne
+zoneCode.TextSize = 22
+zoneCode.Text = ""
+zoneCode.ClearTextOnFocus = false
+zoneCode.ZIndex = 61
+zoneCode.Parent = fenetreCode
+coins(zoneCode, 6)
+local valider = Instance.new("TextButton")
+valider.Size = UDim2.new(0, 110, 0, 40)
+valider.Position = UDim2.new(1, -126, 0, 108)
+valider.BackgroundColor3 = VERT
+valider.TextColor3 = Color3.new(1, 1, 1)
+valider.Font = Enum.Font.FredokaOne
+valider.TextSize = 20
+valider.Text = "OK"
+valider.ZIndex = 61
+valider.Parent = fenetreCode
+coins(valider, 6)
+local reponseCode = texte(fenetreCode, UDim2.new(1, -160, 0, 40), UDim2.fromOffset(16, 108), Color3.fromRGB(220, 220, 230), Enum.Font.GothamMedium)
+reponseCode.TextWrapped = true
+reponseCode.Text = ""
+reponseCode.ZIndex = 61
+local enCours = false
+local function envoyerCode()
+	if enCours or zoneCode.Text == "" then
+		return
+	end
+	enCours = true
+	reponseCode.Text = "…"
+	local ok, r = pcall(function()
+		return Cadeaux:InvokeServer("code", zoneCode.Text)
+	end)
+	if ok and r then
+		etat = r
+		reponseCode.Text = r.reponseCode or ""
+		if r.reponseCode and string.sub(r.reponseCode, 1, 4) == "🎁" then
+			zoneCode.Text = ""
+		end
+	else
+		reponseCode.Text = "Réessaie dans un instant"
+	end
+	task.wait(0.4)
+	enCours = false
+end
+valider.Activated:Connect(envoyerCode)
+zoneCode.FocusLost:Connect(function(entree)
+	if entree then
+		envoyerCode()
+	end
+end)
+fermerCode.Activated:Connect(function()
+	fenetreCode.Visible = false
+end)
+carteCodes.Activated:Connect(function()
+	reponseCode.Text = ""
+	fenetreCode.Visible = true
+end)
+
 carteGroupe.Activated:Connect(function()
 	if (Config.Cadeaux.GroupeId or 0) ~= 0 then
 		pcall(function()
