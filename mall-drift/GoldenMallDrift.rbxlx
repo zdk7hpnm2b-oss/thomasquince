@@ -1887,11 +1887,11 @@ Config.Offres = {
 -- Engagement > Badges, puis colle leur numéro ici. 0 = badge pas encore créé (rien ne se passe).
 -- Les badges s'affichent sur la page du jeu et sur le profil des joueurs : c'est de la pub gratuite.
 Config.Badges = {
-	Bienvenue = 0, -- 1re visite
-	PremierDrift = 0, -- 1er drift réussi
-	Niveau5 = 0,
-	Niveau10 = 0,
-	Niveau20 = 0,
+	Bienvenue = 3044369747592686, -- 1re visite
+	PremierDrift = 3106410686458182, -- 1er drift réussi
+	Niveau5 = 606228747152636,
+	Niveau10 = 3482843761474346,
+	Niveau20 = 1658790653760851,
 	AvecUnAmi = 0, -- jouer dans le même serveur qu'un ami
 	Code = 0, -- utiliser un code cadeau
 }
