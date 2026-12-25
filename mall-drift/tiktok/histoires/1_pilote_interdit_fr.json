@@ -1,0 +1,17 @@
+{
+  "clips": "../plans",
+  "voix": "ff_siwis", "langue": "fr-fr", "vitesse": 1.08,
+  "plans": [
+    {"clip": "drone-mall.mp4", "texte": "Dans le plus beau mall de Dubaï, les karts sont **interdits**.", "etiquette": "📍 DUBAÏ"},
+    {"clip": "pilote-visage.mp4", "texte": "Mais lui, il a décidé de ++drifter++ quand même."},
+    {"clip": "drift-fontaine.mp4", "texte": "Autour de la fontaine, en plein drift !", "gain": "+200 💰"},
+    {"clip": "passants-tomates.mp4", "texte": "Les passants lui lancent des **tomates**..."},
+    {"clip": "police-poursuite.mp4", "texte": "La sécurité le poursuit dans les boutiques.", "etiquette": "🔥 POURSUITE"},
+    {"clip": "pilote-sourire.mp4", "texte": "Mais personne ne le rattrape."},
+    {"clip": "podium.mp4", "texte": "Il finit ++numéro++ ++un++ de la semaine !", "etiquette": "🏆 TOP 3"},
+    {"clip": "garage-vip.mp4", "texte": "Et avec ses pièces, il s'offre un kart en ++or++."},
+    {"clip": "menu-codes.mp4", "texte": "Toi, tape le code DRIFT : deux cents pièces offertes !", "gain": "+200 💰"}
+  ],
+  "fin": {"clip": "fin.mp4", "icone": "../../miniature_1_mall_drift.jpg", "texte": "Mall Drift, ++gratuit++ sur Roblox !",
+          "titre": "MALL DRIFT", "sous_titre": "GRATUIT SUR ROBLOX", "duree": 3.2}
+}

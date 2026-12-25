@@ -1,0 +1,14 @@
+{
+  "clips": "../plans",
+  "voix": "ff_siwis", "langue": "fr-fr", "vitesse": 1.08,
+  "plans": [
+    {"clip": "police-poursuite.mp4", "texte": "Cinq policiers. Cinq fugitifs. **Un** seul mall.", "etiquette": "📍 DUBAÏ"},
+    {"clip": "drift-boutiques.mp4", "texte": "Le fugitif drifte entre les boutiques..."},
+    {"clip": "aquarium.mp4", "texte": "Il fonce le long de l'aquarium géant !"},
+    {"clip": "drone-etage.mp4", "texte": "Il monte au premier étage pour les semer."},
+    {"clip": "police-arrestation.mp4", "texte": "Mais la police l'attend en haut... **Attrapé** !"},
+    {"clip": "pilote-sourire.mp4", "texte": "La prochaine manche, c'est ++toi++ le policier."}
+  ],
+  "fin": {"clip": "fin.mp4", "icone": "../../miniature_1_mall_drift.jpg", "texte": "Joue ++gratuit++ sur Roblox !",
+          "titre": "MALL DRIFT", "sous_titre": "GRATUIT SUR ROBLOX", "duree": 3.2}
+}

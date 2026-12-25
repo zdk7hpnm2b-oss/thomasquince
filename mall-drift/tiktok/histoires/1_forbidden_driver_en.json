@@ -1,0 +1,17 @@
+{
+  "clips": "../plans",
+  "voix": "am_adam", "langue": "en-us", "vitesse": 1.05,
+  "plans": [
+    {"clip": "drone-mall.mp4", "texte": "In the most beautiful mall in Dubai, go-karts are **forbidden**.", "etiquette": "📍 DUBAI"},
+    {"clip": "pilote-visage.mp4", "texte": "But he decided to ++drift++ anyway."},
+    {"clip": "drift-fontaine.mp4", "texte": "Around the fountain, full drift!", "gain": "+200 💰"},
+    {"clip": "passants-tomates.mp4", "texte": "Shoppers throw **tomatoes** at him..."},
+    {"clip": "police-poursuite.mp4", "texte": "Security chases him through the shops.", "etiquette": "🔥 CHASE"},
+    {"clip": "pilote-sourire.mp4", "texte": "But nobody can catch him."},
+    {"clip": "podium.mp4", "texte": "He ends up ++number++ ++one++ of the week!", "etiquette": "🏆 TOP 3"},
+    {"clip": "garage-vip.mp4", "texte": "And with his coins, he buys a ++golden++ kart."},
+    {"clip": "menu-codes.mp4", "texte": "Your turn: type the code DRIFT for two hundred free coins!", "gain": "+200 💰"}
+  ],
+  "fin": {"clip": "fin.mp4", "icone": "../../miniature_1_mall_drift.jpg", "texte": "Mall Drift, ++free++ on Roblox!",
+          "titre": "MALL DRIFT", "sous_titre": "FREE ON ROBLOX", "duree": 3.2}
+}
