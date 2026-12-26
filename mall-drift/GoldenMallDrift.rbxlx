@@ -1892,8 +1892,8 @@ Config.Badges = {
 	Niveau5 = 606228747152636,
 	Niveau10 = 3482843761474346,
 	Niveau20 = 1658790653760851,
-	AvecUnAmi = 0, -- jouer dans le même serveur qu'un ami
-	Code = 0, -- utiliser un code cadeau
+	AvecUnAmi = 3341520786671093, -- jouer dans le même serveur qu'un ami
+	Code = 3129647559967033, -- utiliser un code cadeau
 }
 
 function Config.TexteCadeau(c): string
