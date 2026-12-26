@@ -28556,6 +28556,23 @@ local function placer()
 	end
 end
 placer()
+-- Sur ordinateur : même taille et même hauteur que l'engrenage ⚙, juste à sa gauche
+if not TACTILE then
+	task.spawn(function()
+		while gui.Parent do
+			task.wait(0.25)
+			local reglages = joueur.PlayerGui:FindFirstChild("ReglagesEnJeu")
+			local engrenage = reglages and reglages:FindFirstChild("BoutonReglagesJeu", true) :: GuiObject?
+			if bouton.Visible and engrenage and engrenage.Visible and engrenage.AbsoluteSize.X > 0 then
+				local p, s = engrenage.AbsolutePosition, engrenage.AbsoluteSize
+				local origine = gui.AbsolutePosition
+				bouton.AnchorPoint = Vector2.new(0, 0)
+				bouton.Size = UDim2.fromOffset(s.X, s.Y)
+				bouton.Position = UDim2.fromOffset(p.X - origine.X - 10 - s.X, p.Y - origine.Y)
+			end
+		end
+	end)
+end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placer)
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
 
@@ -28577,9 +28594,20 @@ carte.Position = UDim2.fromScale(0.5, 0.5)
 carte.Size = UDim2.fromOffset(360, 190)
 carte.BackgroundColor3 = FOND
 carte.ZIndex = 11
-carte.Active = true -- (un clic sur le texte de la carte ne la ferme plus : seulement en dehors)
 carte.Parent = voile
 Instance.new("UICorner", carte).CornerRadius = UDim.new(0, 18)
+-- Un bouton invisible sous les textes de la carte : il « prend » les clics sur la carte,
+-- pour que seul un clic EN DEHORS de la carte la ferme (avant, cliquer sur le texte la fermait)
+do
+	local fondCarte = Instance.new("TextButton")
+	fondCarte.Name = "FondCarte"
+	fondCarte.Size = UDim2.fromScale(1, 1)
+	fondCarte.BackgroundTransparency = 1
+	fondCarte.Text = ""
+	fondCarte.AutoButtonColor = false
+	fondCarte.ZIndex = 11
+	fondCarte.Parent = carte
+end
 do
 	local bord = Instance.new("UIStroke")
 	bord.Color = OR
