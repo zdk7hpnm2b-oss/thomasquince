@@ -1,37 +1,46 @@
-# 3 miniatures dans l'ordre chronologique (même configuration, couleurs sobres)
+# Icône + 3 miniatures qui donnent envie de cliquer
+
+Ce prompt reprend les règles des icônes et miniatures qui marchent le mieux chez les jeux Roblox du top :
+1. **Un visage énorme avec une émotion forte** (choqué, très content, malin) : c'est ce qui attire l'œil en premier.
+2. **Un seul sujet**, très gros, au centre. Pas de scène chargée.
+3. **Un fond simple** (dégradé ou décor flou), avec **2 ou 3 couleurs seulement**, très contrastées.
+4. **Un contour épais** autour du personnage et du kart, pour qu'ils se détachent même en tout petit.
+5. **Pas de texte sur l'icône.** Sur les miniatures, **1 à 3 mots maximum**, énormes.
+6. **De la curiosité** : on doit se demander « il va se passer quoi ? » (police qui arrive, « ATTRAPÉ ? »).
 
 À coller dans ton générateur d'images. **Joins la photo du kart de base** avant d'envoyer.
 
 ```
-Je joins une photo du KART DE BASE de mon jeu Roblox « Mall Drift (Go Kart) ». Garde EXACTEMENT ce kart sur les 3 images : même forme, mêmes couleurs, mêmes proportions. N'ajoute ni néons, ni ailerons, ni décorations.
+Je joins une photo du KART DE BASE de mon jeu Roblox « Mall Drift (Go Kart) ». Garde exactement ce kart (forme et couleurs) sur toutes les images.
 
-Crée 3 miniatures (1920 x 1080, 16:9) qui racontent une histoire dans l'ordre chronologique : image 1, puis image 2, puis image 3.
+Tu vas créer 1 icône et 3 miniatures dans le style des jeux Roblox les plus joués : un personnage Roblox en 3D, énorme, avec une émotion très exagérée, un seul sujet, un fond simple, peu de couleurs, un fort contraste et un contour blanc épais autour du personnage et du kart. Tout doit rester lisible sur un téléphone, même en tout petit.
 
-MÊME CONFIGURATION SUR LES 3 IMAGES (c'est le plus important) :
-- Exactement le même angle de caméra, le même cadrage et le même décor.
-- Le décor : l'atrium d'un centre commercial de luxe, sol en marbre blanc, colonnes dorées, la fontaine au fond.
-- Le même pilote : un avatar Roblox simple, dans le kart de base, toujours à la même place dans l'image (à gauche, au premier plan).
-- Seule l'action change d'une image à l'autre.
+LE PILOTE (le même partout) : un avatar Roblox classique, cheveux bruns en bataille, t-shirt noir, très expressif.
+LE DÉCOR : un centre commercial de luxe (marbre blanc, doré), toujours FLOU derrière le sujet.
+LES COULEURS : doré, blanc, et la couleur du kart. Seule la police ajoute du rouge et du bleu (gyrophares). Rien d'autre : pas d'arc-en-ciel, pas de néons partout.
 
-COULEURS SOBRES :
-- Marbre blanc, doré et les couleurs du kart de base. Rien d'autre.
-- Pas d'arc-en-ciel, pas de néons roses ou violets, pas d'effets lumineux partout.
-- Seule exception : les gyrophares rouges et bleus de la police, petits.
-- Fumée de drift blanche, discrète.
+1. ICÔNE (1024 x 1024, carrée)
+Gros plan : la tête du pilote prend presque la moitié de l'image, bouche grande ouverte, yeux écarquillés, l'air surexcité. Il est dans le kart de base, en plein drift, vu de face en 3/4, grosse fumée blanche sous les roues. Derrière lui, un seul gyrophare rouge et bleu, flou. Fond : dégradé doré flou. AUCUN texte. Le sujet remplit l'image presque jusqu'aux bords.
 
-1. IMAGE 1 « LE DRIFT » : le pilote fait un drift tranquille dans l'atrium, fumée blanche derrière le kart, l'air content. Tout au fond, à peine visible, un kart de police arrive. Texte : « 1 ».
-2. IMAGE 2 « LA POLICE » : même scène, même cadrage. Le pilote est toujours en drift mais il se retourne, surpris : 2 karts de police sont juste derrière lui, gyrophares allumés. Texte : « 2 ».
-3. IMAGE 3 « ATTRAPÉ » : même scène, même cadrage. Le kart du pilote est arrêté, encerclé par les karts de police. Le pilote lève les mains, l'air gêné et drôle. Texte : « 3 ».
+Les 3 MINIATURES (1920 x 1080, 16:9) racontent une histoire dans l'ordre chronologique. Garde la MÊME configuration sur les 3 : même angle de caméra, même cadrage, pilote et kart toujours à gauche au premier plan, en très gros, le texte toujours à droite en haut. Seule l'action change.
 
-Le texte : seulement le chiffre, en blanc avec un contour noir, dans le coin en haut à gauche, à la même place sur les 3 images.
+2. MINIATURE 1 : le pilote en plein drift, grosse fumée blanche, grand sourire très content. Au fond à droite, flou, un kart de police arrive avec ses gyrophares. Une grosse flèche rouge pointe vers la police. Texte : « LA POLICE ?! »
+
+3. MINIATURE 2 : même cadrage. Le pilote se retourne, l'air choqué, bouche grande ouverte. Deux karts de police sont juste derrière lui, gyrophares allumés, lumière rouge et bleue sur le marbre. Texte : « POURSUITE ! »
+
+4. MINIATURE 3 : même cadrage. Le kart est arrêté, encerclé par les karts de police. Le pilote lève les mains, l'air gêné et drôle. Un policier rigole. Texte : « ATTRAPÉ ? »
+
+Le texte des miniatures : énorme, en blanc avec un contour noir très épais et une petite ombre, 1 à 2 mots, sans aucune faute.
 
 Règles :
-- style 3D Roblox net, éclairage doux et chaud, le sujet bien net
-- aucun logo de vraie marque, pas de violence
-- seulement ce qui existe dans le jeu
-Fais-les une par une, en gardant tout identique sauf l'action ; je te dis « suivante » quand une me plaît.
+- le sujet bien net, seul le fond est flou
+- aucun logo de vraie marque, pas de violence, pas d'arme
+- seulement ce qui existe dans le jeu : karts, drift, police, centre commercial
+Fais-les une par une, en commençant par l'icône ; je te dis « suivante » quand une me plaît.
 ```
 
 ## Après la génération
-1. Vérifie que le kart est bien **le même** sur les 3 images et qu'il ressemble à ta photo.
-2. Mets-les dans l'ordre 1, 2, 3 : create.roblox.com → ton jeu → **Configurer → Miniatures**.
+1. **Test du petit format** : regarde l'icône en tout petit sur ton téléphone. Si tu ne reconnais pas tout de suite le visage et le kart, redemande-la « avec un sujet encore plus gros ».
+2. Vérifie les **fautes** dans les textes.
+3. create.roblox.com → ton jeu → **Configurer** : l'icône dans **Infos de base**, les miniatures dans **Miniatures**, dans l'ordre 1, 2, 3.
+4. Après une semaine, regarde le **taux de clic** dans les statistiques du jeu. S'il est bas, essaie une autre icône (par exemple le pilote qui rit avec un kart doré).
