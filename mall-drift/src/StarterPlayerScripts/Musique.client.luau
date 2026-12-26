@@ -46,7 +46,9 @@ son.Ended:Connect(suivant)
 -- (diagnostic dans l'Output : la musique s'est-elle chargée ? quels volumes ?)
 task.delay(15, function()
 	print(("[Golden Mall] Sons : musique %s · bouton 🎵 %s · volume musique %d %% · effets %d %%"):format(
-		if son.IsLoaded and son.TimeLength > 0 then "chargée ✓" else "PAS chargée ✗",
+		if son.IsLoaded and son.TimeLength > 0 then "chargée ✓"
+			elseif joueur:GetAttribute("Musique") == false then "coupée dans les réglages (normal)"
+			else "PAS chargée ✗",
 		if joueur:GetAttribute("Musique") == false then "NON" else "OUI",
 		math.floor(Config.GroupeSon("Musique").Volume * 100 + 0.5),
 		math.floor(Config.GroupeSon("Effets").Volume * 100 + 0.5)

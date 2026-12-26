@@ -18,7 +18,7 @@ local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 ReplicatedStorage:WaitForChild("MallDriftRemotes", 120) -- = la carte est construite
 local carte = workspace:WaitForChild("GoldenMall", 120)
 
-local REGLAGES = Config.PNJ or { Max = 220, ChanceClient = 0.75 }
+local REGLAGES = Config.PNJ or { Max = 140, ChanceClient = 0.75 }
 if Config.TypeDePlace() == "Lobby" then
 	-- Dans le lobby, on reste au garage : pas besoin de remplir les boutiques (plus léger)
 	return
@@ -115,6 +115,12 @@ local function creerPersonne(poste: BasePart): Model?
 	end
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	-- ⚡ Personnage immobile : pas besoin de calculer s'il marche, saute, tombe… (plus léger)
+	pcall(function()
+		hum.EvaluateStateMachine = false
+		hum.RequiresNeck = false
+		hum.BreakJointsOnDeath = false
+	end)
 	if tete then
 		ajouterCheveux(modele, tete)
 	end

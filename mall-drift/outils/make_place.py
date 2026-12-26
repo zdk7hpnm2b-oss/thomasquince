@@ -22,6 +22,9 @@ data = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http
         # Éclairage « Future » (ombres et reflets réalistes) : ne se règle pas par script
         + ('<Item class="Lighting" referent="%s"><Properties><string name="Name">Lighting</string>'
            '<token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item>') % r()
+        # Nouveau chat de Roblox (TextChatService) : l'ancien est abandonné (triangle jaune dans Studio)
+        + ('<Item class="TextChatService" referent="%s"><Properties><string name="Name">TextChatService</string>'
+           '<token name="ChatVersion">1</token></Properties></Item>') % r()
         + item("ReplicatedStorage", mods) + item("ServerScriptService", srv)
         + item("StarterPlayer", [item("StarterPlayerScripts", cli)]) + '</roblox>')
 xml.dom.minidom.parseString(data.encode("utf-8"))

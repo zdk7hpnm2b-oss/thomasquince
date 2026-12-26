@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX47"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX48"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Lighting" referent="RBX47"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="TextChatService" referent="RBX48"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX49"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Ecran</string><ProtectedString name="Source"><![CDATA[--[[
 	Ecran (ModuleScript, dans ReplicatedStorage)
 
 	Adapte l'interface EN JEU à la taille de l'écran : sur un grand écran (1080 p)
@@ -2101,7 +2101,7 @@ Config.Tapis = {
 -- LES GENS DANS LE MALL (vendeurs à la caisse, clients dans les boutiques)
 ---------------------------------------------------------------------
 Config.PNJ = {
-	Max = 220, -- nombre maximum de personnes (baisse-le, par ex. à 100, si le jeu rame sur téléphone)
+	Max = 140, -- nombre maximum de personnes (220 avant : baissé pour que le jeu soit plus fluide, surtout sur téléphone)
 	ChanceClient = 0.75, -- chance qu'il y ait un client dans une boutique
 }
 
@@ -3417,6 +3417,9 @@ local D: { { string } } = {
 	{ "PARTIE TROUVÉE !", "MATCH FOUND!", "¡PARTIDA ENCONTRADA!" },
 	{ "✕ ANNULER", "✕ CANCEL", "✕ CANCELAR" },
 	{ "%d joueurs · chargement de la partie…", "%d players · loading the match…", "%d jugadores · cargando la partida…" },
+	{ "%d joueur · chargement de la partie…", "%d player · loading the match…", "%d jugador · cargando la partida…" },
+	{ "%d joueurs · départ dans %d s", "%d players · start in %d s", "%d jugadores · salida en %d s" },
+	{ "%d joueur · départ dans %d s", "%d player · start in %d s", "%d jugador · salida en %d s" },
 	{ "%d / %d joueurs · la partie va commencer !", "%d / %d players · the match is about to start!", "%d / %d jugadores · ¡la partida va a empezar!" },
 	{ "%d / %d joueurs · il en faut au moins %d", "%d / %d players · at least %d needed", "%d / %d jugadores · se necesitan al menos %d" },
 	{ "Astuce : un drift qui dure longtemps donne un gros BOOST", "Tip: a long drift gives a big BOOST", "Consejo: un derrape largo da un gran TURBO" },
@@ -3642,7 +3645,7 @@ function Langue.Source(objet: Instance, propriete: string?): string
 end
 
 return Langue
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX49"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX7"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX50"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX7"><Properties><string name="Name">CarteVivante</string><ProtectedString name="Source"><![CDATA[--[[
 	CarteVivante (Script, dans ServerScriptService)
 
 	Les nouveautés de la carte, ajoutées une fois le mall construit par MallDriftServer :
@@ -12137,7 +12140,7 @@ local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 ReplicatedStorage:WaitForChild("MallDriftRemotes", 120) -- = la carte est construite
 local carte = workspace:WaitForChild("GoldenMall", 120)
 
-local REGLAGES = Config.PNJ or { Max = 220, ChanceClient = 0.75 }
+local REGLAGES = Config.PNJ or { Max = 140, ChanceClient = 0.75 }
 if Config.TypeDePlace() == "Lobby" then
 	-- Dans le lobby, on reste au garage : pas besoin de remplir les boutiques (plus léger)
 	return
@@ -12234,6 +12237,12 @@ local function creerPersonne(poste: BasePart): Model?
 	end
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	-- ⚡ Personnage immobile : pas besoin de calculer s'il marche, saute, tombe… (plus léger)
+	pcall(function()
+		hum.EvaluateStateMachine = false
+		hum.RequiresNeck = false
+		hum.BreakJointsOnDeath = false
+	end)
 	if tete then
 		ajouterCheveux(modele, tete)
 	end
@@ -14695,7 +14704,7 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	dejaAime[joueur] = nil
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX51"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX50"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX52"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX51"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX22"><Properties><string name="Name">AmbianceMall</string><ProtectedString name="Source"><![CDATA[--[[
 	AmbianceMall (LocalScript, dans StarterPlayerScripts)
 
 	🏬 Les sons qui rendent le mall vivant (sons sous licence Roblox, voir Config.Ambiance) :
@@ -18711,7 +18720,10 @@ local function majInfosHUD()
 	local menuOuvert = hudPartie and hudPartie:FindFirstChild("Menu")
 	local surMenu = (menuOuvert ~= nil and (menuOuvert :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
 	local finPartie = joueur:GetAttribute("CacherBoutons") == true or joueur:GetAttribute("EnCeremonie") == true
-	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie
+	-- (pas par-dessus la page d'attente de Police vs Fugitifs : son titre est au même endroit)
+	local pageAttente = hudPartie and hudPartie:FindFirstChild("PageAttente")
+	local surAttente = pageAttente ~= nil and (pageAttente :: GuiObject).Visible
+	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie and not surAttente
 		and not (UI_TACTILE and joueur:GetAttribute("Role") ~= nil) -- (📱 en partie : le haut reste libre)
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
@@ -18732,6 +18744,18 @@ task.spawn(function()
 	if menuAccueil then
 		menuAccueil:GetPropertyChangedSignal("Visible"):Connect(majInfosHUD)
 		majInfosHUD()
+	end
+	local pageAttente = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	pageAttente = pageAttente and pageAttente:WaitForChild("PageAttente", 30)
+	if pageAttente then
+		pageAttente:GetPropertyChangedSignal("Visible"):Connect(majInfosHUD)
+	end
+end)
+-- Partie quittée (🏠) ou finie pendant « 🚓 DÉPART DANS … » : le texte ne doit pas rester à l'écran
+joueur:GetAttributeChangedSignal("Role"):Connect(function()
+	if joueur:GetAttribute("Role") == nil and string.find(chiffreDepart.Text, "🚓", 1, true) then
+		dernierRestePolice = -1
+		chiffreDepart.Text = ""
 	end
 end)
 blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -23049,7 +23073,9 @@ son.Ended:Connect(suivant)
 -- (diagnostic dans l'Output : la musique s'est-elle chargée ? quels volumes ?)
 task.delay(15, function()
 	print(("[Golden Mall] Sons : musique %s · bouton 🎵 %s · volume musique %d %% · effets %d %%"):format(
-		if son.IsLoaded and son.TimeLength > 0 then "chargée ✓" else "PAS chargée ✗",
+		if son.IsLoaded and son.TimeLength > 0 then "chargée ✓"
+			elseif joueur:GetAttribute("Musique") == false then "coupée dans les réglages (normal)"
+			else "PAS chargée ✗",
 		if joueur:GetAttribute("Musique") == false then "NON" else "OUI",
 		math.floor(Config.GroupeSon("Musique").Volume * 100 + 0.5),
 		math.floor(Config.GroupeSon("Effets").Volume * 100 + 0.5)
@@ -27382,6 +27408,7 @@ local viesAffichees = -1
 local function majCoeurs()
 	local vies = joueur:GetAttribute("Vies")
 	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil and not joueur:GetAttribute("Depart") -- (pas sur les feux)
+		and not page.Visible -- (ni sur la page d'attente : son titre est au même endroit)
 	if type(vies) ~= "number" then
 		viesAffichees = -1
 		return
@@ -27398,6 +27425,13 @@ end
 joueur:GetAttributeChangedSignal("Vies"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Role"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Depart"):Connect(majCoeurs)
+page:GetPropertyChangedSignal("Visible"):Connect(majCoeurs)
+-- Les feux / « 3, 2, 1 » commencent : la grande carte du centre (🚓 POLICE…) s'efface pour ne pas passer dessous
+joueur:GetAttributeChangedSignal("Depart"):Connect(function()
+	if joueur:GetAttribute("Depart") == true then
+		carte.Visible = false
+	end
+end)
 
 -- L'écran du choix
 local ecranChoix = Instance.new("Frame")
@@ -29066,7 +29100,7 @@ local function partieTrouvee(n: number)
 		bloc.Visible = false
 		trouve.Visible = true
 		trouveSous.Visible = true
-		trouveSous.Text = ("%d joueurs · chargement de la partie…"):format(n)
+		trouveSous.Text = (if n > 1 then "%d joueurs · chargement de la partie…" else "%d joueur · chargement de la partie…"):format(n)
 		echelleTrouve.Scale = 0.4
 		TweenService:Create(echelleTrouve, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		TweenService:Create(noir, TweenInfo.new(1.2), { BackgroundTransparency = 0.05 }):Play()
@@ -29153,7 +29187,7 @@ RunService.RenderStepped:Connect(function()
 		for i, p in ipairs(pastilles) do
 			p.BackgroundColor3 = if i <= nSalle then VERT else Color3.fromRGB(40, 44, 58)
 		end
-		compte.Text = ("%d joueurs · départ dans %d s"):format(nSalle, reste)
+		compte.Text = (if nSalle > 1 then "%d joueurs · départ dans %d s" else "%d joueur · départ dans %d s"):format(nSalle, reste)
 			.. (if salle.bots > 0 then ("  (+%d bot de test 🤖)"):format(salle.bots) else "")
 		local s = math.floor(t)
 		chrono.Text = ("⏱ %d:%02d"):format(s // 60, s % 60)

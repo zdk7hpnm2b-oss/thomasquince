@@ -773,7 +773,7 @@ Config.Tapis = {
 -- LES GENS DANS LE MALL (vendeurs à la caisse, clients dans les boutiques)
 ---------------------------------------------------------------------
 Config.PNJ = {
-	Max = 220, -- nombre maximum de personnes (baisse-le, par ex. à 100, si le jeu rame sur téléphone)
+	Max = 140, -- nombre maximum de personnes (220 avant : baissé pour que le jeu soit plus fluide, surtout sur téléphone)
 	ChanceClient = 0.75, -- chance qu'il y ait un client dans une boutique
 }
 

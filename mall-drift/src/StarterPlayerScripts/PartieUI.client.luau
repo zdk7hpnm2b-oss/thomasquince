@@ -3455,6 +3455,7 @@ local viesAffichees = -1
 local function majCoeurs()
 	local vies = joueur:GetAttribute("Vies")
 	coeurs.Visible = type(vies) == "number" and joueur:GetAttribute("Role") ~= nil and not joueur:GetAttribute("Depart") -- (pas sur les feux)
+		and not page.Visible -- (ni sur la page d'attente : son titre est au même endroit)
 	if type(vies) ~= "number" then
 		viesAffichees = -1
 		return
@@ -3471,6 +3472,13 @@ end
 joueur:GetAttributeChangedSignal("Vies"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Role"):Connect(majCoeurs)
 joueur:GetAttributeChangedSignal("Depart"):Connect(majCoeurs)
+page:GetPropertyChangedSignal("Visible"):Connect(majCoeurs)
+-- Les feux / « 3, 2, 1 » commencent : la grande carte du centre (🚓 POLICE…) s'efface pour ne pas passer dessous
+joueur:GetAttributeChangedSignal("Depart"):Connect(function()
+	if joueur:GetAttribute("Depart") == true then
+		carte.Visible = false
+	end
+end)
 
 -- L'écran du choix
 local ecranChoix = Instance.new("Frame")

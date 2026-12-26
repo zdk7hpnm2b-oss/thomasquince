@@ -344,7 +344,7 @@ local function partieTrouvee(n: number)
 		bloc.Visible = false
 		trouve.Visible = true
 		trouveSous.Visible = true
-		trouveSous.Text = ("%d joueurs · chargement de la partie…"):format(n)
+		trouveSous.Text = (if n > 1 then "%d joueurs · chargement de la partie…" else "%d joueur · chargement de la partie…"):format(n)
 		echelleTrouve.Scale = 0.4
 		TweenService:Create(echelleTrouve, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		TweenService:Create(noir, TweenInfo.new(1.2), { BackgroundTransparency = 0.05 }):Play()
@@ -431,7 +431,7 @@ RunService.RenderStepped:Connect(function()
 		for i, p in ipairs(pastilles) do
 			p.BackgroundColor3 = if i <= nSalle then VERT else Color3.fromRGB(40, 44, 58)
 		end
-		compte.Text = ("%d joueurs · départ dans %d s"):format(nSalle, reste)
+		compte.Text = (if nSalle > 1 then "%d joueurs · départ dans %d s" else "%d joueur · départ dans %d s"):format(nSalle, reste)
 			.. (if salle.bots > 0 then ("  (+%d bot de test 🤖)"):format(salle.bots) else "")
 		local s = math.floor(t)
 		chrono.Text = ("⏱ %d:%02d"):format(s // 60, s % 60)

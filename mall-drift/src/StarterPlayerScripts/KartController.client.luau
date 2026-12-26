@@ -626,7 +626,10 @@ local function majInfosHUD()
 	local menuOuvert = hudPartie and hudPartie:FindFirstChild("Menu")
 	local surMenu = (menuOuvert ~= nil and (menuOuvert :: GuiObject).Visible) or joueur:GetAttribute("MenuGarage") == true
 	local finPartie = joueur:GetAttribute("CacherBoutons") == true or joueur:GetAttribute("EnCeremonie") == true
-	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie
+	-- (pas par-dessus la page d'attente de Police vs Fugitifs : son titre est au même endroit)
+	local pageAttente = hudPartie and hudPartie:FindFirstChild("PageAttente")
+	local surAttente = pageAttente ~= nil and (pageAttente :: GuiObject).Visible
+	blocNiveau.Visible = not blocFeux.Visible and not tuto and not surMenu and not finPartie and not surAttente
 		and not (UI_TACTILE and joueur:GetAttribute("Role") ~= nil) -- (📱 en partie : le haut reste libre)
 	scoreLabel.Visible = not tuto
 	meilleurLabel.Visible = not tuto
@@ -647,6 +650,18 @@ task.spawn(function()
 	if menuAccueil then
 		menuAccueil:GetPropertyChangedSignal("Visible"):Connect(majInfosHUD)
 		majInfosHUD()
+	end
+	local pageAttente = joueur.PlayerGui:FindFirstChild("PartieHUD")
+	pageAttente = pageAttente and pageAttente:WaitForChild("PageAttente", 30)
+	if pageAttente then
+		pageAttente:GetPropertyChangedSignal("Visible"):Connect(majInfosHUD)
+	end
+end)
+-- Partie quittée (🏠) ou finie pendant « 🚓 DÉPART DANS … » : le texte ne doit pas rester à l'écran
+joueur:GetAttributeChangedSignal("Role"):Connect(function()
+	if joueur:GetAttribute("Role") == nil and string.find(chiffreDepart.Text, "🚓", 1, true) then
+		dernierRestePolice = -1
+		chiffreDepart.Text = ""
 	end
 end)
 blocFeux:GetPropertyChangedSignal("Visible"):Connect(function()
