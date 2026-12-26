@@ -3340,6 +3340,7 @@ panneauMondial.BackgroundColor3 = FOND
 panneauMondial.BackgroundTransparency = 0.05
 panneauMondial.Visible = false
 panneauMondial.ZIndex = 40
+panneauMondial.Name = "ClassementMondial"
 panneauMondial.Parent = gui
 require(ReplicatedStorage.Ecran).Adapter(panneauMondial)
 Instance.new("UICorner", panneauMondial).CornerRadius = UDim.new(0, 18)

@@ -147,6 +147,12 @@ local function calme(garageAccepte: boolean?): boolean
 	if roue and roue.Enabled then
 		return false
 	end
+	-- (pas par-dessus le classement mondial de fin de Drift Battle)
+	local hudPartie = playerGui:FindFirstChild("PartieHUD")
+	local mondial = hudPartie and hudPartie:FindFirstChild("ClassementMondial") :: GuiObject?
+	if mondial and mondial.Visible then
+		return false
+	end
 	local page = menu:FindFirstChild("PageCadeaux") :: Frame?
 	if page and page.Visible then
 		return false
