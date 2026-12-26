@@ -21,6 +21,7 @@ local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 local B = require(script.Parent:WaitForChild("Bonus"))
 local G = require(script.Parent:WaitForChild("Progres"))
 G.compta = B.compta
+local Equipe = require(script.Parent:WaitForChild("Employes"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -380,6 +381,7 @@ local function construireBase(joueur)
 	if d.base then d.base:Destroy() end
 	d.base, d.carriere, d.tableau, d.placeCamion, d.placeBase = base, neuf.carriere, neuf.tableau, neuf.placeCamion, neuf.placeBase
 	base.Parent = bases
+	Equipe.installer(joueur, d, neuf.poste)
 	afficherCarriere(d)
 	afficherClassement()
 end
@@ -1132,7 +1134,7 @@ local function ecrire(joueur, d)
 		local ok = pcall(function()
 			magasin:SetAsync("j_" .. joueur.UserId, {
 				argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d),
+				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d), employes = Equipe.garder(d),
 			})
 		end)
 		if ok then
@@ -1280,6 +1282,7 @@ local function arrivee(joueur)
 	end
 	B.charger(d, s.bonus)
 	G.charger(d, s.progres)
+	Equipe.charger(d, s.employes)
 	donnees[joueur] = d
 	compter(joueur, 1)
 	proposer(d)
@@ -1319,6 +1322,7 @@ end
 
 B.brancher(donnees, envoyer, afficherCarriere)
 G.brancher(donnees, envoyer, afficherCarriere, garerCamion)
+Equipe.brancher(donnees, envoyer, afficherCarriere, B.compta, G.annoncer)
 Players.PlayerAdded:Connect(arrivee)
 Players.PlayerRemoving:Connect(depart)
 for _, joueur in Players:GetPlayers() do
@@ -1363,6 +1367,12 @@ task.spawn(function()
 		G.lire()
 		afficherClassement()
 		task.wait(120)
+	end
+end)
+task.spawn(function() -- les employés travaillent
+	while true do
+		task.wait(5)
+		Equipe.tour()
 	end
 end)
 task.spawn(function() -- le panneau tourne

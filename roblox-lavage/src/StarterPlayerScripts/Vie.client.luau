@@ -479,6 +479,8 @@ local function trierVitrines(ici)
 	for _, b in bases:GetChildren() do
 		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
 		if podium then table.insert(places, podium) end
+		local poste = b:FindFirstChild("Poste") -- la voiture que lavent les employés
+		if poste and (poste:GetAttribute("employes") or 0) > 0 then table.insert(places, poste) end
 		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
 		local premiere = expo and expo:FindFirstChild("Voiture1")
 		if premiere and (premiere.Position - ici).Magnitude < 90 then
@@ -575,6 +577,131 @@ local function tournerVitrines(t)
 end
 
 ---------------------------------------------------------------
+-- LES EMPLOYÉS : ils tournent autour de la voiture, frottent, et la mousse cache le passage à la voiture suivante
+---------------------------------------------------------------
+local FROTTER = 522635514 -- animation officielle de Roblox : le grand geste du bras
+local REPLIQUES = { "Ça mousse bien !", "Au suivant !", "Elle brille, patron !", "On fait une bonne équipe !" }
+local equipes = {} -- nom de la base -> ses laveurs et sa mousse
+local EQUIPE_MAX = if tactile then 3 else 6
+-- Le tour de la voiture (repère de la voiture : z = sa longueur). true = on s'y arrête pour frotter
+local TOUR_VOITURE = { { 4.7, -4, true }, { 4.7, 4, true }, { 4.7, 8.7 }, { 0, 9.2, true }, { -4.7, 8.7 }, { -4.7, 4, true }, { -4.7, -4, true }, { -4.7, -8.7 }, { 0, -9.2, true }, { 4.7, -8.7 } }
+local arrets, longueur = {}, 0
+for i, p in TOUR_VOITURE do
+	local q = TOUR_VOITURE[i % #TOUR_VOITURE + 1]
+	p.s, p.d = longueur, math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+	if p[3] then table.insert(arrets, longueur) end
+	longueur += p.d
+end
+local function surLeTour(s) -- position (x, z) et direction de marche
+	s %= longueur
+	for i, p in TOUR_VOITURE do
+		if s <= p.s + p.d then
+			local q, u = TOUR_VOITURE[i % #TOUR_VOITURE + 1], (s - p.s) / p.d
+			return p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u, (q[1] - p[1]) / p.d, (q[2] - p[2]) / p.d
+		end
+	end
+	return TOUR_VOITURE[1][1], TOUR_VOITURE[1][2], 0, 1
+end
+local function dissoudre(nom)
+	local e = equipes[nom]
+	for _, h in e.gens do h.m:Destroy() end
+	e.mousse:Destroy()
+	equipes[nom] = nil
+end
+local function trierEquipes(ici)
+	local vues = {}
+	for _, b in bases:GetChildren() do
+		local poste = b:FindFirstChild("Poste")
+		if not poste then continue end
+		if b.Name ~= "Base" .. Players.LocalPlayer.UserId then -- on n'engage pas chez le voisin, et on ne vide pas sa caisse
+			for _, p in b:GetDescendants() do
+				if p:IsA("ProximityPrompt") and (p.Name == "Engager" or p.Name == "Caisse") then p.MaxActivationDistance = 0 end
+			end
+		end
+		local n, e = math.min(poste:GetAttribute("employes") or 0, EQUIPE_MAX), equipes[b.Name]
+		if n == 0 or (poste.Position - ici).Magnitude > VUE + (if e then 25 else 0) then continue end
+		vues[b.Name] = true
+		if not e then
+			e = { gens = {}, debut = os.clock(), choix = 1, mousse = Instance.new("Folder"), bulles = {}, taille = -1 }
+			e.mousse.Parent = vie
+			for i = 1, 7 do -- la mousse : des petites boules sur les flancs et le dessus
+				for _, x in if tactile then { -1, 0, 1 } else { -1, -0.45, 0.45, 1 } do
+					local p = piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow, "Ball")
+					p.Transparency = 1
+					local a = (i * 13 + x * 20) % 7 / 7 -- un peu de désordre : ce n'est pas un collier de perles
+					table.insert(e.bulles, { p = p, x = x, y = a * 0.14, z = (i - 4) / 7.4 + (a - 0.5) * 0.05, t = (if tactile then 2.7 else 2.2) + a * 0.9 })
+				end
+			end
+			equipes[b.Name] = e
+		end
+		e.poste = poste
+		if #e.gens < n then -- un seul à la fois, pour ne jamais saccader
+			local h = naitre(false)
+			if h then
+				P.tenue(h.m)
+				h.cap, h.dit = 0, os.clock() + math.random(5, 25)
+				table.insert(e.gens, h)
+			end
+		end
+	end
+	for nom in table.clone(equipes) do
+		if not vues[nom] then dissoudre(nom) end
+	end
+end
+local CYCLE, ETAPE = 36, 6 -- une voiture toutes les 36 secondes ; on change de place toutes les 6 secondes
+local function animerEquipe(e, dt, t)
+	local place, u = e.poste:GetAttribute("place"), t - e.debut
+	-- La mousse monte, couvre tout, puis part au rinçage
+	local v = u % CYCLE
+	local taille = if v < 9 then v / 9 elseif v < 23 then 1 elseif v < 28 then 1 - (v - 23) / 5 else 0
+	local voile = vitrines[e.poste] and vitrines[e.poste].voile or 0
+	local f = Formes[e.poste:GetAttribute("style")]
+	if math.abs(taille - e.taille) > 0.02 or taille ~= e.taille and (taille == 0 or taille == 1) or e.voile ~= voile or e.forme ~= f or e.pose ~= place then
+		e.taille, e.voile, e.forme, e.pose = taille, voile, f, place
+		for _, b in e.bulles do
+			b.p.Transparency = if taille <= 0 then 1 else 0
+			b.p.LocalTransparencyModifier = voile
+			local milieu = math.abs(b.z) < 0.25
+			b.p.Size = Vector3.one * math.max(0.05, b.t * taille)
+			b.p.CFrame = place * CFrame.new(b.x * f.l * 0.42, f.H * (b.y + (if math.abs(b.x) == 1 then 0.36 elseif milieu then 0.76 else 0.48)), b.z * f.L)
+		end
+	end
+	-- Sous la mousse, la voiture lavée laisse la place à la suivante
+	local tour = u // CYCLE
+	if v > 14 and e.tour ~= tour then
+		e.tour = tour
+		local liste = C.Quartiers[e.poste:GetAttribute("quartier")].voitures
+		local suivante = liste[(e.choix % #liste) + 1]
+		local ancienne = vitrines[e.poste]
+		if ancienne and A.estPret(suivante.style) then
+			e.choix = e.choix % #liste + 1
+			ancienne.m:Destroy()
+			vitrines[e.poste] = nil
+			e.poste:SetAttribute("style", suivante.style)
+			e.poste:SetAttribute("couleur", C.RGB(suivante.couleur))
+		end
+	end
+	-- Les laveurs avancent tous ensemble d'une place à l'autre : ils ne se gênent jamais
+	local pas, dedans = u // ETAPE, u % ETAPE
+	for k, h in e.gens do
+		local n = pas + (k - 1) * (if #e.gens <= 3 then 2 else 1)
+		local de, vers = arrets[n % #arrets + 1], arrets[(n + 1) % #arrets + 1]
+		if vers <= de then vers += longueur end
+		local marche = dedans * 5.5 < vers - de
+		local x, z, dx, dz = surLeTour(de + math.min(vers - de, dedans * 5.5))
+		if not marche then dx, dz = if math.abs(x) > 1 then -x else 0, if math.abs(x) > 1 then 0 else -z end -- il se tourne vers la voiture
+		pose(h, if marche then MARCHE else FROTTER, if marche then 0.9 else 0.7)
+		h.cap += ((math.atan2(-dx, -dz) - h.cap + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 9)
+		h.racine.CFrame = place * CFrame.new(x, h.haut - 0.3, z) * CFrame.Angles(0, h.cap, 0)
+		if t > h.dit then
+			h.dit = t + math.random(20, 45)
+			parler(h, auHasard(REPLIQUES))
+		end
+		taire(h, t)
+	end
+end
+
+---------------------------------------------------------------
 -- LES CLIENTS : ils sortent de chez eux, viennent voir le laveur, rentrent, et reviennent dire merci à la fin
 ---------------------------------------------------------------
 local clients = {} -- modèle -> son état
@@ -659,6 +786,7 @@ RunService.Heartbeat:Connect(function(dt)
 		prochaineVerif = t + 0.5
 		relireLavages()
 		trierVitrines(ici)
+		trierEquipes(ici)
 		trierClients()
 		if rue.cle == "ville" then allumerFeux(lampeAllumee(t)) end
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
@@ -698,6 +826,9 @@ RunService.Heartbeat:Connect(function(dt)
 	if rue.base then
 		tournerVitrines(t)
 		voilerVitrines(dt)
+		for _, e in equipes do
+			if e.poste:IsDescendantOf(workspace) then animerEquipe(e, dt, t) end
+		end
 	end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end

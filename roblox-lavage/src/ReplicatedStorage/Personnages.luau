@@ -15,6 +15,7 @@ local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
 	local corps = m:FindFirstChild(membre)
 	if not corps then return end
 	local p = Instance.new("Part")
+	p.Name = "Couture"
 	p.Size, p.CFrame = corps.Size * taille, corps.CFrame * CFrame.new(corps.Size * decalage)
 	p.Color, p.Material = couleur, matiere or M.Fabric
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
@@ -107,6 +108,28 @@ function P.creer(graine, riche, enfant)
 	racine.Anchored = true
 	m.PrimaryPart = racine
 	return m
+end
+
+-- Met la tenue de l'équipe à une copie d'habitant : polo et casquette bleus, éponge à la main
+function P.tenue(m)
+	local cheveux
+	for _, p in m:GetChildren() do
+		if p.Name == "Couture" then
+			cheveux = cheveux or p.Color -- la première cousue est toujours la coiffure
+			p:Destroy()
+		end
+	end
+	local bleu = rgb(28, 104, 214)
+	for nom, couleur in { UpperTorso = bleu, LeftUpperArm = bleu, RightUpperArm = bleu, LowerTorso = rgb(34, 40, 58), LeftUpperLeg = rgb(34, 40, 58), LeftLowerLeg = rgb(34, 40, 58), RightUpperLeg = rgb(34, 40, 58), RightLowerLeg = rgb(34, 40, 58) } do
+		local corps = m:FindFirstChild(nom)
+		if corps then corps.Color = couleur end
+	end
+	local v = Vector3.new
+	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux or CHEVEUX[1], nil, "Sphere")
+	coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), bleu, nil, "Sphere")
+	coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), bleu)
+	coudre(m, "UpperTorso", v(0.5, 0.3, 0.06), v(0, 0.15, -0.52), rgb(255, 255, 255))
+	coudre(m, "RightHand", v(1.1, 1.3, 1.8), v(0, -0.6, 0), rgb(255, 204, 60))
 end
 
 -- Joue une animation officielle de Roblox, et renvoie la piste

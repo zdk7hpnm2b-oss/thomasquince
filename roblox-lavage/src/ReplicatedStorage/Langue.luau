@@ -22,6 +22,8 @@ L.code = C.LANGUE or choisir(if type(compte) == "string" and #compte >= 2 then c
 local rang = Langues.codes[L.code] -- la colonne dans Langues.luau (rien = français ou anglais)
 
 L.MOTS = {
+	-- employés
+	["+10 % d'argent et 1 employé par niveau"] = "+10% cash and 1 employee per level", ["Ils lavent pour toi !"] = "They wash for you!", ["Engager"] = "Hire", ["Employés"] = "Employees", ["MES EMPLOYÉS"] = "MY EMPLOYEES", ["CAISSE PLEINE"] = "CASH BOX FULL", ["CAISSE"] = "CASH BOX", ["Caisse"] = "Cash box", ["Prendre"] = "Collect", ["Nouvel employé !"] = "New employee!", ["Tu peux engager ton premier employé, devant ton garage !"] = "You can hire your first employee, in front of your garage!", ["Ça mousse bien !"] = "So much foam!", ["Au suivant !"] = "Next one!", ["Elle brille, patron !"] = "It's shining, boss!", ["On fait une bonne équipe !"] = "We make a great team!",
 	["Quitter"] = "Leave", ["Place"] = "Seat", ["Sortir"] = "Get out", ["Entrer"] = "Get in", ["Échelle"] = "Ladder", ["Le kit"] = "Kit", ["Cadeau du jour"] = "Daily gift", -- tuiles du téléphone
 	-- album, classement, style, coup de main, options, final
 	["MEILLEURS DE LA SEMAINE"] = "TOP THIS WEEK", ["MA SEMAINE"] = "MY WEEK", ["Les 3 premiers portent un titre en or au-dessus de la tête, visible par tout le monde !"] = "The top 3 wear a gold title above their head that everyone can see!",
@@ -207,6 +209,7 @@ L.MOTS = {
 
 -- Les phrases à trous, de la plus précise à la plus générale
 L.MODELES = {
+	{ "Engager : {1}", "Hire: {1}" }, { "Il faut le garage niveau {1}", "Requires garage level {1}" }, { "{1} par minute", "{1} per minute" }, { "Prendre {1}", "Collect {1}" },
 	{ "Remise à zéro dans {1} jours", "Resets in {1} days" }, { "Remise à zéro dans {1} jour", "Resets in {1} day" }, { "Remise à zéro dans {1} j {2} h", "Resets in {1}d {2}h" }, { "Remise à zéro dans {1} h", "Resets in {1}h" }, { "Modèles : {1}", "Models: {1}" }, { "Rares : {1}", "Rares: {1}" }, { "VOITURE RARE : {1}", "RARE CAR: {1}" }, { "payée x{1}", "pays x{1}" }, { "Album : {1}", "Album: {1}" }, { "{1} t'aide !", "{1} is helping you!" },
 	{ "Prochain quartier : {1}, au niveau {2}. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", "Next district: {1}, at level {2}. The cleaner the car, the more XP and cash you earn." },
 	{ "Je veux cette mousse : {1} !", "I want this foam: {1}!" }, { "Pour le rinçage, prenez la {1}.", "For the rinse, use the {1}." }, { "Rincer : {1}", "Rinse: {1}" },

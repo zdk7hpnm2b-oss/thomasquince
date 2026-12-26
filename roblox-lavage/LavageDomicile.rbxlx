@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX34"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX35"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX36"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBXWORKSPACE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">448</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX35"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool></Properties></Item><Item class="MaterialService" referent="RBX36"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX37"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Atelier</string><ProtectedString name="Source"><![CDATA[--[[ ATELIER : sculpte les carrosseries (outils/carrosseries.py), pose les roues.
      Chaque forme n'est sculptée qu'une fois, puis copiée. ]]
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 30 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 31 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -1076,7 +1076,7 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
-	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
+	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent et 1 employé par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
 	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
@@ -1100,6 +1100,9 @@ C.Prix = {
 	garage = { 800, 12000, 150000, 1000000, 5000000 },
 	maison = { 2500, 30000, 250000, 1400000, 8000000 },
 }
+-- EMPLOYÉS : prix du 1er, du 2e... (une place par niveau de garage). part = ce que chacun rapporte par minute (x la paye du quartier).
+-- minutes = au bout de ce temps sans la vider, la caisse est pleine.
+C.EMPLOYES = { prix = { 200, 2500, 25000, 200000, 900000, 3500000 }, part = 0.2, minutes = 15 }
 C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
 C.BONUS_GARAGE = 0.1
@@ -2127,6 +2130,7 @@ local function invite(part, action, objet, nom)
 	i.MaxActivationDistance = 11
 	i.RequiresLineOfSight = false
 	i.Parent = part
+	return i
 end
 
 -- Sol de la cour et murs selon le niveau de la maison (l'atelier a ses propres niveaux : Garage.luau)
@@ -2447,6 +2451,39 @@ function D.garage(parent, niveaux, niveau, nomJoueur)
 	atelier(parent, CFrame.identity, futur, nomJoueur, true)
 end
 
+-- L'AIRE DES EMPLOYÉS : une place de lavage devant le garage, le panneau pour engager, la caisse. La voiture et les laveurs sont animés par Vie.client.
+local function aire(parent, sol, niveauJoueur)
+	local a = sol * CFrame.new(3.5, 0, 13.5)
+	local q = poseur(parent, a)
+	q(18.6, 0.06, 10.4, 0, 0.24, 0, rgb(58, 96, 128), M.Concrete)
+	for _, z in { -5.2, 5.2 } do q(18.8, 0.08, 0.3, 0, 0.25, z, rgb(255, 202, 66)) end
+	for _, x in { -9.3, 9.3 } do q(0.3, 0.08, 10.4, x, 0.25, 0, rgb(255, 202, 66)) end
+	q(9, 0.05, 0.9, 0, 0.26, 0, rgb(58, 60, 64), M.DiamondPlate) -- évacuation de l'eau
+	local quartier = C.QuartierDebloque(niveauJoueur or 1)
+	local voiture = C.Quartiers[quartier].voitures[1]
+	local repere = q(1, 1, 1, 0, 0.3, 0, BLANC)
+	repere.Name, repere.Transparency, repere.CanCollide, repere.CanQuery = "Poste", 1, false, false
+	repere:SetAttribute("style", voiture.style)
+	repere:SetAttribute("couleur", C.RGB(voiture.couleur))
+	repere:SetAttribute("quartier", quartier)
+	repere:SetAttribute("place", a * CFrame.new(0, 0.27, 0) * CFrame.Angles(0, math.pi / 2, 0))
+	repere:SetAttribute("fixe", true)
+	repere:SetAttribute("employes", 0)
+	-- Le panneau
+	local panneau = q(6, 2.3, 0.3, 8.4, 3, 7.4, rgb(66, 104, 164))
+	q(6.2, 0.12, 0.34, 8.4, 4.21, 7.4, rgb(255, 202, 66), M.Neon)
+	for _, x in { 6.2, 10.6 } do q(0.3, 2, 0.3, x, 1, 7.4, NOIR, M.Metal) end
+	local tEquipe = ecriteau(panneau, Enum.NormalId.Back, "MES EMPLOYÉS\n...", BLANC)
+	-- La caisse : une borne verte avec sa fente à billets
+	local borne = q(3.4, 3.4, 1.6, -8.4, 1.9, 7.4, rgb(34, 128, 74), M.Metal)
+	q(3.6, 0.25, 1.8, -8.4, 3.7, 7.4, rgb(255, 202, 66), M.Metal)
+	q(1.8, 0.14, 0.1, -8.4, 0.9, 8.22, NOIR)
+	q(1.3, 0.06, 0.7, -8.4, 0.9, 8.4, rgb(140, 214, 140), M.Fabric)
+	local fond = q(3, 1.7, 0.1, -8.4, 2.6, 8.22, rgb(18, 24, 38))
+	local tCaisse = ecriteau(fond, Enum.NormalId.Back, "CAISSE\n0 $", rgb(120, 240, 150))
+	return { repere = repere, tEquipe = tEquipe, tCaisse = tCaisse, engager = invite(panneau, "Engager", "Employés", "Engager"), caisse = invite(borne, "Prendre", "Caisse", "Caisse") }
+end
+
 function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	local niveau = niveaux.maison
 	local p = poseur(parent, sol)
@@ -2579,6 +2616,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	for _, z in { 9.4, 18.6 } do p(0.5, 2.2, 0.5, -26.4, 1.1, z, ACIER, M.Metal) end
 	p(0.1, 7.6, 10.6, -26.64, 6.2, 14, rgb(178, 134, 92), M.WoodPlanks) -- dos du panneau
 	return {
+		poste = aire(parent, sol, niveauJoueur),
 		carriere = carriere,
 		tableau = ecriteau(tableau, Enum.NormalId.Right, "", BLANC, Enum.Font.BuilderSansBold),
 		placeCamion = sol * CFrame.new(23, 0.2, 13),
@@ -4534,6 +4572,8 @@ L.code = C.LANGUE or choisir(if type(compte) == "string" and #compte >= 2 then c
 local rang = Langues.codes[L.code] -- la colonne dans Langues.luau (rien = français ou anglais)
 
 L.MOTS = {
+	-- employés
+	["+10 % d'argent et 1 employé par niveau"] = "+10% cash and 1 employee per level", ["Ils lavent pour toi !"] = "They wash for you!", ["Engager"] = "Hire", ["Employés"] = "Employees", ["MES EMPLOYÉS"] = "MY EMPLOYEES", ["CAISSE PLEINE"] = "CASH BOX FULL", ["CAISSE"] = "CASH BOX", ["Caisse"] = "Cash box", ["Prendre"] = "Collect", ["Nouvel employé !"] = "New employee!", ["Tu peux engager ton premier employé, devant ton garage !"] = "You can hire your first employee, in front of your garage!", ["Ça mousse bien !"] = "So much foam!", ["Au suivant !"] = "Next one!", ["Elle brille, patron !"] = "It's shining, boss!", ["On fait une bonne équipe !"] = "We make a great team!",
 	["Quitter"] = "Leave", ["Place"] = "Seat", ["Sortir"] = "Get out", ["Entrer"] = "Get in", ["Échelle"] = "Ladder", ["Le kit"] = "Kit", ["Cadeau du jour"] = "Daily gift", -- tuiles du téléphone
 	-- album, classement, style, coup de main, options, final
 	["MEILLEURS DE LA SEMAINE"] = "TOP THIS WEEK", ["MA SEMAINE"] = "MY WEEK", ["Les 3 premiers portent un titre en or au-dessus de la tête, visible par tout le monde !"] = "The top 3 wear a gold title above their head that everyone can see!",
@@ -4719,6 +4759,7 @@ L.MOTS = {
 
 -- Les phrases à trous, de la plus précise à la plus générale
 L.MODELES = {
+	{ "Engager : {1}", "Hire: {1}" }, { "Il faut le garage niveau {1}", "Requires garage level {1}" }, { "{1} par minute", "{1} per minute" }, { "Prendre {1}", "Collect {1}" },
 	{ "Remise à zéro dans {1} jours", "Resets in {1} days" }, { "Remise à zéro dans {1} jour", "Resets in {1} day" }, { "Remise à zéro dans {1} j {2} h", "Resets in {1}d {2}h" }, { "Remise à zéro dans {1} h", "Resets in {1}h" }, { "Modèles : {1}", "Models: {1}" }, { "Rares : {1}", "Rares: {1}" }, { "VOITURE RARE : {1}", "RARE CAR: {1}" }, { "payée x{1}", "pays x{1}" }, { "Album : {1}", "Album: {1}" }, { "{1} t'aide !", "{1} is helping you!" },
 	{ "Prochain quartier : {1}, au niveau {2}. Plus la voiture est propre, plus tu gagnes d'XP et d'argent.", "Next district: {1}, at level {2}. The cleaner the car, the more XP and cash you earn." },
 	{ "Je veux cette mousse : {1} !", "I want this foam: {1}!" }, { "Pour le rinçage, prenez la {1}.", "For the rinse, use the {1}." }, { "Rincer : {1}", "Rinse: {1}" },
@@ -4810,6 +4851,21 @@ return L
 return {
 	codes = { es = 1, pt = 2, de = 3, it = 4 },
 	mots = {
+		["+10 % d'argent et 1 employé par niveau"] = { "+10% de dinero y 1 empleado por nivel", "+10% de dinheiro e 1 funcionário por nível", "+10 % Geld und 1 Mitarbeiter pro Stufe", "+10% soldi e 1 dipendente per livello" },
+		["Ils lavent pour toi !"] = { "¡Lavan por ti!", "Eles lavam por você!", "Sie waschen für dich!", "Lavano per te!" },
+		["Engager"] = { "Contratar", "Contratar", "Einstellen", "Assumi" },
+		["Employés"] = { "Empleados", "Funcionários", "Mitarbeiter", "Dipendenti" },
+		["MES EMPLOYÉS"] = { "MIS EMPLEADOS", "MEUS FUNCIONÁRIOS", "MEINE MITARBEITER", "I MIEI DIPENDENTI" },
+		["CAISSE PLEINE"] = { "CAJA LLENA", "CAIXA CHEIO", "KASSE VOLL", "CASSA PIENA" },
+		["CAISSE"] = { "CAJA", "CAIXA", "KASSE", "CASSA" },
+		["Caisse"] = { "Caja", "Caixa", "Kasse", "Cassa" },
+		["Prendre"] = { "Recoger", "Pegar", "Abholen", "Prendi" },
+		["Nouvel employé !"] = { "¡Nuevo empleado!", "Novo funcionário!", "Neuer Mitarbeiter!", "Nuovo dipendente!" },
+		["Tu peux engager ton premier employé, devant ton garage !"] = { "¡Ya puedes contratar a tu primer empleado, delante de tu garaje!", "Você já pode contratar seu primeiro funcionário, na frente da sua garagem!", "Du kannst deinen ersten Mitarbeiter einstellen, vor deiner Garage!", "Puoi assumere il tuo primo dipendente, davanti al tuo garage!" },
+		["Ça mousse bien !"] = { "¡Cuánta espuma!", "Quanta espuma!", "Das schäumt gut!", "Quanta schiuma!" },
+		["Au suivant !"] = { "¡El siguiente!", "Próximo!", "Der Nächste!", "Avanti il prossimo!" },
+		["Elle brille, patron !"] = { "¡Está brillante, jefe!", "Está brilhando, chefe!", "Der glänzt, Chef!", "Brilla, capo!" },
+		["On fait une bonne équipe !"] = { "¡Somos un gran equipo!", "Formamos um ótimo time!", "Wir sind ein gutes Team!", "Siamo una bella squadra!" },
 		["TON AMI"] = { "TU AMIGO", "SEU AMIGO", "DEIN FREUND", "IL TUO AMICO" },
 		["TOI"] = { "TÚ", "VOCÊ", "DU", "TU" },
 		["LE VENDEUR"] = { "EL VENDEDOR", "O VENDEDOR", "DER VERKÄUFER", "IL VENDITORE" },
@@ -5385,6 +5441,10 @@ return {
 		["Salut, le laveur !"] = { "¡Hola, lavador!", "Oi, lavador!", "Hey, Wäscher!", "Ciao, lavatore!" },
 	},
 	modeles = { -- même ordre que L.MODELES dans Langue.luau
+		{ "Contratar: {1}", "Contratar: {1}", "Einstellen: {1}", "Assumi: {1}" },
+		{ "Necesitas el garaje de nivel {1}", "Precisa da garagem nível {1}", "Garage Stufe {1} nötig", "Serve il garage livello {1}" },
+		{ "{1} por minuto", "{1} por minuto", "{1} pro Minute", "{1} al minuto" },
+		{ "Recoger {1}", "Pegar {1}", "{1} abholen", "Prendi {1}" },
 		{ "Se reinicia en {1} días", "Reinicia em {1} dias", "Neustart in {1} Tagen", "Si azzera tra {1} giorni" },
 		{ "Se reinicia en {1} día", "Reinicia em {1} dia", "Neustart in {1} Tag", "Si azzera tra {1} giorno" },
 		{ "Se reinicia en {1} d {2} h", "Reinicia em {1} d {2} h", "Neustart in {1} T. {2} Std.", "Si azzera tra {1} g {2} h" },
@@ -7211,6 +7271,7 @@ local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
 	local corps = m:FindFirstChild(membre)
 	if not corps then return end
 	local p = Instance.new("Part")
+	p.Name = "Couture"
 	p.Size, p.CFrame = corps.Size * taille, corps.CFrame * CFrame.new(corps.Size * decalage)
 	p.Color, p.Material = couleur, matiere or M.Fabric
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
@@ -7303,6 +7364,28 @@ function P.creer(graine, riche, enfant)
 	racine.Anchored = true
 	m.PrimaryPart = racine
 	return m
+end
+
+-- Met la tenue de l'équipe à une copie d'habitant : polo et casquette bleus, éponge à la main
+function P.tenue(m)
+	local cheveux
+	for _, p in m:GetChildren() do
+		if p.Name == "Couture" then
+			cheveux = cheveux or p.Color -- la première cousue est toujours la coiffure
+			p:Destroy()
+		end
+	end
+	local bleu = rgb(28, 104, 214)
+	for nom, couleur in { UpperTorso = bleu, LeftUpperArm = bleu, RightUpperArm = bleu, LowerTorso = rgb(34, 40, 58), LeftUpperLeg = rgb(34, 40, 58), LeftLowerLeg = rgb(34, 40, 58), RightUpperLeg = rgb(34, 40, 58), RightLowerLeg = rgb(34, 40, 58) } do
+		local corps = m:FindFirstChild(nom)
+		if corps then corps.Color = couleur end
+	end
+	local v = Vector3.new
+	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux or CHEVEUX[1], nil, "Sphere")
+	coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), bleu, nil, "Sphere")
+	coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), bleu)
+	coudre(m, "UpperTorso", v(0.5, 0.3, 0.06), v(0, 0.15, -0.52), rgb(255, 255, 255))
+	coudre(m, "RightHand", v(1.1, 1.3, 1.8), v(0, -0.6, 0), rgb(255, 204, 60))
 end
 
 -- Joue une animation officielle de Roblox, et renvoie la piste
@@ -8472,7 +8555,7 @@ function V.publier(parent)
 end
 
 return V
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX37"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX25"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX38"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX25"><Properties><string name="Name">Serveur</string><ProtectedString name="Source"><![CDATA[--[[ SERVEUR : base du laveur, clients, lavage, notes, niveaux, argent, sauvegarde ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -8495,6 +8578,7 @@ local H = require(ReplicatedStorage:WaitForChild("Horizon"))
 local B = require(script.Parent:WaitForChild("Bonus"))
 local G = require(script.Parent:WaitForChild("Progres"))
 G.compta = B.compta
+local Equipe = require(script.Parent:WaitForChild("Employes"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -8854,6 +8938,7 @@ local function construireBase(joueur)
 	if d.base then d.base:Destroy() end
 	d.base, d.carriere, d.tableau, d.placeCamion, d.placeBase = base, neuf.carriere, neuf.tableau, neuf.placeCamion, neuf.placeBase
 	base.Parent = bases
+	Equipe.installer(joueur, d, neuf.poste)
 	afficherCarriere(d)
 	afficherClassement()
 end
@@ -9606,7 +9691,7 @@ local function ecrire(joueur, d)
 		local ok = pcall(function()
 			magasin:SetAsync("j_" .. joueur.UserId, {
 				argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d),
+				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d), employes = Equipe.garder(d),
 			})
 		end)
 		if ok then
@@ -9754,6 +9839,7 @@ local function arrivee(joueur)
 	end
 	B.charger(d, s.bonus)
 	G.charger(d, s.progres)
+	Equipe.charger(d, s.employes)
 	donnees[joueur] = d
 	compter(joueur, 1)
 	proposer(d)
@@ -9793,6 +9879,7 @@ end
 
 B.brancher(donnees, envoyer, afficherCarriere)
 G.brancher(donnees, envoyer, afficherCarriere, garerCamion)
+Equipe.brancher(donnees, envoyer, afficherCarriere, B.compta, G.annoncer)
 Players.PlayerAdded:Connect(arrivee)
 Players.PlayerRemoving:Connect(depart)
 for _, joueur in Players:GetPlayers() do
@@ -9837,6 +9924,12 @@ task.spawn(function()
 		G.lire()
 		afficherClassement()
 		task.wait(120)
+	end
+end)
+task.spawn(function() -- les employés travaillent
+	while true do
+		task.wait(5)
+		Equipe.tour()
 	end
 end)
 task.spawn(function() -- le panneau tourne
@@ -10146,7 +10239,117 @@ function B.action(joueur, d, action, valeur)
 end
 
 return B
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX27"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX27"><Properties><string name="Name">Employes</string><ProtectedString name="Source"><![CDATA[--[[ EMPLOYÉS : ils lavent des voitures devant le garage. L'argent s'accumule dans la caisse, le joueur vient le chercher.
+     Une place d'employé par niveau de garage. Réglages dans Config (C.EMPLOYES). ]]
+local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local X = {}
+local donnees, envoyer, carriere, compta, annoncer
+
+function X.brancher(lesDonnees, envoi, afficher, compte, annonce)
+	donnees, envoyer, carriere, compta, annoncer = lesDonnees, envoi, afficher, compte, annonce
+end
+
+local function entier(n, max) -- une sauvegarde abîmée ne casse jamais le jeu
+	return if type(n) == "number" and n == n then math.clamp(math.floor(n), 0, max) else 0
+end
+function X.charger(d, s)
+	s = if type(s) == "table" then s else {}
+	d.employes = { n = entier(s.n, #C.EMPLOYES.prix), caisse = entier(s.caisse, 1e9), vu = s.vu == true, a = os.clock() }
+end
+function X.garder(d)
+	return { n = d.employes.n, caisse = math.floor(d.employes.caisse), vu = d.employes.vu }
+end
+
+local function parMinute(d)
+	return math.floor(C.Quartiers[C.QuartierDebloque(d.niveau)].paye * C.EMPLOYES.part * d.employes.n + 0.5)
+end
+local function espacer(n)
+	local s = tostring(math.floor(n))
+	repeat
+		local k
+		s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1 %2")
+	until k == 0
+	return s
+end
+-- Compte ce que les employés ont gagné depuis la dernière fois. La caisse pleine, ils continuent, mais elle ne monte plus.
+local function encaisser(d)
+	local e, maintenant = d.employes, os.clock()
+	local gain = parMinute(d) * (maintenant - e.a) / 60
+	e.a = maintenant
+	e.caisse = math.max(e.caisse, math.min(parMinute(d) * C.EMPLOYES.minutes, e.caisse + gain))
+end
+
+local function montrer(d)
+	local p, e = d.poste, d.employes
+	if not (p and p.repere.Parent) then return end
+	local places = d.niveaux.garage
+	p.repere:SetAttribute("employes", e.n)
+	p.tEquipe.Text = "MES EMPLOYÉS : " .. e.n .. "/" .. places .. "\n" .. (if e.n > 0 then "+" .. espacer(parMinute(d)) .. " $ par minute" else "Ils lavent pour toi !")
+	p.engager.Enabled = e.n < #C.EMPLOYES.prix
+	if p.engager.Enabled then
+		p.engager.ActionText = if e.n < places then "Engager : " .. espacer(C.EMPLOYES.prix[e.n + 1]) .. " $" else "Il faut le garage niveau " .. e.n + 1
+	end
+	local somme = math.floor(e.caisse)
+	p.tCaisse.Text = (if e.n > 0 and somme >= parMinute(d) * C.EMPLOYES.minutes then "CAISSE PLEINE" else "CAISSE") .. "\n" .. espacer(somme) .. " $"
+	p.caisse.Enabled = somme >= 1
+	if somme >= 1 then p.caisse.ActionText = "Prendre " .. espacer(somme) .. " $" end
+end
+X.montrer = montrer
+
+-- Appelé à chaque (re)construction de la base : les panneaux sont neufs
+function X.installer(joueur, d, poste)
+	d.poste = poste
+	poste.engager.Triggered:Connect(function(qui)
+		if qui ~= joueur or donnees[joueur] ~= d or d.phase == "trajet" then return end
+		local e = d.employes
+		local prix = C.EMPLOYES.prix[e.n + 1]
+		if not prix then return end
+		if e.n >= d.niveaux.garage then
+			annoncer(joueur, "Il faut le garage niveau " .. e.n + 1, "bulle")
+		elseif d.argent < prix then
+			annoncer(joueur, "Il te manque " .. espacer(prix - d.argent) .. " $", "bulle")
+		else
+			encaisser(d) -- ce qui est déjà gagné l'est avec l'ancienne équipe
+			d.argent -= prix
+			e.n += 1
+			e.vu = true
+			compta(d, -prix, "Shop", "employe")
+			carriere(d)
+			montrer(d)
+			annoncer(joueur, "Nouvel employé !", "argent")
+			envoyer(joueur)
+		end
+	end)
+	poste.caisse.Triggered:Connect(function(qui)
+		if qui ~= joueur or donnees[joueur] ~= d or d.phase == "trajet" then return end
+		encaisser(d)
+		local somme = math.floor(d.employes.caisse)
+		if somme < 1 then return end
+		d.employes.caisse -= somme
+		d.argent += somme -- jamais compté dans « gagné » : le classement ne récompense que le lavage du joueur
+		compta(d, somme, "Gameplay", "employes")
+		carriere(d)
+		montrer(d)
+		annoncer(joueur, "+" .. espacer(somme) .. " $", "argent")
+		envoyer(joueur)
+	end)
+	montrer(d)
+end
+
+function X.tour() -- toutes les 5 secondes
+	for joueur, d in donnees do
+		encaisser(d)
+		montrer(d)
+		local e = d.employes
+		if e.n == 0 and not e.vu and d.phase == "libre" and d.lieu == "base" and d.lavages >= 3 and d.argent >= C.EMPLOYES.prix[1] then
+			e.vu = true -- dit une seule fois
+			annoncer(joueur, "Tu peux engager ton premier employé, devant ton garage !", "bulle")
+		end
+	end
+end
+
+return X
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX28"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ PROGRÈS : album des voitures (et voitures rares), classement de la semaine, style du camion, options, badges Roblox, coup de main. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
@@ -10423,7 +10626,7 @@ function G.annoncer(joueur, texte, son)
 end
 
 return G
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX39"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX38"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX28"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX40"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX39"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Ambiance</string><ProtectedString name="Source"><![CDATA[--[[ L'AMBIANCE : la lumière, la brume et la neige changent avec le lieu, sur l'écran de ce joueur seulement. ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -10465,7 +10668,7 @@ while true do
 		nuage.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 26, 0))
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX29"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Bonus</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « BONUS » : missions du jour, inviter ses amis, codes cadeaux, Argent x2 et pack de départ. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10844,7 +11047,7 @@ task.spawn(function()
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX30"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Joueur</string><ProtectedString name="Source"><![CDATA[--[[ JOUEUR : écran, outil en main, effets, sons, caméra (ordinateur, téléphone, manette) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12990,7 +13193,7 @@ A.rangement.ChildAdded:Connect(function()
 	if ouvert then rafraichir() end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX31"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Progres</string><ProtectedString name="Source"><![CDATA[--[[ LE BOUTON « ALBUM ET STYLE » : collection de voitures, classement de la semaine, style du camion, coup de main, options. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -13554,7 +13757,7 @@ task.spawn(function() -- panneau ouvert : le classement et les voisins restent �
 	end
 end)
 evAction:FireServer("pret")
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX32"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Traduction</string><ProtectedString name="Source"><![CDATA[--[[ Traduit tous les textes affichés, au moment où ils apparaissent ou changent. Les textes sont dans Langue et Langues. ]]
 local L = require(game:GetService("ReplicatedStorage"):WaitForChild("Langue"))
 
 local suivis = setmetatable({}, { __mode = "k" })
@@ -13591,7 +13794,7 @@ for _, racine in { game:GetService("Players").LocalPlayer:WaitForChild("PlayerGu
 		if i % 4000 == 0 then task.wait() end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX33"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX34"><Properties><string name="Name">Vie</string><ProtectedString name="Source"><![CDATA[--[[ LA VIE DU VILLAGE : passants, chiens, discussions, enfants, voitures, pigeons.
      Tout est animé ici, sur l'écran du joueur, et seulement autour de lui : le serveur n'a rien à calculer. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14072,6 +14275,8 @@ local function trierVitrines(ici)
 	for _, b in bases:GetChildren() do
 		local podium, expo = b:FindFirstChild("Podium"), b:FindFirstChild("Expo") -- et les voitures exposées dans le garage
 		if podium then table.insert(places, podium) end
+		local poste = b:FindFirstChild("Poste") -- la voiture que lavent les employés
+		if poste and (poste:GetAttribute("employes") or 0) > 0 then table.insert(places, poste) end
 		for _, place in if expo then expo:GetChildren() else {} do table.insert(places, place) end
 		local premiere = expo and expo:FindFirstChild("Voiture1")
 		if premiere and (premiere.Position - ici).Magnitude < 90 then
@@ -14168,6 +14373,131 @@ local function tournerVitrines(t)
 end
 
 ---------------------------------------------------------------
+-- LES EMPLOYÉS : ils tournent autour de la voiture, frottent, et la mousse cache le passage à la voiture suivante
+---------------------------------------------------------------
+local FROTTER = 522635514 -- animation officielle de Roblox : le grand geste du bras
+local REPLIQUES = { "Ça mousse bien !", "Au suivant !", "Elle brille, patron !", "On fait une bonne équipe !" }
+local equipes = {} -- nom de la base -> ses laveurs et sa mousse
+local EQUIPE_MAX = if tactile then 3 else 6
+-- Le tour de la voiture (repère de la voiture : z = sa longueur). true = on s'y arrête pour frotter
+local TOUR_VOITURE = { { 4.7, -4, true }, { 4.7, 4, true }, { 4.7, 8.7 }, { 0, 9.2, true }, { -4.7, 8.7 }, { -4.7, 4, true }, { -4.7, -4, true }, { -4.7, -8.7 }, { 0, -9.2, true }, { 4.7, -8.7 } }
+local arrets, longueur = {}, 0
+for i, p in TOUR_VOITURE do
+	local q = TOUR_VOITURE[i % #TOUR_VOITURE + 1]
+	p.s, p.d = longueur, math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+	if p[3] then table.insert(arrets, longueur) end
+	longueur += p.d
+end
+local function surLeTour(s) -- position (x, z) et direction de marche
+	s %= longueur
+	for i, p in TOUR_VOITURE do
+		if s <= p.s + p.d then
+			local q, u = TOUR_VOITURE[i % #TOUR_VOITURE + 1], (s - p.s) / p.d
+			return p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u, (q[1] - p[1]) / p.d, (q[2] - p[2]) / p.d
+		end
+	end
+	return TOUR_VOITURE[1][1], TOUR_VOITURE[1][2], 0, 1
+end
+local function dissoudre(nom)
+	local e = equipes[nom]
+	for _, h in e.gens do h.m:Destroy() end
+	e.mousse:Destroy()
+	equipes[nom] = nil
+end
+local function trierEquipes(ici)
+	local vues = {}
+	for _, b in bases:GetChildren() do
+		local poste = b:FindFirstChild("Poste")
+		if not poste then continue end
+		if b.Name ~= "Base" .. Players.LocalPlayer.UserId then -- on n'engage pas chez le voisin, et on ne vide pas sa caisse
+			for _, p in b:GetDescendants() do
+				if p:IsA("ProximityPrompt") and (p.Name == "Engager" or p.Name == "Caisse") then p.MaxActivationDistance = 0 end
+			end
+		end
+		local n, e = math.min(poste:GetAttribute("employes") or 0, EQUIPE_MAX), equipes[b.Name]
+		if n == 0 or (poste.Position - ici).Magnitude > VUE + (if e then 25 else 0) then continue end
+		vues[b.Name] = true
+		if not e then
+			e = { gens = {}, debut = os.clock(), choix = 1, mousse = Instance.new("Folder"), bulles = {}, taille = -1 }
+			e.mousse.Parent = vie
+			for i = 1, 7 do -- la mousse : des petites boules sur les flancs et le dessus
+				for _, x in if tactile then { -1, 0, 1 } else { -1, -0.45, 0.45, 1 } do
+					local p = piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow, "Ball")
+					p.Transparency = 1
+					local a = (i * 13 + x * 20) % 7 / 7 -- un peu de désordre : ce n'est pas un collier de perles
+					table.insert(e.bulles, { p = p, x = x, y = a * 0.14, z = (i - 4) / 7.4 + (a - 0.5) * 0.05, t = (if tactile then 2.7 else 2.2) + a * 0.9 })
+				end
+			end
+			equipes[b.Name] = e
+		end
+		e.poste = poste
+		if #e.gens < n then -- un seul à la fois, pour ne jamais saccader
+			local h = naitre(false)
+			if h then
+				P.tenue(h.m)
+				h.cap, h.dit = 0, os.clock() + math.random(5, 25)
+				table.insert(e.gens, h)
+			end
+		end
+	end
+	for nom in table.clone(equipes) do
+		if not vues[nom] then dissoudre(nom) end
+	end
+end
+local CYCLE, ETAPE = 36, 6 -- une voiture toutes les 36 secondes ; on change de place toutes les 6 secondes
+local function animerEquipe(e, dt, t)
+	local place, u = e.poste:GetAttribute("place"), t - e.debut
+	-- La mousse monte, couvre tout, puis part au rinçage
+	local v = u % CYCLE
+	local taille = if v < 9 then v / 9 elseif v < 23 then 1 elseif v < 28 then 1 - (v - 23) / 5 else 0
+	local voile = vitrines[e.poste] and vitrines[e.poste].voile or 0
+	local f = Formes[e.poste:GetAttribute("style")]
+	if math.abs(taille - e.taille) > 0.02 or taille ~= e.taille and (taille == 0 or taille == 1) or e.voile ~= voile or e.forme ~= f or e.pose ~= place then
+		e.taille, e.voile, e.forme, e.pose = taille, voile, f, place
+		for _, b in e.bulles do
+			b.p.Transparency = if taille <= 0 then 1 else 0
+			b.p.LocalTransparencyModifier = voile
+			local milieu = math.abs(b.z) < 0.25
+			b.p.Size = Vector3.one * math.max(0.05, b.t * taille)
+			b.p.CFrame = place * CFrame.new(b.x * f.l * 0.42, f.H * (b.y + (if math.abs(b.x) == 1 then 0.36 elseif milieu then 0.76 else 0.48)), b.z * f.L)
+		end
+	end
+	-- Sous la mousse, la voiture lavée laisse la place à la suivante
+	local tour = u // CYCLE
+	if v > 14 and e.tour ~= tour then
+		e.tour = tour
+		local liste = C.Quartiers[e.poste:GetAttribute("quartier")].voitures
+		local suivante = liste[(e.choix % #liste) + 1]
+		local ancienne = vitrines[e.poste]
+		if ancienne and A.estPret(suivante.style) then
+			e.choix = e.choix % #liste + 1
+			ancienne.m:Destroy()
+			vitrines[e.poste] = nil
+			e.poste:SetAttribute("style", suivante.style)
+			e.poste:SetAttribute("couleur", C.RGB(suivante.couleur))
+		end
+	end
+	-- Les laveurs avancent tous ensemble d'une place à l'autre : ils ne se gênent jamais
+	local pas, dedans = u // ETAPE, u % ETAPE
+	for k, h in e.gens do
+		local n = pas + (k - 1) * (if #e.gens <= 3 then 2 else 1)
+		local de, vers = arrets[n % #arrets + 1], arrets[(n + 1) % #arrets + 1]
+		if vers <= de then vers += longueur end
+		local marche = dedans * 5.5 < vers - de
+		local x, z, dx, dz = surLeTour(de + math.min(vers - de, dedans * 5.5))
+		if not marche then dx, dz = if math.abs(x) > 1 then -x else 0, if math.abs(x) > 1 then 0 else -z end -- il se tourne vers la voiture
+		pose(h, if marche then MARCHE else FROTTER, if marche then 0.9 else 0.7)
+		h.cap += ((math.atan2(-dx, -dz) - h.cap + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 9)
+		h.racine.CFrame = place * CFrame.new(x, h.haut - 0.3, z) * CFrame.Angles(0, h.cap, 0)
+		if t > h.dit then
+			h.dit = t + math.random(20, 45)
+			parler(h, auHasard(REPLIQUES))
+		end
+		taire(h, t)
+	end
+end
+
+---------------------------------------------------------------
 -- LES CLIENTS : ils sortent de chez eux, viennent voir le laveur, rentrent, et reviennent dire merci à la fin
 ---------------------------------------------------------------
 local clients = {} -- modèle -> son état
@@ -14252,6 +14582,7 @@ RunService.Heartbeat:Connect(function(dt)
 		prochaineVerif = t + 0.5
 		relireLavages()
 		trierVitrines(ici)
+		trierEquipes(ici)
 		trierClients()
 		if rue.cle == "ville" then allumerFeux(lampeAllumee(t)) end
 		local crees = 0 -- pas trop de nouveaux habitants d'un coup, pour ne jamais saccader
@@ -14291,6 +14622,9 @@ RunService.Heartbeat:Connect(function(dt)
 	if rue.base then
 		tournerVitrines(t)
 		voilerVitrines(dt)
+		for _, e in equipes do
+			if e.poste:IsDescendantOf(workspace) then animerEquipe(e, dt, t) end
+		end
 	end
 	for _, s in scenes do
 		if s.acteurs then animerScene(s, dt, t) end

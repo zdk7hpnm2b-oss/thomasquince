@@ -58,6 +58,7 @@ Pour refabriquer le fichier Studio :
 | `Garage.luau` | Le garage du joueur : 6 niveaux, voitures exposées, pont, néons, étages vitrés, voiture en or |
 | `Decor.luau` | Maison du joueur (6 niveaux), atelier, camion équipé, maisons, clients |
 | `Bonus.luau` | Missions du jour, codes cadeaux, cadeaux de présence, amis, badge, Argent x2, pack de départ |
+| `Employes.luau` | Employés : prix, caisse, une place par niveau de garage (réglages : `C.EMPLOYES` dans Config) |
 | `Bonus.client.luau` | Bouton et panneau « Bonus » |
 | `Ecran.luau` | Taille et place de l'affichage sur téléphone, tablette et ordinateur |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |

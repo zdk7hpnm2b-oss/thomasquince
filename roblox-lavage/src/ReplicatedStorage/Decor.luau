@@ -698,6 +698,7 @@ local function invite(part, action, objet, nom)
 	i.MaxActivationDistance = 11
 	i.RequiresLineOfSight = false
 	i.Parent = part
+	return i
 end
 
 -- Sol de la cour et murs selon le niveau de la maison (l'atelier a ses propres niveaux : Garage.luau)
@@ -1018,6 +1019,39 @@ function D.garage(parent, niveaux, niveau, nomJoueur)
 	atelier(parent, CFrame.identity, futur, nomJoueur, true)
 end
 
+-- L'AIRE DES EMPLOYÉS : une place de lavage devant le garage, le panneau pour engager, la caisse. La voiture et les laveurs sont animés par Vie.client.
+local function aire(parent, sol, niveauJoueur)
+	local a = sol * CFrame.new(3.5, 0, 13.5)
+	local q = poseur(parent, a)
+	q(18.6, 0.06, 10.4, 0, 0.24, 0, rgb(58, 96, 128), M.Concrete)
+	for _, z in { -5.2, 5.2 } do q(18.8, 0.08, 0.3, 0, 0.25, z, rgb(255, 202, 66)) end
+	for _, x in { -9.3, 9.3 } do q(0.3, 0.08, 10.4, x, 0.25, 0, rgb(255, 202, 66)) end
+	q(9, 0.05, 0.9, 0, 0.26, 0, rgb(58, 60, 64), M.DiamondPlate) -- évacuation de l'eau
+	local quartier = C.QuartierDebloque(niveauJoueur or 1)
+	local voiture = C.Quartiers[quartier].voitures[1]
+	local repere = q(1, 1, 1, 0, 0.3, 0, BLANC)
+	repere.Name, repere.Transparency, repere.CanCollide, repere.CanQuery = "Poste", 1, false, false
+	repere:SetAttribute("style", voiture.style)
+	repere:SetAttribute("couleur", C.RGB(voiture.couleur))
+	repere:SetAttribute("quartier", quartier)
+	repere:SetAttribute("place", a * CFrame.new(0, 0.27, 0) * CFrame.Angles(0, math.pi / 2, 0))
+	repere:SetAttribute("fixe", true)
+	repere:SetAttribute("employes", 0)
+	-- Le panneau
+	local panneau = q(6, 2.3, 0.3, 8.4, 3, 7.4, rgb(66, 104, 164))
+	q(6.2, 0.12, 0.34, 8.4, 4.21, 7.4, rgb(255, 202, 66), M.Neon)
+	for _, x in { 6.2, 10.6 } do q(0.3, 2, 0.3, x, 1, 7.4, NOIR, M.Metal) end
+	local tEquipe = ecriteau(panneau, Enum.NormalId.Back, "MES EMPLOYÉS\n...", BLANC)
+	-- La caisse : une borne verte avec sa fente à billets
+	local borne = q(3.4, 3.4, 1.6, -8.4, 1.9, 7.4, rgb(34, 128, 74), M.Metal)
+	q(3.6, 0.25, 1.8, -8.4, 3.7, 7.4, rgb(255, 202, 66), M.Metal)
+	q(1.8, 0.14, 0.1, -8.4, 0.9, 8.22, NOIR)
+	q(1.3, 0.06, 0.7, -8.4, 0.9, 8.4, rgb(140, 214, 140), M.Fabric)
+	local fond = q(3, 1.7, 0.1, -8.4, 2.6, 8.22, rgb(18, 24, 38))
+	local tCaisse = ecriteau(fond, Enum.NormalId.Back, "CAISSE\n0 $", rgb(120, 240, 150))
+	return { repere = repere, tEquipe = tEquipe, tCaisse = tCaisse, engager = invite(panneau, "Engager", "Employés", "Engager"), caisse = invite(borne, "Prendre", "Caisse", "Caisse") }
+end
+
 function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	local niveau = niveaux.maison
 	local p = poseur(parent, sol)
@@ -1150,6 +1184,7 @@ function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)
 	for _, z in { 9.4, 18.6 } do p(0.5, 2.2, 0.5, -26.4, 1.1, z, ACIER, M.Metal) end
 	p(0.1, 7.6, 10.6, -26.64, 6.2, 14, rgb(178, 134, 92), M.WoodPlanks) -- dos du panneau
 	return {
+		poste = aire(parent, sol, niveauJoueur),
 		carriere = carriere,
 		tableau = ecriteau(tableau, Enum.NormalId.Right, "", BLANC, Enum.Font.BuilderSansBold),
 		placeCamion = sol * CFrame.new(23, 0.2, 13),

@@ -4,7 +4,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 30 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 31 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -49,7 +49,7 @@ C.FINIR_SEUL = 0.97    -- à 97 %, les derniers petits bouts se font tout seuls
 
 -- BOUTIQUE DU CAMION : tout se paie avec les pièces gagnées
 C.Boutique = {
-	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
+	{ cle = "garage", titre = "Mon garage", effet = "+10 % d'argent et 1 employé par niveau", niveaux = { "Vieux garage", "Garage rénové", "Garage moderne", "Garage néon", "Garage de luxe", "Garage de fou" } },
 	{ cle = "maison", titre = "Ma maison", effet = "+10 % d'XP par niveau", niveaux = { "Cabanon de plage", "Petite maison", "Jolie maison", "Maison moderne", "Villa avec piscine", "Palace de rêve" } },
 	{ cle = "camion", titre = "Camion", effet = "+20 % d'argent par niveau", niveaux = { "Camion d'occasion", "Bandes de couleur + LED", "Store et galerie", "Jantes chromées + girophare", "Édition Or" } },
 	{ cle = "mousse", titre = "Canon à mousse", effet = "Jet de mousse plus large", niveaux = { "Mousse blanche", "Mousse rose", "Mousse bleue", "Mousse verte", "Mousse dorée" } },
@@ -73,6 +73,9 @@ C.Prix = {
 	garage = { 800, 12000, 150000, 1000000, 5000000 },
 	maison = { 2500, 30000, 250000, 1400000, 8000000 },
 }
+-- EMPLOYÉS : prix du 1er, du 2e... (une place par niveau de garage). part = ce que chacun rapporte par minute (x la paye du quartier).
+-- minutes = au bout de ce temps sans la vider, la caisse est pleine.
+C.EMPLOYES = { prix = { 200, 2500, 25000, 200000, 900000, 3500000 }, part = 0.2, minutes = 15 }
 C.BONUS_MAISON = 0.1
 C.BONUS_CAMION = 0.2
 C.BONUS_GARAGE = 0.1
