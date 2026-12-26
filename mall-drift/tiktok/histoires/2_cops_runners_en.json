@@ -1,0 +1,54 @@
+{
+ "clips": "../plans",
+ "voix": "am_puck",
+ "langue": "en-us",
+ "vitesse": 1.08,
+ "son_jeu": 0.35,
+ "plans": [
+  {
+   "clip": "police-poursuite.mp4",
+   "texte": "Mall security is **chasing** me!",
+   "etiquette": "🔥 COPS vs RUNNERS"
+  },
+  {
+   "clip": "drift-boutiques.mp4",
+   "texte": "Four cops against four runners."
+  },
+  {
+   "clip": "police-poursuite.mp4",
+   "debut": 3.2,
+   "texte": "He's been on my tail from the start..."
+  },
+  {
+   "clip": "drift-ras-du-sol.mp4",
+   "debut": 1.5,
+   "texte": "I drift to ++lose++ him!"
+  },
+  {
+   "clip": "drift-rampe.mp4",
+   "texte": "I head for the escalators..."
+  },
+  {
+   "clip": "police-poursuite.mp4",
+   "debut": 5.5,
+   "texte": "And he's **still** there!"
+  },
+  {
+   "clip": "drift-fontaine.mp4",
+   "debut": 1,
+   "texte": "Survive five minutes, and the runners ++win++."
+  },
+  {
+   "clip": "drift-cote.mp4",
+   "texte": "Would you be cop or runner? Tell me in the comments!"
+  }
+ ],
+ "fin": {
+  "clip": "fin.mp4",
+  "icone": "../../miniature_1_mall_drift.jpg",
+  "titre": "MALL DRIFT",
+  "duree": 2.6,
+  "texte": "Mall Drift, ++free++ on Roblox!",
+  "sous_titre": "FREE ON ROBLOX"
+ }
+}

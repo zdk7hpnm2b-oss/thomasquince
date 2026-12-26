@@ -1,14 +1,54 @@
 {
-  "clips": "../plans",
-  "voix": "ff_siwis", "langue": "fr-fr", "vitesse": 1.08,
-  "plans": [
-    {"clip": "police-poursuite.mp4", "texte": "Cinq policiers. Cinq fugitifs. **Un** seul mall.", "etiquette": "📍 DUBAÏ"},
-    {"clip": "drift-boutiques.mp4", "texte": "Le fugitif drifte entre les boutiques..."},
-    {"clip": "aquarium.mp4", "texte": "Il fonce le long de l'aquarium géant !"},
-    {"clip": "drone-etage.mp4", "texte": "Il monte au premier étage pour les semer."},
-    {"clip": "police-arrestation.mp4", "texte": "Mais la police l'attend en haut... **Attrapé** !"},
-    {"clip": "pilote-sourire.mp4", "texte": "La prochaine manche, c'est ++toi++ le policier."}
-  ],
-  "fin": {"clip": "fin.mp4", "icone": "../../miniature_1_mall_drift.jpg", "texte": "Joue ++gratuit++ sur Roblox !",
-          "titre": "MALL DRIFT", "sous_titre": "GRATUIT SUR ROBLOX", "duree": 3.2}
+ "clips": "../plans",
+ "voix": "ff_siwis",
+ "langue": "fr-fr",
+ "vitesse": 1.12,
+ "son_jeu": 0.35,
+ "plans": [
+  {
+   "clip": "police-poursuite.mp4",
+   "texte": "La police du mall est à mes **trousses** !",
+   "etiquette": "🔥 POLICE vs FUGITIFS"
+  },
+  {
+   "clip": "drift-boutiques.mp4",
+   "texte": "Quatre policiers contre quatre fugitifs."
+  },
+  {
+   "clip": "police-poursuite.mp4",
+   "debut": 3.2,
+   "texte": "Il me colle depuis le début..."
+  },
+  {
+   "clip": "drift-ras-du-sol.mp4",
+   "debut": 1.5,
+   "texte": "Je drifte pour le ++semer++ !"
+  },
+  {
+   "clip": "drift-rampe.mp4",
+   "texte": "Je file vers les escalators..."
+  },
+  {
+   "clip": "police-poursuite.mp4",
+   "debut": 5.5,
+   "texte": "Et il est **toujours** là !"
+  },
+  {
+   "clip": "drift-fontaine.mp4",
+   "debut": 1,
+   "texte": "Tiens cinq minutes, et les fugitifs ++gagnent++."
+  },
+  {
+   "clip": "drift-cote.mp4",
+   "texte": "Toi, tu serais police ou fugitif ? Dis-le en commentaire !"
+  }
+ ],
+ "fin": {
+  "clip": "fin.mp4",
+  "icone": "../../miniature_1_mall_drift.jpg",
+  "titre": "MALL DRIFT",
+  "duree": 2.6,
+  "texte": "Mall Drift, ++gratuit++ sur Roblox !",
+  "sous_titre": "GRATUIT SUR ROBLOX"
+ }
 }
