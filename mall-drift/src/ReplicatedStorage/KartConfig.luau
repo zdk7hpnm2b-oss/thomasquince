@@ -843,7 +843,7 @@ Config.Score = {
 -- Creator Store : gratuits et autorisés dans les jeux publics). "" = pas de son.
 -- 🔒 PARTIES PRIVÉES : un serveur rien que pour toi et tes amis (code à 6 chiffres)
 Config.PartiePrivee = {
-	MaxJoueurs = 10, -- (5 contre 5 au maximum)
+	MaxJoueurs = 8, -- (4 contre 4 au maximum : serveurs de 8)
 	DureeCodeHeures = 12, -- le code reste valable 12 h
 }
 

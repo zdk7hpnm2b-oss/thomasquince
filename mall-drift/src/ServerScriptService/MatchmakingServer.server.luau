@@ -24,7 +24,7 @@ local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
 local P = Config.Partie or {}
 local JOUEURS_MIN = P.JoueursMin or 2
-local MAX_PAR_PARTIE = 10 -- (5 contre 5 au maximum)
+local MAX_PAR_PARTIE = 8 -- (4 contre 4 au maximum : serveurs de 8)
 local ATTENTE_BOTS = 8 -- seul dans la file avec les bots de test : départ au bout de 8 s
 
 local Voyage = Instance.new("RemoteEvent")

@@ -21,7 +21,7 @@ local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local Ecran = require(ReplicatedStorage:WaitForChild("Ecran"))
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local TYPE = Config.TypeDePlace()
-local MAX_JOUEURS = 10 -- (5 contre 5)
+local MAX_JOUEURS = 8 -- (4 contre 4 : serveurs de 8)
 
 local BLEU = Color3.fromRGB(70, 130, 255)
 local ROUGE = Color3.fromRGB(235, 45, 60)
@@ -168,7 +168,7 @@ points.AnchorPoint = Vector2.new(0, 0)
 points.Text = ""
 local places = Instance.new("Frame")
 places.AnchorPoint = Vector2.new(0.5, 0)
-places.Size = UDim2.fromOffset(10 * 30 + 9 * 8, 30)
+places.Size = UDim2.fromOffset(MAX_JOUEURS * 30 + (MAX_JOUEURS - 1) * 8, 30)
 places.Position = UDim2.fromOffset(320, 428)
 places.BackgroundTransparency = 1
 places.Parent = bloc

@@ -10,7 +10,7 @@
 	  • Dans la partie privée, tout le jeu marche normalement (entraînement, chrono, battle,
 	    Police contre Fugitifs) mais uniquement entre vous. Après une manche, le groupe reste
 	    ensemble. L'HÔTE peut lancer Police contre Fugitifs pour tout le monde et exclure quelqu'un.
-	  • 10 joueurs au maximum.
+	  • 8 joueurs au maximum.
 	Les codes sont gardés dans MemoryStoreService (partagé entre tous les serveurs du jeu).
 	⚠️ Les téléportations ne marchent que dans le jeu PUBLIÉ (pas dans Studio).
 ]]
@@ -25,7 +25,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("KartConfig"))
 local remotes = ReplicatedStorage:WaitForChild("MallDriftRemotes", 120)
 local R = Config.PartiePrivee or {}
-local MAX_JOUEURS = R.MaxJoueurs or 10
+local MAX_JOUEURS = R.MaxJoueurs or 8
 local DUREE_CODE = (R.DureeCodeHeures or 12) * 3600
 
 local TYPE = Config.TypeDePlace()
