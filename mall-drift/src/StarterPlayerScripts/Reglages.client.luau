@@ -593,8 +593,20 @@ local function astuceReglages(boutonReglages: TextButton, menu: GuiObject)
 		end
 		changer("AstuceReglagesVue", true) -- (sauvegardé : plus jamais la flèche)
 	end
+	okAstuce.ZIndex = 5
 	okAstuce.Activated:Connect(terminer)
+	okAstuce.MouseButton1Click:Connect(terminer)
 	boutonReglages.Activated:Connect(terminer)
+	-- (toute la bulle se ferme d'un clic, et elle part seule au bout de 20 s : elle ne reste jamais bloquée)
+	local zoneBulle = Instance.new("TextButton")
+	zoneBulle.Name = "FermerBulle"
+	zoneBulle.Size = UDim2.fromScale(1, 1)
+	zoneBulle.BackgroundTransparency = 1
+	zoneBulle.Text = ""
+	zoneBulle.ZIndex = 1
+	zoneBulle.Parent = bulle
+	zoneBulle.Activated:Connect(terminer)
+	task.delay(20, terminer)
 
 	local t = 0
 	while not fini and g.Parent do

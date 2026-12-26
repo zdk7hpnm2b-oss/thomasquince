@@ -5873,7 +5873,7 @@ panneauJaune(Vector2.new(45, -133), Vector3.new(1, 0, 0))
 seau(Vector2.new(46, -140))
 -- Soda renversé au food court
 flaque(Vector2.new(-136, 69), 14, 8)
-panneauJaune(Vector2.new(-136, 62), Vector3.new(0, 0, -1))
+panneauJaune(Vector2.new(-131, 61), Vector3.new(0, 0, -1)) -- (au bord de l'allée : avant, il était en plein milieu du passage)
 -- Dans une allée étroite
 flaque(Vector2.new(-99, -60), 12, 22)
 panneauJaune(Vector2.new(-99, -74), Vector3.new(0, 0, -1))
@@ -29507,8 +29507,20 @@ local function astuceReglages(boutonReglages: TextButton, menu: GuiObject)
 		end
 		changer("AstuceReglagesVue", true) -- (sauvegardé : plus jamais la flèche)
 	end
+	okAstuce.ZIndex = 5
 	okAstuce.Activated:Connect(terminer)
+	okAstuce.MouseButton1Click:Connect(terminer)
 	boutonReglages.Activated:Connect(terminer)
+	-- (toute la bulle se ferme d'un clic, et elle part seule au bout de 20 s : elle ne reste jamais bloquée)
+	local zoneBulle = Instance.new("TextButton")
+	zoneBulle.Name = "FermerBulle"
+	zoneBulle.Size = UDim2.fromScale(1, 1)
+	zoneBulle.BackgroundTransparency = 1
+	zoneBulle.Text = ""
+	zoneBulle.ZIndex = 1
+	zoneBulle.Parent = bulle
+	zoneBulle.Activated:Connect(terminer)
+	task.delay(20, terminer)
 
 	local t = 0
 	while not fini and g.Parent do
