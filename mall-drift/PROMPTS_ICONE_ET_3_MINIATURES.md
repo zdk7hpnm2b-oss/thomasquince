@@ -8,10 +8,15 @@ Ce prompt reprend les règles des icônes et miniatures qui marchent le mieux ch
 5. **Pas de texte sur l'icône.** Sur les miniatures, **1 à 3 mots maximum**, énormes.
 6. **De la curiosité** : on doit se demander « il va se passer quoi ? » (police qui arrive, « ATTRAPÉ ? »).
 
-À coller dans ton générateur d'images. **Joins la photo du kart de base** avant d'envoyer.
+À coller dans ton générateur d'images. **Joins d'abord ces 2 images** du dossier `kart_reference/` (rendus 3D du vrai kart du jeu, faits à partir de son code) :
+- `kart_base_3-4_avant.png` (le kart du joueur)
+- `kart_police_3-4_avant.png` (le kart de police)
 
 ```
-Je joins une photo du KART DE BASE de mon jeu Roblox « Mall Drift (Go Kart) ». Garde exactement ce kart (forme et couleurs) sur toutes les images.
+Je joins 2 images du VRAI kart de mon jeu Roblox « Mall Drift (Go Kart) ». Recopie-les fidèlement, c'est le plus important pour que ce soit réaliste :
+- Image 1, le kart du joueur : un « crazy cart » ouvert, cadre en tubes NOIRS, UNE grosse roue motrice à l'avant sous la colonne de direction, deux petites roulettes à l'arrière, un siège baquet BLEU, un petit volant rond noir, un levier de drift ROUGE à droite du siège, un néon bleu sous le cadre.
+- Image 2, le kart de police : exactement le même kart, mais avec le cadre BLANC et une barre de gyrophares rouge et bleu derrière le siège.
+Ne les transforme pas en karts de course classiques à 4 roues : garde cette forme.
 
 Tu vas créer 1 icône et 3 miniatures dans le style des jeux Roblox les plus joués : un personnage Roblox en 3D, énorme, avec une émotion très exagérée, un seul sujet, un fond simple, peu de couleurs, un fort contraste et un contour blanc épais autour du personnage et du kart. Tout doit rester lisible sur un téléphone, même en tout petit.
 
