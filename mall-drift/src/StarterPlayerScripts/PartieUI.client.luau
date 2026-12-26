@@ -69,10 +69,17 @@ barre.AnchorPoint = Vector2.new(0.5, 0)
 barre.Size = UDim2.new(0, 440, 0, 40)
 barre.Position = UDim2.new(0.5, 0, 0, 8)
 barre.BackgroundColor3 = FOND
-barre.BackgroundTransparency = 0.25
+barre.BackgroundTransparency = 1 -- (plus de bande noire en haut de l'écran : juste le texte, avec un contour)
 barre.Parent = gui
 Instance.new("UICorner", barre).CornerRadius = UDim.new(0, 10)
 local texteBarre = texte(barre, UDim2.new(1, -20, 1, -10), UDim2.new(0, 10, 0, 5), Color3.new(1, 1, 1))
+do
+	local contour = Instance.new("UIStroke")
+	contour.Thickness = 2
+	contour.Color = Color3.new(0, 0, 0)
+	contour.Transparency = 0.2
+	contour.Parent = texteBarre
+end
 -- 📱 Le bandeau se montre 4 s quand la situation change (arrivée, retour du menu, file d'attente…),
 -- puis s'efface. (On ne regarde PAS le texte : il est réécrit toutes les secondes par le serveur.)
 local derniereMajBarre = os.clock()
@@ -3037,7 +3044,7 @@ ouvrirMenu = function(ouvert: boolean)
 	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= nil and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -3233,8 +3240,8 @@ local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
 		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
 		-- 📱 hors partie, le bandeau s'efface 4 s après son dernier changement (le haut de l'écran reste libre)
-		-- (hors partie, sur ordinateur aussi : le bandeau noir gâchait la vue en Entraînement)
-		and not (joueur:GetAttribute("Role") == nil and os.clock() - derniereMajBarre > 4)
+		-- (hors partie, PC et téléphone : rien en haut de l'écran ; seulement le temps / score pendant une partie)
+		and joueur:GetAttribute("Role") ~= nil
 end
 do
 	task.spawn(function()
@@ -3785,7 +3792,7 @@ Partie.OnClientEvent:Connect(function(info)
 		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
-				barre.Visible = true
+				barre.Visible = joueur:GetAttribute("Role") ~= nil
 				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 				-- (les boutons restent cachés le temps que le menu s'affiche)

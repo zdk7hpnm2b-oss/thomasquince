@@ -1280,7 +1280,7 @@ panneauJaune(Vector2.new(45, -133), Vector3.new(1, 0, 0))
 seau(Vector2.new(46, -140))
 -- Soda renversé au food court
 flaque(Vector2.new(-136, 69), 14, 8)
-panneauJaune(Vector2.new(-131, 61), Vector3.new(0, 0, -1)) -- (au bord de l'allée : avant, il était en plein milieu du passage)
+panneauJaune(Vector2.new(-130, 61), Vector3.new(0, 0, -1)) -- (au bord de l'allée : avant, il était en plein milieu du passage)
 -- Dans une allée étroite
 flaque(Vector2.new(-99, -60), 12, 22)
 panneauJaune(Vector2.new(-99, -74), Vector3.new(0, 0, -1))

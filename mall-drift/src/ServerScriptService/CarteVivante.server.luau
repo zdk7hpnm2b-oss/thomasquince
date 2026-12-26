@@ -529,7 +529,7 @@ local function robot(a: Vector3, b: Vector3, duree: number, decalage: number)
 end
 
 local Y0, Y1 = SOL, SOL + ETAGE -- dessus du sol au rez-de-chaussée / au 1er étage
-chariotMenage(Vector3.new(99, Y0, -100), Vector3.new(99, Y0, -22), 13, 0)
+chariotMenage(Vector3.new(108, Y0, -100), Vector3.new(108, Y0, -22), 13, 0) -- (contre les boutiques : avant, en plein milieu de l'allée de MAISON DORÉE)
 chariotMenage(Vector3.new(173, Y0, 22), Vector3.new(173, Y0, 100), 12, 5)
 chariotMenage(Vector3.new(99, Y1, 22), Vector3.new(99, Y1, 100), 13, 3)
 chariotMenage(Vector3.new(-173, Y1, -100), Vector3.new(-173, Y1, -22), 12, 8)

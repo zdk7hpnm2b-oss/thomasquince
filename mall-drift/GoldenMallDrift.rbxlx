@@ -4173,7 +4173,7 @@ local function robot(a: Vector3, b: Vector3, duree: number, decalage: number)
 end
 
 local Y0, Y1 = SOL, SOL + ETAGE -- dessus du sol au rez-de-chaussée / au 1er étage
-chariotMenage(Vector3.new(99, Y0, -100), Vector3.new(99, Y0, -22), 13, 0)
+chariotMenage(Vector3.new(108, Y0, -100), Vector3.new(108, Y0, -22), 13, 0) -- (contre les boutiques : avant, en plein milieu de l'allée de MAISON DORÉE)
 chariotMenage(Vector3.new(173, Y0, 22), Vector3.new(173, Y0, 100), 12, 5)
 chariotMenage(Vector3.new(99, Y1, 22), Vector3.new(99, Y1, 100), 13, 3)
 chariotMenage(Vector3.new(-173, Y1, -100), Vector3.new(-173, Y1, -22), 12, 8)
@@ -5878,7 +5878,7 @@ panneauJaune(Vector2.new(45, -133), Vector3.new(1, 0, 0))
 seau(Vector2.new(46, -140))
 -- Soda renversé au food court
 flaque(Vector2.new(-136, 69), 14, 8)
-panneauJaune(Vector2.new(-131, 61), Vector3.new(0, 0, -1)) -- (au bord de l'allée : avant, il était en plein milieu du passage)
+panneauJaune(Vector2.new(-130, 61), Vector3.new(0, 0, -1)) -- (au bord de l'allée : avant, il était en plein milieu du passage)
 -- Dans une allée étroite
 flaque(Vector2.new(-99, -60), 12, 22)
 panneauJaune(Vector2.new(-99, -74), Vector3.new(0, 0, -1))
@@ -23989,10 +23989,17 @@ barre.AnchorPoint = Vector2.new(0.5, 0)
 barre.Size = UDim2.new(0, 440, 0, 40)
 barre.Position = UDim2.new(0.5, 0, 0, 8)
 barre.BackgroundColor3 = FOND
-barre.BackgroundTransparency = 0.25
+barre.BackgroundTransparency = 1 -- (plus de bande noire en haut de l'écran : juste le texte, avec un contour)
 barre.Parent = gui
 Instance.new("UICorner", barre).CornerRadius = UDim.new(0, 10)
 local texteBarre = texte(barre, UDim2.new(1, -20, 1, -10), UDim2.new(0, 10, 0, 5), Color3.new(1, 1, 1))
+do
+	local contour = Instance.new("UIStroke")
+	contour.Thickness = 2
+	contour.Color = Color3.new(0, 0, 0)
+	contour.Transparency = 0.2
+	contour.Parent = texteBarre
+end
 -- 📱 Le bandeau se montre 4 s quand la situation change (arrivée, retour du menu, file d'attente…),
 -- puis s'efface. (On ne regarde PAS le texte : il est réécrit toutes les secondes par le serveur.)
 local derniereMajBarre = os.clock()
@@ -26957,7 +26964,7 @@ ouvrirMenu = function(ouvert: boolean)
 	end
 	local dejaOuvert = fondMenu.Visible
 	fondMenu.Visible = ouvert
-	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
+	barre.Visible = not ouvert and joueur:GetAttribute("Role") ~= nil and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto") and not joueur:GetAttribute("MenuGarage") -- (la barre d'état passerait par-dessus le menu / le chrono / le tuto)
 	for _, page in ipairs(pagesListe) do
 		page.Visible = false -- (magasin, roue, aperçu…)
 	end
@@ -27153,8 +27160,8 @@ local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
 		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
 		-- 📱 hors partie, le bandeau s'efface 4 s après son dernier changement (le haut de l'écran reste libre)
-		-- (hors partie, sur ordinateur aussi : le bandeau noir gâchait la vue en Entraînement)
-		and not (joueur:GetAttribute("Role") == nil and os.clock() - derniereMajBarre > 4)
+		-- (hors partie, PC et téléphone : rien en haut de l'écran ; seulement le temps / score pendant une partie)
+		and joueur:GetAttribute("Role") ~= nil
 end
 do
 	task.spawn(function()
@@ -27705,7 +27712,7 @@ Partie.OnClientEvent:Connect(function(info)
 		end
 		task.delay(3, function()
 			if not DANS_UNE_PLACE_DE_JEU then
-				barre.Visible = true
+				barre.Visible = joueur:GetAttribute("Role") ~= nil
 				joueur:SetAttribute("EnCeremonie", nil)
 				ouvrirMenu(true) -- retour direct au menu
 				-- (les boutons restent cachés le temps que le menu s'affiche)
@@ -30035,8 +30042,10 @@ barre.AnchorPoint = Vector2.new(0.5, 0)
 barre.Size = UDim2.new(0, 420, 0, 44)
 barre.Position = UDim2.new(0.5, 0, 0, 52)
 barre.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-barre.BackgroundTransparency = 0.25
+barre.BackgroundTransparency = 1 -- (pas de bande noire : texte rouge avec un contour noir)
 barre.TextColor3 = Color3.fromRGB(255, 80, 80)
+barre.TextStrokeTransparency = 0.1
+barre.TextStrokeColor3 = Color3.new(0, 0, 0)
 barre.Font = Enum.Font.FredokaOne
 barre.TextScaled = true
 barre.Visible = false
