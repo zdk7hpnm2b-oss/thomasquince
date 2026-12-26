@@ -1763,6 +1763,7 @@ Partie.OnServerEvent:Connect(function(joueur: Player, info)
 		p.arrete = true
 		p.attente = nil
 	end
+	joueur:SetAttribute("Pret", false) -- (sinon il était relancé tout seul dans la manche suivante)
 	remettreAZero(joueur)
 	mettreEnSalle(joueur, false)
 	RetirerKart:Invoke(joueur)

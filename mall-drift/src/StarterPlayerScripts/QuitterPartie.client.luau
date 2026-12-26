@@ -68,8 +68,9 @@ local function placer()
 		local y = if barreRoblox.Height > 0 then barreRoblox.Min.Y + (barreRoblox.Height - 46) / 2 else 6
 		bouton.Position = UDim2.new(1, -droite - 10, 0, math.max(2, y))
 	else
-		-- (à la place du bouton ☰ MENU, caché pendant les parties : sous le score, en haut à droite)
-		bouton.Position = UDim2.new(1, -math.max(16, droite + 10), 0, 128)
+		-- (sous le score, en haut à droite, juste à GAUCHE de l'engrenage ⚙ des réglages,
+		--  qui prend la place du ☰ MENU pendant les parties)
+		bouton.Position = UDim2.new(1, -16 - 46 - 10, 0, 128)
 	end
 end
 placer()
@@ -94,6 +95,7 @@ carte.Position = UDim2.fromScale(0.5, 0.5)
 carte.Size = UDim2.fromOffset(360, 190)
 carte.BackgroundColor3 = FOND
 carte.ZIndex = 11
+carte.Active = true -- (un clic sur le texte de la carte ne la ferme plus : seulement en dehors)
 carte.Parent = voile
 Instance.new("UICorner", carte).CornerRadius = UDim.new(0, 18)
 do
