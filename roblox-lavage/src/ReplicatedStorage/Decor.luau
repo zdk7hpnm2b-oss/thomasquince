@@ -1049,7 +1049,14 @@ local function aire(parent, sol, niveauJoueur)
 	q(1.3, 0.06, 0.7, -8.4, 0.9, 8.4, rgb(140, 214, 140), M.Fabric)
 	local fond = q(3, 1.7, 0.1, -8.4, 2.6, 8.22, rgb(18, 24, 38))
 	local tCaisse = ecriteau(fond, Enum.NormalId.Back, "CAISSE\n0 $", rgb(120, 240, 150))
-	return { repere = repere, tEquipe = tEquipe, tCaisse = tCaisse, engager = invite(panneau, "Engager", "Employés", "Engager"), caisse = invite(borne, "Prendre", "Caisse", "Caisse") }
+	local engager, caisse = invite(panneau, "Engager", "Employés", "Engager"), invite(borne, "Prendre", "Caisse", "Caisse")
+	for i, i2 in { engager, caisse } do -- la bulle s'affiche sous le texte, sans le cacher
+		local point = Instance.new("Attachment")
+		point.Position = Vector3.new(0, if i == 1 then -2.9 else -2.2, 1)
+		point.Parent = i2.Parent
+		i2.Parent = point
+	end
+	return { repere = repere, tEquipe = tEquipe, tCaisse = tCaisse, engager = engager, caisse = caisse }
 end
 
 function D.base(parent, sol, nomJoueur, niveaux, niveauJoueur)

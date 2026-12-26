@@ -32,20 +32,29 @@ local function coudre(m, membre, taille, decalage, couleur, matiere, forme)
 	return p
 end
 
+-- Les cheveux de base : le dessus du crâne (plus haut que les yeux) et la nuque
+local function chevelure(m, couleur)
+	coudre(m, "Head", Vector3.new(1.2, 0.72, 1.2), Vector3.new(0, 0.38, 0.1), couleur, nil, "Sphere")
+	coudre(m, "Head", Vector3.new(1.14, 0.95, 0.56), Vector3.new(0, 0.1, 0.34), couleur, nil, "Sphere")
+end
+local function casquette(m, couleur)
+	coudre(m, "Head", Vector3.new(1.28, 0.7, 1.28), Vector3.new(0, 0.43, 0.09), couleur, nil, "Sphere")
+	coudre(m, "Head", Vector3.new(0.8, 0.08, 0.6), Vector3.new(0, 0.36, -0.7), couleur)
+end
+
 local function coiffer(m, a, cheveux, haut, enfant)
 	local v = Vector3.new
 	local style = a:NextInteger(1, 6)
-	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux, nil, "Sphere")
+	chevelure(m, cheveux)
 	if style == 1 then -- cheveux longs
 		coudre(m, "Head", v(1.08, 1.5, 0.5), v(0, -0.22, 0.42), cheveux, nil, "Sphere")
 	elseif style == 2 then -- chignon
 		coudre(m, "Head", v(0.5, 0.45, 0.5), v(0, 0.62, 0.36), cheveux, nil, "Sphere")
 	elseif style == 3 then -- casquette
-		coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), haut, nil, "Sphere")
-		coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), haut)
+		casquette(m, haut)
 	elseif style == 4 and not enfant then -- chapeau de paille
-		coudre(m, "Head", v(1.9, 0.1, 1.9), v(0, 0.36, 0), rgb(226, 196, 134), nil, "Sphere")
-		coudre(m, "Head", v(1.24, 0.66, 1.24), v(0, 0.48, 0.07), rgb(226, 196, 134), nil, "Sphere")
+		coudre(m, "Head", v(1.9, 0.1, 1.9), v(0, 0.4, 0.05), rgb(226, 196, 134), nil, "Sphere")
+		coudre(m, "Head", v(1.28, 0.7, 1.28), v(0, 0.48, 0.09), rgb(226, 196, 134), nil, "Sphere")
 	elseif style == 5 then -- queue de cheval
 		coudre(m, "Head", v(0.36, 0.95, 0.4), v(0, 0.06, 0.66), cheveux, nil, "Sphere")
 	end
@@ -62,6 +71,9 @@ function P.creer(graine, riche, enfant)
 	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = haut, bas, bas
 	desc.BodyTypeScale, desc.ProportionScale = 0.35, 0.2
 	desc.HeightScale, desc.WidthScale = a:NextNumber(0.94, 1.04), a:NextNumber(0.86, 1)
+	if enfant then -- petit dès sa création : réduit après coup (ScaleTo), sa coiffure rentrait dans la tête
+		desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = 0.64, 0.62, 0.62, 0.78
+	end
 	local ok, m = pcall(function()
 		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -77,7 +89,6 @@ function P.creer(graine, riche, enfant)
 		local corps = m:FindFirstChild(nom)
 		if corps then corps.Color = couleur end
 	end
-	if enfant then m:ScaleTo(0.66) end -- avant de coudre : ScaleTo réduit la pièce ET sa forme, la coiffure rentrait dans la tête
 	coiffer(m, a, cheveux, haut, enfant)
 	if riche then
 		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))
@@ -125,9 +136,8 @@ function P.tenue(m)
 		if corps then corps.Color = couleur end
 	end
 	local v = Vector3.new
-	coudre(m, "Head", v(1.2, 0.8, 1.2), v(0, 0.3, 0.07), cheveux or CHEVEUX[1], nil, "Sphere")
-	coudre(m, "Head", v(1.27, 0.68, 1.27), v(0, 0.4, 0.07), bleu, nil, "Sphere")
-	coudre(m, "Head", v(0.8, 0.08, 0.6), v(0, 0.3, -0.68), bleu)
+	chevelure(m, cheveux or CHEVEUX[1])
+	casquette(m, bleu)
 	coudre(m, "UpperTorso", v(0.5, 0.3, 0.06), v(0, 0.15, -0.52), rgb(255, 255, 255))
 	coudre(m, "RightHand", v(1.1, 1.3, 1.8), v(0, -0.6, 0), rgb(255, 204, 60))
 end

@@ -585,6 +585,21 @@ local equipes = {} -- nom de la base -> ses laveurs et sa mousse
 local EQUIPE_MAX = if tactile then 3 else 6
 -- Le tour de la voiture (repère de la voiture : z = sa longueur). true = on s'y arrête pour frotter
 local TOUR_VOITURE = { { 4.7, -4, true }, { 4.7, 4, true }, { 4.7, 8.7 }, { 0, 9.2, true }, { -4.7, 8.7 }, { -4.7, 4, true }, { -4.7, -4, true }, { -4.7, -8.7 }, { 0, -9.2, true }, { 4.7, -8.7 } }
+-- Les boules de mousse : { x (1 = le flanc), hauteur (1 = le toit), avancée de 0 à 1, sur l'habitacle ?, en plus sur ordinateur ? }
+local BOULES = {}
+for k = 0, 6 do
+	for _, s in { -1, 1 } do
+		table.insert(BOULES, { s, 0.5, k / 6 }) -- le haut des flancs
+		table.insert(BOULES, { s, 0.2, k / 6, false, true }) -- le bas
+		if k <= 3 then table.insert(BOULES, { s * 0.8, 0.88, k / 3, true }) end -- le bord du toit
+		if k <= 1 then
+			table.insert(BOULES, { s * 0.35, 0.5, k }) -- devant et derrière
+			table.insert(BOULES, { s * 0.35, 0.8, k, true }) -- pare-brise et lunette
+			table.insert(BOULES, { s * 0.4, 0.58, 0.12 + k * 0.76, false, true }) -- capot et coffre
+		end
+		if k <= 2 then table.insert(BOULES, { s * 0.3, 0.92, k / 2, true, true }) end -- le toit
+	end
+end
 local arrets, longueur = {}, 0
 for i, p in TOUR_VOITURE do
 	local q = TOUR_VOITURE[i % #TOUR_VOITURE + 1]
@@ -624,14 +639,14 @@ local function trierEquipes(ici)
 		if not e then
 			e = { gens = {}, debut = os.clock(), choix = 1, mousse = Instance.new("Folder"), bulles = {}, taille = -1 }
 			e.mousse.Parent = vie
-			for i = 1, 7 do -- la mousse : des petites boules sur les flancs et le dessus
-				for _, x in if tactile then { -1, 0, 1 } else { -1, -0.45, 0.45, 1 } do
-					local p = piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow, "Ball")
-					p.Transparency = 1
-					local a = (i * 13 + x * 20) % 7 / 7 -- un peu de désordre : ce n'est pas un collier de perles
-					table.insert(e.bulles, { p = p, x = x, y = a * 0.14, z = (i - 4) / 7.4 + (a - 0.5) * 0.05, t = (if tactile then 2.7 else 2.2) + a * 0.9 })
-				end
+			for k, b in BOULES do
+				if tactile and b[5] then continue end
+				local p = piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow, "Ball")
+				p.Transparency = 1
+				table.insert(e.bulles, { p = p, b = b, a = k * 13 % 7 / 7 })
 			end
+			-- Sous les boules, deux blocs de mousse enferment toute la voiture : on ne voit jamais la suivante arriver
+			e.coeur = { piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow), piece(e.mousse, Vector3.one, rgb(250, 252, 255), Enum.Material.Snow) }
 			equipes[b.Name] = e
 		end
 		e.poste = poste
@@ -649,6 +664,17 @@ local function trierEquipes(ici)
 	end
 end
 local CYCLE, ETAPE = 36, 6 -- une voiture toutes les 36 secondes ; on change de place toutes les 6 secondes
+local habitacles = {} -- style -> début et fin de tout ce qui dépasse du capot (z), lus dans la forme de la voiture
+local function habitacle(style)
+	if not habitacles[style] then
+		local f, a, b = Formes[style], math.huge, -math.huge
+		for i = 1, #f.points, 6 do
+			if f.points[i + 1] > f.H * 0.66 then a, b = math.min(a, f.points[i + 2]), math.max(b, f.points[i + 2]) end
+		end
+		habitacles[style] = if a < b then { a, b } else { -f.L * 0.3, f.L * 0.3 }
+	end
+	return habitacles[style]
+end
 local function animerEquipe(e, dt, t)
 	local place, u = e.poste:GetAttribute("place"), t - e.debut
 	-- La mousse monte, couvre tout, puis part au rinçage
@@ -658,12 +684,20 @@ local function animerEquipe(e, dt, t)
 	local f = Formes[e.poste:GetAttribute("style")]
 	if math.abs(taille - e.taille) > 0.02 or taille ~= e.taille and (taille == 0 or taille == 1) or e.voile ~= voile or e.forme ~= f or e.pose ~= place then
 		e.taille, e.voile, e.forme, e.pose = taille, voile, f, place
-		for _, b in e.bulles do
-			b.p.Transparency = if taille <= 0 then 1 else 0
-			b.p.LocalTransparencyModifier = voile
-			local milieu = math.abs(b.z) < 0.25
-			b.p.Size = Vector3.one * math.max(0.05, b.t * taille)
-			b.p.CFrame = place * CFrame.new(b.x * f.l * 0.42, f.H * (b.y + (if math.abs(b.x) == 1 then 0.36 elseif milieu then 0.76 else 0.48)), b.z * f.L)
+		for i, p in e.coeur do -- ils montent du sol quand la voiture est déjà pleine de boules, et redescendent au rinçage
+			local u, haut = math.clamp((taille - 0.45) / 0.5, 0, 1), if i == 1 then f.H * 0.68 else f.H + 0.25
+			p.Transparency, p.LocalTransparencyModifier = if u <= 0 then 1 else 0, voile
+			local h = habitacle(e.poste:GetAttribute("style"))
+			p.Size = Vector3.new(f.l + (if i == 1 then 0.9 else 0.3), math.max(0.05, haut * u), if i == 1 then f.L + 0.6 else h[2] - h[1] + 0.6)
+			p.CFrame = place * CFrame.new(0, p.Size.Y / 2, if i == 1 then 0 else (h[1] + h[2]) / 2)
+		end
+		local h = habitacle(e.poste:GetAttribute("style"))
+		for _, o in e.bulles do
+			local b, p = o.b, o.p
+			p.Transparency, p.LocalTransparencyModifier = if taille <= 0 then 1 else 0, voile
+			p.Size = Vector3.one * math.max(0.05, (2.3 + o.a * 0.8) * taille * f.L / 14)
+			local z = if b[4] then h[1] + (h[2] - h[1]) * b[3] else f.L * (b[3] - 0.5)
+			p.CFrame = place * CFrame.new(b[1] * (f.l / 2 + 0.1), f.H * (b[2] + o.a * 0.07), z)
 		end
 	end
 	-- Sous la mousse, la voiture lavée laisse la place à la suivante
@@ -671,10 +705,12 @@ local function animerEquipe(e, dt, t)
 	if v > 14 and e.tour ~= tour then
 		e.tour = tour
 		local liste = C.Quartiers[e.poste:GetAttribute("quartier")].voitures
-		local suivante = liste[(e.choix % #liste) + 1]
+		local rang = e.choix % #liste + 1
+		if Formes[liste[rang].style].L > 17 then rang = rang % #liste + 1 end -- la limousine ne tient pas sur l'aire
+		local suivante = liste[rang]
 		local ancienne = vitrines[e.poste]
 		if ancienne and A.estPret(suivante.style) then
-			e.choix = e.choix % #liste + 1
+			e.choix = rang
 			ancienne.m:Destroy()
 			vitrines[e.poste] = nil
 			e.poste:SetAttribute("style", suivante.style)
