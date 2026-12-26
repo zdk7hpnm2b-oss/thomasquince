@@ -1113,6 +1113,8 @@ function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+	-- Hors du lavage, jamais de vue « dans les yeux » : Roblox y bloque la souris au centre, et les menus ne répondent plus
+	joueur.CameraMinZoomDistance = if travail then 0.5 elseif os.clock() < (Ecran.recul or 0) then 12 else 4
 	local menu = ouvert ~= nil or Ecran.menu(joueur)
 	hud.Visible = etat.phase ~= "trajet" and not visite and not guide.tour and not (Ecran.tel and menu) and not Ecran.final.en
 	bClients.Visible = calme
@@ -1687,8 +1689,8 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if etat.lieu == "base" and etat.phase == "libre" and (not avant or phaseAvant == "trajet") then
 		-- On arrive chez soi en voyant le garage, le camion et la maison
-		joueur.CameraMinZoomDistance = 12 -- on ressort de la vue « dans les yeux », puis le zoom redevient libre
-		task.delay(1, function() joueur.CameraMinZoomDistance = 0.5 end)
+		Ecran.recul = os.clock() + 1 -- on ressort de la vue « dans les yeux », puis le zoom redevient libre
+		task.delay(1.1, rafraichir)
 		task.delay(if avant then 0 else 0.6, function()
 			local perso = joueur.Character
 			if perso and etat.phase == "libre" and camera.CameraType == Enum.CameraType.Custom then
@@ -1840,7 +1842,7 @@ local function lancerFlocon(depart, arrivee, couleur)
 end
 -- Un panneau est ouvert : la souris est libre (réglé tout à la fin de l'image, après la caméra de Roblox)
 RunService:BindToRenderStep("SourisLibre", Enum.RenderPriority.Last.Value + 1, function()
-	if (ouvert or pResultat.Visible) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	if (ouvert or pResultat.Visible or Ecran.menu(joueur)) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 end)

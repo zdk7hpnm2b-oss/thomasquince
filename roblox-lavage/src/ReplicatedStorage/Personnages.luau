@@ -89,6 +89,14 @@ function P.creer(graine, riche, enfant)
 		local corps = m:FindFirstChild(nom)
 		if corps then corps.Color = couleur end
 	end
+	if enfant then -- laisser Roblox finir la réduction, puis la couper avant de coudre : sinon il réduit aussi la coiffure
+		racine.Anchored = true
+		m:PivotTo(CFrame.new(0, -200, 0))
+		m.Parent = workspace
+		task.wait(1)
+		h.AutomaticScalingEnabled = false
+		m.Parent = nil
+	end
 	coiffer(m, a, cheveux, haut, enfant)
 	if riche then
 		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))

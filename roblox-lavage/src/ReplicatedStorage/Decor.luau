@@ -1052,7 +1052,7 @@ local function aire(parent, sol, niveauJoueur)
 	local engager, caisse = invite(panneau, "Engager", "Employés", "Engager"), invite(borne, "Prendre", "Caisse", "Caisse")
 	for i, i2 in { engager, caisse } do -- la bulle s'affiche sous le texte, sans le cacher
 		local point = Instance.new("Attachment")
-		point.Position = Vector3.new(0, if i == 1 then -2.9 else -2.2, 1)
+		point.Position = Vector3.new(0, if i == 1 then -3.6 else -2.6, 1)
 		point.Parent = i2.Parent
 		i2.Parent = point
 	end

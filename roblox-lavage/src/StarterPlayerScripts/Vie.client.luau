@@ -600,6 +600,7 @@ for k = 0, 6 do
 		if k <= 2 then table.insert(BOULES, { s * 0.3, 0.92, k / 2, true, true }) end -- le toit
 	end
 end
+for _, s in { -1, 1 } do table.insert(BOULES, { s, 0, 0, retro = true }) end -- une boule sur chaque rétroviseur
 local arrets, longueur = {}, 0
 for i, p in TOUR_VOITURE do
 	local q = TOUR_VOITURE[i % #TOUR_VOITURE + 1]
@@ -697,7 +698,7 @@ local function animerEquipe(e, dt, t)
 			p.Transparency, p.LocalTransparencyModifier = if taille <= 0 then 1 else 0, voile
 			p.Size = Vector3.one * math.max(0.05, (2.3 + o.a * 0.8) * taille * f.L / 14)
 			local z = if b[4] then h[1] + (h[2] - h[1]) * b[3] else f.L * (b[3] - 0.5)
-			p.CFrame = place * CFrame.new(b[1] * (f.l / 2 + 0.1), f.H * (b[2] + o.a * 0.07), z)
+			p.CFrame = place * (if b.retro then CFrame.new(b[1] * (f.l / 2 + 0.5), f.retro[2], f.retro[1]) else CFrame.new(b[1] * (f.l / 2 + 0.1), f.H * (b[2] + o.a * 0.07), z))
 		end
 	end
 	-- Sous la mousse, la voiture lavée laisse la place à la suivante

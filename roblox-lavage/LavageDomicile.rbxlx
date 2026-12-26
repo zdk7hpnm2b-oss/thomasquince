@@ -1031,7 +1031,7 @@ local C = {}
 -- LANGUE : nil = automatique, celle du compte Roblox de chaque joueur (à laisser pour publier).
 -- Pour en tester une dans Studio : "fr", "en", "es", "pt", "de" ou "it".
 C.LANGUE = nil
-C.VERSION = 32 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
+C.VERSION = 33 -- écrit en bas du menu Album > Options : on sait tout de suite si le téléphone a la dernière version
 
 C.NOMBRE_TERRAINS = 8 -- à la publication, mets aussi 8 joueurs maximum par serveur
 
@@ -2484,7 +2484,7 @@ local function aire(parent, sol, niveauJoueur)
 	local engager, caisse = invite(panneau, "Engager", "Employés", "Engager"), invite(borne, "Prendre", "Caisse", "Caisse")
 	for i, i2 in { engager, caisse } do -- la bulle s'affiche sous le texte, sans le cacher
 		local point = Instance.new("Attachment")
-		point.Position = Vector3.new(0, if i == 1 then -2.9 else -2.2, 1)
+		point.Position = Vector3.new(0, if i == 1 then -3.6 else -2.6, 1)
 		point.Parent = i2.Parent
 		i2.Parent = point
 	end
@@ -7352,6 +7352,14 @@ function P.creer(graine, riche, enfant)
 		local corps = m:FindFirstChild(nom)
 		if corps then corps.Color = couleur end
 	end
+	if enfant then -- laisser Roblox finir la réduction, puis la couper avant de coudre : sinon il réduit aussi la coiffure
+		racine.Anchored = true
+		m:PivotTo(CFrame.new(0, -200, 0))
+		m.Parent = workspace
+		task.wait(1)
+		h.AutomaticScalingEnabled = false
+		m.Parent = nil
+	end
 	coiffer(m, a, cheveux, haut, enfant)
 	if riche then
 		coudre(m, "UpperTorso", Vector3.new(0.3, 0.8, 0.1), Vector3.new(0, 0.08, -0.5), rgb(246, 246, 246))
@@ -12179,6 +12187,8 @@ function rafraichir()
 	local libre = travail and not ouvert
 	local calme = etat.phase == "libre" or etat.phase == "resultat"
 	joueur.CameraMode = if travail then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+	-- Hors du lavage, jamais de vue « dans les yeux » : Roblox y bloque la souris au centre, et les menus ne répondent plus
+	joueur.CameraMinZoomDistance = if travail then 0.5 elseif os.clock() < (Ecran.recul or 0) then 12 else 4
 	local menu = ouvert ~= nil or Ecran.menu(joueur)
 	hud.Visible = etat.phase ~= "trajet" and not visite and not guide.tour and not (Ecran.tel and menu) and not Ecran.final.en
 	bClients.Visible = calme
@@ -12753,8 +12763,8 @@ evEtat.OnClientEvent:Connect(function(nouveau)
 	end
 	if etat.lieu == "base" and etat.phase == "libre" and (not avant or phaseAvant == "trajet") then
 		-- On arrive chez soi en voyant le garage, le camion et la maison
-		joueur.CameraMinZoomDistance = 12 -- on ressort de la vue « dans les yeux », puis le zoom redevient libre
-		task.delay(1, function() joueur.CameraMinZoomDistance = 0.5 end)
+		Ecran.recul = os.clock() + 1 -- on ressort de la vue « dans les yeux », puis le zoom redevient libre
+		task.delay(1.1, rafraichir)
 		task.delay(if avant then 0 else 0.6, function()
 			local perso = joueur.Character
 			if perso and etat.phase == "libre" and camera.CameraType == Enum.CameraType.Custom then
@@ -12906,7 +12916,7 @@ local function lancerFlocon(depart, arrivee, couleur)
 end
 -- Un panneau est ouvert : la souris est libre (réglé tout à la fin de l'image, après la caméra de Roblox)
 RunService:BindToRenderStep("SourisLibre", Enum.RenderPriority.Last.Value + 1, function()
-	if (ouvert or pResultat.Visible) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	if (ouvert or pResultat.Visible or Ecran.menu(joueur)) and not tactile and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 end)
@@ -14413,6 +14423,7 @@ for k = 0, 6 do
 		if k <= 2 then table.insert(BOULES, { s * 0.3, 0.92, k / 2, true, true }) end -- le toit
 	end
 end
+for _, s in { -1, 1 } do table.insert(BOULES, { s, 0, 0, retro = true }) end -- une boule sur chaque rétroviseur
 local arrets, longueur = {}, 0
 for i, p in TOUR_VOITURE do
 	local q = TOUR_VOITURE[i % #TOUR_VOITURE + 1]
@@ -14510,7 +14521,7 @@ local function animerEquipe(e, dt, t)
 			p.Transparency, p.LocalTransparencyModifier = if taille <= 0 then 1 else 0, voile
 			p.Size = Vector3.one * math.max(0.05, (2.3 + o.a * 0.8) * taille * f.L / 14)
 			local z = if b[4] then h[1] + (h[2] - h[1]) * b[3] else f.L * (b[3] - 0.5)
-			p.CFrame = place * CFrame.new(b[1] * (f.l / 2 + 0.1), f.H * (b[2] + o.a * 0.07), z)
+			p.CFrame = place * (if b.retro then CFrame.new(b[1] * (f.l / 2 + 0.5), f.retro[2], f.retro[1]) else CFrame.new(b[1] * (f.l / 2 + 0.1), f.H * (b[2] + o.a * 0.07), z))
 		end
 	end
 	-- Sous la mousse, la voiture lavée laisse la place à la suivante
