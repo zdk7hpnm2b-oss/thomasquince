@@ -2432,6 +2432,15 @@ cartePromo.Activated:Connect(function()
 	ouvrirMagasin("Offres")
 end)
 -- Les fenêtres d'offres (script Offres) ouvrent le magasin sur une catégorie
+-- 🚪 Bouton « Quitter la partie » (script QuitterPartie) : retour au menu
+joueur:GetAttributeChangedSignal("OuvrirMenu"):Connect(function()
+	if joueur:GetAttribute("OuvrirMenu") == true then
+		joueur:SetAttribute("OuvrirMenu", nil)
+		if not fondMenu.Visible then
+			ouvrirMenu(true)
+		end
+	end
+end)
 joueur:GetAttributeChangedSignal("OuvrirMagasin"):Connect(function()
 	local categorie = joueur:GetAttribute("OuvrirMagasin")
 	if type(categorie) == "string" then
@@ -3224,9 +3233,10 @@ local function majBarreEtat()
 	barre.Visible = not fondMenu.Visible and joueur:GetAttribute("Role") ~= "Chrono" and not joueur:GetAttribute("EnTuto")
 		and not joueur:GetAttribute("MenuGarage") -- (au garage, le bandeau passait sur le titre PERSONNALISER)
 		-- 📱 hors partie, le bandeau s'efface 4 s après son dernier changement (le haut de l'écran reste libre)
-		and not (UI_TACTILE and joueur:GetAttribute("Role") == nil and os.clock() - derniereMajBarre > 4)
+		-- (hors partie, sur ordinateur aussi : le bandeau noir gâchait la vue en Entraînement)
+		and not (joueur:GetAttribute("Role") == nil and os.clock() - derniereMajBarre > 4)
 end
-if UI_TACTILE then
+do
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
@@ -3242,6 +3252,7 @@ joueur:GetAttributeChangedSignal("EnTuto"):Connect(majBarreEtat)
 fondMenu:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not fondMenu.Visible then
 		derniereFermeture = os.clock()
+		derniereMajBarre = os.clock() -- (le bandeau se remontre 4 s en revenant du menu)
 	end
 end)
 task.spawn(function()

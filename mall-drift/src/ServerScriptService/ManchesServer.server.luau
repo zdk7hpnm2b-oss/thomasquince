@@ -1741,4 +1741,37 @@ task.spawn(function()
 	end
 end)
 
+-- 🚪 « QUITTER LA PARTIE » (bouton du script QuitterPartie) : on sort de la manche
+-- ou de la Drift Battle et on revient au menu pour choisir un autre jeu.
+-- (le Chrono a son propre « quitter », dans ModesServer)
+Partie.OnServerEvent:Connect(function(joueur: Player, info)
+	if type(info) ~= "table" or info.type ~= "quitterPartie" then
+		return
+	end
+	local role = joueur:GetAttribute("Role")
+	if role == "Battle" then
+		joueur:SetAttribute("Role", nil) -- (la boucle de la Battle s'arrête : score, garage, menu)
+		return
+	end
+	if role ~= "Police" and role ~= "Fugitif" then
+		return
+	end
+	local p = participantDe(joueur)
+	if p then
+		-- La manche le compte comme parti (comme s'il avait quitté le serveur) : pas de récompense
+		p.joueur = nil
+		p.arrete = true
+		p.attente = nil
+	end
+	remettreAZero(joueur)
+	mettreEnSalle(joueur, false)
+	RetirerKart:Invoke(joueur)
+	local cf = apparitionGarage()
+	task.delay(0.2, function()
+		if cf and joueur.Character then
+			joueur.Character:PivotTo(cf)
+		end
+	end)
+end)
+
 print(("[Golden Mall] Modes prêts : Police contre Fugitifs en ligne (bots de test : %d) et Drift Battle solo."):format(BOTS_TEST))
