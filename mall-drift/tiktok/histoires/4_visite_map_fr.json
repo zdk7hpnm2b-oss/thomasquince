@@ -1,18 +1,63 @@
 {
-  "clips": "../plans",
-  "voix": "ff_siwis", "langue": "fr-fr", "vitesse": 1.12,
-  "plans": [
-    {"clip": "drift-ras-du-sol.mp4", "debut": 1.5, "texte": "Ce mall à Dubaï a une règle : **interdit** de drifter.", "etiquette": "📍 DUBAÏ"},
-    {"clip": "drone-mall.mp4", "texte": "Sauf que personne ne la ++respecte++."},
-    {"clip": "drift-fontaine.mp4", "debut": 1, "texte": "Drift autour de la fontaine géante !", "gain": "+200 💰"},
-    {"clip": "aquarium.mp4", "texte": "Le long de l'**aquarium**..."},
-    {"clip": "drift-boutiques.mp4", "texte": "Entre les boutiques de luxe..."},
-    {"clip": "drift-rampe.mp4", "texte": "Et même depuis le ++premier++ étage !", "etiquette": "📍 1ER ÉTAGE"},
-    {"clip": "mall-foodcourt.mp4", "texte": "Au food court, attention au sol **glissant**."},
-    {"clip": "police-poursuite.mp4", "texte": "Mais si la sécurité te voit... **cours** !", "etiquette": "🔥 POURSUITE"},
-    {"clip": "garage-vip.mp4", "texte": "Et à la fin, ton kart en ++or++ t'attend au Garage VIP."},
-    {"clip": "drift-cote.mp4", "texte": "Tu driftes où en premier ? Dis-le en commentaire !"}
-  ],
-  "fin": {"clip": "fin.mp4", "icone": "../../miniature_1_mall_drift.jpg", "texte": "Mall Drift, ++gratuit++ sur Roblox !",
-          "titre": "MALL DRIFT", "sous_titre": "GRATUIT SUR ROBLOX", "duree": 2.6}
+ "clips": "../plans",
+ "voix": "ff_siwis",
+ "langue": "fr-fr",
+ "vitesse": 1.12,
+ "plans": [
+  {
+   "clip": "drift-ras-du-sol.mp4",
+   "debut": 1.5,
+   "texte": "Ce mall à Dubaï a une règle : **interdit** de drifter.",
+   "etiquette": "📍 DUBAÏ"
+  },
+  {
+   "clip": "drone-mall.mp4",
+   "texte": "Sauf que personne ne la ++respecte++."
+  },
+  {
+   "clip": "drift-fontaine.mp4",
+   "debut": 1,
+   "texte": "Drift autour de la fontaine géante !",
+   "gain": "+200 💰"
+  },
+  {
+   "clip": "aquarium.mp4",
+   "texte": "Le long de l'**aquarium**..."
+  },
+  {
+   "clip": "drift-boutiques.mp4",
+   "texte": "Entre les boutiques de luxe..."
+  },
+  {
+   "clip": "drift-rampe.mp4",
+   "texte": "Et même depuis le ++premier++ étage !",
+   "etiquette": "📍 1ER ÉTAGE"
+  },
+  {
+   "clip": "mall-foodcourt.mp4",
+   "texte": "Au food court, attention au sol **glissant**."
+  },
+  {
+   "clip": "police-poursuite.mp4",
+   "texte": "Mais si la sécurité te voit... **cours** !",
+   "etiquette": "🔥 POURSUITE"
+  },
+  {
+   "clip": "garage-vip.mp4",
+   "texte": "Et à la fin, ton kart en ++or++ t'attend au Garage VIP."
+  },
+  {
+   "clip": "drift-cote.mp4",
+   "texte": "Tu driftes où en premier ? Dis-le en commentaire !"
+  }
+ ],
+ "fin": {
+  "clip": "fin.mp4",
+  "icone": "../../miniature_1_mall_drift.jpg",
+  "texte": "Mall Drift, ++gratuit++ sur Roblox !",
+  "titre": "MALL DRIFT",
+  "sous_titre": "GRATUIT SUR ROBLOX",
+  "duree": 2.6
+ },
+ "son_jeu": 0.35
 }

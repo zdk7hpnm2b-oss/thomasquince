@@ -239,6 +239,18 @@ def plan(p, reglages, base, tmp, n, avec_voix):
     lancer(["ffmpeg", "-y"] + source + entrees +
            ["-filter_complex", chaine, "-map", f"[{precedent}]", "-t", f"{duree:.3f}", "-an",
             "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", sortie])
+    # 🔊 le son du jeu (moteur, drift) sous la voix, si le plan en a un
+    vol_jeu = reglages.get("son_jeu", 0)
+    if vol_jeu and not clip.lower().endswith((".png", ".jpg", ".jpeg")):
+        a_son = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                                "-of", "csv=p=0", clip], capture_output=True, text=True).stdout.strip()
+        if a_son:
+            mix = os.path.join(tmp, f"m{n}.wav")
+            lancer(["ffmpeg", "-y", "-i", wav_plan, "-stream_loop", "-1", "-ss", str(p.get("debut", 0)), "-i", clip,
+                    "-filter_complex", f"[1:a]aresample=24000,pan=mono|c0=0.5*c0+0.5*c1,volume={vol_jeu},afade=t=in:d=0.08[j];"
+                    f"[0:a][j]amix=inputs=2:duration=first:normalize=0[a]",
+                    "-map", "[a]", "-t", f"{duree:.3f}", "-ar", "24000", "-ac", "1", mix])
+            wav_plan = mix
     return sortie, wav_plan
 
 
