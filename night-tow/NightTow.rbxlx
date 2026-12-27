@@ -83,7 +83,7 @@ return Attelage
 local Config = {}
 
 Config.NOM = "Night Tow"
-Config.VERSION = 2 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
+Config.VERSION = 3 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
 
 ---------------------------------------------------------------------
 -- LA DÉPANNEUSE (un véhicule LOURD : elle démarre et tourne doucement, sans drift)
@@ -180,9 +180,7 @@ Config.Voitures = {
 Config.Flotte = { "Citadine", "Pickup", "Van", "Sportive", "Limousine", "Citadine", "Pickup", "Van" }
 
 Config.Treuil = {
-	Portee = 32, -- distance maximum entre la dépanneuse et la voiture
 	VitesseMax = 5, -- il faut être (presque) arrêté
-	Duree = 2.4, -- secondes pour ramener la voiture (l'amélioration « treuil » le raccourcira)
 	Marge = 0.3, -- petit temps d'attente pour que tous les écrans aient fini l'animation
 }
 Config.Remorque = {
@@ -205,8 +203,33 @@ Config.Ambiance = {
 	Exposition = 0.25,
 	Brouillard = 0.42, -- densité (0 = aucun ; plus haut = on voit moins loin)
 	CouleurBrouillard = Color3.fromRGB(92, 104, 134),
-	PorteePhares = 60,
-	ForcePhares = 5,
+	PorteePhares = 60, -- (le maximum de Roblox)
+}
+
+---------------------------------------------------------------------
+-- L'ARGENT ET LES AMÉLIORATIONS
+---------------------------------------------------------------------
+Config.Argent = {
+	Paye = { Citadine = 100, Pickup = 130, Van = 150, Sportive = 180, Limousine = 220 },
+	BonusDistance = 0.5, -- +50 % pour une voiture trouvée à l'opposé du garage
+}
+Config.NiveauMax = 10
+-- Prix = premier niveau ; Hausse = multiplié à chaque niveau. Les couples vont du niveau 1 au niveau 10.
+Config.Ameliorations = {
+	Moteur = { Prix = 80, Hausse = 1.7, Vitesse = { 1, 1.28 }, Acceleration = { 1, 1.9 } },
+	Treuil = { Prix = 60, Hausse = 1.7, Duree = { 2.4, 0.9 }, Portee = { 32, 46 } },
+	Phares = { Prix = 70, Hausse = 1.7, Force = { 5, 11 }, Angle = { 75, 105 }, Brouillard = { 0.42, 0.28 } },
+}
+
+---------------------------------------------------------------------
+-- LA SAUVEGARDE
+---------------------------------------------------------------------
+Config.Sauvegarde = {
+	Nom = "NightTow_1", -- ne JAMAIS changer après la sortie du jeu : tout le monde repartirait de zéro
+	Intervalle = 120, -- secondes entre deux sauvegardes
+	Expiration = 300, -- un serveur planté garde le verrou 5 minutes au plus
+	EssaisDiscrets = 4, -- essais avant de prévenir le joueur
+	Reessai = 10, -- puis un essai toutes les 10 secondes
 }
 
 return Config
@@ -214,6 +237,74 @@ return Config
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Economie</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Economie : les prix, les payes et l'effet de chaque amélioration. Uniquement des calculs.
+	Partagé : l'écran affiche les mêmes nombres que ceux que le serveur utilise.
+]]
+local Config = require(script.Parent.Config)
+local Route = require(script.Parent.Route)
+
+local Economie = {}
+
+Economie.NOMS = { "Moteur", "Treuil", "Phares" }
+
+local function arrondir(n: number): number
+	return math.floor(n / 5 + 0.5) * 5
+end
+
+-- Un niveau toujours correct, même si on nous donne n'importe quoi
+function Economie.niveau(n: any): number
+	if type(n) ~= "number" or n ~= n then
+		return 1
+	end
+	return math.clamp(math.floor(n), 1, Config.NiveauMax)
+end
+
+-- Le prix pour passer du niveau actuel au suivant (rien si on est au maximum)
+function Economie.prix(nom: string, niveau: number): number?
+	local a = (Config.Ameliorations :: any)[nom]
+	if not a or niveau >= Config.NiveauMax then
+		return nil
+	end
+	return arrondir(a.Prix * a.Hausse ^ (niveau - 1))
+end
+
+-- Ce que rapporte une voiture : plus elle était loin du garage, plus elle paye
+function Economie.paye(genre: string, s: number): number
+	local base = (Config.Argent.Paye :: any)[genre] or 0
+	local loin = math.clamp(math.abs(Route.ecart(0, s)) / (Route.LONGUEUR / 2), 0, 1)
+	return arrondir(base * (1 + Config.Argent.BonusDistance * loin))
+end
+
+-- La progression d'une amélioration : 0 au niveau 1, 1 au niveau maximum
+local function part(niveau: number): number
+	return (niveau - 1) / (Config.NiveauMax - 1)
+end
+local function entre(couple: { number }, niveau: number): number
+	return couple[1] + (couple[2] - couple[1]) * part(niveau)
+end
+
+function Economie.moteur(niveau: number): (number, number)
+	local a = Config.Ameliorations.Moteur
+	return entre(a.Vitesse, niveau), entre(a.Acceleration, niveau)
+end
+function Economie.treuil(niveau: number): (number, number)
+	local a = Config.Ameliorations.Treuil
+	return entre(a.Duree, niveau), entre(a.Portee, niveau)
+end
+function Economie.phares(niveau: number): (number, number, number)
+	local a = Config.Ameliorations.Phares
+	return entre(a.Force, niveau), entre(a.Angle, niveau), entre(a.Brouillard, niveau)
+end
+
+return Economie
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">ModeleConduite</string>
           <string name="Source"><![CDATA[--!strict
@@ -238,6 +329,8 @@ export type Entree = {
 	surRoute: boolean,
 	tactile: boolean,
 	charge: number?, -- 1 = rien derrière ; plus bas = la voiture remorquée pèse
+	vitesseMoteur: number?, -- 1 = moteur de base (voir Economie.moteur)
+	forceMoteur: number?,
 }
 
 function Modele.nouveau(): Etat
@@ -270,7 +363,8 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 
 	local charge = math.clamp(propre(e.charge or 1, 1), 0.3, 1)
 	-- (la charge se sent surtout au démarrage, un peu sur la vitesse de pointe)
-	local vMax = D.VitesseMax * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local vMax = D.VitesseMax * math.clamp(propre(e.vitesseMoteur or 1, 2), 1, 2) * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local force = D.Acceleration * charge * math.clamp(propre(e.forceMoteur or 1, 3), 1, 3)
 	if e.auSol then
 		local pedale = etat.pedale
 		if gaz ~= 0 and gaz * avant < 0 and math.abs(avant) > 1 then
@@ -284,7 +378,7 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 				avant = vers(avant, cible, D.RoueLibre * 1.6 * dt) -- trop vite (sortie de route…)
 			else
 				local ratio = math.clamp(math.abs(avant) / vMax, 0, 1)
-				avant = vers(avant, cible, D.Acceleration * charge * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
+				avant = vers(avant, cible, force * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
 			end
 		end
 		cote *= math.exp(-D.Adherence * dt)
@@ -336,7 +430,7 @@ return Modele
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Route</string>
           <string name="Source"><![CDATA[--!strict
@@ -458,7 +552,7 @@ return Route
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[--!strict
@@ -478,7 +572,7 @@ local Textes = {
 	RADIO = "📻 %s en panne : %s",
 	RETOUR = "🏠 Ramène-la au garage",
 	METRES = "%d m",
-	LIVREE = "Voiture livrée ! Total : %d",
+	LIVREE = "Voiture livrée ! +%s $",
 	CONSEIL_ARRET = "Arrête-toi à côté de la voiture qui clignote",
 	CONSEIL_TREUIL_CLAVIER = "Appuie sur E pour lancer le treuil",
 	CONSEIL_TREUIL_MANETTE = "Appuie sur A pour lancer le treuil",
@@ -498,6 +592,28 @@ local Textes = {
 	LIEU_station = "vers la station",
 	LIEU_pont = "vers le pont",
 	LIEU_tunnel = "vers le tunnel",
+	AMELIORER = "AMÉLIORER",
+	ARGENT = "%s $",
+	NIVEAU = "Niveau %d / %d",
+	MAXIMUM = "MAX",
+	Moteur = "Moteur",
+	Treuil = "Treuil",
+	Phares = "Phares",
+	EFFET_Moteur = "Plus rapide, plus fort",
+	EFFET_Treuil = "Plus vite, de plus loin",
+	EFFET_Phares = "Voir plus loin",
+	PROCHAIN = "%s niv. %d : %s $",
+	PROCHAIN_PRET = "%s niv. %d : va au garage !",
+	TOUT_MAXIMUM = "Tout est au maximum !",
+	AMELIORE = "%s niveau %d !",
+	CONSEIL_AMELIORER = "Choisis ta première amélioration !",
+	REFUS_GARAGE = "Les améliorations se font au garage",
+	REFUS_ARGENT = "Pas assez d'argent",
+	REFUS_MAXIMUM = "Déjà au maximum",
+	REFUS_PROGRESSION = "Ta progression charge encore, réessaie bientôt",
+	SAUVEGARDE_attente = "⚠ Progression pas encore chargée, on réessaie…",
+	SAUVEGARDE_perdue = "⚠ Sauvegarde arrêtée : quitte et reviens",
+	SAUVEGARDE_essai = "Essai Studio : rien n'est sauvegardé",
 	PREPARATION = "Ta dépanneuse arrive…",
 }
 return Textes
@@ -506,15 +622,15 @@ return Textes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="9">
+  <Item class="ServerScriptService" referent="10">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="10">
+    <Item class="Folder" referent="11">
       <Properties>
         <string name="Name">Serveur</string>
       </Properties>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Ambiance</string>
           <string name="Source"><![CDATA[--!strict
@@ -537,6 +653,7 @@ function Ambiance.installer()
 	Lighting.GlobalShadows = true
 
 	local brume = Instance.new("Atmosphere")
+	brume.Name = "Brume"
 	brume.Density = A.Brouillard
 	brume.Offset = 0
 	brume.Color = A.CouleurBrouillard
@@ -550,7 +667,48 @@ return Ambiance
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Ameliorations</string>
+          <string name="Source"><![CDATA[--!strict
+-- Ameliorations : achat des niveaux au garage (contrôlé par le serveur).
+-- Chaque système lit ensuite l'attribut du joueur : NiveauMoteur, NiveauTreuil, NiveauPhares.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Economie = require(ReplicatedStorage:WaitForChild("Partage").Economie)
+local Comptes = require(script.Parent.Comptes)
+local Joueurs = require(script.Parent.Joueurs)
+local Remorquage = require(script.Parent.Remorquage)
+local Reseau = require(script.Parent.Reseau)
+
+local Ameliorations = {}
+
+function Ameliorations.acheter(joueur: Player, nom: string)
+	local modele = Joueurs.modele(joueur)
+	local chassis = modele and modele.PrimaryPart
+	if not chassis then
+		return
+	end
+	local refus = if Remorquage.dansLaZone(chassis.CFrame.Position) then Comptes.ameliorer(joueur, nom) else "REFUS_GARAGE"
+	if refus then
+		Reseau.dire(joueur, "refus", refus)
+		return
+	end
+	Reseau.dire(joueur, "ameliore", nom)
+end
+
+function Ameliorations.demarrer()
+	for _, nom in Economie.NOMS do
+		Reseau.quand("ameliorer_" .. nom, function(joueur)
+			Ameliorations.acheter(joueur, nom)
+		end)
+	end
+end
+
+return Ameliorations
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Carte</string>
           <string name="Source"><![CDATA[--!strict
@@ -583,7 +741,7 @@ end
 return Carte
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="13">
+        <Item class="ModuleScript" referent="15">
           <Properties>
             <string name="Name">Foret</string>
             <string name="Source"><![CDATA[--!strict
@@ -659,7 +817,7 @@ return Foret
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="14">
+        <Item class="ModuleScript" referent="16">
           <Properties>
             <string name="Name">Garage</string>
             <string name="Source"><![CDATA[--!strict
@@ -763,7 +921,7 @@ return Garage
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="15">
+        <Item class="ModuleScript" referent="17">
           <Properties>
             <string name="Name">Lieux</string>
             <string name="Source"><![CDATA[--!strict
@@ -866,7 +1024,7 @@ return Lieux
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="16">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">Sol</string>
             <string name="Source"><![CDATA[--!strict
@@ -986,7 +1144,317 @@ return Sol
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Coffre</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Coffre : le seul endroit qui parle au DataStore. Toujours UpdateAsync, toujours avec un verrou.
+	Le verrou porte le numéro de la VISITE : un joueur qui quitte et revient vite, même sur le même
+	serveur, attend que sa visite précédente ait fini d'écrire. Aucune partie ne peut en écraser une autre.
+]]
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Partage").Config)
+
+local Coffre = {}
+
+local S = Config.Sauvegarde
+local magasin: DataStore? = nil
+
+local function ouvrir(): DataStore
+	local m = magasin or DataStoreService:GetDataStore(S.Nom) -- (erreur si le jeu n'est pas publié)
+	magasin = m
+	return m
+end
+
+local function cle(id: number): string
+	return "J_" .. id
+end
+
+--[[
+	Prend le verrou et lit. Renvoie :
+	« ok » + les données (nil = nouveau joueur), « occupe » (une autre visite n'a pas fini), ou « erreur ».
+]]
+function Coffre.lire(id: number, visite: string): (string, any)
+	local resultat: string, lu: any = "erreur", nil
+	local ok, erreur = pcall(function()
+		ouvrir():UpdateAsync(cle(id), function(ancien: any)
+			-- (Roblox peut relancer cette fonction : on repart de zéro à chaque fois)
+			resultat, lu = "erreur", nil
+			if ancien ~= nil and (type(ancien) ~= "table" or type(ancien.d) ~= "table") then
+				return nil -- données illisibles : on n'y touche surtout pas
+			end
+			local v = ancien and ancien.verrou
+			if v and v.s ~= visite and os.time() - v.t < S.Expiration then
+				resultat = "occupe"
+				return nil
+			end
+			resultat, lu = "ok", ancien and ancien.d
+			return { d = lu or {}, verrou = { s = visite, t = os.time() } }, { id }
+		end)
+	end)
+	if not ok then
+		warn("[Coffre] lecture : " .. tostring(erreur))
+		return "erreur", nil
+	end
+	return resultat, lu
+end
+
+--[[
+	Écrit, et rend le verrou si « finir ». Renvoie :
+	« ok » SEULEMENT si les données sont vraiment écrites, « perdu » si le verrou n'est plus à nous, ou « erreur ».
+]]
+function Coffre.ecrire(id: number, visite: string, donnees: any, finir: boolean): string
+	local resultat = "erreur"
+	local ok, erreur = pcall(function()
+		ouvrir():UpdateAsync(cle(id), function(ancien: any)
+			resultat = "perdu"
+			local v = type(ancien) == "table" and ancien.verrou
+			if not v or v.s ~= visite then
+				return nil
+			end
+			resultat = "ok"
+			return { d = donnees, verrou = if finir then nil else { s = visite, t = os.time() } }, { id }
+		end)
+	end)
+	if not ok then
+		warn("[Coffre] écriture : " .. tostring(erreur))
+		return "erreur"
+	end
+	return resultat
+end
+
+return Coffre
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">Comptes</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Comptes : l'argent et les niveaux de chaque joueur présent, et le moment où on les sauvegarde.
+
+	Etat (attribut « Sauvegarde » du joueur) :
+	chargement  on lit ses données (il joue déjà : pas d'écran d'attente)
+	attente     la lecture a raté : il est prévenu, on réessaie. RIEN n'est écrit. Ce qu'il gagne
+	            est gardé à part et s'ajoutera à ses vraies données dès qu'elles seront lues.
+	ok          tout va bien
+	essai       dans Studio sans accès aux sauvegardes : on peut jouer, rien n'est gardé
+	perdue      un autre serveur a repris ses données : on n'écrit plus rien ici
+]]
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
+local Coffre = require(script.Parent.Coffre)
+local Profils = require(script.Parent.Profils)
+
+local Comptes = {}
+
+local S = Config.Sauvegarde
+
+type Compte = {
+	joueur: Player,
+	id: number,
+	visite: string,
+	profil: Profils.Profil,
+	etat: string,
+	parti: boolean,
+	ecrit: boolean, -- une écriture est en cours
+	ferme: boolean,
+}
+local comptes: { [Player]: Compte } = {}
+local enCours = 0 -- comptes pas encore refermés (la fermeture du serveur les attend)
+
+local function montrer(c: Compte)
+	if c.parti then
+		return
+	end
+	local j = c.joueur
+	j:SetAttribute("Argent", c.profil.argent)
+	j:SetAttribute("Livraisons", c.profil.livraisons)
+	for nom, niveau in c.profil.niveaux do
+		j:SetAttribute("Niveau" .. nom, niveau)
+	end
+	j:SetAttribute("Sauvegarde", c.etat)
+end
+
+-- Écrit un compte. Vrai SEULEMENT si les données sont vraiment dans le DataStore.
+local function ecrire(c: Compte, finir: boolean): boolean
+	while c.ecrit do
+		task.wait(0.1)
+	end
+	if c.ferme or c.etat ~= "ok" then
+		return false
+	end
+	c.ecrit = true
+	local resultat = "erreur"
+	for essai = 1, 3 do
+		resultat = Coffre.ecrire(c.id, c.visite, Profils.copie(c.profil), finir)
+		if resultat ~= "erreur" then
+			break
+		elseif essai < 3 then
+			task.wait(essai)
+		end
+	end
+	if resultat == "perdu" then
+		c.etat = "perdue"
+		montrer(c)
+	end
+	c.ecrit = false
+	return resultat == "ok"
+end
+
+local function fermer(c: Compte)
+	if not c.ferme then
+		if c.etat == "ok" and not ecrire(c, true) then
+			warn("[Comptes] dernière sauvegarde ratée pour le joueur " .. c.id)
+		end
+		c.ferme = true
+		enCours -= 1
+	end
+end
+
+local function charger(c: Compte)
+	local essai = 0
+	while true do
+		essai += 1
+		local resultat, lu = Coffre.lire(c.id, c.visite)
+		if resultat == "ok" then
+			local p = Profils.nettoyer(lu)
+			-- ce qui a été gagné en attendant s'ajoute, une seule fois
+			p.argent = Profils.entier(p.argent + c.profil.argent, Profils.ARGENT_MAX)
+			p.livraisons += c.profil.livraisons
+			c.profil = p
+			c.etat = "ok"
+			break
+		elseif resultat == "erreur" and RunService:IsStudio() then
+			c.etat = "essai"
+			break
+		elseif c.parti then
+			break
+		end
+		if essai >= S.EssaisDiscrets then
+			c.etat = "attente"
+			montrer(c)
+		end
+		task.wait(if essai < S.EssaisDiscrets then 2 else S.Reessai)
+		if c.parti then
+			break
+		end
+	end
+	montrer(c)
+	if c.parti then
+		fermer(c) -- (parti pendant la lecture : on rend le verrou)
+	end
+end
+
+local function arrivee(joueur: Player)
+	if comptes[joueur] then
+		return
+	end
+	local c: Compte = {
+		joueur = joueur,
+		id = joueur.UserId,
+		visite = HttpService:GenerateGUID(false),
+		profil = Profils.nettoyer(nil),
+		etat = "chargement",
+		parti = false,
+		ecrit = false,
+		ferme = false,
+	}
+	comptes[joueur] = c
+	enCours += 1
+	montrer(c)
+	charger(c)
+end
+
+local function depart(joueur: Player)
+	local c = comptes[joueur]
+	comptes[joueur] = nil
+	if c and not c.parti then
+		c.parti = true
+		if c.etat ~= "chargement" and c.etat ~= "attente" then
+			fermer(c)
+		end -- (sinon « charger » s'en occupe dès que sa lecture est finie)
+	end
+end
+
+---------------------------------------------------------------------
+-- Pour les autres modules
+---------------------------------------------------------------------
+
+-- Une voiture livrée : la paye et le compteur, ensemble
+function Comptes.livraison(joueur: Player, montant: number)
+	local c = comptes[joueur]
+	if c then
+		c.profil.argent = Profils.entier(c.profil.argent + montant, Profils.ARGENT_MAX)
+		c.profil.livraisons += 1
+		montrer(c)
+	end
+end
+
+-- Achète un niveau. Renvoie rien si c'est fait, sinon la raison du refus (une clé de Textes)
+function Comptes.ameliorer(joueur: Player, nom: string): string?
+	local c = comptes[joueur]
+	if not c or (c.etat ~= "ok" and c.etat ~= "essai") then
+		return "REFUS_PROGRESSION" -- (on ne connaît pas encore ses vrais niveaux)
+	end
+	local p = c.profil
+	local niveau = Economie.niveau(p.niveaux[nom])
+	local prix = Economie.prix(nom, niveau)
+	if not prix then
+		return "REFUS_MAXIMUM"
+	elseif p.argent < prix then
+		return "REFUS_ARGENT"
+	end
+	p.argent -= prix
+	p.niveaux[nom] = niveau + 1
+	montrer(c)
+	return nil
+end
+
+function Comptes.sauvegarder(joueur: Player): boolean
+	local c = comptes[joueur]
+	return c ~= nil and ecrire(c, false)
+end
+
+function Comptes.demarrer()
+	Players.PlayerAdded:Connect(arrivee)
+	Players.PlayerRemoving:Connect(depart)
+	for _, j in Players:GetPlayers() do
+		task.spawn(arrivee, j)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(S.Intervalle)
+			for joueur in comptes do
+				task.spawn(Comptes.sauvegarder, joueur)
+			end
+		end
+	end)
+	-- Fermeture du serveur : tout le monde en même temps (Roblox laisse 30 secondes)
+	game:BindToClose(function()
+		for joueur in table.clone(comptes) do
+			task.spawn(depart, joueur)
+		end
+		local limite = os.clock() + 25
+		while enCours > 0 and os.clock() < limite do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return Comptes
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Depanneuse</string>
           <string name="Source"><![CDATA[--!strict
@@ -1002,7 +1470,9 @@ return Sol
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Attelage = require(ReplicatedStorage:WaitForChild("Partage").Attelage)
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Economie = require(Partage.Economie)
 
 local Depanneuse = {}
 
@@ -1259,11 +1729,21 @@ function Depanneuse.construire(joueur: Player, sol: CFrame, portee: number, forc
 	return modele
 end
 
+function Depanneuse.reglerPhares(modele: Model, niveau: number)
+	local phares = modele:FindFirstChild("Phares", true)
+	local faisceau = phares and phares:FindFirstChildOfClass("SpotLight")
+	if faisceau then
+		local force, angle = Economie.phares(niveau)
+		faisceau.Brightness = force
+		faisceau.Angle = angle
+	end
+end
+
 return Depanneuse
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Fabrique</string>
           <string name="Source"><![CDATA[--!strict
@@ -1344,7 +1824,7 @@ return Fabrique
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">FabriqueVoiture</string>
           <string name="Source"><![CDATA[--!strict
@@ -1558,7 +2038,7 @@ return FabriqueVoiture
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Joueurs</string>
           <string name="Source"><![CDATA[--!strict
@@ -1571,7 +2051,9 @@ local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local Config = require(ReplicatedStorage:WaitForChild("Partage").Config)
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Depanneuse = require(script.Parent.Depanneuse)
 local Garage = require(script.Parent.Carte.Garage)
 
@@ -1644,7 +2126,9 @@ local function creer(joueur: Player, fiche: Fiche): Model
 		perdue(joueur)
 		fiche.modele:Destroy()
 	end
-	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, Config.Ambiance.ForcePhares)
+	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, 5)
+	Depanneuse.reglerPhares(modele, Economie.niveau(joueur:GetAttribute("NiveauPhares")))
+
 	modele:AddPersistentPlayer(joueur)
 	fiche.modele = modele
 	local siege = modele:FindFirstChild("SiegeConducteur") :: Seat
@@ -1733,6 +2217,13 @@ local function arrivee(joueur: Player)
 		return
 	end
 	fiches[joueur] = { place = placeLibre(), modele = nil, occupe = false }
+	-- (les données peuvent arriver après la dépanneuse)
+	joueur:GetAttributeChangedSignal("NiveauPhares"):Connect(function()
+		local modele = Joueurs.modele(joueur)
+		if modele then
+			Depanneuse.reglerPhares(modele, Economie.niveau(joueur:GetAttribute("NiveauPhares")))
+		end
+	end)
 	joueur.CharacterAdded:Connect(function(perso)
 		nouveauPersonnage(joueur, perso)
 	end)
@@ -1807,7 +2298,7 @@ return Joueurs
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="21">
+      <Item class="Script" referent="25">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1816,7 +2307,9 @@ return Joueurs
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Partage").Config)
 local Ambiance = require(script.Parent.Ambiance)
+local Ameliorations = require(script.Parent.Ameliorations)
 local Carte = require(script.Parent.Carte)
+local Comptes = require(script.Parent.Comptes)
 local Joueurs = require(script.Parent.Joueurs)
 local Remorquage = require(script.Parent.Remorquage)
 local Voitures = require(script.Parent.Voitures)
@@ -1827,12 +2320,66 @@ Carte.construire()
 Joueurs.groupes()
 Voitures.demarrer()
 Remorquage.demarrer()
+Ameliorations.demarrer()
+Comptes.demarrer()
 Joueurs.demarrer()
 print(string.format("[Night Tow] version %d prête en %.2f s", Config.VERSION, os.clock() - debut))
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="26">
+        <Properties>
+          <string name="Name">Profils</string>
+          <string name="Source"><![CDATA[--!strict
+-- Profils : ce qu'on garde d'un joueur, et le contrôle de chaque valeur relue.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Economie = require(ReplicatedStorage:WaitForChild("Partage").Economie)
+
+local Profils = {}
+
+Profils.ARGENT_MAX = 1e9
+
+export type Profil = {
+	argent: number,
+	livraisons: number,
+	niveaux: { [string]: number },
+	[string]: any, -- (ce qu'une version plus récente du jeu aurait ajouté est gardé tel quel)
+}
+
+function Profils.entier(n: any, maximum: number): number
+	return if type(n) == "number" and n == n then math.clamp(math.floor(n), 0, maximum) else 0
+end
+
+-- Copie complète : ce qu'on envoie à la sauvegarde ne doit plus bouger
+function Profils.copie(t: any): any
+	if type(t) ~= "table" then
+		return t
+	end
+	local c = {}
+	for k, v in t do
+		c[k] = Profils.copie(v)
+	end
+	return c
+end
+
+-- Fabrique un profil correct à partir de ce qui a été lu (ou de rien : nouveau joueur)
+function Profils.nettoyer(lu: any): Profil
+	local p: any = if type(lu) == "table" then Profils.copie(lu) else {}
+	p.argent = Profils.entier(p.argent, Profils.ARGENT_MAX)
+	p.livraisons = Profils.entier(p.livraisons, 1e9)
+	local niveaux = if type(p.niveaux) == "table" then p.niveaux else {}
+	for _, nom in Economie.NOMS do
+		niveaux[nom] = Economie.niveau(niveaux[nom])
+	end
+	p.niveaux = niveaux
+	return p
+end
+
+return Profils
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Remorquage</string>
           <string name="Source"><![CDATA[--!strict
@@ -1848,7 +2395,9 @@ local Workspace = game:GetService("Workspace")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Attelage = require(Partage.Attelage)
 local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Route = require(Partage.Route)
+local Comptes = require(script.Parent.Comptes)
 local FabriqueVoiture = require(script.Parent.FabriqueVoiture)
 local Joueurs = require(script.Parent.Joueurs)
 local Reseau = require(script.Parent.Reseau)
@@ -1858,6 +2407,7 @@ local Remorquage = {}
 
 type Prise = {
 	fiche: Voitures.Fiche,
+	paye: number,
 	accrochee: boolean,
 	joint: BallSocketConstraint?,
 	cable: Beam?,
@@ -1968,7 +2518,8 @@ function Remorquage.treuil(joueur: Player)
 		return
 	end
 	local T = Config.Treuil
-	local f = Voitures.proche(cd.CFrame.Position, T.Portee)
+	local duree, portee = Economie.treuil(Economie.niveau(joueur:GetAttribute("NiveauTreuil")))
+	local f = Voitures.proche(cd.CFrame.Position, portee)
 	if not f then
 		Reseau.dire(joueur, "refus", "REFUS_LOIN")
 		return
@@ -1991,15 +2542,16 @@ function Remorquage.treuil(joueur: Player)
 	cable.Transparency = NumberSequence.new(0)
 	cable.Parent = cd
 
-	local prise: Prise = { fiche = f, accrochee = false, joint = nil, cable = cable, depuis = cd.CFrame.Position, heure = os.clock() }
+	local prise: Prise = { fiche = f, paye = Economie.paye(f.genre, f.s), accrochee = false, joint = nil, cable = cable, depuis = cd.CFrame.Position, heure = os.clock() }
 	prises[joueur] = prise
 	cibles[joueur] = nil
 	FabriqueVoiture.groupe(f.modele, "Voiture")
 	f.modele:SetAttribute("Par", joueur.UserId)
 	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
+	f.modele:SetAttribute("Duree", duree)
 	f.modele:SetAttribute("Etat", "treuil")
 	depanneuse:SetAttribute("Treuil", true) -- (le conducteur ne peut pas partir pendant ce temps)
-	task.delay(T.Duree + T.Marge, function()
+	task.delay(duree + T.Marge, function()
 		local ok, erreur = pcall(accrocher, joueur, prise)
 		if not ok then
 			warn("[Remorquage] treuil : " .. tostring(erreur))
@@ -2022,9 +2574,8 @@ local function livrer(joueur: Player, prise: Prise)
 	chassis.Anchored = true
 	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
 	f.modele:SetAttribute("Etat", "livree")
-	local total = livraisons(joueur) + 1
-	joueur:SetAttribute("Livraisons", total)
-	Reseau.dire(joueur, "livree", total)
+	Comptes.livraison(joueur, prise.paye)
+	Reseau.dire(joueur, "livree", prise.paye)
 	task.delay(Config.Livraison.Duree + Config.Treuil.Marge, function()
 		basculer(f.modele, f.longueur, false)
 		Voitures.poser(f, positions())
@@ -2116,7 +2667,7 @@ return Remorquage
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Reseau</string>
           <string name="Source"><![CDATA[--!strict
@@ -2171,7 +2722,7 @@ return Reseau
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Voitures</string>
           <string name="Source"><![CDATA[--!strict
@@ -2287,27 +2838,27 @@ return Voitures
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="25">
+  <Item class="StarterGui" referent="30">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="26">
+  <Item class="StarterPlayer" referent="31">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <token name="DevTouchMovementMode">5</token>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="27">
+    <Item class="StarterPlayerScripts" referent="32">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="28">
+      <Item class="Folder" referent="33">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Actions</string>
             <string name="Source"><![CDATA[--!strict
@@ -2317,15 +2868,19 @@ return Voitures
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Textes = require(Partage.Textes)
 local Conduite = require(script.Parent.Conduite)
 local Dessin = require(script.Parent.Dessin)
 local Ecran = require(script.Parent.Ecran)
 
 local Actions = {}
+
+local joueur = Players.LocalPlayer
 
 Actions.pres = false -- une voiture libre est à portée du treuil
 Actions.possible = false -- … et je suis arrêté : le bouton est là
@@ -2336,23 +2891,24 @@ local function voiturePres(): boolean
 	if not modele or not chassis or Conduite.voiture or modele:GetAttribute("Treuil") then
 		return false
 	end
+	local _, portee = Economie.treuil(Economie.niveau(joueur:GetAttribute("NiveauTreuil")))
 	for _, m in CollectionService:GetTagged("Voiture") do
 		local cv = m:IsA("Model") and m.PrimaryPart
 		if cv and m:GetAttribute("Etat") == "libre"
-			and (cv.Position - chassis.Position).Magnitude < Config.Treuil.Portee - 1 then
+			and (cv.Position - chassis.Position).Magnitude < portee - 1 then
 			return true
 		end
 	end
 	return false
 end
 
-function Actions.demarrer()
-	local ecran = Ecran.creer("Actions", false, 6)
+-- Le grand bouton d'action, toujours au même endroit (TREUIL sur la route, AMÉLIORER au garage)
+function Actions.creerBouton(ecran: ScreenGui, texte: string, clavier: string, manette: string, couleur: Color3): TextButton
 	local bouton = Instance.new("TextButton")
-	bouton.Name = "Treuil"
-	bouton.Text = if Ecran.TACTILE then Textes.TREUIL elseif Ecran.MANETTE then "A  ·  " .. Textes.TREUIL else "E  ·  " .. Textes.TREUIL
+	bouton.Name = texte
+	bouton.Text = if Ecran.TACTILE then texte elseif Ecran.MANETTE then manette .. "  ·  " .. texte else clavier .. "  ·  " .. texte
 	Dessin.habiller(bouton, Dessin.OR)
-	bouton.BackgroundColor3 = Color3.fromRGB(178, 112, 22)
+	bouton.BackgroundColor3 = couleur
 	bouton.Visible = false
 	bouton.Parent = ecran
 	Ecran.suivre(function()
@@ -2363,7 +2919,7 @@ function Actions.demarrer()
 			bouton.AnchorPoint = Vector2.new(1, 1)
 			bouton.Size = UDim2.fromOffset(t * 1.6, t * 0.75)
 			bouton.Position = UDim2.new(1, -bord * 2.2 - t * 1.25, 1, -bord * 2 - t)
-			bouton.TextSize = t * 0.32
+			bouton.TextSize = t * (if #texte > 7 then 0.24 else 0.32)
 		else
 			bouton.AnchorPoint = Vector2.new(0.5, 1)
 			bouton.Size = UDim2.fromOffset(230, 58)
@@ -2371,6 +2927,12 @@ function Actions.demarrer()
 			bouton.TextSize = 28
 		end
 	end)
+	return bouton
+end
+
+function Actions.demarrer()
+	local ecran = Ecran.creer("Actions", false, 6)
+	local bouton = Actions.creerBouton(ecran, Textes.TREUIL, "E", "A", Color3.fromRGB(178, 112, 22))
 
 	local action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
 	local dernier = 0
@@ -2384,6 +2946,9 @@ function Actions.demarrer()
 		treuil()
 	end)
 	ContextActionService:BindAction("NightTow_Treuil", function(_, etat)
+		if not Actions.possible then
+			return Enum.ContextActionResult.Pass -- (le bouton A sert aussi dans les menus)
+		end
 		if etat == Enum.UserInputState.Begin then
 			treuil()
 		end
@@ -2402,7 +2967,7 @@ return Actions
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Animation</string>
             <string name="Source"><![CDATA[--!strict
@@ -2512,7 +3077,7 @@ return Animation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">AnimationVoitures</string>
             <string name="Source"><![CDATA[--!strict
@@ -2588,7 +3153,7 @@ local function animer(modele: Model, chassis: BasePart, dt: number, maintenant: 
 
 	local debut = modele:GetAttribute("Debut")
 	if etat == "treuil" and type(debut) == "number" then
-		local a = (maintenant - debut) / Config.Treuil.Duree
+		local a = (maintenant - debut) / (tonumber(modele:GetAttribute("Duree")) or 2.4)
 		local cd = depanneuseDe(modele:GetAttribute("Par"))
 		if cd and a < 1 then
 			modele:PivotTo(Attelage.trajet(s.depart, cd.CFrame, Attelage.longueur(modele), math.max(a, 0)))
@@ -2659,7 +3224,272 @@ return Animation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="37">
+          <Properties>
+            <string name="Name">Boutique</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	Boutique : l'argent en haut à gauche, avec le prochain objectif, et le panneau des 3 améliorations.
+	Le panneau s'ouvre seulement au garage et se ferme dès qu'on en sort. Il s'ouvre tout seul
+	une seule fois : juste après la première livraison. (C'est de l'argent du jeu, jamais des Robux.)
+]]
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
+local Textes = require(Partage.Textes)
+local Actions = require(script.Parent.Actions)
+local Conduite = require(script.Parent.Conduite)
+local Dessin = require(script.Parent.Dessin)
+local Ecran = require(script.Parent.Ecran)
+
+local Boutique = {}
+
+Boutique.ouvert = false
+Boutique.message = nil :: string? -- le conseil du moment, affiché en titre quand le panneau est ouvert
+
+local joueur = Players.LocalPlayer
+local T = Textes :: any
+
+local function nombre(cle: string): number
+	local n = joueur:GetAttribute(cle)
+	return if type(n) == "number" then n else 0
+end
+local function niveau(nom: string): number
+	return Economie.niveau(joueur:GetAttribute("Niveau" .. nom))
+end
+
+-- La prochaine amélioration : la moins chère
+local function prochaine(): (string?, number)
+	local choix: string?, prix = nil, math.huge
+	for _, nom in Economie.NOMS do
+		local p = Economie.prix(nom, niveau(nom))
+		if p and p < prix then
+			choix, prix = nom, p
+		end
+	end
+	return choix, prix
+end
+
+local function auGarage(): boolean
+	local C = Config.Carte
+	local modele = Conduite.modele
+	local p = modele and modele.PrimaryPart and modele.PrimaryPart.Position
+	return p ~= nil and math.abs(p.X) < C.LivraisonDemiX and p.Z > C.LivraisonZ1 and p.Z < C.LivraisonZ2
+end
+
+type Carte = { nom: string, niveau: TextLabel, barre: Frame, bouton: TextButton }
+
+local function creerCarte(parent: Instance, nom: string, rang: number, acheter: () -> ()): Carte
+	local fond = Instance.new("Frame")
+	fond.Name = nom
+	fond.BackgroundColor3 = Color3.fromRGB(34, 42, 62)
+	fond.Size = UDim2.new(1 / 3, -8, 1, 0)
+	fond.Position = UDim2.new((rang - 1) / 3, 4, 0, 0)
+	fond.Parent = parent
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(0, 12)
+	coin.Parent = fond
+	local function ligne(y: number, h: number, taille: number, epais: boolean): TextLabel
+		local t = Dessin.etiquette(fond, taille, epais)
+		t.Position = UDim2.new(0, 6, y, 0)
+		t.Size = UDim2.new(1, -12, h, 0)
+		t.TextWrapped = true
+		return t
+	end
+	ligne(0.03, 0.17, if Ecran.TACTILE then 18 else 24, true).Text = T[nom]
+	ligne(0.2, 0.2, if Ecran.TACTILE then 12 else 15, false).Text = T["EFFET_" .. nom]
+	local rangee = ligne(0.4, 0.13, if Ecran.TACTILE then 12 else 14, false)
+	local rail = Instance.new("Frame")
+	rail.BackgroundColor3 = Dessin.NUIT
+	rail.BorderSizePixel = 0
+	rail.Position = UDim2.new(0, 12, 0.56, 0)
+	rail.Size = UDim2.new(1, -24, 0, 7)
+	rail.Parent = fond
+	local barre = Instance.new("Frame")
+	barre.BackgroundColor3 = Dessin.OR
+	barre.BorderSizePixel = 0
+	barre.Parent = rail
+	local bouton = Instance.new("TextButton")
+	Dessin.habiller(bouton, Dessin.VERT)
+	bouton.BackgroundTransparency = 0
+	bouton.TextSize = if Ecran.TACTILE then 18 else 22
+	bouton.Position = UDim2.new(0, 8, 0.66, 0)
+	bouton.Size = UDim2.new(1, -16, 0.3, 0)
+	bouton.Parent = fond
+	bouton.Activated:Connect(function()
+		acheter()
+	end)
+	return { nom = nom, niveau = rangee, barre = barre, bouton = bouton }
+end
+
+function Boutique.demarrer()
+	local action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+	local dernier = 0
+	local function acheter(nom: string)
+		if os.clock() - dernier > 0.25 then
+			dernier = os.clock()
+			action:FireServer("ameliorer_" .. nom)
+		end
+	end
+
+	-- En haut à gauche : l'argent, puis le prochain objectif
+	local haut = Ecran.creer("Argent", true, 3)
+	local argent = Dessin.etiquette(haut, if Ecran.TACTILE then 24 else 32, true)
+	argent.TextColor3 = Dessin.VERT
+	argent.TextXAlignment = Enum.TextXAlignment.Left
+	argent.Position = UDim2.fromOffset(12, 6)
+	argent.Size = UDim2.fromOffset(150, 34)
+	local but = Dessin.etiquette(haut, if Ecran.TACTILE then 13 else 16, false)
+	but.TextXAlignment = Enum.TextXAlignment.Left
+	but.TextYAlignment = Enum.TextYAlignment.Top
+	but.TextWrapped = true
+	but.Position = UDim2.fromOffset(12, 44)
+	but.Size = UDim2.fromOffset(if Ecran.TACTILE then 150 else 230, 50)
+
+	-- Le panneau
+	local ecran = Ecran.creer("Boutique", true, 8)
+	local bouton = Actions.creerBouton(Ecran.creer("BoutonBoutique", false, 6), Textes.AMELIORER, "F", "Y", Color3.fromRGB(38, 122, 78))
+	local panneau = Instance.new("Frame")
+	panneau.BackgroundColor3 = Dessin.NUIT
+	panneau.BackgroundTransparency = 0.08
+	panneau.AnchorPoint = Vector2.new(0.5, 0)
+	panneau.Position = UDim2.new(0.5, 0, 0, 4)
+	panneau.Visible = false
+	panneau.Parent = ecran
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(0, 16)
+	coin.Parent = panneau
+	local titre = Dessin.etiquette(panneau, 20, true)
+	titre.TextColor3 = Dessin.VERT
+	titre.Position = UDim2.fromOffset(50, 4)
+	titre.Size = UDim2.new(1, -100, 0, 34)
+	local fermer = Instance.new("TextButton")
+	Dessin.habiller(fermer, Color3.new(1, 1, 1))
+	fermer.Text = "X"
+	fermer.TextSize = 20
+	fermer.AnchorPoint = Vector2.new(1, 0)
+	fermer.Position = UDim2.new(1, -4, 0, 4)
+	fermer.Size = UDim2.fromOffset(44, 36)
+	fermer.Parent = panneau
+	local rangee = Instance.new("Frame")
+	rangee.BackgroundTransparency = 1
+	rangee.Position = UDim2.fromOffset(6, 44)
+	rangee.Size = UDim2.new(1, -12, 1, -52)
+	rangee.Parent = panneau
+	local cartes: { Carte } = {}
+	for i, nom in Economie.NOMS do
+		cartes[i] = creerCarte(rangee, nom, i, function()
+			acheter(nom)
+		end)
+	end
+	Ecran.suivre(function()
+		local vue = Ecran.taille()
+		-- (sur téléphone, il s'arrête au-dessus des pouces)
+		panneau.Size = UDim2.fromOffset(math.min(vue.X * 0.72, 660), math.clamp(vue.Y * 0.5, 180, 290))
+	end)
+
+	local ouvert = false
+	local function ouvrir(oui: boolean)
+		if oui ~= ouvert then
+			ouvert = oui
+			panneau.Visible = oui
+			if Ecran.MANETTE then
+				GuiService.SelectedObject = if oui then cartes[1].bouton else nil
+			end
+		end
+	end
+	local function permis(): boolean
+		return auGarage() and nombre("Livraisons") > 0 and Conduite.voiture == nil
+	end
+	bouton.Activated:Connect(function()
+		ouvrir(permis())
+	end)
+	fermer.Activated:Connect(function()
+		ouvrir(false)
+	end)
+	ContextActionService:BindAction("NightTow_Boutique", function(_, etat)
+		if etat == Enum.UserInputState.Begin then
+			ouvrir(not ouvert and permis())
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
+	for i, touche in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
+		ContextActionService:BindAction("NightTow_Achat" .. i, function(_, etat)
+			if ouvert and etat == Enum.UserInputState.Begin then
+				acheter(cartes[i].nom)
+			end
+			return if ouvert then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+		end, false, touche)
+	end
+
+	local affiche = 0
+	local livrees: number? = nil
+	while true do
+		task.wait(0.1)
+		-- Le compteur défile jusqu'au bon montant
+		local vrai = nombre("Argent")
+		affiche = if math.abs(vrai - affiche) < 3 then vrai else affiche + (vrai - affiche) * 0.35
+		argent.Text = string.format(Textes.ARGENT, Dessin.milliers(affiche))
+
+		local etat = joueur:GetAttribute("Sauvegarde")
+		local alerte = T["SAUVEGARDE_" .. tostring(etat)]
+		local nom, prix = prochaine()
+		if alerte and etat ~= "essai" then
+			but.Text = alerte
+			but.TextColor3 = Dessin.OR
+		else
+			but.TextColor3 = Color3.new(1, 1, 1)
+			local texte = if not nom then Textes.TOUT_MAXIMUM
+				elseif vrai >= prix then string.format(Textes.PROCHAIN_PRET, T[nom], niveau(nom) + 1)
+				else string.format(Textes.PROCHAIN, T[nom], niveau(nom) + 1, Dessin.milliers(prix))
+			but.Text = if alerte then texte .. "\n" .. alerte else texte
+		end
+
+		-- Première livraison de sa vie : le panneau s'ouvre tout seul
+		local total = nombre("Livraisons")
+		if livrees == 0 and total == 1 and etat ~= "chargement" then
+			ouvrir(permis())
+		end
+		livrees = total
+
+		local ok = permis()
+		if not ok or math.abs(Conduite.vitesse) > 30 then
+			ouvrir(false)
+		end
+		bouton.Visible = ok and not ouvert
+		if ouvert then
+			titre.Text = Boutique.message or string.format(Textes.ARGENT, Dessin.milliers(vrai))
+			for _, c in cartes do
+				local n = niveau(c.nom)
+				local p = Economie.prix(c.nom, n)
+				c.niveau.Text = string.format(Textes.NIVEAU, n, Config.NiveauMax)
+				c.barre.Size = UDim2.fromScale(n / Config.NiveauMax, 1)
+				c.bouton.Text = if p then string.format(Textes.ARGENT, Dessin.milliers(p)) else Textes.MAXIMUM
+				local possible = p ~= nil and vrai >= p
+				c.bouton.BackgroundColor3 = if possible then Color3.fromRGB(38, 142, 84) else Color3.fromRGB(70, 74, 88)
+			end
+		end
+		Boutique.ouvert = ouvert
+
+		-- De meilleurs phares percent mieux le brouillard (seulement sur mon écran)
+		local brume = Lighting:FindFirstChild("Brume")
+		if brume and brume:IsA("Atmosphere") then
+			local _, _, densite = Economie.phares(niveau("Phares"))
+			brume.Density = densite
+		end
+	end
+end
+
+return Boutique
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">BoutonsTactiles</string>
             <string name="Source"><![CDATA[--!strict
@@ -2835,7 +3665,7 @@ return Boutons
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[--!strict
@@ -2914,7 +3744,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Commandes</string>
             <string name="Source"><![CDATA[--!strict
@@ -2989,7 +3819,7 @@ return Commandes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Conduite</string>
             <string name="Source"><![CDATA[--!strict
@@ -3005,6 +3835,7 @@ local Workspace = game:GetService("Workspace")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
 local Attelage = require(Partage.Attelage)
+local Economie = require(Partage.Economie)
 local ModeleConduite = require(Partage.ModeleConduite)
 local Route = require(Partage.Route)
 local Commandes = require(script.Parent.Commandes)
@@ -3151,6 +3982,7 @@ local function image(dt: number)
 	local vitesse = chassis.AssemblyLinearVelocity
 	local sol = Workspace:Raycast(chassis.Position, Vector3.new(0, -HAUTEUR - 1.5, 0), rayon)
 
+	local vitesseMoteur, forceMoteur = Economie.moteur(Economie.niveau(joueur:GetAttribute("NiveauMoteur")))
 	local vAvant, vCote, rotation = ModeleConduite.avancer(etat, {
 		dt = dt,
 		gaz = gaz,
@@ -3160,6 +3992,8 @@ local function image(dt: number)
 		auSol = sol ~= nil,
 		surRoute = sol ~= nil and sol.Instance:GetAttribute("Route") == true,
 		tactile = Ecran.TACTILE,
+		vitesseMoteur = vitesseMoteur,
+		forceMoteur = forceMoteur,
 		charge = if genre then genre.Charge else 1,
 	})
 	if occupe then
@@ -3187,7 +4021,7 @@ return Conduite
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Dessin</string>
             <string name="Source"><![CDATA[--!strict
@@ -3244,11 +4078,18 @@ function Dessin.bulle(parent: Instance, taille: number, couleur: Color3): TextLa
 	return t
 end
 
+-- 12345 → « 12 345 »
+function Dessin.milliers(n: number): string
+	local t = string.format("%d", math.floor(n + 0.5))
+	local morceaux = string.reverse((string.gsub(string.reverse(t), "(%d%d%d)", "%1 ")))
+	return (string.gsub(morceaux, "^ ", ""))
+end
+
 return Dessin
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Ecran</string>
             <string name="Source"><![CDATA[--!strict
@@ -3311,7 +4152,7 @@ return Ecran
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[--!strict
@@ -3323,8 +4164,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Textes = require(Partage.Textes)
 local Actions = require(script.Parent.Actions)
+local Boutique = require(script.Parent.Boutique)
 local Conduite = require(script.Parent.Conduite)
 local Dessin = require(script.Parent.Dessin)
 local Ecran = require(script.Parent.Ecran)
@@ -3352,7 +4195,9 @@ local function conseil(dt: number): string?
 		return (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"]
 	elseif message and os.clock() < finMessage then
 		return message
-	elseif joueur:GetAttribute("Livraisons") ~= nil or modele:GetAttribute("Treuil") then
+	elseif Boutique.ouvert and joueur:GetAttribute("Livraisons") == 1 then
+		return Textes.CONSEIL_AMELIORER
+	elseif joueur:GetAttribute("Livraisons") ~= 0 or joueur:GetAttribute("Sauvegarde") == "chargement" or modele:GetAttribute("Treuil") then
 		return nil
 	elseif Conduite.voiture then
 		local chassis = modele.PrimaryPart
@@ -3390,7 +4235,9 @@ function Interface.demarrer()
 			if quoi == "refus" then
 				message = (Textes :: any)[valeur]
 			elseif quoi == "livree" then
-				message = string.format(Textes.LIVREE, valeur)
+				message = string.format(Textes.LIVREE, Dessin.milliers(valeur))
+			elseif quoi == "ameliore" then
+				message = string.format(Textes.AMELIORE, (Textes :: any)[valeur], Economie.niveau(joueur:GetAttribute("Niveau" .. valeur)))
 			end
 			finMessage = os.clock() + 2.5
 		end)
@@ -3403,7 +4250,9 @@ function Interface.demarrer()
 		if texte then
 			bulle.Text = texte
 		end
-		bulle.Visible = texte ~= nil
+		-- (le panneau cacherait la bulle : c'est lui qui montre le message)
+		Boutique.message = texte
+		bulle.Visible = texte ~= nil and not Boutique.ouvert
 	end
 end
 
@@ -3411,7 +4260,7 @@ return Interface
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="39">
+        <Item class="LocalScript" referent="45">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -3419,6 +4268,7 @@ return Interface
 local Actions = require(script.Parent.Actions)
 local Animation = require(script.Parent.Animation)
 local AnimationVoitures = require(script.Parent.AnimationVoitures)
+local Boutique = require(script.Parent.Boutique)
 local Camera = require(script.Parent.Camera)
 local Conduite = require(script.Parent.Conduite)
 local Interface = require(script.Parent.Interface)
@@ -3430,6 +4280,7 @@ local modules: { [string]: () -> () } = {
 	Animation = Animation.demarrer,
 	AnimationVoitures = AnimationVoitures.demarrer,
 	Actions = Actions.demarrer,
+	Boutique = Boutique.demarrer,
 	Objectif = Objectif.demarrer,
 	Interface = Interface.demarrer,
 }
@@ -3444,7 +4295,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Objectif</string>
             <string name="Source"><![CDATA[--!strict
@@ -3554,7 +4405,7 @@ return Objectif
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="41">
+  <Item class="Workspace" referent="47">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-300</float>

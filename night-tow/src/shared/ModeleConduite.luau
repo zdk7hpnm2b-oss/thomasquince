@@ -20,6 +20,8 @@ export type Entree = {
 	surRoute: boolean,
 	tactile: boolean,
 	charge: number?, -- 1 = rien derrière ; plus bas = la voiture remorquée pèse
+	vitesseMoteur: number?, -- 1 = moteur de base (voir Economie.moteur)
+	forceMoteur: number?,
 }
 
 function Modele.nouveau(): Etat
@@ -52,7 +54,8 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 
 	local charge = math.clamp(propre(e.charge or 1, 1), 0.3, 1)
 	-- (la charge se sent surtout au démarrage, un peu sur la vitesse de pointe)
-	local vMax = D.VitesseMax * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local vMax = D.VitesseMax * math.clamp(propre(e.vitesseMoteur or 1, 2), 1, 2) * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local force = D.Acceleration * charge * math.clamp(propre(e.forceMoteur or 1, 3), 1, 3)
 	if e.auSol then
 		local pedale = etat.pedale
 		if gaz ~= 0 and gaz * avant < 0 and math.abs(avant) > 1 then
@@ -66,7 +69,7 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 				avant = vers(avant, cible, D.RoueLibre * 1.6 * dt) -- trop vite (sortie de route…)
 			else
 				local ratio = math.clamp(math.abs(avant) / vMax, 0, 1)
-				avant = vers(avant, cible, D.Acceleration * charge * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
+				avant = vers(avant, cible, force * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
 			end
 		end
 		cote *= math.exp(-D.Adherence * dt)

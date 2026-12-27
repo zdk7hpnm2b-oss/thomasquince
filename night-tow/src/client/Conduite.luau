@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
 local Attelage = require(Partage.Attelage)
+local Economie = require(Partage.Economie)
 local ModeleConduite = require(Partage.ModeleConduite)
 local Route = require(Partage.Route)
 local Commandes = require(script.Parent.Commandes)
@@ -157,6 +158,7 @@ local function image(dt: number)
 	local vitesse = chassis.AssemblyLinearVelocity
 	local sol = Workspace:Raycast(chassis.Position, Vector3.new(0, -HAUTEUR - 1.5, 0), rayon)
 
+	local vitesseMoteur, forceMoteur = Economie.moteur(Economie.niveau(joueur:GetAttribute("NiveauMoteur")))
 	local vAvant, vCote, rotation = ModeleConduite.avancer(etat, {
 		dt = dt,
 		gaz = gaz,
@@ -166,6 +168,8 @@ local function image(dt: number)
 		auSol = sol ~= nil,
 		surRoute = sol ~= nil and sol.Instance:GetAttribute("Route") == true,
 		tactile = Ecran.TACTILE,
+		vitesseMoteur = vitesseMoteur,
+		forceMoteur = forceMoteur,
 		charge = if genre then genre.Charge else 1,
 	})
 	if occupe then

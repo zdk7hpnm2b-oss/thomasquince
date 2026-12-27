@@ -3,6 +3,7 @@
 local Actions = require(script.Parent.Actions)
 local Animation = require(script.Parent.Animation)
 local AnimationVoitures = require(script.Parent.AnimationVoitures)
+local Boutique = require(script.Parent.Boutique)
 local Camera = require(script.Parent.Camera)
 local Conduite = require(script.Parent.Conduite)
 local Interface = require(script.Parent.Interface)
@@ -14,6 +15,7 @@ local modules: { [string]: () -> () } = {
 	Animation = Animation.demarrer,
 	AnimationVoitures = AnimationVoitures.demarrer,
 	Actions = Actions.demarrer,
+	Boutique = Boutique.demarrer,
 	Objectif = Objectif.demarrer,
 	Interface = Interface.demarrer,
 }

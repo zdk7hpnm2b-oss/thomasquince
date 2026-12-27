@@ -8,7 +8,7 @@
 local Config = {}
 
 Config.NOM = "Night Tow"
-Config.VERSION = 2 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
+Config.VERSION = 3 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
 
 ---------------------------------------------------------------------
 -- LA DÉPANNEUSE (un véhicule LOURD : elle démarre et tourne doucement, sans drift)
@@ -105,9 +105,7 @@ Config.Voitures = {
 Config.Flotte = { "Citadine", "Pickup", "Van", "Sportive", "Limousine", "Citadine", "Pickup", "Van" }
 
 Config.Treuil = {
-	Portee = 32, -- distance maximum entre la dépanneuse et la voiture
 	VitesseMax = 5, -- il faut être (presque) arrêté
-	Duree = 2.4, -- secondes pour ramener la voiture (l'amélioration « treuil » le raccourcira)
 	Marge = 0.3, -- petit temps d'attente pour que tous les écrans aient fini l'animation
 }
 Config.Remorque = {
@@ -130,8 +128,33 @@ Config.Ambiance = {
 	Exposition = 0.25,
 	Brouillard = 0.42, -- densité (0 = aucun ; plus haut = on voit moins loin)
 	CouleurBrouillard = Color3.fromRGB(92, 104, 134),
-	PorteePhares = 60,
-	ForcePhares = 5,
+	PorteePhares = 60, -- (le maximum de Roblox)
+}
+
+---------------------------------------------------------------------
+-- L'ARGENT ET LES AMÉLIORATIONS
+---------------------------------------------------------------------
+Config.Argent = {
+	Paye = { Citadine = 100, Pickup = 130, Van = 150, Sportive = 180, Limousine = 220 },
+	BonusDistance = 0.5, -- +50 % pour une voiture trouvée à l'opposé du garage
+}
+Config.NiveauMax = 10
+-- Prix = premier niveau ; Hausse = multiplié à chaque niveau. Les couples vont du niveau 1 au niveau 10.
+Config.Ameliorations = {
+	Moteur = { Prix = 80, Hausse = 1.7, Vitesse = { 1, 1.28 }, Acceleration = { 1, 1.9 } },
+	Treuil = { Prix = 60, Hausse = 1.7, Duree = { 2.4, 0.9 }, Portee = { 32, 46 } },
+	Phares = { Prix = 70, Hausse = 1.7, Force = { 5, 11 }, Angle = { 75, 105 }, Brouillard = { 0.42, 0.28 } },
+}
+
+---------------------------------------------------------------------
+-- LA SAUVEGARDE
+---------------------------------------------------------------------
+Config.Sauvegarde = {
+	Nom = "NightTow_1", -- ne JAMAIS changer après la sortie du jeu : tout le monde repartirait de zéro
+	Intervalle = 120, -- secondes entre deux sauvegardes
+	Expiration = 300, -- un serveur planté garde le verrou 5 minutes au plus
+	EssaisDiscrets = 4, -- essais avant de prévenir le joueur
+	Reessai = 10, -- puis un essai toutes les 10 secondes
 }
 
 return Config

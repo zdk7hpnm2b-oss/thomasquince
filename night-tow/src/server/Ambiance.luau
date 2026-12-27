@@ -18,6 +18,7 @@ function Ambiance.installer()
 	Lighting.GlobalShadows = true
 
 	local brume = Instance.new("Atmosphere")
+	brume.Name = "Brume"
 	brume.Density = A.Brouillard
 	brume.Offset = 0
 	brume.Color = A.CouleurBrouillard

@@ -122,6 +122,11 @@ O.remplacer("server/Reseau", {
 	dire = function(j, sorte, v) table.insert(dits, sorte .. ":" .. tostring(v)) end,
 })
 O.tache.spawn = function() end
+local paye = {}
+O.remplacer("server/Comptes", { livraison = function(j, montant)
+	j:SetAttribute("Livraisons", (j:GetAttribute("Livraisons") or 0) + 1)
+	table.insert(paye, montant)
+end })
 local Remorquage = O.charger("server/Remorquage")
 O.services.Workspace = O.espace
 Voitures.demarrer()
@@ -179,6 +184,7 @@ camions[B]:PivotTo(camions[A].PrimaryPart.CFrame)
 treuil(B)
 O.verifier(etats().treuil == 1, "un autre joueur ne peut pas prendre la même voiture")
 finirAttente()
+O.verifier(camions[A]:GetAttribute("Treuil") == nil, "le treuil est libéré")
 local f
 for _, g in Voitures.fiches do if g.modele:GetAttribute("Etat") == "remorque" then f = g end end
 local cd = camions[A].PrimaryPart
@@ -208,6 +214,8 @@ Remorquage.passage()
 O.verifier(A:GetAttribute("Livraisons") == 1 and etats().livree == 1 and not cd:FindFirstChild("Attelage") and not cd:FindFirstChild("Cable"), "livrée une seule fois, câble et attelage retirés")
 finirAttente()
 O.verifier(etats().libre == 8 and f.modele.PrimaryPart.Anchored, "la même voiture ressert ailleurs")
+
+O.verifier(#paye == 1 and paye[1] >= 100, "payée une fois : " .. tostring(paye[1]) .. " $")
 
 -- Départ en plein treuil, puis en plein remorquage
 Remorquage.passage()

@@ -71,7 +71,7 @@ local function animer(modele: Model, chassis: BasePart, dt: number, maintenant: 
 
 	local debut = modele:GetAttribute("Debut")
 	if etat == "treuil" and type(debut) == "number" then
-		local a = (maintenant - debut) / Config.Treuil.Duree
+		local a = (maintenant - debut) / (tonumber(modele:GetAttribute("Duree")) or 2.4)
 		local cd = depanneuseDe(modele:GetAttribute("Par"))
 		if cd and a < 1 then
 			modele:PivotTo(Attelage.trajet(s.depart, cd.CFrame, Attelage.longueur(modele), math.max(a, 0)))

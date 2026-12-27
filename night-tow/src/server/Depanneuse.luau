@@ -11,7 +11,9 @@
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Attelage = require(ReplicatedStorage:WaitForChild("Partage").Attelage)
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Economie = require(Partage.Economie)
 
 local Depanneuse = {}
 
@@ -266,6 +268,16 @@ function Depanneuse.construire(joueur: Player, sol: CFrame, portee: number, forc
 	end
 	CollectionService:AddTag(modele, "Depanneuse")
 	return modele
+end
+
+function Depanneuse.reglerPhares(modele: Model, niveau: number)
+	local phares = modele:FindFirstChild("Phares", true)
+	local faisceau = phares and phares:FindFirstChildOfClass("SpotLight")
+	if faisceau then
+		local force, angle = Economie.phares(niveau)
+		faisceau.Brightness = force
+		faisceau.Angle = angle
+	end
 end
 
 return Depanneuse

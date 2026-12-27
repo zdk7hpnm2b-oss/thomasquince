@@ -52,4 +52,11 @@ function Dessin.bulle(parent: Instance, taille: number, couleur: Color3): TextLa
 	return t
 end
 
+-- 12345 → « 12 345 »
+function Dessin.milliers(n: number): string
+	local t = string.format("%d", math.floor(n + 0.5))
+	local morceaux = string.reverse((string.gsub(string.reverse(t), "(%d%d%d)", "%1 ")))
+	return (string.gsub(morceaux, "^ ", ""))
+end
+
 return Dessin

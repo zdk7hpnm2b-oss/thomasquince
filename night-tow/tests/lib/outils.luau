@@ -62,7 +62,9 @@ env = {
 for _, nom in { "math", "table", "string", "os", "pcall", "print", "warn", "error", "assert", "type", "typeof", "tostring", "tonumber", "setmetatable", "ipairs", "pairs", "next", "select" } do
 	env[nom] = ({ math = math, table = table, string = string, os = os, pcall = pcall, print = print, warn = warn, error = error, assert = assert, type = type, typeof = roblox.typeof or typeof, tostring = tostring, tonumber = tonumber, setmetatable = setmetatable, ipairs = ipairs, pairs = pairs, next = next, select = select })[nom]
 end
-env.os = { clock = function() return O.horloge end }
+env.os = { clock = function() return O.horloge end, time = function() return math.floor(O.horloge) end }
+env.game.BindToClose = function(_, f) O.fermeture = f end
+function O.oublier(chemin) cache[chemin] = nil end -- (pour simuler un deuxième serveur)
 
 local rates = 0
 function O.verifier(condition, texte)

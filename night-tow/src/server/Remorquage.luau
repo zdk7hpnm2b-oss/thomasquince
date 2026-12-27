@@ -11,7 +11,9 @@ local Workspace = game:GetService("Workspace")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Attelage = require(Partage.Attelage)
 local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Route = require(Partage.Route)
+local Comptes = require(script.Parent.Comptes)
 local FabriqueVoiture = require(script.Parent.FabriqueVoiture)
 local Joueurs = require(script.Parent.Joueurs)
 local Reseau = require(script.Parent.Reseau)
@@ -21,6 +23,7 @@ local Remorquage = {}
 
 type Prise = {
 	fiche: Voitures.Fiche,
+	paye: number,
 	accrochee: boolean,
 	joint: BallSocketConstraint?,
 	cable: Beam?,
@@ -131,7 +134,8 @@ function Remorquage.treuil(joueur: Player)
 		return
 	end
 	local T = Config.Treuil
-	local f = Voitures.proche(cd.CFrame.Position, T.Portee)
+	local duree, portee = Economie.treuil(Economie.niveau(joueur:GetAttribute("NiveauTreuil")))
+	local f = Voitures.proche(cd.CFrame.Position, portee)
 	if not f then
 		Reseau.dire(joueur, "refus", "REFUS_LOIN")
 		return
@@ -154,15 +158,16 @@ function Remorquage.treuil(joueur: Player)
 	cable.Transparency = NumberSequence.new(0)
 	cable.Parent = cd
 
-	local prise: Prise = { fiche = f, accrochee = false, joint = nil, cable = cable, depuis = cd.CFrame.Position, heure = os.clock() }
+	local prise: Prise = { fiche = f, paye = Economie.paye(f.genre, f.s), accrochee = false, joint = nil, cable = cable, depuis = cd.CFrame.Position, heure = os.clock() }
 	prises[joueur] = prise
 	cibles[joueur] = nil
 	FabriqueVoiture.groupe(f.modele, "Voiture")
 	f.modele:SetAttribute("Par", joueur.UserId)
 	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
+	f.modele:SetAttribute("Duree", duree)
 	f.modele:SetAttribute("Etat", "treuil")
 	depanneuse:SetAttribute("Treuil", true) -- (le conducteur ne peut pas partir pendant ce temps)
-	task.delay(T.Duree + T.Marge, function()
+	task.delay(duree + T.Marge, function()
 		local ok, erreur = pcall(accrocher, joueur, prise)
 		if not ok then
 			warn("[Remorquage] treuil : " .. tostring(erreur))
@@ -185,9 +190,8 @@ local function livrer(joueur: Player, prise: Prise)
 	chassis.Anchored = true
 	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
 	f.modele:SetAttribute("Etat", "livree")
-	local total = livraisons(joueur) + 1
-	joueur:SetAttribute("Livraisons", total)
-	Reseau.dire(joueur, "livree", total)
+	Comptes.livraison(joueur, prise.paye)
+	Reseau.dire(joueur, "livree", prise.paye)
 	task.delay(Config.Livraison.Duree + Config.Treuil.Marge, function()
 		basculer(f.modele, f.longueur, false)
 		Voitures.poser(f, positions())

@@ -7,8 +7,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Textes = require(Partage.Textes)
 local Actions = require(script.Parent.Actions)
+local Boutique = require(script.Parent.Boutique)
 local Conduite = require(script.Parent.Conduite)
 local Dessin = require(script.Parent.Dessin)
 local Ecran = require(script.Parent.Ecran)
@@ -36,7 +38,9 @@ local function conseil(dt: number): string?
 		return (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"]
 	elseif message and os.clock() < finMessage then
 		return message
-	elseif joueur:GetAttribute("Livraisons") ~= nil or modele:GetAttribute("Treuil") then
+	elseif Boutique.ouvert and joueur:GetAttribute("Livraisons") == 1 then
+		return Textes.CONSEIL_AMELIORER
+	elseif joueur:GetAttribute("Livraisons") ~= 0 or joueur:GetAttribute("Sauvegarde") == "chargement" or modele:GetAttribute("Treuil") then
 		return nil
 	elseif Conduite.voiture then
 		local chassis = modele.PrimaryPart
@@ -74,7 +78,9 @@ function Interface.demarrer()
 			if quoi == "refus" then
 				message = (Textes :: any)[valeur]
 			elseif quoi == "livree" then
-				message = string.format(Textes.LIVREE, valeur)
+				message = string.format(Textes.LIVREE, Dessin.milliers(valeur))
+			elseif quoi == "ameliore" then
+				message = string.format(Textes.AMELIORE, (Textes :: any)[valeur], Economie.niveau(joueur:GetAttribute("Niveau" .. valeur)))
 			end
 			finMessage = os.clock() + 2.5
 		end)
@@ -87,7 +93,9 @@ function Interface.demarrer()
 		if texte then
 			bulle.Text = texte
 		end
-		bulle.Visible = texte ~= nil
+		-- (le panneau cacherait la bulle : c'est lui qui montre le message)
+		Boutique.message = texte
+		bulle.Visible = texte ~= nil and not Boutique.ouvert
 	end
 end
 

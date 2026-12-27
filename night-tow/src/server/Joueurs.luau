@@ -8,7 +8,9 @@ local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local Config = require(ReplicatedStorage:WaitForChild("Partage").Config)
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Config = require(Partage.Config)
+local Economie = require(Partage.Economie)
 local Depanneuse = require(script.Parent.Depanneuse)
 local Garage = require(script.Parent.Carte.Garage)
 
@@ -81,7 +83,9 @@ local function creer(joueur: Player, fiche: Fiche): Model
 		perdue(joueur)
 		fiche.modele:Destroy()
 	end
-	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, Config.Ambiance.ForcePhares)
+	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, 5)
+	Depanneuse.reglerPhares(modele, Economie.niveau(joueur:GetAttribute("NiveauPhares")))
+
 	modele:AddPersistentPlayer(joueur)
 	fiche.modele = modele
 	local siege = modele:FindFirstChild("SiegeConducteur") :: Seat
@@ -170,6 +174,13 @@ local function arrivee(joueur: Player)
 		return
 	end
 	fiches[joueur] = { place = placeLibre(), modele = nil, occupe = false }
+	-- (les données peuvent arriver après la dépanneuse)
+	joueur:GetAttributeChangedSignal("NiveauPhares"):Connect(function()
+		local modele = Joueurs.modele(joueur)
+		if modele then
+			Depanneuse.reglerPhares(modele, Economie.niveau(joueur:GetAttribute("NiveauPhares")))
+		end
+	end)
 	joueur.CharacterAdded:Connect(function(perso)
 		nouveauPersonnage(joueur, perso)
 	end)

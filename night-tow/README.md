@@ -9,8 +9,9 @@ Jeu Roblox original : une dépanneuse, la nuit, des voitures abandonnées… et 
 
 ## Avancement
 - [x] 1. Projet, Config, carte simple, dépanneuse (validé)
-- [x] 2. Voitures abandonnées, treuil, remorquage, livraison (à tester dans Studio)
-- [ ] 3 à 10. Voir le cahier des charges
+- [x] 2. Voitures abandonnées, treuil, remorquage, livraison (validé : conduire et remorquer est amusant)
+- [x] 3. Argent, améliorations, interface, sauvegarde (à tester dans Studio)
+- [ ] 4 à 10. Voir le cahier des charges
 
 ## Ce qu'on reprend des anciens jeux
 | Étape | Module d'origine | Quoi |
