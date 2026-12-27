@@ -22,6 +22,7 @@ local B = require(script.Parent:WaitForChild("Bonus"))
 local G = require(script.Parent:WaitForChild("Progres"))
 G.compta = B.compta
 local Equipe = require(script.Parent:WaitForChild("Employes"))
+local Sauvegarde = require(script.Parent:WaitForChild("Sauvegarde"))
 
 local function evenement(nom)
 	local e = Instance.new("RemoteEvent")
@@ -1123,24 +1124,32 @@ end)
 ---------------------------------------------------------------
 -- ARRIVÉE, DÉPART, SAUVEGARDE
 ---------------------------------------------------------------
-local function ecrire(joueur, d)
-	G.sauver(joueur, d)
-	if okRang then
-		pcall(function()
-			rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
-		end)
-	end
+local function contenu(d)
+	return {
+		argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
+		lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d), employes = Equipe.garder(d),
+	}
+end
+local function ecrire(joueur, d, fin)
 	for essai = 1, 3 do -- Roblox a parfois un petit souci : on insiste avant d'abandonner
-		local ok = pcall(function()
-			magasin:SetAsync("j_" .. joueur.UserId, {
-				argent = d.argent, gagne = d.gagne, niveau = d.niveau, xp = d.xp, niveaux = d.niveaux, choix = d.choix,
-				lavages = d.lavages, totalEtoiles = d.totalEtoiles, recus = d.recus, coffrets = d.coffrets, serie = d.serie, jourCadeau = d.jourCadeau, jours = d.jours, bonus = B.garder(d), progres = G.garder(d), employes = Equipe.garder(d),
-			})
-		end)
-		if ok then
+		local r = Sauvegarde.ecrire(magasin, "j_" .. joueur.UserId, d.session, function() return contenu(d) end, fin)
+		if r == "perdu" then -- le joueur a une partie plus récente sur un autre serveur : celle-ci n'écrit plus rien
+			d.peutSauver = false
+			if joueur.Parent and not fin then
+				joueur:Kick("Your game is open on another server, please rejoin!  •  Ta partie est ouverte sur un autre serveur, relance le jeu !")
+			end
+			return false
+		end
+		if r == "ok" then
 			if d.sauvegarde then
 				d.sauvegarde = nil
 				envoyer(joueur)
+			end
+			G.sauver(joueur, d)
+			if okRang then
+				pcall(function()
+					rangs:SetAsync(tostring(joueur.UserId), math.floor(d.gagne))
+				end)
 			end
 			return true
 		end
@@ -1158,8 +1167,10 @@ local function sauver(joueur, dernier)
 	if not (d and d.peutSauver) then return false end
 	while d.ecrit do task.wait(0.1) end
 	if d.parti then return dernier == true end
+	if not d.peutSauver then return false end
+	dernier = dernier or not joueur.Parent -- déjà parti : cette écriture ferme aussi la partie
 	d.ecrit = true
-	local sansErreur, ok = pcall(ecrire, joueur, d)
+	local sansErreur, ok = pcall(ecrire, joueur, d, dernier)
 	d.ecrit = nil
 	ok = sansErreur and ok
 	d.parti = dernier and ok
@@ -1207,19 +1218,22 @@ MarketplaceService.ProcessReceipt = function(recu)
 end
 
 local function arrivee(joueur)
-	local lu, s = false, nil
-	if okStore then
-		for essai = 1, 4 do
-			lu, s = pcall(function()
-				return magasin:GetAsync("j_" .. joueur.UserId)
-			end)
-			if lu or essai == 4 or RunService:IsStudio() or not joueur.Parent then break end
+	local cle = "j_" .. joueur.UserId
+	local lu, s, nouveau, session = false, nil, false, nil
+	if okStore then lu, s, nouveau, session = Sauvegarde.ouvrir(magasin, cle, joueur) end
+	s = s or {}
+	local function refermer() -- il ne jouera pas ici : on rend sa partie telle qu'on l'a lue
+		if not lu then return end
+		s.session = nil
+		for essai = 1, 3 do
+			if Sauvegarde.ecrire(magasin, cle, session, function() return s end, true) ~= "echec" then break end
 			task.wait(essai)
 		end
 	end
-	local nouveau = lu and not s
-	if not lu or not s then s = {} end
-	if not joueur.Parent then return end
+	if not joueur.Parent then
+		refermer()
+		return
+	end
 
 	local terrain
 	-- On remplit la rue en partant du centre : le premier arrivé est au cœur du village
@@ -1233,6 +1247,7 @@ local function arrivee(joueur)
 	end
 	if not terrain then
 		joueur:Kick("This server is full, please rejoin!  •  Ce serveur est plein, relance le jeu !")
+		refermer()
 		return
 	end
 	terrain.proprietaire = joueur
@@ -1267,7 +1282,7 @@ local function arrivee(joueur)
 		lavages = s.lavages or 0, totalEtoiles = s.totalEtoiles or 0,
 		lieu = "base", phase = "libre", dernierGeste = 0,
 		-- Si la lecture échoue, on ne sauvegarde pas : on n'écrase jamais une vraie partie.
-		peutSauver = lu, nouveau = nouveau,
+		peutSauver = lu, nouveau = nouveau, session = session,
 		sauvegarde = if lu then nil elseif RunService:IsStudio() then "studio" else "lecture",
 	}
 	d.coffrets = {}

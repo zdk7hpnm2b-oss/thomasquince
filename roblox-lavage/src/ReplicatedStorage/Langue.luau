@@ -176,6 +176,7 @@ L.MOTS = {
 	["Bouge la souris pour regarder partout, devant et derrière"] = "Move the mouse to look everywhere, front and back", ["Glisse ton doigt pour regarder partout, devant et derrière"] = "Swipe to look everywhere, front and back",
 	["Continue jusqu'à 100 % : c'est comme ça qu'on gagne 5 étoiles !"] = "Keep going to 100%: that's how you get 5 stars!", ["Un cadeau t'attend : ouvre-le !"] = "A gift is waiting: open it!", ["Tu as assez d'argent pour ton premier achat !"] = "You can afford your first upgrade!",
 	["Ta partie n'a pas pu être chargée. Quitte et rejoins le jeu : rien n'est perdu, mais cette partie ne sera pas sauvegardée."] = "Your save couldn't be loaded. Please leave and rejoin: nothing is lost, but this session won't be saved.",
+	["On récupère ta partie, encore quelques secondes..."] = "Getting your save, just a few seconds...",
 	["La sauvegarde a un souci. Reste dans le jeu, on réessaie tout seul..."] = "Saving isn't working right now. Stay in the game, we're retrying...", ["Test dans Studio : pas de sauvegarde (c'est normal)"] = "Studio test: no saving (this is normal)",
 	-- le panneau Bonus
 	["Cadeau prêt !"] = "Gift ready!",

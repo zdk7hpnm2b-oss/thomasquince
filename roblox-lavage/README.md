@@ -61,6 +61,7 @@ Pour refabriquer le fichier Studio :
 | `Employes.luau` | Employés : prix, caisse, une place par niveau de garage (réglages : `C.EMPLOYES` dans Config) |
 | `Bonus.client.luau` | Bouton et panneau « Bonus » |
 | `Ecran.luau` | Taille et place de l'affichage sur téléphone, tablette et ordinateur |
+| `Sauvegarde.luau` | Une seule partie ouverte par joueur : un ancien serveur ne peut pas écraser la nouvelle |
 | `Serveur.server.luau` | Clients, lavage, notes, niveaux, argent, sauvegarde |
 | `Joueur.client.luau` | Écran, outil en main, effets, sons, caméra |
 
