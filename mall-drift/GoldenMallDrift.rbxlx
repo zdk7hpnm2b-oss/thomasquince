@@ -7444,7 +7444,10 @@ local function sauvegarder(joueur: Player, liberer: boolean?): boolean
 		end)
 		if ok then
 			if not ecrit then
+				-- (rien n'a été écrit : on le dit à l'appelant, pour qu'un achat en Robux ne soit
+				--  pas validé alors qu'il n'est pas enregistré — Roblox le redonnera au bon serveur)
 				warn("[Golden Mall] " .. joueur.Name .. " est déjà sur un autre serveur : sauvegarde ignorée.")
+				return false
 			end
 			return true
 		end
@@ -8641,8 +8644,15 @@ MarketplaceService.ProcessReceipt = function(recu)
 		recus[cle] = true -- (pour ne jamais donner deux fois le même achat)
 		accorderProduit(joueur, profil, produit)
 	end
+	-- L'achat n'est validé QUE s'il est vraiment écrit dans la sauvegarde. Sinon (Roblox refuse,
+	-- ou un autre serveur tient encore la sauvegarde du joueur), Roblox réessaiera plus tard,
+	-- sur le serveur où le joueur se trouve : il n'est jamais débité pour rien.
 	local ok, sauve = pcall(sauvegarder, joueur)
-	return if ok and sauve then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+	if not (ok and sauve) then
+		warn(("[Golden Mall] Achat %s de %s pas encore enregistré : Roblox réessaiera."):format(tostring(recu.PurchaseId), joueur.Name))
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
 -- 👑 PASS VIP en GAME PASS + ⭐ bonus ROBLOX PREMIUM
