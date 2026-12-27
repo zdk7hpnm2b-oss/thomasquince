@@ -16,7 +16,7 @@ TEMPS = 60 / BPM
 PLANS = [  # (clip, début en s, nombre de temps)
     ("drift-ras-du-sol", 1.5, 4), ("drift-fontaine", 1, 2), ("aquarium", 1, 2), ("drift-boutiques", 2, 2),
     ("police-poursuite", 0, 2), ("drift-rampe", 0, 2), ("drift-parking", 1, 2), ("drift-battle", 1, 2),
-    ("drift-cote", 1, 2), ("mall-lustre", 0, 2), ("garage-vip", 3, 2), ("podium", 1, 2),
+    ("drift-cote", 1, 2), ("mall-lustre", 0, 2), ("drone-etage", 3, 2), ("podium", 1, 2),
     ("drift-fixe", 2, 2), ("drone-mall", 1, 4),
 ]
 TEMPS_FIN = 4  # la carte de fin dure 4 temps
