@@ -8,7 +8,7 @@
 local Config = {}
 
 Config.NOM = "Night Tow"
-Config.VERSION = 1 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
+Config.VERSION = 2 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
 
 ---------------------------------------------------------------------
 -- LA DÉPANNEUSE (un véhicule LOURD : elle démarre et tourne doucement, sans drift)
@@ -85,6 +85,38 @@ Config.Carte = {
 	GarageZ = 398,
 	Places = 4, -- une place par joueur (4 joueurs maximum par serveur)
 	EcartPlaces = 19,
+	-- Zone de livraison : toute la dalle, du bord de la route au fond du garage
+	LivraisonDemiX = 44,
+	LivraisonZ1 = 343,
+	LivraisonZ2 = 442,
+}
+
+---------------------------------------------------------------------
+-- LES VOITURES ABANDONNÉES (8 au maximum, et ce sont toujours les 8 mêmes qui resservent)
+-- Charge : ce qu'il reste de la force de la dépanneuse quand elle tire (1 = on ne sent rien)
+---------------------------------------------------------------------
+Config.Voitures = {
+	Citadine = { Largeur = 6, Longueur = 12, Bas = 2.2, Cabine = 2.2, CabineLongueur = 7, CabineZ = 0.8, Charge = 0.95 },
+	Pickup = { Largeur = 7, Longueur = 16, Bas = 2.7, Cabine = 2.4, CabineLongueur = 5.4, CabineZ = -1.6, Charge = 0.86 },
+	Van = { Largeur = 7, Longueur = 15.5, Bas = 3, Cabine = 3.6, CabineLongueur = 12.6, CabineZ = 1.2, Charge = 0.8 },
+	Sportive = { Largeur = 6.8, Longueur = 14, Bas = 1.8, Cabine = 1.6, CabineLongueur = 5.6, CabineZ = 1.2, Charge = 0.92 },
+	Limousine = { Largeur = 6.6, Longueur = 23, Bas = 2.2, Cabine = 2.1, CabineLongueur = 15.5, CabineZ = 0.8, Charge = 0.74 },
+}
+Config.Flotte = { "Citadine", "Pickup", "Van", "Sportive", "Limousine", "Citadine", "Pickup", "Van" }
+
+Config.Treuil = {
+	Portee = 32, -- distance maximum entre la dépanneuse et la voiture
+	VitesseMax = 5, -- il faut être (presque) arrêté
+	Duree = 2.4, -- secondes pour ramener la voiture (l'amélioration « treuil » le raccourcira)
+	Marge = 0.3, -- petit temps d'attente pour que tous les écrans aient fini l'animation
+}
+Config.Remorque = {
+	AngleMax = 52, -- pliage maximum entre la dépanneuse et la voiture (degrés)
+	AideRecul = 2.2, -- en marche arrière, la voiture se remet dans l'axe toute seule
+}
+Config.Livraison = {
+	VitesseMax = 22, -- au-dessus, on demande de ralentir
+	Duree = 1.4, -- secondes de l'animation « livrée ! »
 }
 
 ---------------------------------------------------------------------

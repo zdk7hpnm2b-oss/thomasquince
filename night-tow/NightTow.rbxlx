@@ -21,6 +21,57 @@
       </Properties>
       <Item class="ModuleScript" referent="4">
         <Properties>
+          <string name="Name">Attelage</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Attelage : où se place la voiture derrière la dépanneuse, et son trajet pendant le treuil.
+	Partagé : le serveur décide du résultat, chaque écran dessine le mouvement.
+]]
+local Attelage = {}
+
+Attelage.HAUTEUR_DEPANNEUSE = 3.1 -- centre du châssis au-dessus du sol
+Attelage.HAUTEUR_VOITURE = 2.6
+Attelage.CROCHET_Z = 11 -- le crochet, derrière le centre de la dépanneuse
+Attelage.CROCHET_Y = 2.7 -- sa hauteur au-dessus du sol
+Attelage.BARRE = 2 -- espace entre le crochet et le nez de la voiture
+
+-- La dépanneuse bien à plat, au niveau du sol
+local function auSol(depanneuse: CFrame): CFrame
+	local l = depanneuse.LookVector
+	local plat = Vector3.new(l.X, 0, l.Z)
+	local ici = depanneuse.Position - Vector3.new(0, Attelage.HAUTEUR_DEPANNEUSE, 0)
+	return if plat.Magnitude > 0.05 then CFrame.lookAt(ici, ici + plat.Unit) else CFrame.new(ici)
+end
+
+function Attelage.longueur(voiture: Model): number
+	local l = voiture:GetAttribute("Longueur")
+	return if type(l) == "number" then l else 14
+end
+
+-- La place de la voiture une fois accrochée (dans l'axe, même sens que la dépanneuse)
+function Attelage.cible(depanneuse: CFrame, longueur: number): CFrame
+	return auSol(depanneuse) * CFrame.new(0, Attelage.HAUTEUR_VOITURE, Attelage.CROCHET_Z + Attelage.BARRE + longueur / 2)
+end
+
+-- Trajet pendant le treuil, « a » de 0 à 1 : d'abord derrière la dépanneuse, puis tirée jusqu'au crochet
+function Attelage.trajet(depart: CFrame, depanneuse: CFrame, longueur: number, a: number): CFrame
+	local fin = Attelage.cible(depanneuse, longueur)
+	local attente = fin * CFrame.new(0, 0, 11)
+	if a < 0.6 then
+		local t = a / 0.6
+		t = t * t * (3 - 2 * t)
+		return depart:Lerp(attente, t) + Vector3.new(0, 1.6 * math.sin(math.pi * t), 0) -- un petit saut au départ
+	end
+	local t = math.clamp((a - 0.6) / 0.4, 0, 1)
+	return attente:Lerp(fin, t * t * (3 - 2 * t))
+end
+
+return Attelage
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
 --[[
@@ -32,7 +83,7 @@
 local Config = {}
 
 Config.NOM = "Night Tow"
-Config.VERSION = 1 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
+Config.VERSION = 2 -- affichée en petit à l'écran : on sait tout de suite quelle version tourne
 
 ---------------------------------------------------------------------
 -- LA DÉPANNEUSE (un véhicule LOURD : elle démarre et tourne doucement, sans drift)
@@ -109,6 +160,38 @@ Config.Carte = {
 	GarageZ = 398,
 	Places = 4, -- une place par joueur (4 joueurs maximum par serveur)
 	EcartPlaces = 19,
+	-- Zone de livraison : toute la dalle, du bord de la route au fond du garage
+	LivraisonDemiX = 44,
+	LivraisonZ1 = 343,
+	LivraisonZ2 = 442,
+}
+
+---------------------------------------------------------------------
+-- LES VOITURES ABANDONNÉES (8 au maximum, et ce sont toujours les 8 mêmes qui resservent)
+-- Charge : ce qu'il reste de la force de la dépanneuse quand elle tire (1 = on ne sent rien)
+---------------------------------------------------------------------
+Config.Voitures = {
+	Citadine = { Largeur = 6, Longueur = 12, Bas = 2.2, Cabine = 2.2, CabineLongueur = 7, CabineZ = 0.8, Charge = 0.95 },
+	Pickup = { Largeur = 7, Longueur = 16, Bas = 2.7, Cabine = 2.4, CabineLongueur = 5.4, CabineZ = -1.6, Charge = 0.86 },
+	Van = { Largeur = 7, Longueur = 15.5, Bas = 3, Cabine = 3.6, CabineLongueur = 12.6, CabineZ = 1.2, Charge = 0.8 },
+	Sportive = { Largeur = 6.8, Longueur = 14, Bas = 1.8, Cabine = 1.6, CabineLongueur = 5.6, CabineZ = 1.2, Charge = 0.92 },
+	Limousine = { Largeur = 6.6, Longueur = 23, Bas = 2.2, Cabine = 2.1, CabineLongueur = 15.5, CabineZ = 0.8, Charge = 0.74 },
+}
+Config.Flotte = { "Citadine", "Pickup", "Van", "Sportive", "Limousine", "Citadine", "Pickup", "Van" }
+
+Config.Treuil = {
+	Portee = 32, -- distance maximum entre la dépanneuse et la voiture
+	VitesseMax = 5, -- il faut être (presque) arrêté
+	Duree = 2.4, -- secondes pour ramener la voiture (l'amélioration « treuil » le raccourcira)
+	Marge = 0.3, -- petit temps d'attente pour que tous les écrans aient fini l'animation
+}
+Config.Remorque = {
+	AngleMax = 52, -- pliage maximum entre la dépanneuse et la voiture (degrés)
+	AideRecul = 2.2, -- en marche arrière, la voiture se remet dans l'axe toute seule
+}
+Config.Livraison = {
+	VitesseMax = 22, -- au-dessus, on demande de ralentir
+	Duree = 1.4, -- secondes de l'animation « livrée ! »
 }
 
 ---------------------------------------------------------------------
@@ -130,7 +213,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">ModeleConduite</string>
           <string name="Source"><![CDATA[--!strict
@@ -154,6 +237,7 @@ export type Entree = {
 	auSol: boolean,
 	surRoute: boolean,
 	tactile: boolean,
+	charge: number?, -- 1 = rien derrière ; plus bas = la voiture remorquée pèse
 }
 
 function Modele.nouveau(): Etat
@@ -184,7 +268,9 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 	end
 	etat.pedale = if math.abs(gaz) < math.abs(etat.pedale) then gaz else vers(etat.pedale, gaz, dt / D.MonteePedale)
 
-	local vMax = D.VitesseMax * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local charge = math.clamp(propre(e.charge or 1, 1), 0.3, 1)
+	-- (la charge se sent surtout au démarrage, un peu sur la vitesse de pointe)
+	local vMax = D.VitesseMax * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
 	if e.auSol then
 		local pedale = etat.pedale
 		if gaz ~= 0 and gaz * avant < 0 and math.abs(avant) > 1 then
@@ -198,7 +284,7 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 				avant = vers(avant, cible, D.RoueLibre * 1.6 * dt) -- trop vite (sortie de route…)
 			else
 				local ratio = math.clamp(math.abs(avant) / vMax, 0, 1)
-				avant = vers(avant, cible, D.Acceleration * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
+				avant = vers(avant, cible, D.Acceleration * charge * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
 			end
 		end
 		cote *= math.exp(-D.Adherence * dt)
@@ -222,11 +308,35 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 	return avant, cote, etat.rotation
 end
 
+--[[
+	La voiture remorquée. Renvoie sa vitesse de rotation (radians par seconde).
+	angle = cap de la voiture moins cap de la dépanneuse (0 = bien dans l'axe)
+	attelage = distance du centre de la dépanneuse au crochet ; timon = du crochet aux roues arrière
+	En avant : la vraie formule d'une remorque. En arrière, une vraie remorque se met en travers
+	(très dur pour un enfant) : ici elle se remet dans l'axe toute seule.
+]]
+function Modele.remorque(angle: number, vitesse: number, rotation: number, attelage: number, timon: number): number
+	angle = propre(angle, math.pi)
+	vitesse = propre(vitesse, 300)
+	rotation = propre(rotation, 20)
+	local R = Config.Remorque
+	local vraie = (-vitesse * math.sin(angle) - rotation * attelage * math.cos(angle)) / timon
+	local aidee = rotation - angle * R.AideRecul
+	local enArriere = math.clamp(-vitesse / 4, 0, 1)
+	local r = vraie + (aidee - vraie) * enArriere
+	-- Jamais pliée en deux
+	local limite = math.rad(R.AngleMax)
+	if math.abs(angle) > limite and (r - rotation) * angle > 0 then
+		r = rotation - math.sign(angle) * (math.abs(angle) - limite) * 4
+	end
+	return math.clamp(r, -4, 4)
+end
+
 return Modele
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">Route</string>
           <string name="Source"><![CDATA[--!strict
@@ -325,11 +435,30 @@ function Route.plusProche(position: Vector3): number
 	return meilleur % total
 end
 
+-- Distance le long de la route de s1 à s2, par le plus court (négatif = en arrière)
+function Route.ecart(s1: number, s2: number): number
+	local e = (s2 - s1) % total
+	return if e > total / 2 then e - total else e
+end
+
+-- Le nom de l'endroit (voir Textes.LIEU_…)
+function Route.lieu(s: number): string
+	local p = Route.point(s)
+	if p.Z > C.DemiLargeur - 5 and math.abs(p.X) < 200 then
+		return "garage"
+	elseif p.X < -C.DemiLongueur + 40 then
+		return "tunnel"
+	elseif p.Z < -C.DemiLargeur + 5 then
+		return if p.X > 80 then "station" else "pont"
+	end
+	return "foret"
+end
+
 return Route
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[--!strict
@@ -345,6 +474,30 @@ local Textes = {
 	CONSEIL_MANETTE_REDRESSER = "Coincé ? Appuie sur X",
 	CONSEIL_TACTILE = "Garde le doigt sur GAZ, tourne avec les flèches",
 	CONSEIL_TACTILE_REDRESSER = "Coincé ? Touche DROIT",
+	TREUIL = "TREUIL",
+	RADIO = "📻 %s en panne : %s",
+	RETOUR = "🏠 Ramène-la au garage",
+	METRES = "%d m",
+	LIVREE = "Voiture livrée ! Total : %d",
+	CONSEIL_ARRET = "Arrête-toi à côté de la voiture qui clignote",
+	CONSEIL_TREUIL_CLAVIER = "Appuie sur E pour lancer le treuil",
+	CONSEIL_TREUIL_MANETTE = "Appuie sur A pour lancer le treuil",
+	CONSEIL_TREUIL_TACTILE = "Touche TREUIL pour l'attraper",
+	CONSEIL_RETOUR = "Attrapée ! Suis la flèche jusqu'au garage",
+	CONSEIL_RALENTIS = "Ralentis dans le garage pour livrer",
+	REFUS_LOIN = "Trop loin : rapproche-toi de la voiture",
+	REFUS_VITE = "Arrête-toi d'abord",
+	REFUS_PLACE = "Pas assez de place derrière toi : avance un peu",
+	Citadine = "Citadine",
+	Pickup = "Pick-up",
+	Van = "Van",
+	Sportive = "Sportive",
+	Limousine = "Limousine",
+	LIEU_garage = "près du garage",
+	LIEU_foret = "dans la forêt",
+	LIEU_station = "vers la station",
+	LIEU_pont = "vers le pont",
+	LIEU_tunnel = "vers le tunnel",
 	PREPARATION = "Ta dépanneuse arrive…",
 }
 return Textes
@@ -353,15 +506,15 @@ return Textes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="8">
+  <Item class="ServerScriptService" referent="9">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="9">
+    <Item class="Folder" referent="10">
       <Properties>
         <string name="Name">Serveur</string>
       </Properties>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Ambiance</string>
           <string name="Source"><![CDATA[--!strict
@@ -397,7 +550,7 @@ return Ambiance
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Carte</string>
           <string name="Source"><![CDATA[--!strict
@@ -430,7 +583,7 @@ end
 return Carte
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="12">
+        <Item class="ModuleScript" referent="13">
           <Properties>
             <string name="Name">Foret</string>
             <string name="Source"><![CDATA[--!strict
@@ -506,7 +659,7 @@ return Foret
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="13">
+        <Item class="ModuleScript" referent="14">
           <Properties>
             <string name="Name">Garage</string>
             <string name="Source"><![CDATA[--!strict
@@ -559,6 +712,16 @@ function Garage.construire(parent: Instance)
 		Fabrique.lampe(l, Color3.fromRGB(255, 220, 170), 30, 1.2)
 	end
 
+	-- la zone de livraison, peinte devant l'entrée
+	local z1, z2 = C.LivraisonZ1, devant - 4
+	local vert = Color3.fromRGB(90, 230, 140)
+	for _, z in { z1, z2 } do
+		decor(Vector3.new(C.LivraisonDemiX * 2, 0.1, 0.8), CFrame.new(0, 0.15, z), { nom = "Livraison", couleur = vert, matiere = Enum.Material.Neon, collision = false, parent = parent })
+	end
+	for i = -5, 5 do
+		decor(Vector3.new(1.6, 0.1, 13), CFrame.new(i * 8, 0.14, (z1 + z2) / 2) * CFrame.Angles(0, math.rad(38), 0), { nom = "Rayure", couleur = OR, transparence = 0.45, collision = false, parent = parent })
+	end
+
 	-- un peu de vie contre le mur du fond : établi, étagères, pneus
 	for _, dx in { -34, 34 } do
 		decor(Vector3.new(14, 3.4, 4), CFrame.new(dx, 1.8, fond - 2.4), { nom = "Etabli", couleur = Color3.fromRGB(110, 78, 50), matiere = Enum.Material.Wood, parent = parent })
@@ -600,7 +763,7 @@ return Garage
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="14">
+        <Item class="ModuleScript" referent="15">
           <Properties>
             <string name="Name">Lieux</string>
             <string name="Source"><![CDATA[--!strict
@@ -703,7 +866,7 @@ return Lieux
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="15">
+        <Item class="ModuleScript" referent="16">
           <Properties>
             <string name="Name">Sol</string>
             <string name="Source"><![CDATA[--!strict
@@ -823,7 +986,7 @@ return Sol
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Depanneuse</string>
           <string name="Source"><![CDATA[--!strict
@@ -838,6 +1001,8 @@ return Sol
 	L'avant de la dépanneuse est vers -Z.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Attelage = require(ReplicatedStorage:WaitForChild("Partage").Attelage)
 
 local Depanneuse = {}
 
@@ -849,7 +1014,7 @@ local VERRE = Color3.fromRGB(150, 190, 205)
 local ORANGE = Color3.fromRGB(255, 150, 40)
 
 local RAYON_ROUE = 1.8
-Depanneuse.HAUTEUR = 3.1 -- hauteur du centre du châssis au-dessus du sol
+Depanneuse.HAUTEUR = Attelage.HAUTEUR_DEPANNEUSE -- hauteur du centre du châssis au-dessus du sol
 Depanneuse.GROUPE = "Depanneuse"
 
 local ROUES = {
@@ -1061,11 +1226,15 @@ function Depanneuse.construire(joueur: Player, sol: CFrame, portee: number, forc
 	faisceau.Shadows = false
 	faisceau.Parent = devant
 
-	-- Le point d'accroche du câble (étape 2)
+	-- L'articulation de la voiture remorquée, et la poulie d'où sort le câble
 	local crochet = Instance.new("Attachment")
 	crochet.Name = "Crochet"
-	crochet.CFrame = CFrame.new(0, -0.4, 11)
+	crochet.CFrame = CFrame.new(0, Attelage.CROCHET_Y - Depanneuse.HAUTEUR, Attelage.CROCHET_Z)
 	crochet.Parent = chassis
+	local poulie = Instance.new("Attachment")
+	poulie.Name = "Poulie"
+	poulie.CFrame = CFrame.new(0, 5.4, 10.8)
+	poulie.Parent = chassis
 
 	-- Reste droite toute seule : libre de tourner à gauche et à droite, jamais de se renverser
 	local niveau = Instance.new("Attachment")
@@ -1094,7 +1263,7 @@ return Depanneuse
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Fabrique</string>
           <string name="Source"><![CDATA[--!strict
@@ -1175,7 +1344,221 @@ return Fabrique
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">FabriqueVoiture</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	FabriqueVoiture : les 5 voitures, en Parts simples. Aucune marque, aucun modèle réel.
+	Même principe que la dépanneuse : un châssis invisible sur 4 boules, le reste est du décor.
+	Tant qu'elle est abandonnée, seul le châssis est ancré : elle ne coûte aucun calcul.
+	L'avant est vers -Z.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Config = require(Partage.Config)
+
+local FabriqueVoiture = {}
+
+FabriqueVoiture.COULEURS = {
+	Color3.fromRGB(78, 128, 176), Color3.fromRGB(176, 74, 66), Color3.fromRGB(196, 190, 172),
+	Color3.fromRGB(86, 138, 100), Color3.fromRGB(206, 164, 72), Color3.fromRGB(122, 92, 152), Color3.fromRGB(112, 118, 128),
+}
+local SOMBRE, METAL = Color3.fromRGB(34, 36, 42), Color3.fromRGB(150, 154, 162)
+local VERRE, ORANGE = Color3.fromRGB(56, 74, 92), Color3.fromRGB(255, 150, 40)
+local ROUE = 1.5
+
+function FabriqueVoiture.construire(genre: string): Model
+	local f = (Config.Voitures :: any)[genre]
+	local largeur: number, longueur: number, bas: number = f.Largeur, f.Longueur, f.Bas
+	local H = Attelage.HAUTEUR_VOITURE
+	local modele = Instance.new("Model")
+	modele.Name = "Voiture_" .. genre
+	modele.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	modele:SetAttribute("Genre", genre)
+	modele:SetAttribute("Longueur", longueur)
+
+	local function piece(nom: string, taille: Vector3, y: number, z: number, couleur: Color3, x: number?, matiere: Enum.Material?, forme: Enum.PartType?): Part
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Shape = forme or Enum.PartType.Block
+		p.Size = taille
+		p.CFrame = CFrame.new(x or 0, y, z)
+		p.Color = couleur
+		p.Material = matiere or Enum.Material.SmoothPlastic
+		p.Massless = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = modele
+		return p
+	end
+	local function lier(a: BasePart, b: BasePart, nom: string?)
+		if nom then
+			local m = Instance.new("Motor6D")
+			m.Name = nom
+			m.Part0 = a
+			m.Part1 = b
+			m.C0 = a.CFrame:ToObjectSpace(b.CFrame)
+			m.Parent = a
+		else
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = a
+			w.Part1 = b
+			w.Parent = b
+		end
+	end
+
+	local chassis = piece("Chassis", Vector3.new(largeur, 2.2, longueur), H, 0, SOMBRE)
+	chassis.Transparency = 1
+	chassis.Massless = false
+	chassis.CanCollide = true
+	chassis.CanQuery = true
+	chassis.Anchored = true
+	chassis.RootPriority = 50
+	-- « allégée » : elle suit la dépanneuse sans la secouer
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(0.25, 0, 0, 100, 100)
+	modele.PrimaryPart = chassis
+
+	-- La carrosserie est tenue par un Motor6D : le nez se lève quand la voiture est accrochée
+	local caisse = piece("Caisse", Vector3.one, H, longueur / 2 - 2.5, SOMBRE)
+	caisse.Transparency = 1
+	lier(chassis, caisse, "Suspension")
+	local function carrosserie(nom: string, taille: Vector3, y: number, z: number, couleur: Color3, x: number?, matiere: Enum.Material?, forme: Enum.PartType?): Part
+		local p = piece(nom, taille, y, z, couleur, x, matiere, forme)
+		lier(caisse, p)
+		return p
+	end
+	local function peinture(taille: Vector3, y: number, z: number, x: number?): Part
+		local p = carrosserie("Peinture", taille, y, z, FabriqueVoiture.COULEURS[1], x)
+		p:SetAttribute("Peinture", true)
+		return p
+	end
+
+	local dessous = 1.1
+	local haut = dessous + bas
+	local verreY, verreH = haut + f.Cabine / 2, f.Cabine
+	peinture(Vector3.new(largeur, bas, longueur), dessous + bas / 2, 0).CastShadow = true
+	carrosserie("Vitres", Vector3.new(largeur - 0.7, verreH, f.CabineLongueur), verreY, f.CabineZ, VERRE, 0, Enum.Material.Glass)
+	peinture(Vector3.new(largeur - 0.5, 0.4, f.CabineLongueur - 0.6), haut + verreH + 0.1, f.CabineZ).CastShadow = true
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			peinture(Vector3.new(0.35, verreH, 0.45), verreY, f.CabineZ + z * (f.CabineLongueur / 2 - 0.2), x * (largeur / 2 - 0.4))
+		end
+		peinture(Vector3.new(0.35, verreH, 0.4), verreY, f.CabineZ, x * (largeur / 2 - 0.4))
+		carrosserie("Phare", Vector3.new(1.2, 0.6, 0.2), dessous + bas * 0.6, -longueur / 2 - 0.05, Color3.fromRGB(226, 226, 206), x * (largeur / 2 - 0.95))
+		carrosserie("FeuArriere", Vector3.new(1.1, 0.5, 0.2), dessous + bas * 0.6, longueur / 2 + 0.05, Color3.fromRGB(150, 34, 30), x * (largeur / 2 - 0.85))
+		for _, z in { -1, 1 } do -- les feux de détresse
+			local c = carrosserie("Clignotant", Vector3.new(0.6, 0.6, 0.35), dessous + bas * 0.6, z * (longueur / 2 - 0.05), ORANGE, x * (largeur / 2 - 0.1), Enum.Material.Neon)
+			c:SetAttribute("Clignote", true)
+		end
+	end
+	carrosserie("Calandre", Vector3.new(largeur - 3.2, 0.7, 0.2), dessous + bas * 0.55, -longueur / 2 - 0.05, SOMBRE)
+	carrosserie("ParechocAvant", Vector3.new(largeur + 0.2, 0.6, 0.6), dessous + 0.3, -longueur / 2 - 0.15, METAL, 0, Enum.Material.Metal)
+	carrosserie("ParechocArriere", Vector3.new(largeur + 0.2, 0.6, 0.6), dessous + 0.3, longueur / 2 + 0.15, METAL, 0, Enum.Material.Metal)
+
+	-- Ce qui rend chaque voiture reconnaissable de loin
+	if genre == "Pickup" then
+		carrosserie("Benne", Vector3.new(largeur - 1.2, 0.2, 6.2), haut + 0.02, longueur / 2 - 3.8, SOMBRE)
+		for _, x in { -1, 1 } do
+			peinture(Vector3.new(0.5, 1, 6.6), haut + 0.5, longueur / 2 - 3.6, x * (largeur / 2 - 0.25))
+		end
+		peinture(Vector3.new(largeur, 1, 0.5), haut + 0.5, longueur / 2 - 0.25)
+	elseif genre == "Van" then
+		for _, x in { -1, 1 } do -- côtés pleins derrière la porte
+			peinture(Vector3.new(0.2, verreH, 8), verreY, f.CabineZ + 2.2, x * (largeur / 2 - 0.3))
+		end
+		carrosserie("Galerie", Vector3.new(largeur - 2, 0.25, 7), haut + verreH + 0.5, f.CabineZ + 1, METAL, 0, Enum.Material.Metal)
+	elseif genre == "Sportive" then
+		peinture(Vector3.new(largeur, 0.25, 1.4), haut + 1.4, longueur / 2 - 0.8)
+		for _, x in { -2, 2 } do
+			carrosserie("PiedAileron", Vector3.new(0.3, 1.3, 0.8), haut + 0.65, longueur / 2 - 0.8, SOMBRE, x)
+		end
+		carrosserie("Bande", Vector3.new(1.4, 0.06, 5.4), haut + 0.04, -longueur / 2 + 2.8, Color3.fromRGB(240, 240, 236))
+	elseif genre == "Limousine" then
+		for i = -1, 1 do
+			carrosserie("Montant", Vector3.new(largeur - 0.6, verreH, 0.35), verreY, f.CabineZ + i * 3.8, SOMBRE)
+		end
+		carrosserie("Baguette", Vector3.new(largeur + 0.1, 0.2, longueur - 1), dessous + bas * 0.75, 0, METAL, 0, Enum.Material.Metal)
+	else
+		peinture(Vector3.new(largeur - 1, 0.3, 3), haut + 0.1, -longueur / 2 + 1.7)
+	end
+
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local rz = z * (longueur / 2 - 2.5)
+			local appui = piece("Appui", Vector3.one * ROUE * 2, ROUE, rz, SOMBRE, x * (largeur / 2 - 1.2), nil, Enum.PartType.Ball)
+			appui.Transparency = 1
+			appui.CanCollide = true
+			appui.CustomPhysicalProperties = PhysicalProperties.new(0.25, 0, 0, 100, 100)
+			lier(chassis, appui)
+			local roue = piece("Roue", Vector3.new(1.1, ROUE * 2, ROUE * 2), ROUE, rz, Color3.fromRGB(22, 22, 26), x * (largeur / 2 - 0.3), nil, Enum.PartType.Cylinder)
+			lier(chassis, roue, "Roue")
+			local jante = piece("Jante", Vector3.new(1.2, 0.5, 1.7), ROUE, rz, METAL, x * (largeur / 2 - 0.3), Enum.Material.Metal)
+			lier(roue, jante)
+		end
+	end
+
+	local lueur = Instance.new("PointLight")
+	lueur.Name = "Lueur"
+	lueur.Color = ORANGE
+	lueur.Range = 26
+	lueur.Brightness = 1.6
+	lueur.Shadows = false
+	lueur.Parent = chassis
+
+	local anneau = Instance.new("Attachment")
+	anneau.Name = "Anneau"
+	anneau.CFrame = CFrame.new(0, Attelage.CROCHET_Y - H, -longueur / 2 - Attelage.BARRE)
+	anneau.Parent = chassis
+	local nez = Instance.new("Attachment") -- le bout du câble
+	nez.Name = "Nez"
+	nez.CFrame = CFrame.new(0, 0, -longueur / 2)
+	nez.Parent = chassis
+	local niveau = Instance.new("Attachment")
+	niveau.Name = "Niveau"
+	niveau.CFrame = CFrame.Angles(0, 0, math.rad(90))
+	niveau.Parent = chassis
+	local droite = Instance.new("AlignOrientation")
+	droite.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	droite.Attachment0 = niveau
+	droite.AlignType = Enum.AlignType.PrimaryAxisParallel
+	droite.PrimaryAxis = Vector3.yAxis
+	droite.MaxTorque = 1e6
+	droite.Responsiveness = 25
+	droite.Parent = chassis
+
+	CollectionService:AddTag(modele, "Voiture")
+	return modele
+end
+
+function FabriqueVoiture.peindre(modele: Model, couleur: Color3)
+	for _, d in modele:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("Peinture") then
+			d.Color = couleur
+		end
+	end
+end
+
+-- Libre : solide, on ne roule pas à travers. Prise : elle ignore les dépanneuses et les autres voitures.
+function FabriqueVoiture.groupe(modele: Model, groupe: string)
+	for _, d in modele:GetChildren() do
+		if d:IsA("BasePart") and d.CanCollide then
+			d.CollisionGroup = groupe
+		end
+	end
+end
+
+return FabriqueVoiture
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Joueurs</string>
           <string name="Source"><![CDATA[--!strict
@@ -1237,8 +1620,28 @@ local function donnerConduite(joueur: Player, chassis: BasePart)
 	end
 end
 
+-- La dépanneuse d'un joueur (ou rien)
+function Joueurs.modele(joueur: Player): Model?
+	local fiche = fiches[joueur]
+	return if fiche and chassisDe(fiche) then fiche.modele else nil
+end
+
+function Joueurs.auVolant(joueur: Player): boolean
+	local modele = Joueurs.modele(joueur)
+	local siege = modele and modele:FindFirstChild("SiegeConducteur")
+	local occupant = siege and siege:IsA("Seat") and siege.Occupant
+	return occupant ~= nil and occupant ~= false and occupant.Parent == joueur.Character
+end
+
+-- Appelée juste avant qu'une dépanneuse disparaisse (joueur parti, dépanneuse perdue)
+local perdue: (Player) -> () = function() end
+function Joueurs.quandPerdue(faire: (Player) -> ())
+	perdue = faire
+end
+
 local function creer(joueur: Player, fiche: Fiche): Model
 	if fiche.modele then
+		perdue(joueur)
 		fiche.modele:Destroy()
 	end
 	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, Config.Ambiance.ForcePhares)
@@ -1341,6 +1744,7 @@ end
 local function depart(joueur: Player)
 	local fiche = fiches[joueur]
 	fiches[joueur] = nil
+	perdue(joueur)
 	if fiche and fiche.modele then
 		fiche.modele:Destroy()
 	end
@@ -1364,16 +1768,24 @@ local function garder()
 	end
 end
 
-function Joueurs.demarrer()
-	dossier = Instance.new("Folder")
-	dossier.Name = "Depanneuses"
-	dossier.Parent = Workspace
-
+-- Qui cogne qui (à régler avant de créer le moindre véhicule)
+function Joueurs.groupes()
 	PhysicsService:RegisterCollisionGroup(Depanneuse.GROUPE)
 	PhysicsService:RegisterCollisionGroup(PERSONNAGE)
 	PhysicsService:CollisionGroupSetCollidable(Depanneuse.GROUPE, PERSONNAGE, false)
 	-- Les dépanneuses se traversent : personne ne peut bloquer la sortie du garage
 	PhysicsService:CollisionGroupSetCollidable(Depanneuse.GROUPE, Depanneuse.GROUPE, false)
+	-- « Voiture » = une voiture au treuil ou remorquée. (Abandonnée, elle est « Default » : solide.)
+	PhysicsService:RegisterCollisionGroup("Voiture")
+	for _, groupe in { Depanneuse.GROUPE, PERSONNAGE, "Voiture" } do
+		PhysicsService:CollisionGroupSetCollidable("Voiture", groupe, false)
+	end
+end
+
+function Joueurs.demarrer()
+	dossier = Instance.new("Folder")
+	dossier.Name = "Depanneuses"
+	dossier.Parent = Workspace
 
 	Players.PlayerAdded:Connect(arrivee)
 	Players.PlayerRemoving:Connect(depart)
@@ -1395,7 +1807,7 @@ return Joueurs
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="19">
+      <Item class="Script" referent="21">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1406,38 +1818,591 @@ local Config = require(ReplicatedStorage:WaitForChild("Partage").Config)
 local Ambiance = require(script.Parent.Ambiance)
 local Carte = require(script.Parent.Carte)
 local Joueurs = require(script.Parent.Joueurs)
+local Remorquage = require(script.Parent.Remorquage)
+local Voitures = require(script.Parent.Voitures)
 
 local debut = os.clock()
 Ambiance.installer()
 Carte.construire()
+Joueurs.groupes()
+Voitures.demarrer()
+Remorquage.demarrer()
 Joueurs.demarrer()
 print(string.format("[Night Tow] version %d prête en %.2f s", Config.VERSION, os.clock() - debut))
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="22">
+        <Properties>
+          <string name="Name">Remorquage</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Remorquage : le cœur du jeu, côté serveur.
+	treuil (2,4 s) → voiture accrochée par une vraie articulation (BallSocket) → livraison au garage.
+	Le joueur envoie seulement « treuil » : le serveur choisit la voiture et vérifie la distance,
+	la vitesse et la place. La livraison, elle, est décidée ici sans rien demander au joueur.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Config = require(Partage.Config)
+local Route = require(Partage.Route)
+local FabriqueVoiture = require(script.Parent.FabriqueVoiture)
+local Joueurs = require(script.Parent.Joueurs)
+local Reseau = require(script.Parent.Reseau)
+local Voitures = require(script.Parent.Voitures)
+
+local Remorquage = {}
+
+type Prise = {
+	fiche: Voitures.Fiche,
+	accrochee: boolean,
+	joint: BallSocketConstraint?,
+	cable: Beam?,
+	depuis: Vector3, -- où et quand elle a été accrochée (contrôle anti-téléportation)
+	heure: number,
+}
+local prises: { [Player]: Prise } = {}
+local cibles: { [Player]: Voitures.Fiche } = {}
+
+local function livraisons(joueur: Player): number
+	local n = joueur:GetAttribute("Livraisons")
+	return if type(n) == "number" then n else 0
+end
+
+local function positions(): { Vector3 }
+	local liste = {}
+	for _, j in Players:GetPlayers() do
+		local m = Joueurs.modele(j)
+		if m and m.PrimaryPart then
+			table.insert(liste, m.PrimaryPart.CFrame.Position)
+		end
+	end
+	return liste
+end
+
+local function defaire(prise: Prise)
+	if prise.joint then
+		prise.joint:Destroy()
+	end
+	if prise.cable then
+		prise.cable:Destroy()
+	end
+end
+
+local function basculer(modele: Model, longueur: number, levee: boolean)
+	local chassis = modele.PrimaryPart
+	local suspension = chassis and chassis:FindFirstChild("Suspension")
+	if suspension and suspension:IsA("Motor6D") then
+		suspension.C0 = CFrame.new(0, 0, longueur / 2 - 2.5) * CFrame.Angles(if levee then math.atan(1.5 / longueur) else 0, 0, 0)
+	end
+end
+
+-- Abandon (joueur parti, dépanneuse perdue…) : la voiture retourne au bord de la route
+function Remorquage.liberer(joueur: Player)
+	cibles[joueur] = nil
+	local prise = prises[joueur]
+	if not prise then
+		return
+	end
+	prises[joueur] = nil
+	defaire(prise)
+	basculer(prise.fiche.modele, prise.fiche.longueur, false)
+	Voitures.poser(prise.fiche, positions())
+end
+
+-- Fin du treuil : la voiture est posée derrière, articulée, et confiée au conducteur
+local function accrocher(joueur: Player, prise: Prise)
+	local depanneuse = Joueurs.modele(joueur)
+	local cd = depanneuse and depanneuse.PrimaryPart
+	if prises[joueur] ~= prise or not depanneuse or not cd then
+		return -- (« liberer » s'en est déjà occupé)
+	end
+	local f = prise.fiche
+	local cv = f.modele.PrimaryPart :: BasePart
+	f.modele:PivotTo(Attelage.cible(cd.CFrame, f.longueur))
+	basculer(f.modele, f.longueur, true)
+
+	local joint = Instance.new("BallSocketConstraint")
+	joint.Name = "Attelage"
+	joint.Attachment0 = cd:FindFirstChild("Crochet") :: Attachment
+	joint.Attachment1 = cv:FindFirstChild("Anneau") :: Attachment
+	joint.Parent = cd
+	prise.joint = joint
+	cv.Anchored = false
+	cv.AssemblyLinearVelocity = Vector3.zero
+	cv.AssemblyAngularVelocity = Vector3.zero
+	for _, c in { cd, cv } do
+		local ok, erreur = pcall(function()
+			c:SetNetworkOwner(joueur)
+		end)
+		if not ok then
+			warn("[Remorquage] conduite non donnée : " .. tostring(erreur))
+		end
+	end
+	prise.accrochee = true
+	prise.depuis = cd.CFrame.Position
+	prise.heure = os.clock()
+	f.modele:SetAttribute("Etat", "remorque")
+	depanneuse:SetAttribute("Treuil", nil)
+end
+
+local parametres = OverlapParams.new()
+parametres.FilterType = Enum.RaycastFilterType.Exclude
+parametres.CollisionGroup = "Voiture"
+parametres.RespectCanCollide = true
+
+local function placeDerriere(depanneuse: CFrame, f: Voitures.Fiche): boolean
+	parametres.FilterDescendantsInstances = { f.modele }
+	local largeur: number = (Config.Voitures :: any)[f.genre].Largeur
+	local zone = Attelage.cible(depanneuse, f.longueur) * CFrame.new(0, 0.6, 0)
+	return #Workspace:GetPartBoundsInBox(zone, Vector3.new(largeur, 3.4, f.longueur), parametres) == 0
+end
+
+function Remorquage.treuil(joueur: Player)
+	local depanneuse = Joueurs.modele(joueur)
+	local cd = depanneuse and depanneuse.PrimaryPart
+	if not depanneuse or not cd or prises[joueur] or not Joueurs.auVolant(joueur) then
+		return
+	end
+	local T = Config.Treuil
+	local f = Voitures.proche(cd.CFrame.Position, T.Portee)
+	if not f then
+		Reseau.dire(joueur, "refus", "REFUS_LOIN")
+		return
+	elseif cd.AssemblyLinearVelocity.Magnitude > T.VitesseMax + 2 then -- (+2 : petit retard du réseau)
+		Reseau.dire(joueur, "refus", "REFUS_VITE")
+		return
+	elseif not placeDerriere(cd.CFrame, f) then
+		Reseau.dire(joueur, "refus", "REFUS_PLACE")
+		return
+	end
+
+	local cable = Instance.new("Beam")
+	cable.Name = "Cable"
+	cable.Attachment0 = cd:FindFirstChild("Poulie") :: Attachment
+	cable.Attachment1 = (f.modele.PrimaryPart :: BasePart):FindFirstChild("Nez") :: Attachment
+	cable.Width0, cable.Width1 = 0.22, 0.22
+	cable.Color = ColorSequence.new(Color3.fromRGB(214, 216, 222))
+	cable.FaceCamera = true
+	cable.Segments = 1
+	cable.Transparency = NumberSequence.new(0)
+	cable.Parent = cd
+
+	local prise: Prise = { fiche = f, accrochee = false, joint = nil, cable = cable, depuis = cd.CFrame.Position, heure = os.clock() }
+	prises[joueur] = prise
+	cibles[joueur] = nil
+	FabriqueVoiture.groupe(f.modele, "Voiture")
+	f.modele:SetAttribute("Par", joueur.UserId)
+	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
+	f.modele:SetAttribute("Etat", "treuil")
+	depanneuse:SetAttribute("Treuil", true) -- (le conducteur ne peut pas partir pendant ce temps)
+	task.delay(T.Duree + T.Marge, function()
+		local ok, erreur = pcall(accrocher, joueur, prise)
+		if not ok then
+			warn("[Remorquage] treuil : " .. tostring(erreur))
+			depanneuse:SetAttribute("Treuil", nil) -- jamais bloqué
+			Remorquage.liberer(joueur)
+		end
+	end)
+end
+
+function Remorquage.dansLaZone(p: Vector3): boolean
+	local C = Config.Carte
+	return math.abs(p.X) < C.LivraisonDemiX and p.Z > C.LivraisonZ1 and p.Z < C.LivraisonZ2
+end
+
+local function livrer(joueur: Player, prise: Prise)
+	prises[joueur] = nil
+	defaire(prise)
+	local f = prise.fiche
+	local chassis = f.modele.PrimaryPart :: BasePart
+	chassis.Anchored = true
+	f.modele:SetAttribute("Debut", Workspace:GetServerTimeNow())
+	f.modele:SetAttribute("Etat", "livree")
+	local total = livraisons(joueur) + 1
+	joueur:SetAttribute("Livraisons", total)
+	Reseau.dire(joueur, "livree", total)
+	task.delay(Config.Livraison.Duree + Config.Treuil.Marge, function()
+		basculer(f.modele, f.longueur, false)
+		Voitures.poser(f, positions())
+	end)
+end
+
+-- La prochaine voiture : devant soi sur la route, un peu plus loin de temps en temps pour varier
+local function choisir(joueur: Player, position: Vector3): Voitures.Fiche?
+	local ici = Route.plusProche(position)
+	local liste: { { f: Voitures.Fiche, d: number } } = {}
+	for _, f in Voitures.fiches do
+		local prise = not Voitures.libre(f)
+		for autre, c in cibles do
+			prise = prise or (autre ~= joueur and c == f)
+		end
+		if not prise then
+			table.insert(liste, { f = f, d = (f.s - ici) % Route.LONGUEUR })
+		end
+	end
+	table.sort(liste, function(a: { f: Voitures.Fiche, d: number }, b: { f: Voitures.Fiche, d: number })
+		return a.d < b.d
+	end)
+	local rang = livraisons(joueur) % 3 + 1
+	local choix = liste[math.min(rang, #liste)]
+	return if choix then choix.f else nil
+end
+
+local function poserObjectif(joueur: Player, sorte: string?, genre: string?, s: number?, position: Vector3?)
+	joueur:SetAttribute("ObjectifGenre", genre)
+	joueur:SetAttribute("ObjectifS", s)
+	joueur:SetAttribute("ObjectifPosition", position)
+	joueur:SetAttribute("Objectif", sorte)
+end
+
+-- Un passage (5 fois par seconde) : livraisons, voitures perdues, objectifs
+function Remorquage.passage()
+	for _, joueur in Players:GetPlayers() do
+		local depanneuse = Joueurs.modele(joueur)
+		local cd = depanneuse and depanneuse.PrimaryPart
+		if cd then
+			local p = cd.CFrame.Position
+			local prise = prises[joueur]
+			if prise and prise.accrochee then
+				local cv = prise.fiche.modele.PrimaryPart
+				local ecart = if cv then (cv.CFrame.Position - p).Magnitude else math.huge
+				if not cv or not (ecart < 60) or cv.CFrame.Position.Y < -40 then
+					Remorquage.liberer(joueur) -- décrochée ou perdue : elle retourne sur la route
+				elseif Remorquage.dansLaZone(p) and cd.AssemblyLinearVelocity.Magnitude < Config.Livraison.VitesseMax then
+					-- Arrivée trop tôt pour être honnête ? On attend le temps minimum, sans rien dire
+					local minimum = (p - prise.depuis).Magnitude / (Config.Depanneuse.VitesseMax * 1.5)
+					if os.clock() - prise.heure >= minimum then
+						livrer(joueur, prise)
+					end
+				end
+			end
+			if prises[joueur] then
+				poserObjectif(joueur, "garage", nil, 0, Vector3.new(0, 0, Config.Carte.LivraisonZ1 + 12))
+			else
+				local cible = cibles[joueur]
+				if not cible or not Voitures.libre(cible) then
+					cible = choisir(joueur, p)
+					cibles[joueur] = cible :: any
+				end
+				if cible then
+					poserObjectif(joueur, "voiture", cible.genre, cible.s, (cible.modele.PrimaryPart :: BasePart).CFrame.Position)
+				else
+					poserObjectif(joueur, nil, nil, nil, nil)
+				end
+			end
+		end
+	end
+end
+
+function Remorquage.demarrer()
+	Reseau.quand("treuil", Remorquage.treuil)
+	Joueurs.quandPerdue(Remorquage.liberer)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local ok, erreur = pcall(Remorquage.passage)
+			if not ok then
+				warn("[Remorquage] " .. tostring(erreur))
+			end
+		end
+	end)
+end
+
+return Remorquage
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">Reseau</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Reseau : les messages entre les joueurs et le serveur, avec un contrôle de fréquence.
+	Règle : le joueur DEMANDE (un seul mot), le serveur vérifie tout et décide.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Reseau = {}
+
+local evenement = Instance.new("RemoteEvent")
+evenement.Name = "Action"
+evenement.Parent = ReplicatedStorage
+
+type Compteur = { debut: number, n: number }
+local compteurs: { [Player]: Compteur } = {}
+local PAR_SECONDE = 6
+
+local actions: { [string]: (Player) -> () } = {}
+function Reseau.quand(action: string, faire: (Player) -> ())
+	actions[action] = faire
+end
+
+-- « info » : un message affiché au joueur (une clé de Textes)
+function Reseau.dire(joueur: Player, sorte: string, valeur: any)
+	evenement:FireClient(joueur, sorte, valeur)
+end
+
+evenement.OnServerEvent:Connect(function(joueur: Player, action: any)
+	local maintenant = os.clock()
+	local c = compteurs[joueur]
+	if not c or maintenant - c.debut > 1 then
+		c = { debut = maintenant, n = 0 }
+		compteurs[joueur] = c
+	end
+	c.n += 1
+	if c.n > PAR_SECONDE or type(action) ~= "string" then
+		return
+	end
+	local faire = actions[action]
+	if faire then
+		faire(joueur)
+	end
+end)
+Players.PlayerRemoving:Connect(function(joueur)
+	compteurs[joueur] = nil
+end)
+
+return Reseau
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="24">
+        <Properties>
+          <string name="Name">Voitures</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Voitures : les 8 voitures abandonnées au bord de la route. On n'en crée jamais d'autres :
+	une voiture livrée est repeinte et reposée ailleurs.
+	Etat (attribut du modèle) : « libre », « treuil », « remorque » ou « livree ».
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Config = require(Partage.Config)
+local Route = require(Partage.Route)
+local FabriqueVoiture = require(script.Parent.FabriqueVoiture)
+
+local C = Config.Carte
+local Voitures = {}
+
+export type Fiche = { modele: Model, genre: string, longueur: number, place: number, s: number }
+local fiches: { Fiche } = {}
+Voitures.fiches = fiches
+
+local hasard = Random.new()
+
+-- Les emplacements possibles, au bord de la route (jamais sur le pont, dans le tunnel ou devant une entrée)
+local places: { { s: number, cote: number } } = {}
+do
+	local cote = 1
+	for s = 150, Route.LONGUEUR - 130, 105 do
+		local p = Route.point(s)
+		local pont = p.Z < -200 and math.abs(p.X - C.RiviereX) < C.RiviereLargeur / 2 + 22
+		local tunnel = p.X < -400 and math.abs(p.Z) < C.TunnelDemiLongueur + 22
+		local station = p.Z < -200 and math.abs(p.X - C.StationX) < 60
+		if not (pont or tunnel or station) then
+			cote = -cote
+			table.insert(places, { s = s, cote = cote })
+		end
+	end
+end
+Voitures.places = places
+
+function Voitures.repere(place: number, angle: number): CFrame
+	local p = places[place]
+	return Route.repere(p.s, p.cote * (C.LargeurRoute / 2 - 4.6), Attelage.HAUTEUR_VOITURE + 0.16) * CFrame.Angles(0, angle, 0)
+end
+
+-- Pose une voiture sur un emplacement libre, si possible loin des joueurs (elle ne doit pas surgir sous leurs yeux)
+function Voitures.poser(f: Fiche, joueurs: { Vector3 })
+	local prises: { [number]: boolean } = {}
+	for _, autre in fiches do
+		if autre ~= f then
+			prises[autre.place] = true
+		end
+	end
+	local meilleur, record = 1, -1
+	for i, p in places do
+		if not prises[i] then
+			local proche = 260 -- (au-delà, le brouillard cache tout : toutes les places se valent)
+			for _, j in joueurs do
+				proche = math.min(proche, (Route.point(p.s) - j).Magnitude)
+			end
+			local note = proche + hasard:NextNumber(0, 60)
+			if note > record then
+				meilleur, record = i, note
+			end
+		end
+	end
+	f.place, f.s = meilleur, places[meilleur].s
+	local chassis = f.modele.PrimaryPart :: BasePart
+	chassis.Anchored = true
+	FabriqueVoiture.peindre(f.modele, FabriqueVoiture.COULEURS[hasard:NextInteger(1, #FabriqueVoiture.COULEURS)])
+	FabriqueVoiture.groupe(f.modele, "Default")
+	f.modele:PivotTo(Voitures.repere(meilleur, math.rad(hasard:NextNumber(-9, 9))))
+	f.modele:SetAttribute("Etat", "libre")
+end
+
+function Voitures.libre(f: Fiche): boolean
+	return f.modele:GetAttribute("Etat") == "libre"
+end
+
+-- La voiture libre la plus proche d'un point
+function Voitures.proche(position: Vector3, portee: number): Fiche?
+	local meilleure: Fiche? = nil
+	local record = portee
+	for _, f in fiches do
+		if Voitures.libre(f) then
+			local d = ((f.modele.PrimaryPart :: BasePart).CFrame.Position - position).Magnitude
+			if d <= record then
+				meilleure, record = f, d
+			end
+		end
+	end
+	return meilleure
+end
+
+function Voitures.demarrer()
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Voitures"
+	dossier.Parent = Workspace
+	for _, genre in Config.Flotte do
+		local modele = FabriqueVoiture.construire(genre)
+		local f: Fiche = { modele = modele, genre = genre, longueur = (Config.Voitures :: any)[genre].Longueur, place = 0, s = 0 }
+		table.insert(fiches, f)
+		Voitures.poser(f, {})
+		modele.Parent = dossier
+	end
+end
+
+return Voitures
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="20">
+  <Item class="StarterGui" referent="25">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="21">
+  <Item class="StarterPlayer" referent="26">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <token name="DevTouchMovementMode">5</token>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="22">
+    <Item class="StarterPlayerScripts" referent="27">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="23">
+      <Item class="Folder" referent="28">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="29">
+          <Properties>
+            <string name="Name">Actions</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	Actions : le gros bouton TREUIL (touche E, bouton A de la manette, ou le pouce).
+	Il n'apparaît que lorsqu'il peut servir. Le serveur revérifie tout de toute façon.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Config = require(Partage.Config)
+local Textes = require(Partage.Textes)
+local Conduite = require(script.Parent.Conduite)
+local Dessin = require(script.Parent.Dessin)
+local Ecran = require(script.Parent.Ecran)
+
+local Actions = {}
+
+Actions.pres = false -- une voiture libre est à portée du treuil
+Actions.possible = false -- … et je suis arrêté : le bouton est là
+
+local function voiturePres(): boolean
+	local modele = Conduite.modele
+	local chassis = modele and modele.PrimaryPart
+	if not modele or not chassis or Conduite.voiture or modele:GetAttribute("Treuil") then
+		return false
+	end
+	for _, m in CollectionService:GetTagged("Voiture") do
+		local cv = m:IsA("Model") and m.PrimaryPart
+		if cv and m:GetAttribute("Etat") == "libre"
+			and (cv.Position - chassis.Position).Magnitude < Config.Treuil.Portee - 1 then
+			return true
+		end
+	end
+	return false
+end
+
+function Actions.demarrer()
+	local ecran = Ecran.creer("Actions", false, 6)
+	local bouton = Instance.new("TextButton")
+	bouton.Name = "Treuil"
+	bouton.Text = if Ecran.TACTILE then Textes.TREUIL elseif Ecran.MANETTE then "A  ·  " .. Textes.TREUIL else "E  ·  " .. Textes.TREUIL
+	Dessin.habiller(bouton, Dessin.OR)
+	bouton.BackgroundColor3 = Color3.fromRGB(178, 112, 22)
+	bouton.Visible = false
+	bouton.Parent = ecran
+	Ecran.suivre(function()
+		local vue = Ecran.taille()
+		if Ecran.TACTILE then -- au-dessus de FREIN, sous le pouce droit
+			local t = math.clamp(math.min(vue.Y * 0.27, vue.X * 0.13), 64, 150)
+			local bord = math.max(14, t * 0.2)
+			bouton.AnchorPoint = Vector2.new(1, 1)
+			bouton.Size = UDim2.fromOffset(t * 1.6, t * 0.75)
+			bouton.Position = UDim2.new(1, -bord * 2.2 - t * 1.25, 1, -bord * 2 - t)
+			bouton.TextSize = t * 0.32
+		else
+			bouton.AnchorPoint = Vector2.new(0.5, 1)
+			bouton.Size = UDim2.fromOffset(230, 58)
+			bouton.Position = UDim2.new(0.5, 0, 1, -110)
+			bouton.TextSize = 28
+		end
+	end)
+
+	local action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+	local dernier = 0
+	local function treuil()
+		if Actions.possible and os.clock() - dernier > 0.5 then
+			dernier = os.clock()
+			action:FireServer("treuil")
+		end
+	end
+	bouton.Activated:Connect(function()
+		treuil()
+	end)
+	ContextActionService:BindAction("NightTow_Treuil", function(_, etat)
+		if etat == Enum.UserInputState.Begin then
+			treuil()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonA)
+
+	while true do
+		Actions.pres = voiturePres()
+		Actions.possible = Actions.pres and math.abs(Conduite.vitesse) < Config.Treuil.VitesseMax
+		bouton.Visible = Actions.possible
+		task.wait(0.1)
+	end
+end
+
+return Actions
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Animation</string>
             <string name="Source"><![CDATA[--!strict
@@ -1547,7 +2512,154 @@ return Animation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="31">
+          <Properties>
+            <string name="Name">AnimationVoitures</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	AnimationVoitures : le treuil, la livraison, les feux de détresse et les roues des voitures.
+	Dessiné sur chaque écran, donc parfaitement fluide.
+	Important : on n'écrit JAMAIS après la fin prévue. Le serveur attend un peu plus longtemps
+	que nous, sinon notre dernière image effacerait la vraie position de la voiture.
+]]
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Attelage = require(Partage.Attelage)
+local Config = require(Partage.Config)
+
+local Animation = {}
+
+local ALLUME, ETEINT = Color3.fromRGB(255, 160, 40), Color3.fromRGB(96, 56, 26)
+
+type Suivi = { etat: string, depart: CFrame, tourne: number, feux: { BasePart }, lueur: Light?, allume: boolean? }
+local suivis: { [Model]: Suivi } = {}
+
+local function depanneuseDe(id: any): BasePart?
+	for _, m in CollectionService:GetTagged("Depanneuse") do
+		if m:IsA("Model") and m:GetAttribute("Proprietaire") == id then
+			return m.PrimaryPart
+		end
+	end
+	return nil
+end
+
+local function confettis(position: Vector3)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.one
+	p.Position = position
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Lifetime = NumberRange.new(0.8, 1.4)
+	e.Speed = NumberRange.new(14, 28)
+	e.SpreadAngle = Vector2.new(70, 70)
+	e.Acceleration = Vector3.new(0, -30, 0)
+	e.Size = NumberSequence.new(0.9)
+	e.LightEmission = 0.8
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 206, 84), Color3.fromRGB(110, 230, 160))
+	e.Parent = p
+	p.Parent = Workspace
+	e:Emit(36)
+	task.delay(2, function()
+		p:Destroy()
+	end)
+end
+
+local function animer(modele: Model, chassis: BasePart, dt: number, maintenant: number, oeil: Vector3)
+	local s = suivis[modele]
+	local etat = modele:GetAttribute("Etat")
+	if not s then
+		local nouveau: Suivi = { etat = "", depart = modele:GetPivot(), tourne = 0, feux = {}, lueur = nil, allume = nil }
+		s = nouveau
+		suivis[modele] = s
+	end
+	if etat ~= s.etat then
+		s.etat = if type(etat) == "string" then etat else ""
+		s.depart = modele:GetPivot()
+		if s.etat == "livree" and (chassis.Position - oeil).Magnitude < 200 then
+			confettis(chassis.Position + Vector3.new(0, 3, 0))
+		end
+	end
+
+	local debut = modele:GetAttribute("Debut")
+	if etat == "treuil" and type(debut) == "number" then
+		local a = (maintenant - debut) / Config.Treuil.Duree
+		local cd = depanneuseDe(modele:GetAttribute("Par"))
+		if cd and a < 1 then
+			modele:PivotTo(Attelage.trajet(s.depart, cd.CFrame, Attelage.longueur(modele), math.max(a, 0)))
+		end
+	elseif etat == "livree" and type(debut) == "number" then
+		local a = (maintenant - debut) / Config.Livraison.Duree
+		if a < 1 then -- elle s'envole en tournant, comme aspirée par le garage
+			a = math.max(a, 0)
+			modele:PivotTo(CFrame.new(0, 60 * a * a * a, 0) * s.depart * CFrame.Angles(0, a * a * 9, 0))
+		end
+	end
+
+	-- Les roues tournent quand elle est tirée
+	if etat == "remorque" then
+		s.tourne = (s.tourne + chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector) / 1.5 * dt) % (math.pi * 2)
+		for _, axe in chassis:GetChildren() do
+			if axe:IsA("Motor6D") and axe.Name == "Roue" then
+				axe.Transform = CFrame.Angles(-s.tourne, 0, 0)
+			end
+		end
+	end
+
+	-- Feux de détresse (rangés une seule fois ; refaits si la voiture revient de loin)
+	if #s.feux == 0 or not s.feux[1].Parent then
+		s.feux = {}
+		for _, d in modele:GetChildren() do
+			if d:IsA("BasePart") and d:GetAttribute("Clignote") then
+				table.insert(s.feux, d)
+			end
+		end
+		s.lueur = chassis:FindFirstChildWhichIsA("Light")
+		s.allume = nil
+	end
+	local allume = maintenant % 1 < 0.5
+	if allume ~= s.allume then
+		s.allume = allume
+		for _, p in s.feux do
+			p.Color = if allume then ALLUME else ETEINT
+		end
+		if s.lueur then
+			s.lueur.Enabled = allume and etat == "libre"
+		end
+	end
+end
+
+function Animation.demarrer()
+	CollectionService:GetInstanceRemovedSignal("Voiture"):Connect(function(m)
+		if m:IsA("Model") then
+			suivis[m] = nil
+		end
+	end)
+	RunService.PreSimulation:Connect(function(dt)
+		local camera = Workspace.CurrentCamera
+		if not camera or not Players.LocalPlayer then
+			return
+		end
+		local oeil, maintenant = camera.CFrame.Position, Workspace:GetServerTimeNow()
+		for _, m in CollectionService:GetTagged("Voiture") do
+			local chassis = m:IsA("Model") and m.PrimaryPart
+			if chassis and m:IsA("Model") and (chassis.Position - oeil).Magnitude < 420 then
+				animer(m, chassis, dt, maintenant, oeil)
+			end
+		end
+	end)
+end
+
+return Animation
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">BoutonsTactiles</string>
             <string name="Source"><![CDATA[--!strict
@@ -1723,7 +2835,7 @@ return Boutons
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[--!strict
@@ -1802,7 +2914,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Commandes</string>
             <string name="Source"><![CDATA[--!strict
@@ -1877,7 +2989,7 @@ return Commandes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Conduite</string>
             <string name="Source"><![CDATA[--!strict
@@ -1885,12 +2997,14 @@ return Commandes
 	Conduite : fait rouler MA dépanneuse. Mon écran calcule la physique (le serveur m'en a donné
 	la conduite) : le volant répond sans aucun retard. Les calculs sont dans Partage/ModeleConduite.
 ]]
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
+local Attelage = require(Partage.Attelage)
 local ModeleConduite = require(Partage.ModeleConduite)
 local Route = require(Partage.Route)
 local Commandes = require(script.Parent.Commandes)
@@ -1899,9 +3013,10 @@ local Ecran = require(script.Parent.Ecran)
 local Conduite = {}
 
 local joueur = Players.LocalPlayer
-local HAUTEUR = 3.1 -- (la même que dans Depanneuse, côté serveur)
+local HAUTEUR = Attelage.HAUTEUR_DEPANNEUSE
 
 Conduite.modele = nil :: Model? -- ma dépanneuse, quand je suis au volant
+Conduite.voiture = nil :: Model? -- la voiture que je remorque
 Conduite.vitesse = 0 -- vers l'avant (négative en marche arrière)
 Conduite.gaz = 0
 Conduite.volant = 0
@@ -1927,6 +3042,16 @@ local function maDepanneuse(): Model?
 	return nil
 end
 
+local function maVoiture(): Model?
+	for _, m in CollectionService:GetTagged("Voiture") do
+		if m:GetAttribute("Etat") == "remorque" and m:GetAttribute("Par") == joueur.UserId and m:IsA("Model") then
+			local chassis = m.PrimaryPart
+			return if chassis and not chassis.Anchored then m else nil
+		end
+	end
+	return nil
+end
+
 local function aPlat(v: Vector3): Vector3?
 	local p = Vector3.new(v.X, 0, v.Z)
 	return if p.Magnitude > 0.05 then p.Unit else nil
@@ -1939,7 +3064,7 @@ function Conduite.redresser(surRoute: boolean?)
 	local modele = Conduite.modele
 	local chassis = modele and modele.PrimaryPart
 	local maintenant = os.clock()
-	if not modele or not chassis or maintenant - dernierPose < Config.Redresser.Attente then
+	if not modele or not chassis or modele:GetAttribute("Treuil") or maintenant - dernierPose < Config.Redresser.Attente then
 		return
 	end
 	local p = chassis.Position
@@ -1956,9 +3081,38 @@ function Conduite.redresser(surRoute: boolean?)
 	end
 	dernierPose = maintenant
 	modele:PivotTo(cible)
+	local voiture = Conduite.voiture
+	local cv = voiture and voiture.PrimaryPart
+	if voiture and cv then -- la voiture remorquée revient avec, bien dans l'axe
+		voiture:PivotTo(Attelage.cible(cible, Attelage.longueur(voiture)))
+		cv.AssemblyLinearVelocity = Vector3.zero
+		cv.AssemblyAngularVelocity = Vector3.zero
+	end
 	chassis.AssemblyLinearVelocity = Vector3.zero
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	etat = ModeleConduite.nouveau()
+end
+
+-- La voiture remorquée : on lui donne exactement la vitesse du crochet. L'articulation n'a presque
+-- plus rien à corriger, donc aucune secousse ; et les murs peuvent quand même l'arrêter.
+local function tirer(voiture: Model, avant: Vector3, vitesse: Vector3, vAvant: number, rotation: number)
+	local cv = voiture.PrimaryPart
+	local nez = cv and aPlat(cv.CFrame.LookVector)
+	if not cv or not nez then
+		return
+	end
+	local longueur: number = Attelage.longueur(voiture)
+	local angle = math.atan2(-nez.X, -nez.Z) - math.atan2(-avant.X, -avant.Z)
+	angle = (angle + math.pi) % (2 * math.pi) - math.pi
+	local timon = Attelage.BARRE + longueur - 2.5
+	local r = ModeleConduite.remorque(angle, vAvant, rotation, Attelage.CROCHET_Z, timon)
+	-- vitesse d'un point qui tourne : (rotation × bras)
+	local bras = -avant * Attelage.CROCHET_Z
+	local crochet = vitesse + Vector3.new(rotation * bras.Z, 0, -rotation * bras.X)
+	local bras2 = -nez * (Attelage.BARRE + longueur / 2)
+	local v = crochet + Vector3.new(r * bras2.Z, 0, -r * bras2.X)
+	cv.AssemblyLinearVelocity = Vector3.new(v.X, cv.AssemblyLinearVelocity.Y, v.Z)
+	cv.AssemblyAngularVelocity = Vector3.new(0, r, 0)
 end
 
 local function image(dt: number)
@@ -1972,7 +3126,14 @@ local function image(dt: number)
 		etat = ModeleConduite.nouveau()
 	end
 	local gaz, volant = Commandes.lire(dt)
+	local occupe = modele ~= nil and modele:GetAttribute("Treuil") == true
+	if occupe then
+		gaz, volant = 0, 0 -- le treuil travaille : on ne bouge pas
+	end
 	Conduite.gaz = gaz
+	local voiture = if modele then maVoiture() else nil
+	Conduite.voiture = voiture
+	local genre = voiture and (Config.Voitures :: any)[voiture:GetAttribute("Genre") or ""]
 	local chassis = modele and modele.PrimaryPart
 	if not chassis then
 		Conduite.vitesse, Conduite.volant = 0, 0
@@ -1999,10 +3160,17 @@ local function image(dt: number)
 		auSol = sol ~= nil,
 		surRoute = sol ~= nil and sol.Instance:GetAttribute("Route") == true,
 		tactile = Ecran.TACTILE,
+		charge = if genre then genre.Charge else 1,
 	})
+	if occupe then
+		vAvant *= math.exp(-8 * dt)
+	end
 	-- La hauteur (Y) reste à la gravité ; AlignOrientation s'occupe de garder la dépanneuse droite
 	chassis.AssemblyLinearVelocity = avant * vAvant + cote * vCote + Vector3.new(0, vitesse.Y, 0)
 	chassis.AssemblyAngularVelocity = Vector3.new(0, rotation, 0)
+	if voiture then
+		tirer(voiture, avant, avant * vAvant + cote * vCote, vAvant, rotation)
+	end
 	Conduite.vitesse = vAvant
 	Conduite.volant = etat.volant
 	Conduite.parcouru += math.abs(vAvant) * math.min(dt, 0.1)
@@ -2019,7 +3187,68 @@ return Conduite
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="36">
+          <Properties>
+            <string name="Name">Dessin</string>
+            <string name="Source"><![CDATA[--!strict
+-- Dessin : les petits éléments d'interface partagés (étiquettes et bulles), pour un style unique.
+local Dessin = {}
+
+Dessin.OR = Color3.fromRGB(255, 196, 64)
+Dessin.VERT = Color3.fromRGB(90, 230, 140)
+Dessin.NUIT = Color3.fromRGB(16, 20, 32)
+
+function Dessin.etiquette(parent: Instance, taille: number, epais: boolean): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = if epais then Enum.Font.FredokaOne else Enum.Font.GothamMedium
+	t.TextSize = taille
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.Parent = parent
+	local contour = Instance.new("UIStroke")
+	contour.Thickness = 2
+	contour.Color = Color3.fromRGB(14, 18, 30)
+	contour.Transparency = 0.2
+	contour.Parent = t
+	return t
+end
+
+-- Fond arrondi et liseré, pour un texte ou un bouton
+function Dessin.habiller(t: TextLabel | TextButton, couleur: Color3)
+	t.BackgroundColor3 = Dessin.NUIT
+	t.BackgroundTransparency = 0.15
+	t.Font = Enum.Font.FredokaOne
+	t.TextColor3 = Color3.new(1, 1, 1)
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(0, 14)
+	coin.Parent = t
+	local bord = Instance.new("UIStroke")
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Color = couleur
+	bord.Thickness = 2
+	bord.Parent = t
+end
+
+function Dessin.bulle(parent: Instance, taille: number, couleur: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.AnchorPoint = Vector2.new(0.5, 0)
+	t.AutomaticSize = Enum.AutomaticSize.XY
+	t.TextSize = taille
+	t.Visible = false
+	Dessin.habiller(t, couleur)
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 16), UDim.new(0, 16)
+	marge.Parent = t
+	t.Parent = parent
+	return t
+end
+
+return Dessin
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Ecran</string>
             <string name="Source"><![CDATA[--!strict
@@ -2082,101 +3311,99 @@ return Ecran
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[--!strict
 --[[
-	Interface (étape 1) : la vitesse en bas au milieu, et UN SEUL conseil à la fois en haut
-	(en bas, il y a les pouces). Le conseil disparaît dès que le geste est compris.
+	Interface : la vitesse en bas au milieu, et UN SEUL conseil à la fois sous l'objectif
+	(en bas, il y a les pouces). Les conseils s'arrêtent après la première livraison.
 ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
 local Textes = require(Partage.Textes)
+local Actions = require(script.Parent.Actions)
 local Conduite = require(script.Parent.Conduite)
+local Dessin = require(script.Parent.Dessin)
 local Ecran = require(script.Parent.Ecran)
 
 local Interface = {}
 
-local function etiquette(parent: Instance, taille: number, epais: boolean): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = if epais then Enum.Font.FredokaOne else Enum.Font.GothamMedium
-	t.TextSize = taille
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.Parent = parent
-	local contour = Instance.new("UIStroke")
-	contour.Thickness = 2
-	contour.Color = Color3.fromRGB(14, 18, 30)
-	contour.Transparency = 0.2
-	contour.Parent = t
-	return t
+local joueur = Players.LocalPlayer
+local sorte = if Ecran.TACTILE then "TACTILE" elseif Ecran.MANETTE then "MANETTE" else "CLAVIER"
+
+-- Message court du serveur (« Trop loin », « Voiture livrée ! ») : il passe avant les conseils
+local message: string? = nil
+local finMessage = 0
+
+local bloque, attente = 0, 0
+local function conseil(dt: number): string?
+	local modele = Conduite.modele
+	if not modele then
+		attente += dt
+		return if attente > 1.5 then Textes.PREPARATION else nil
+	end
+	attente = 0
+	-- « Coincé ? » : je demande d'avancer et rien ne bouge depuis 2 secondes
+	bloque = if Conduite.gaz ~= 0 and math.abs(Conduite.vitesse) < 2 then bloque + dt else 0
+	if bloque > 2 then
+		return (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"]
+	elseif message and os.clock() < finMessage then
+		return message
+	elseif joueur:GetAttribute("Livraisons") ~= nil or modele:GetAttribute("Treuil") then
+		return nil
+	elseif Conduite.voiture then
+		local chassis = modele.PrimaryPart
+		local arrive = chassis and math.abs(chassis.Position.X) < Config.Carte.LivraisonDemiX and chassis.Position.Z > Config.Carte.LivraisonZ1
+		return if arrive then Textes.CONSEIL_RALENTIS else Textes.CONSEIL_RETOUR
+	elseif Actions.possible then
+		return (Textes :: any)["CONSEIL_TREUIL_" .. sorte]
+	elseif Actions.pres then
+		return Textes.CONSEIL_ARRET
+	elseif Conduite.parcouru < 70 then
+		return (Textes :: any)["CONSEIL_" .. sorte]
+	end
+	return nil
 end
 
 function Interface.demarrer()
 	local bas = Ecran.creer("Compteur", false, 2)
-	local vitesse = etiquette(bas, 40, true)
+	local vitesse = Dessin.etiquette(bas, 40, true)
 	vitesse.AnchorPoint = Vector2.new(0.5, 1)
 	vitesse.Position = UDim2.new(0.5, 0, 1, -30)
 	vitesse.Size = UDim2.fromOffset(160, 44)
-	local unite = etiquette(bas, 15, false)
+	local unite = Dessin.etiquette(bas, 15, false)
 	unite.AnchorPoint = Vector2.new(0.5, 1)
 	unite.Position = UDim2.new(0.5, 0, 1, -12)
 	unite.Size = UDim2.fromOffset(160, 18)
 	unite.Text = string.format("%s  ·  v%d", Textes.KMH, Config.VERSION)
 
 	local haut = Ecran.creer("Conseil", true, 3)
-	local bulle = Instance.new("TextLabel")
-	bulle.AnchorPoint = Vector2.new(0.5, 0)
-	bulle.Position = UDim2.new(0.5, 0, 0, 10)
-	bulle.AutomaticSize = Enum.AutomaticSize.XY
-	bulle.BackgroundColor3 = Color3.fromRGB(16, 20, 32)
-	bulle.BackgroundTransparency = 0.15
-	bulle.Font = Enum.Font.FredokaOne
-	bulle.TextSize = if Ecran.TACTILE then 20 else 24
-	bulle.TextColor3 = Color3.new(1, 1, 1)
-	bulle.Visible = false
-	bulle.Parent = haut
-	local coin = Instance.new("UICorner")
-	coin.CornerRadius = UDim.new(0, 14)
-	coin.Parent = bulle
-	local marge = Instance.new("UIPadding")
-	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
-	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
-	marge.Parent = bulle
-	local bord = Instance.new("UIStroke")
-	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	bord.Color = Color3.fromRGB(255, 196, 64)
-	bord.Thickness = 2
-	bord.Parent = bulle
+	local bulle = Dessin.bulle(haut, if Ecran.TACTILE then 18 else 23, Color3.new(1, 1, 1))
+	bulle.Position = UDim2.new(0.5, 0, 0, if Ecran.TACTILE then 100 else 114)
 
-	local sorte = if Ecran.TACTILE then "TACTILE" elseif Ecran.MANETTE then "MANETTE" else "CLAVIER"
-	local conduire = (Textes :: any)["CONSEIL_" .. sorte] :: string
-	local redresser = (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"] :: string
-	local bloque, attente = 0, 0
+	task.spawn(function()
+		local action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+		action.OnClientEvent:Connect(function(quoi: any, valeur: any)
+			if quoi == "refus" then
+				message = (Textes :: any)[valeur]
+			elseif quoi == "livree" then
+				message = string.format(Textes.LIVREE, valeur)
+			end
+			finMessage = os.clock() + 2.5
+		end)
+	end)
 
 	while true do
 		local dt = task.wait(0.1)
 		vitesse.Text = tostring(math.floor(math.abs(Conduite.vitesse) + 0.5))
-		local conseil: string? = nil
-		if not Conduite.modele then
-			attente += dt
-			conseil = if attente > 1.5 then Textes.PREPARATION else nil
-		else
-			attente = 0
-			-- « Coincé ? » : je demande d'avancer et rien ne bouge depuis 2 secondes
-			bloque = if Conduite.gaz ~= 0 and math.abs(Conduite.vitesse) < 2 then bloque + dt else 0
-			if bloque > 2 then
-				conseil = redresser
-			elseif Conduite.parcouru < 70 then
-				conseil = conduire
-			end
+		local texte = conseil(dt)
+		if texte then
+			bulle.Text = texte
 		end
-		if conseil then
-			bulle.Text = conseil
-		end
-		bulle.Visible = conseil ~= nil
+		bulle.Visible = texte ~= nil
 	end
 end
 
@@ -2184,17 +3411,28 @@ return Interface
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="31">
+        <Item class="LocalScript" referent="39">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
 -- Démarrage chez le joueur. Un module en panne n'empêche pas les autres de marcher.
+local Actions = require(script.Parent.Actions)
 local Animation = require(script.Parent.Animation)
+local AnimationVoitures = require(script.Parent.AnimationVoitures)
 local Camera = require(script.Parent.Camera)
 local Conduite = require(script.Parent.Conduite)
 local Interface = require(script.Parent.Interface)
+local Objectif = require(script.Parent.Objectif)
 
-local modules: { [string]: () -> () } = { Conduite = Conduite.demarrer, Camera = Camera.demarrer, Animation = Animation.demarrer, Interface = Interface.demarrer }
+local modules: { [string]: () -> () } = {
+	Conduite = Conduite.demarrer,
+	Camera = Camera.demarrer,
+	Animation = Animation.demarrer,
+	AnimationVoitures = AnimationVoitures.demarrer,
+	Actions = Actions.demarrer,
+	Objectif = Objectif.demarrer,
+	Interface = Interface.demarrer,
+}
 for nom, demarrer in modules do
 	task.spawn(function()
 		local ok, erreur = pcall(demarrer)
@@ -2206,10 +3444,117 @@ end
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="40">
+          <Properties>
+            <string name="Name">Objectif</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	Objectif : toujours visible. Une ligne en haut (« 📻 Van en panne : vers le pont »), une flèche
+	qui montre par où passer SUR LA ROUTE (pas à travers le lac), et une colonne de lumière sur place.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Route = require(Partage.Route)
+local Textes = require(Partage.Textes)
+local Conduite = require(script.Parent.Conduite)
+local Dessin = require(script.Parent.Dessin)
+local Ecran = require(script.Parent.Ecran)
+
+local Objectif = {}
+
+local joueur = Players.LocalPlayer
+
+-- Ce qu'il y a à montrer : le texte, la distance par la route, et le point à suivre
+local function calculer(p: Vector3): (string?, number, Vector3)
+	local sorte = joueur:GetAttribute("Objectif")
+	local s, position = joueur:GetAttribute("ObjectifS"), joueur:GetAttribute("ObjectifPosition")
+	if type(s) ~= "number" or typeof(position) ~= "Vector3" then
+		return nil, 0, p
+	end
+	local ici = Route.plusProche(p)
+	local ecart = Route.ecart(ici, s)
+	local direct = (Vector3.new(position.X, p.Y, position.Z) - p).Magnitude
+	local proche = direct < 130
+	local suivre = position
+	if not proche then
+		suivre = Route.point(ici + math.sign(ecart) * 70)
+	end
+	local texte: string
+	if sorte == "garage" then
+		texte = Textes.RETOUR
+	else
+		local genre = joueur:GetAttribute("ObjectifGenre")
+		texte = string.format(Textes.RADIO, (Textes :: any)[genre or ""] or "", (Textes :: any)["LIEU_" .. Route.lieu(s)] or "")
+	end
+	return texte, if proche then direct else math.max(math.abs(ecart), direct), suivre
+end
+
+function Objectif.demarrer()
+	local ecran = Ecran.creer("Objectif", true, 3)
+	local taille = if Ecran.TACTILE then 17 else 21
+	local ligne = Dessin.bulle(ecran, taille, Dessin.OR)
+	ligne.Position = UDim2.new(0.5, 0, 0, 6)
+	local fleche = Dessin.etiquette(ecran, taille * 2.2, true)
+	fleche.AnchorPoint = Vector2.new(0.5, 0.5)
+	fleche.Size = UDim2.fromOffset(50, 50)
+	fleche.Position = UDim2.new(0.5, 0, 0, taille + 58)
+	fleche.Text = "▲"
+	fleche.TextColor3 = Dessin.OR
+	fleche.Visible = false
+
+	-- La colonne de lumière
+	local colonne = Instance.new("Part")
+	colonne.Name = "Balise"
+	colonne.Anchored, colonne.CanCollide, colonne.CanQuery, colonne.CanTouch = true, false, false, false
+	colonne.CastShadow = false
+	colonne.Material = Enum.Material.Neon
+	colonne.Transparency = 0.55
+	colonne.Size = Vector3.new(1.2, 90, 1.2)
+	local suivre: Vector3? = nil
+
+	RunService.RenderStepped:Connect(function()
+		local camera = Workspace.CurrentCamera
+		if suivre and camera then
+			local v = camera.CFrame:VectorToObjectSpace(suivre - camera.CFrame.Position)
+			fleche.Rotation = math.deg(math.atan2(v.X, -v.Z))
+		end
+	end)
+
+	while true do
+		task.wait(0.15)
+		local modele = Conduite.modele
+		local chassis = modele and modele.PrimaryPart
+		local texte: string?, distance, point = nil, 0, Vector3.zero
+		if modele and chassis and not modele:GetAttribute("Treuil") then
+			texte, distance, point = calculer(chassis.Position)
+		end
+		ligne.Visible = texte ~= nil
+		fleche.Visible = texte ~= nil
+		suivre = if texte then point else nil
+		if texte then
+			ligne.Text = texte .. "  ·  " .. string.format(Textes.METRES, math.floor(distance / 10 + 0.5) * 10)
+			local garage = joueur:GetAttribute("Objectif") == "garage"
+			local couleur = if garage then Dessin.VERT else Dessin.OR
+			fleche.TextColor3 = couleur
+			colonne.Color = couleur
+			local position = joueur:GetAttribute("ObjectifPosition") :: Vector3
+			colonne.Position = Vector3.new(position.X, 52, position.Z)
+		end
+		colonne.Parent = if texte then Workspace else nil
+	end
+end
+
+return Objectif
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="32">
+  <Item class="Workspace" referent="41">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-300</float>

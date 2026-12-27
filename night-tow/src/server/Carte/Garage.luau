@@ -48,6 +48,16 @@ function Garage.construire(parent: Instance)
 		Fabrique.lampe(l, Color3.fromRGB(255, 220, 170), 30, 1.2)
 	end
 
+	-- la zone de livraison, peinte devant l'entrée
+	local z1, z2 = C.LivraisonZ1, devant - 4
+	local vert = Color3.fromRGB(90, 230, 140)
+	for _, z in { z1, z2 } do
+		decor(Vector3.new(C.LivraisonDemiX * 2, 0.1, 0.8), CFrame.new(0, 0.15, z), { nom = "Livraison", couleur = vert, matiere = Enum.Material.Neon, collision = false, parent = parent })
+	end
+	for i = -5, 5 do
+		decor(Vector3.new(1.6, 0.1, 13), CFrame.new(i * 8, 0.14, (z1 + z2) / 2) * CFrame.Angles(0, math.rad(38), 0), { nom = "Rayure", couleur = OR, transparence = 0.45, collision = false, parent = parent })
+	end
+
 	-- un peu de vie contre le mur du fond : établi, étagères, pneus
 	for _, dx in { -34, 34 } do
 		decor(Vector3.new(14, 3.4, 4), CFrame.new(dx, 1.8, fond - 2.4), { nom = "Etabli", couleur = Color3.fromRGB(110, 78, 50), matiere = Enum.Material.Wood, parent = parent })

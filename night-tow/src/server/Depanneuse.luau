@@ -10,6 +10,8 @@
 	L'avant de la dépanneuse est vers -Z.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Attelage = require(ReplicatedStorage:WaitForChild("Partage").Attelage)
 
 local Depanneuse = {}
 
@@ -21,7 +23,7 @@ local VERRE = Color3.fromRGB(150, 190, 205)
 local ORANGE = Color3.fromRGB(255, 150, 40)
 
 local RAYON_ROUE = 1.8
-Depanneuse.HAUTEUR = 3.1 -- hauteur du centre du châssis au-dessus du sol
+Depanneuse.HAUTEUR = Attelage.HAUTEUR_DEPANNEUSE -- hauteur du centre du châssis au-dessus du sol
 Depanneuse.GROUPE = "Depanneuse"
 
 local ROUES = {
@@ -233,11 +235,15 @@ function Depanneuse.construire(joueur: Player, sol: CFrame, portee: number, forc
 	faisceau.Shadows = false
 	faisceau.Parent = devant
 
-	-- Le point d'accroche du câble (étape 2)
+	-- L'articulation de la voiture remorquée, et la poulie d'où sort le câble
 	local crochet = Instance.new("Attachment")
 	crochet.Name = "Crochet"
-	crochet.CFrame = CFrame.new(0, -0.4, 11)
+	crochet.CFrame = CFrame.new(0, Attelage.CROCHET_Y - Depanneuse.HAUTEUR, Attelage.CROCHET_Z)
 	crochet.Parent = chassis
+	local poulie = Instance.new("Attachment")
+	poulie.Name = "Poulie"
+	poulie.CFrame = CFrame.new(0, 5.4, 10.8)
+	poulie.Parent = chassis
 
 	-- Reste droite toute seule : libre de tourner à gauche et à droite, jamais de se renverser
 	local niveau = Instance.new("Attachment")

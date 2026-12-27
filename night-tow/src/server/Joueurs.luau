@@ -57,8 +57,28 @@ local function donnerConduite(joueur: Player, chassis: BasePart)
 	end
 end
 
+-- La dépanneuse d'un joueur (ou rien)
+function Joueurs.modele(joueur: Player): Model?
+	local fiche = fiches[joueur]
+	return if fiche and chassisDe(fiche) then fiche.modele else nil
+end
+
+function Joueurs.auVolant(joueur: Player): boolean
+	local modele = Joueurs.modele(joueur)
+	local siege = modele and modele:FindFirstChild("SiegeConducteur")
+	local occupant = siege and siege:IsA("Seat") and siege.Occupant
+	return occupant ~= nil and occupant ~= false and occupant.Parent == joueur.Character
+end
+
+-- Appelée juste avant qu'une dépanneuse disparaisse (joueur parti, dépanneuse perdue)
+local perdue: (Player) -> () = function() end
+function Joueurs.quandPerdue(faire: (Player) -> ())
+	perdue = faire
+end
+
 local function creer(joueur: Player, fiche: Fiche): Model
 	if fiche.modele then
+		perdue(joueur)
 		fiche.modele:Destroy()
 	end
 	local modele = Depanneuse.construire(joueur, Garage.place(fiche.place), Config.Ambiance.PorteePhares, Config.Ambiance.ForcePhares)
@@ -161,6 +181,7 @@ end
 local function depart(joueur: Player)
 	local fiche = fiches[joueur]
 	fiches[joueur] = nil
+	perdue(joueur)
 	if fiche and fiche.modele then
 		fiche.modele:Destroy()
 	end
@@ -184,16 +205,24 @@ local function garder()
 	end
 end
 
-function Joueurs.demarrer()
-	dossier = Instance.new("Folder")
-	dossier.Name = "Depanneuses"
-	dossier.Parent = Workspace
-
+-- Qui cogne qui (à régler avant de créer le moindre véhicule)
+function Joueurs.groupes()
 	PhysicsService:RegisterCollisionGroup(Depanneuse.GROUPE)
 	PhysicsService:RegisterCollisionGroup(PERSONNAGE)
 	PhysicsService:CollisionGroupSetCollidable(Depanneuse.GROUPE, PERSONNAGE, false)
 	-- Les dépanneuses se traversent : personne ne peut bloquer la sortie du garage
 	PhysicsService:CollisionGroupSetCollidable(Depanneuse.GROUPE, Depanneuse.GROUPE, false)
+	-- « Voiture » = une voiture au treuil ou remorquée. (Abandonnée, elle est « Default » : solide.)
+	PhysicsService:RegisterCollisionGroup("Voiture")
+	for _, groupe in { Depanneuse.GROUPE, PERSONNAGE, "Voiture" } do
+		PhysicsService:CollisionGroupSetCollidable("Voiture", groupe, false)
+	end
+end
+
+function Joueurs.demarrer()
+	dossier = Instance.new("Folder")
+	dossier.Name = "Depanneuses"
+	dossier.Parent = Workspace
 
 	Players.PlayerAdded:Connect(arrivee)
 	Players.PlayerRemoving:Connect(depart)

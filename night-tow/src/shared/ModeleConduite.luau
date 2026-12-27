@@ -19,6 +19,7 @@ export type Entree = {
 	auSol: boolean,
 	surRoute: boolean,
 	tactile: boolean,
+	charge: number?, -- 1 = rien derrière ; plus bas = la voiture remorquée pèse
 }
 
 function Modele.nouveau(): Etat
@@ -49,7 +50,9 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 	end
 	etat.pedale = if math.abs(gaz) < math.abs(etat.pedale) then gaz else vers(etat.pedale, gaz, dt / D.MonteePedale)
 
-	local vMax = D.VitesseMax * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
+	local charge = math.clamp(propre(e.charge or 1, 1), 0.3, 1)
+	-- (la charge se sent surtout au démarrage, un peu sur la vitesse de pointe)
+	local vMax = D.VitesseMax * (0.5 + 0.5 * charge) * (if e.tactile then Config.Tactile.Vitesse else 1) * (if e.surRoute then 1 else D.HorsRoute)
 	if e.auSol then
 		local pedale = etat.pedale
 		if gaz ~= 0 and gaz * avant < 0 and math.abs(avant) > 1 then
@@ -63,7 +66,7 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 				avant = vers(avant, cible, D.RoueLibre * 1.6 * dt) -- trop vite (sortie de route…)
 			else
 				local ratio = math.clamp(math.abs(avant) / vMax, 0, 1)
-				avant = vers(avant, cible, D.Acceleration * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
+				avant = vers(avant, cible, D.Acceleration * charge * math.abs(pedale) * (1.35 - 0.9 * ratio) * dt)
 			end
 		end
 		cote *= math.exp(-D.Adherence * dt)
@@ -85,6 +88,30 @@ function Modele.avancer(etat: Etat, e: Entree): (number, number, number)
 		etat.rotation *= math.exp(-1.5 * dt)
 	end
 	return avant, cote, etat.rotation
+end
+
+--[[
+	La voiture remorquée. Renvoie sa vitesse de rotation (radians par seconde).
+	angle = cap de la voiture moins cap de la dépanneuse (0 = bien dans l'axe)
+	attelage = distance du centre de la dépanneuse au crochet ; timon = du crochet aux roues arrière
+	En avant : la vraie formule d'une remorque. En arrière, une vraie remorque se met en travers
+	(très dur pour un enfant) : ici elle se remet dans l'axe toute seule.
+]]
+function Modele.remorque(angle: number, vitesse: number, rotation: number, attelage: number, timon: number): number
+	angle = propre(angle, math.pi)
+	vitesse = propre(vitesse, 300)
+	rotation = propre(rotation, 20)
+	local R = Config.Remorque
+	local vraie = (-vitesse * math.sin(angle) - rotation * attelage * math.cos(angle)) / timon
+	local aidee = rotation - angle * R.AideRecul
+	local enArriere = math.clamp(-vitesse / 4, 0, 1)
+	local r = vraie + (aidee - vraie) * enArriere
+	-- Jamais pliée en deux
+	local limite = math.rad(R.AngleMax)
+	if math.abs(angle) > limite and (r - rotation) * angle > 0 then
+		r = rotation - math.sign(angle) * (math.abs(angle) - limite) * 4
+	end
+	return math.clamp(r, -4, 4)
 end
 
 return Modele

@@ -10,7 +10,7 @@ O.roblox = roblox
 -- (La forêt n'est donc pas EXACTEMENT la même que dans Studio, mais les règles sont les mêmes.)
 local Random = {}
 Random.__index = Random
-function Random.new(graine) return setmetatable({ n = graine % 2147483647 }, Random) end
+function Random.new(graine) return setmetatable({ n = (graine or 12345) % 2147483647 }, Random) end
 function Random:NextNumber(a, b)
 	self.n = (self.n * 48271) % 2147483647
 	return (a or 0) + ((b or 1) - (a or 0)) * (self.n / 2147483647)
@@ -45,16 +45,24 @@ local services = {
 	Workspace = O.espace,
 	CollectionService = { AddTag = function() end },
 }
+O.services = services
+O.tache = {}
+O.horloge = 1000 -- le temps des tests, qu'on avance à la main
+function O.remplacer(chemin, module) cache[chemin] = module end
 env = {
 	game = { GetService = function(_, nom) return services[nom] or error("service absent : " .. nom) end },
 	require = function(n) return O.charger(n.chemin) end,
 	Random = Random,
+	task = O.tache,
+	OverlapParams = { new = function() return {} end },
+	ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence,
 	Instance = roblox.Instance, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame,
 	Color3 = roblox.Color3, UDim = roblox.UDim, UDim2 = roblox.UDim2, Enum = roblox.Enum, PhysicalProperties = roblox.PhysicalProperties,
 }
 for _, nom in { "math", "table", "string", "os", "pcall", "print", "warn", "error", "assert", "type", "typeof", "tostring", "tonumber", "setmetatable", "ipairs", "pairs", "next", "select" } do
 	env[nom] = ({ math = math, table = table, string = string, os = os, pcall = pcall, print = print, warn = warn, error = error, assert = assert, type = type, typeof = roblox.typeof or typeof, tostring = tostring, tonumber = tonumber, setmetatable = setmetatable, ipairs = ipairs, pairs = pairs, next = next, select = select })[nom]
 end
+env.os = { clock = function() return O.horloge end }
 
 local rates = 0
 function O.verifier(condition, texte)

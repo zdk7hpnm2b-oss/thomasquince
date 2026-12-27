@@ -8,8 +8,8 @@ Jeu Roblox original : une dépanneuse, la nuit, des voitures abandonnées… et 
 - **Revoir les anciens jeux** : `outils/recuperer-reference.sh` recrée `reference/`.
 
 ## Avancement
-- [x] 1. Projet, Config, carte simple, dépanneuse (à tester dans Studio)
-- [ ] 2. Voitures abandonnées, treuil, remorquage, livraison
+- [x] 1. Projet, Config, carte simple, dépanneuse (validé)
+- [x] 2. Voitures abandonnées, treuil, remorquage, livraison (à tester dans Studio)
 - [ ] 3 à 10. Voir le cahier des charges
 
 ## Ce qu'on reprend des anciens jeux

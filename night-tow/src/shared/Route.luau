@@ -94,4 +94,23 @@ function Route.plusProche(position: Vector3): number
 	return meilleur % total
 end
 
+-- Distance le long de la route de s1 à s2, par le plus court (négatif = en arrière)
+function Route.ecart(s1: number, s2: number): number
+	local e = (s2 - s1) % total
+	return if e > total / 2 then e - total else e
+end
+
+-- Le nom de l'endroit (voir Textes.LIEU_…)
+function Route.lieu(s: number): string
+	local p = Route.point(s)
+	if p.Z > C.DemiLargeur - 5 and math.abs(p.X) < 200 then
+		return "garage"
+	elseif p.X < -C.DemiLongueur + 40 then
+		return "tunnel"
+	elseif p.Z < -C.DemiLargeur + 5 then
+		return if p.X > 80 then "station" else "pont"
+	end
+	return "foret"
+end
+
 return Route

@@ -1,95 +1,93 @@
 --!strict
 --[[
-	Interface (étape 1) : la vitesse en bas au milieu, et UN SEUL conseil à la fois en haut
-	(en bas, il y a les pouces). Le conseil disparaît dès que le geste est compris.
+	Interface : la vitesse en bas au milieu, et UN SEUL conseil à la fois sous l'objectif
+	(en bas, il y a les pouces). Les conseils s'arrêtent après la première livraison.
 ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Config = require(Partage.Config)
 local Textes = require(Partage.Textes)
+local Actions = require(script.Parent.Actions)
 local Conduite = require(script.Parent.Conduite)
+local Dessin = require(script.Parent.Dessin)
 local Ecran = require(script.Parent.Ecran)
 
 local Interface = {}
 
-local function etiquette(parent: Instance, taille: number, epais: boolean): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = if epais then Enum.Font.FredokaOne else Enum.Font.GothamMedium
-	t.TextSize = taille
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.Parent = parent
-	local contour = Instance.new("UIStroke")
-	contour.Thickness = 2
-	contour.Color = Color3.fromRGB(14, 18, 30)
-	contour.Transparency = 0.2
-	contour.Parent = t
-	return t
+local joueur = Players.LocalPlayer
+local sorte = if Ecran.TACTILE then "TACTILE" elseif Ecran.MANETTE then "MANETTE" else "CLAVIER"
+
+-- Message court du serveur (« Trop loin », « Voiture livrée ! ») : il passe avant les conseils
+local message: string? = nil
+local finMessage = 0
+
+local bloque, attente = 0, 0
+local function conseil(dt: number): string?
+	local modele = Conduite.modele
+	if not modele then
+		attente += dt
+		return if attente > 1.5 then Textes.PREPARATION else nil
+	end
+	attente = 0
+	-- « Coincé ? » : je demande d'avancer et rien ne bouge depuis 2 secondes
+	bloque = if Conduite.gaz ~= 0 and math.abs(Conduite.vitesse) < 2 then bloque + dt else 0
+	if bloque > 2 then
+		return (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"]
+	elseif message and os.clock() < finMessage then
+		return message
+	elseif joueur:GetAttribute("Livraisons") ~= nil or modele:GetAttribute("Treuil") then
+		return nil
+	elseif Conduite.voiture then
+		local chassis = modele.PrimaryPart
+		local arrive = chassis and math.abs(chassis.Position.X) < Config.Carte.LivraisonDemiX and chassis.Position.Z > Config.Carte.LivraisonZ1
+		return if arrive then Textes.CONSEIL_RALENTIS else Textes.CONSEIL_RETOUR
+	elseif Actions.possible then
+		return (Textes :: any)["CONSEIL_TREUIL_" .. sorte]
+	elseif Actions.pres then
+		return Textes.CONSEIL_ARRET
+	elseif Conduite.parcouru < 70 then
+		return (Textes :: any)["CONSEIL_" .. sorte]
+	end
+	return nil
 end
 
 function Interface.demarrer()
 	local bas = Ecran.creer("Compteur", false, 2)
-	local vitesse = etiquette(bas, 40, true)
+	local vitesse = Dessin.etiquette(bas, 40, true)
 	vitesse.AnchorPoint = Vector2.new(0.5, 1)
 	vitesse.Position = UDim2.new(0.5, 0, 1, -30)
 	vitesse.Size = UDim2.fromOffset(160, 44)
-	local unite = etiquette(bas, 15, false)
+	local unite = Dessin.etiquette(bas, 15, false)
 	unite.AnchorPoint = Vector2.new(0.5, 1)
 	unite.Position = UDim2.new(0.5, 0, 1, -12)
 	unite.Size = UDim2.fromOffset(160, 18)
 	unite.Text = string.format("%s  ·  v%d", Textes.KMH, Config.VERSION)
 
 	local haut = Ecran.creer("Conseil", true, 3)
-	local bulle = Instance.new("TextLabel")
-	bulle.AnchorPoint = Vector2.new(0.5, 0)
-	bulle.Position = UDim2.new(0.5, 0, 0, 10)
-	bulle.AutomaticSize = Enum.AutomaticSize.XY
-	bulle.BackgroundColor3 = Color3.fromRGB(16, 20, 32)
-	bulle.BackgroundTransparency = 0.15
-	bulle.Font = Enum.Font.FredokaOne
-	bulle.TextSize = if Ecran.TACTILE then 20 else 24
-	bulle.TextColor3 = Color3.new(1, 1, 1)
-	bulle.Visible = false
-	bulle.Parent = haut
-	local coin = Instance.new("UICorner")
-	coin.CornerRadius = UDim.new(0, 14)
-	coin.Parent = bulle
-	local marge = Instance.new("UIPadding")
-	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
-	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
-	marge.Parent = bulle
-	local bord = Instance.new("UIStroke")
-	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	bord.Color = Color3.fromRGB(255, 196, 64)
-	bord.Thickness = 2
-	bord.Parent = bulle
+	local bulle = Dessin.bulle(haut, if Ecran.TACTILE then 18 else 23, Color3.new(1, 1, 1))
+	bulle.Position = UDim2.new(0.5, 0, 0, if Ecran.TACTILE then 100 else 114)
 
-	local sorte = if Ecran.TACTILE then "TACTILE" elseif Ecran.MANETTE then "MANETTE" else "CLAVIER"
-	local conduire = (Textes :: any)["CONSEIL_" .. sorte] :: string
-	local redresser = (Textes :: any)["CONSEIL_" .. sorte .. "_REDRESSER"] :: string
-	local bloque, attente = 0, 0
+	task.spawn(function()
+		local action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+		action.OnClientEvent:Connect(function(quoi: any, valeur: any)
+			if quoi == "refus" then
+				message = (Textes :: any)[valeur]
+			elseif quoi == "livree" then
+				message = string.format(Textes.LIVREE, valeur)
+			end
+			finMessage = os.clock() + 2.5
+		end)
+	end)
 
 	while true do
 		local dt = task.wait(0.1)
 		vitesse.Text = tostring(math.floor(math.abs(Conduite.vitesse) + 0.5))
-		local conseil: string? = nil
-		if not Conduite.modele then
-			attente += dt
-			conseil = if attente > 1.5 then Textes.PREPARATION else nil
-		else
-			attente = 0
-			-- « Coincé ? » : je demande d'avancer et rien ne bouge depuis 2 secondes
-			bloque = if Conduite.gaz ~= 0 and math.abs(Conduite.vitesse) < 2 then bloque + dt else 0
-			if bloque > 2 then
-				conseil = redresser
-			elseif Conduite.parcouru < 70 then
-				conseil = conduire
-			end
+		local texte = conseil(dt)
+		if texte then
+			bulle.Text = texte
 		end
-		if conseil then
-			bulle.Text = conseil
-		end
-		bulle.Visible = conseil ~= nil
+		bulle.Visible = texte ~= nil
 	end
 end
 
