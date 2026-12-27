@@ -105,6 +105,22 @@ local function marges(objet: GuiObject): (number, number, number, number)
 		p.PaddingBottom.Scale * t.Y + p.PaddingBottom.Offset
 end
 
+-- Facteur des UIScale au-dessus du texte (et sur lui) : AbsoluteSize en tient compte,
+-- mais pas TextBounds, et les positions données à l'image seront encore multipliées par lui
+local function echelleTotale(objet: Instance): number
+	local k = 1
+	local o: Instance? = objet
+	while o and not o:IsA("LayerCollector") do
+		for _, enfant in ipairs(o:GetChildren()) do
+			if enfant:IsA("UIScale") then
+				k *= enfant.Scale
+			end
+		end
+		o = o.Parent
+	end
+	return if k > 0.01 then k else 1
+end
+
 -- Met l'image pile à l'endroit de l'emoji
 local function placer(objet: any)
 	local img = objet:FindFirstChild(NOM_IMAGE)
@@ -113,9 +129,13 @@ local function placer(objet: any)
 		return
 	end
 	-- (dans une SurfaceGui, AbsoluteSize est en pixels de la surface : même calcul)
+	-- (tout est calculé dans les unités du texte, SANS les UIScale : sinon, sur téléphone,
+	--  l'icône était décalée — ex. la pièce posée au milieu de « MÉDAILLE OR +100 »)
+	local k = echelleTotale(objet)
 	local g, d, h, b = marges(objet)
-	local largeur = objet.AbsoluteSize.X - g - d
-	local hauteur = objet.AbsoluteSize.Y - h - b
+	g, d, h, b = g / k, d / k, h / k, b / k
+	local largeur = objet.AbsoluteSize.X / k - g - d
+	local hauteur = objet.AbsoluteSize.Y / k - h - b
 	img.ZIndex = objet.ZIndex
 	img.ImageTransparency = objet.TextTransparency
 	if mode == "seul" then

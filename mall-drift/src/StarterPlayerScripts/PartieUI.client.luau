@@ -447,6 +447,18 @@ fondMenu.BackgroundTransparency = 0
 fondMenu.Visible = false
 fondMenu.ZIndex = 20
 fondMenu.Parent = gui
+-- 📷 Les 3 boutons « Captures » de Roblox (vidéo, photo, galerie) se posaient par-dessus
+-- le menu et ses pages (ex. l'aperçu 3D du magasin) : on les cache tant que le menu est ouvert.
+do
+	local StarterGuiCaptures = game:GetService("StarterGui")
+	local function majCaptures()
+		pcall(function()
+			StarterGuiCaptures:SetCoreGuiEnabled(Enum.CoreGuiType.Captures, not fondMenu.Visible)
+		end)
+	end
+	fondMenu:GetPropertyChangedSignal("Visible"):Connect(majCaptures)
+	task.defer(majCaptures)
+end
 -- Dégradé : sombre à gauche (sous les boutons), transparent à droite (on voit la carte)
 local degradeMenu = Instance.new("UIGradient")
 degradeMenu.Transparency = NumberSequence.new({
@@ -624,7 +636,7 @@ local function carteMode(icone: string, titre: string, description: string, coul
 	return b, t, d
 end
 
--- ⭐ LA VEDETTE DU MENU : le mode EN LIGNE (de vrais joueurs, 5 contre 5)
+-- ⭐ LA VEDETTE DU MENU : le mode EN LIGNE (de vrais joueurs, 4 contre 4)
 -- Grande carte aux couleurs des gyrophares, tout en haut : c'est ce qui donne envie de jouer
 local carteVedette = Instance.new("TextButton")
 do
@@ -671,7 +683,7 @@ do
 	titre.ZIndex = 23
 	local sous = texte(carteVedette, UDim2.new(1, -180, 0, 22), UDim2.fromOffset(82, 44), Color3.fromRGB(255, 225, 120), Enum.Font.FredokaOne)
 	sous.Name = "SousTitre"
-	sous.Text = "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+	sous.Text = "⚔️ 4 CONTRE 4 · de VRAIS joueurs !"
 	sous.TextXAlignment = Enum.TextXAlignment.Left
 	sous.ZIndex = 23
 	local connectes = texte(carteVedette, UDim2.new(1, -180, 0, 16), UDim2.fromOffset(82, 66), Color3.fromRGB(220, 225, 240), Enum.Font.GothamMedium)
@@ -2296,9 +2308,9 @@ local function majRoue()
 	local gratuits = profilMenu and profilMenu.ToursGratuitsRestants or 0
 	local achetes = profilMenu and profilMenu.ToursRoue or 0
 	if gratuits > 0 then
-		infoRoue.Text = ("🎁 %d tour%s GRATUIT aujourd'hui%s"):format(gratuits, if gratuits > 1 then "s" else "", if achetes > 0 then (" + %d acheté(s)"):format(achetes) else "")
+		infoRoue.Text = ("🎁 %d tour%s GRATUIT%s aujourd'hui%s"):format(gratuits, if gratuits > 1 then "s" else "", if gratuits > 1 then "S" else "", if achetes > 0 then (if achetes > 1 then " + %d achetés" else " + %d acheté"):format(achetes) else "")
 	elseif achetes > 0 then
-		infoRoue.Text = ("🎡 %d tour(s) en réserve"):format(achetes)
+		infoRoue.Text = (if achetes > 1 then "🎡 %d tours en réserve" else "🎡 %d tour en réserve"):format(achetes)
 	else
 		local reste = profilMenu and profilMenu.ProchainTourGratuit or 0
 		infoRoue.Text = ("⏳ Prochain tour gratuit dans %dh %02dmin"):format(reste // 3600, (reste % 3600) // 60)
@@ -3155,7 +3167,7 @@ task.spawn(function()
 			badge.BackgroundTransparency = if math.floor(t * 2) % 2 == 0 then 0 else 0.4
 			local n = #Players:GetPlayers()
 			connectes.Text = ("👥 %d joueur%s connecté%s · rejoins la prochaine manche"):format(n, if n > 1 then "s" else "", if n > 1 then "s" else "")
-			sous.Text = if joueur:GetAttribute("Pret") then "✅ Tu es dans la file… (clique pour quitter)" else "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+			sous.Text = if joueur:GetAttribute("Pret") then "✅ Tu es dans la file… (clique pour quitter)" else "⚔️ 4 CONTRE 4 · de VRAIS joueurs !"
 		end
 		task.wait(0.1)
 	end
@@ -3393,7 +3405,7 @@ local function montrerClassementMondial(info)
 			enfant:Destroy()
 		end
 	end
-	maPlace.Text = ("Tu es %de ! · ton record : %d pts"):format(info.rang or 1, info.record or 0)
+	maPlace.Text = (if (info.rang or 1) == 1 then "Tu es %der ! · ton record : %d pts" else "Tu es %de ! · ton record : %d pts"):format(info.rang or 1, info.record or 0)
 	local medailles = { "🥇", "🥈", "🥉" }
 	local ordre = 0
 	local dejaMontre = {}

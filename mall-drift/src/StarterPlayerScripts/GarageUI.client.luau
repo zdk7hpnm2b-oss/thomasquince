@@ -387,7 +387,7 @@ for i, e in ipairs(kartsTries) do
 		if e.k.Exclusif and not possede("Karts", e.id) and persoEdite.Kart ~= e.id then
 			-- 1er clic : on ESSAIE le kart exclusif (aperçu sur le plateau)
 			persoEdite.Kart = e.id
-			afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(e.k.Nom, e.k.PrixAffiche or "R$"), VIOLET)
+			afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(e.k.Nom, e.k.PrixAffiche or "R$"), VIOLET)
 			rafraichir()
 			return
 		end
@@ -414,7 +414,7 @@ for i, e in ipairs(kartsTries) do
 			if persoEdite.Kart ~= e.id then
 				persoEdite.Kart = e.id
 				if pieces() >= e.k.Prix then
-					afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+					afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
 				else
 					afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(e.k.Nom, e.k.Prix, pieces()), Color3.fromRGB(255, 220, 90))
 				end
@@ -674,7 +674,7 @@ local function grilleCouleurs(parent: Instance, champ: string, liste: { any }?)
 					if bloque then
 						afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(c.Nom, c.Niveau), Color3.fromRGB(255, 220, 90))
 					elseif pieces() >= c.Prix then
-						afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
+						afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
 					else
 						afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(c.Nom, c.Prix, pieces()), Color3.fromRGB(255, 220, 90))
 					end
@@ -746,7 +746,7 @@ local function grillePremium(parent: Instance, exclusives: boolean)
 			if persoEdite.Premium ~= pp.Nom then
 				-- 1er clic : on ESSAIE la peinture sur le kart (aperçu)
 				persoEdite.Premium = pp.Nom
-				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(pp.Nom, pp.PrixAffiche or "R$"), if exclusives then VIOLET else OR)
+				afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(pp.Nom, pp.PrixAffiche or "R$"), if exclusives then VIOLET else OR)
 				rafraichir()
 				return
 			end
@@ -852,7 +852,7 @@ for i, t in ipairs(Config.Trainees or {}) do
 			if t.Niveau then
 				afficherStatut(("👀 Aperçu %s · 🔒 gratuite au niveau %d"):format(t.Nom, t.Niveau), VIOLET)
 			elseif offre then
-				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
+				afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
 			else
 				afficherStatut(("👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR"):format(t.Nom), VIOLET)
 			end
@@ -1049,7 +1049,7 @@ for _, offre in ipairs(Config.Boutique or {}) do
 		else
 			essaiEnCours = offre.Id
 			local visible = offre.Kart or premium or offre.Trainee
-			afficherStatut(if visible then ("👀 Regarde ton kart ! Reclique pour acheter (%s)"):format(offre.PrixAffiche or "R$") else ("%s · reclique pour acheter (%s)"):format(offre.Description or "", offre.PrixAffiche or "R$"), OR)
+			afficherStatut(if visible then ("👀 Regarde ton kart ! Reclique pour acheter (%s)"):format(offre.PrixAffiche or "R$") else ("%s · clique encore pour acheter (%s)"):format(offre.Description or "", offre.PrixAffiche or "R$"), OR)
 		end
 		rafraichir()
 	end)

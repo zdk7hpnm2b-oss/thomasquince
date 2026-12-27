@@ -98,7 +98,8 @@ local function majSous()
 	local coeurs = joueur:GetAttribute("CoeursKart") or 0
 	local n = #Players:GetPlayers()
 	sousCarte.Text = if coeurs > 0 then ("❤️ %d · %d pilote%s ici"):format(coeurs, n, if n > 1 then "s" else "")
-		else ("Les karts des %d pilote%s du serveur"):format(n, if n > 1 then "s" else "")
+		elseif n > 1 then ("Les karts des %d pilotes du serveur"):format(n)
+		else "Ton kart · invite des amis pour voir les leurs"
 end
 majSous()
 Players.PlayerAdded:Connect(majSous)

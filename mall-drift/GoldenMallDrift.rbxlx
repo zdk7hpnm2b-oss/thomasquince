@@ -328,6 +328,22 @@ local function marges(objet: GuiObject): (number, number, number, number)
 		p.PaddingBottom.Scale * t.Y + p.PaddingBottom.Offset
 end
 
+-- Facteur des UIScale au-dessus du texte (et sur lui) : AbsoluteSize en tient compte,
+-- mais pas TextBounds, et les positions données à l'image seront encore multipliées par lui
+local function echelleTotale(objet: Instance): number
+	local k = 1
+	local o: Instance? = objet
+	while o and not o:IsA("LayerCollector") do
+		for _, enfant in ipairs(o:GetChildren()) do
+			if enfant:IsA("UIScale") then
+				k *= enfant.Scale
+			end
+		end
+		o = o.Parent
+	end
+	return if k > 0.01 then k else 1
+end
+
 -- Met l'image pile à l'endroit de l'emoji
 local function placer(objet: any)
 	local img = objet:FindFirstChild(NOM_IMAGE)
@@ -336,9 +352,13 @@ local function placer(objet: any)
 		return
 	end
 	-- (dans une SurfaceGui, AbsoluteSize est en pixels de la surface : même calcul)
+	-- (tout est calculé dans les unités du texte, SANS les UIScale : sinon, sur téléphone,
+	--  l'icône était décalée — ex. la pièce posée au milieu de « MÉDAILLE OR +100 »)
+	local k = echelleTotale(objet)
 	local g, d, h, b = marges(objet)
-	local largeur = objet.AbsoluteSize.X - g - d
-	local hauteur = objet.AbsoluteSize.Y - h - b
+	g, d, h, b = g / k, d / k, h / k, b / k
+	local largeur = objet.AbsoluteSize.X / k - g - d
+	local hauteur = objet.AbsoluteSize.Y / k - h - b
 	img.ZIndex = objet.ZIndex
 	img.ImageTransparency = objet.TextTransparency
 	if mode == "seul" then
@@ -2508,7 +2528,7 @@ local D: { { string } } = {
 	{ "● EN LIGNE", "● ONLINE", "● EN LÍNEA" },
 	{ "Police contre Fugitifs", "Police vs Runaways", "Policía contra Fugitivos" },
 	{ "POLICE vs FUGITIFS", "POLICE vs RUNAWAYS", "POLICÍA vs FUGITIVOS" },
-	{ "⚔️ 5 CONTRE 5 · de VRAIS joueurs !", "⚔️ 5 VS 5 · REAL players!", "⚔️ 5 CONTRA 5 · ¡jugadores REALES!" },
+	{ "⚔️ 4 CONTRE 4 · de VRAIS joueurs !", "⚔️ 4 VS 4 · REAL players!", "⚔️ 4 CONTRA 4 · ¡jugadores REALES!" },
 	{ "GO ▶", "GO ▶", "¡VAMOS! ▶" },
 	{ "DRIFT BATTLE", "DRIFT BATTLE", "DRIFT BATTLE" },
 	{ "1 minute, meilleur score", "1 minute, best score", "1 minuto, mejor puntuación" },
@@ -2606,7 +2626,7 @@ local D: { { string } } = {
 	{ "Karts", "Karts", "Karts" },
 	{ "🔒 NIV %d", "🔒 LVL %d", "🔒 NIV %d" },
 	{ "ACTUEL", "CURRENT", "ACTUAL" },
-	{ "👀 Aperçu %s · reclique pour l'acheter (%s)", "👀 Preview %s · click again to buy (%s)", "👀 Vista previa %s · pulsa otra vez para comprar (%s)" },
+	{ "👀 Aperçu %s · clique encore pour l'acheter (%s)", "👀 Preview %s · click again to buy (%s)", "👀 Vista previa %s · pulsa otra vez para comprar (%s)" },
 	{ "🔒 %s : débloqué au niveau %d (continue à drifter !)", "🔒 %s: unlocked at level %d (keep drifting!)", "🔒 %s: se desbloquea en el nivel %d (¡sigue derrapando!)" },
 	{ "PEINTURE", "PAINT", "PINTURA" },
 	{ "FINITIONS", "FINISHES", "ACABADOS" },
@@ -2649,7 +2669,7 @@ local D: { { string } } = {
 	{ "ACHETER %s", "BUY %s", "COMPRAR %s" },
 	{ "✔ %s : équipé !", "✔ %s: equipped!", "✔ %s: ¡equipado!" },
 	{ "👀 Regarde ton kart ! Reclique pour acheter (%s)", "👀 Look at your kart! Click again to buy (%s)", "👀 ¡Mira tu kart! Pulsa otra vez para comprar (%s)" },
-	{ "%s · reclique pour acheter (%s)", "%s · click again to buy (%s)", "%s · pulsa otra vez para comprar (%s)" },
+	{ "%s · clique encore pour acheter (%s)", "%s · click again to buy (%s)", "%s · pulsa otra vez para comprar (%s)" },
 	{ "RÉINIT.", "RESET", "REINICIAR" },
 	{ "ENREGISTRER", "SAVE", "GUARDAR" },
 	{ "ROULER 🏁", "DRIVE 🏁", "CONDUCIR 🏁" },
@@ -2811,6 +2831,11 @@ local D: { { string } } = {
 	{ "Chances : %s", "Odds: %s", "Probabilidades: %s" },
 	{ "🛒 Acheter des tours en plus", "🛒 Buy extra spins", "🛒 Comprar más giros" },
 	{ "🎁 %d tour%s GRATUIT aujourd'hui%s", "🎁 {1} FREE spin{2} today{3}", "🎁 {1} giro{2} GRATIS hoy{3}" },
+	{ "🎁 %d tour%s GRATUIT%s aujourd'hui%s", "🎁 {1} FREE spin{2} today{4}", "🎁 {1} giro{2} GRATIS hoy{4}" },
+	{ " + %d achetés", " + %d bought", " + %d comprados" },
+	{ " + %d acheté", " + %d bought", " + %d comprado" },
+	{ "🎡 %d tours en réserve", "🎡 %d spins saved", "🎡 %d giros guardados" },
+	{ "🎡 %d tour en réserve", "🎡 %d spin saved", "🎡 %d giro guardado" },
 	{ " + %d acheté(s)", " + %d bought", " + %d comprado(s)" },
 	{ "🎡 %d tour(s) en réserve", "🎡 %d spin(s) saved", "🎡 %d giro(s) guardado(s)" },
 	{ "⏳ Prochain tour gratuit dans %dh %02dmin", "⏳ Next free spin in %dh %02dmin", "⏳ Próximo giro gratis en %dh %02dmin" },
@@ -2913,6 +2938,7 @@ local D: { { string } } = {
 	{ "%d pts", "%d pts", "%d pts" },
 	{ "🏆 %de DE LA SEMAINE ! +%d 💰", "🏆 #%d OF THE WEEK! +%d 💰", "🏆 ¡%d.º DE LA SEMANA! +%d 💰" },
 	{ "🏆 CLASSEMENT MONDIAL · DRIFT BATTLE", "🏆 WORLD LEADERBOARD · DRIFT BATTLE", "🏆 CLASIFICACIÓN MUNDIAL · DRIFT BATTLE" },
+	{ "Tu es %der ! · ton record : %d pts", "You're #%d! · your record: %d pts", "¡Eres %d.º! · tu récord: %d pts" },
 	{ "Tu es %de ! · ton record : %d pts", "You're #%d! · your record: %d pts", "¡Eres %d.º! · tu récord: %d pts" },
 	{ "%s %d. %s   ·   %d pts   ·   meilleur drift %d", "%s %d. %s   ·   %d pts   ·   best drift %d", "%s %d. %s   ·   %d pts   ·   mejor drift %d" },
 
@@ -3096,7 +3122,7 @@ local D: { { string } } = {
 	{ "%s est arrêté · +%d XP", "%s is arrested · +%d XP", "%s está arrestado · +%d XP" },
 	{ "%s acheté ! -%d 💰", "%s bought! -%d 💰", "¡%s comprado! -%d 💰" },
 	{ "Il te manque %d 💰 : drifte ou passe au magasin !", "You need %d more 💰: drift or visit the shop!", "Te faltan %d 💰: ¡derrapa o visita la tienda!" },
-	{ "🔒 %s : à acheter %d 💰 (reclique pour l'acheter)", "🔒 %s: buy for %d 💰 (click again to buy)", "🔒 %s: cómpralo por %d 💰 (haz clic otra vez)" },
+	{ "🔒 %s : à acheter %d 💰 (clique encore pour l'acheter)", "🔒 %s: buy for %d 💰 (click again to buy)", "🔒 %s: cómpralo por %d 💰 (haz clic otra vez)" },
 	{ "1er ACHAT x2", "1st BUY x2", "1ª COMPRA x2" },
 	{ "💰 1er achat de pièces : x2 ! +%d 💰", "💰 First coin purchase: x2! +%d 💰", "💰 Primera compra de monedas: ¡x2! +%d 💰" },
 	{ "⭐ Premium : +1 tour de roue gratuit chaque jour !", "⭐ Premium: +1 free wheel spin every day!", "⭐ Premium: ¡+1 giro de ruleta gratis cada día!" },
@@ -3275,6 +3301,8 @@ local D: { { string } } = {
 	{ "tes amis en premier", "your friends first", "tus amigos primero" },
 	{ "❤️ pour aimer un kart", "❤️ to like a kart", "❤️ para dar me gusta a un kart" },
 	{ "Les karts des %d pilote%s du serveur", "Karts of the %d driver%s on the server", "Los karts de los %d piloto%s del servidor" },
+	{ "Les karts des %d pilotes du serveur", "Karts of the %d drivers on the server", "Los karts de los %d pilotos del servidor" },
+	{ "Ton kart · invite des amis pour voir les leurs", "Your kart · invite friends to see theirs", "Tu kart · invita a amigos para ver los suyos" },
 	{ "❤️ %d · %d pilote%s ici", "❤️ %d · %d driver%s here", "❤️ %d · %d piloto%s aquí" },
 	{ "❤️ J'AIME", "❤️ LIKE", "❤️ ME GUSTA" },
 	{ "✔ AIMÉ", "✔ LIKED", "✔ TE GUSTA" },
@@ -3292,7 +3320,7 @@ local D: { { string } } = {
 	{ "Un des 5 circuits au hasard, contre ton fantôme", "One of the 5 tracks at random, against your ghost", "Uno de los 5 circuitos al azar, contra tu fantasma" },
 	{ "⭐ Circuit de la semaine : %s %s", "⭐ Track of the week: %s %s", "⭐ Circuito de la semana: %s %s" },
 	{ "👀 Aperçu %s · 🔒 débloqué au niveau %d", "👀 Preview %s · 🔒 unlocked at level %d", "👀 Vista previa %s · 🔒 se desbloquea en el nivel %d" },
-	{ "👀 Aperçu %s · reclique pour l'acheter (%d 💰)", "👀 Preview %s · click again to buy (%d 💰)", "👀 Vista previa %s · pulsa otra vez para comprar (%d 💰)" },
+	{ "👀 Aperçu %s · clique encore pour l'acheter (%d 💰)", "👀 Preview %s · click again to buy (%d 💰)", "👀 Vista previa %s · pulsa otra vez para comprar (%d 💰)" },
 	{ "👀 Aperçu %s · il te faut %d 💰 (tu as %d)", "👀 Preview %s · you need %d 💰 (you have %d)", "👀 Vista previa %s · necesitas %d 💰 (tienes %d)" },
 	{ "Pas assez de pièces : %d 💰 (tu as %d)", "Not enough coins: %d 💰 (you have %d)", "No tienes suficientes monedas: %d 💰 (tienes %d)" },
 	{ "👀 Aperçu autocollant · 🔒 débloqué au niveau %d", "👀 Sticker preview · 🔒 unlocked at level %d", "👀 Vista previa de la pegatina · 🔒 se desbloquea en el nivel %d" },
@@ -16832,7 +16860,7 @@ for i, e in ipairs(kartsTries) do
 		if e.k.Exclusif and not possede("Karts", e.id) and persoEdite.Kart ~= e.id then
 			-- 1er clic : on ESSAIE le kart exclusif (aperçu sur le plateau)
 			persoEdite.Kart = e.id
-			afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(e.k.Nom, e.k.PrixAffiche or "R$"), VIOLET)
+			afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(e.k.Nom, e.k.PrixAffiche or "R$"), VIOLET)
 			rafraichir()
 			return
 		end
@@ -16859,7 +16887,7 @@ for i, e in ipairs(kartsTries) do
 			if persoEdite.Kart ~= e.id then
 				persoEdite.Kart = e.id
 				if pieces() >= e.k.Prix then
-					afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
+					afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%d 💰)"):format(e.k.Nom, e.k.Prix), Color3.fromRGB(255, 220, 90))
 				else
 					afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(e.k.Nom, e.k.Prix, pieces()), Color3.fromRGB(255, 220, 90))
 				end
@@ -17119,7 +17147,7 @@ local function grilleCouleurs(parent: Instance, champ: string, liste: { any }?)
 					if bloque then
 						afficherStatut(("👀 Aperçu %s · 🔒 débloqué au niveau %d"):format(c.Nom, c.Niveau), Color3.fromRGB(255, 220, 90))
 					elseif pieces() >= c.Prix then
-						afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
+						afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%d 💰)"):format(c.Nom, c.Prix), Color3.fromRGB(255, 220, 90))
 					else
 						afficherStatut(("👀 Aperçu %s · il te faut %d 💰 (tu as %d)"):format(c.Nom, c.Prix, pieces()), Color3.fromRGB(255, 220, 90))
 					end
@@ -17191,7 +17219,7 @@ local function grillePremium(parent: Instance, exclusives: boolean)
 			if persoEdite.Premium ~= pp.Nom then
 				-- 1er clic : on ESSAIE la peinture sur le kart (aperçu)
 				persoEdite.Premium = pp.Nom
-				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(pp.Nom, pp.PrixAffiche or "R$"), if exclusives then VIOLET else OR)
+				afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(pp.Nom, pp.PrixAffiche or "R$"), if exclusives then VIOLET else OR)
 				rafraichir()
 				return
 			end
@@ -17297,7 +17325,7 @@ for i, t in ipairs(Config.Trainees or {}) do
 			if t.Niveau then
 				afficherStatut(("👀 Aperçu %s · 🔒 gratuite au niveau %d"):format(t.Nom, t.Niveau), VIOLET)
 			elseif offre then
-				afficherStatut(("👀 Aperçu %s · reclique pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
+				afficherStatut(("👀 Aperçu %s · clique encore pour l'acheter (%s)"):format(t.Nom, offre.PrixAffiche or "R$"), VIOLET)
 			else
 				afficherStatut(("👀 Aperçu %s · à gagner à la 🎡 ROUE DU JOUR"):format(t.Nom), VIOLET)
 			end
@@ -17494,7 +17522,7 @@ for _, offre in ipairs(Config.Boutique or {}) do
 		else
 			essaiEnCours = offre.Id
 			local visible = offre.Kart or premium or offre.Trainee
-			afficherStatut(if visible then ("👀 Regarde ton kart ! Reclique pour acheter (%s)"):format(offre.PrixAffiche or "R$") else ("%s · reclique pour acheter (%s)"):format(offre.Description or "", offre.PrixAffiche or "R$"), OR)
+			afficherStatut(if visible then ("👀 Regarde ton kart ! Reclique pour acheter (%s)"):format(offre.PrixAffiche or "R$") else ("%s · clique encore pour acheter (%s)"):format(offre.Description or "", offre.PrixAffiche or "R$"), OR)
 		end
 		rafraichir()
 	end)
@@ -22000,12 +22028,22 @@ local texteRecord = texte(panneau, UDim2.new(0.27, 0, 0, 16), UDim2.new(0.72, -1
 -- (juste sous le panneau du chrono : ne croise ni les chiffres du départ, ni les messages de drift)
 local grandTexte = texte(gui, UDim2.new(0.6, 0, 0, 48), UDim2.new(0.2, 0, 0, 140), VERT)
 grandTexte.TextTransparency = 1
+do
+	local contour = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contour then
+		contour.Transparency = 1
+	end
+end
 require(ReplicatedStorage.Ecran).Placer(grandTexte) -- (reste sous le panneau, même sur téléphone)
 
 local function montrerGrand(t: string, couleur: Color3, duree: number)
 	grandTexte.Text = t
 	grandTexte.TextColor3 = couleur
 	grandTexte.TextTransparency = 0
+	local contourGrand = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contourGrand then
+		contourGrand.Transparency = 0
+	end
 	local e = grandTexte:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = grandTexte
 	e.Scale = 0.5
@@ -22013,6 +22051,10 @@ local function montrerGrand(t: string, couleur: Color3, duree: number)
 	task.delay(duree, function()
 		if require(ReplicatedStorage:WaitForChild("Langue")).Source(grandTexte) == t then
 			TweenService:Create(grandTexte, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+			local contour = grandTexte:FindFirstChildOfClass("UIStroke")
+			if contour then -- (sinon le contour noir restait seul à l'écran : « L'Anneau de vitesse » en noir)
+				TweenService:Create(contour, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			end
 		end
 	end)
 end
@@ -24410,6 +24452,18 @@ fondMenu.BackgroundTransparency = 0
 fondMenu.Visible = false
 fondMenu.ZIndex = 20
 fondMenu.Parent = gui
+-- 📷 Les 3 boutons « Captures » de Roblox (vidéo, photo, galerie) se posaient par-dessus
+-- le menu et ses pages (ex. l'aperçu 3D du magasin) : on les cache tant que le menu est ouvert.
+do
+	local StarterGuiCaptures = game:GetService("StarterGui")
+	local function majCaptures()
+		pcall(function()
+			StarterGuiCaptures:SetCoreGuiEnabled(Enum.CoreGuiType.Captures, not fondMenu.Visible)
+		end)
+	end
+	fondMenu:GetPropertyChangedSignal("Visible"):Connect(majCaptures)
+	task.defer(majCaptures)
+end
 -- Dégradé : sombre à gauche (sous les boutons), transparent à droite (on voit la carte)
 local degradeMenu = Instance.new("UIGradient")
 degradeMenu.Transparency = NumberSequence.new({
@@ -24587,7 +24641,7 @@ local function carteMode(icone: string, titre: string, description: string, coul
 	return b, t, d
 end
 
--- ⭐ LA VEDETTE DU MENU : le mode EN LIGNE (de vrais joueurs, 5 contre 5)
+-- ⭐ LA VEDETTE DU MENU : le mode EN LIGNE (de vrais joueurs, 4 contre 4)
 -- Grande carte aux couleurs des gyrophares, tout en haut : c'est ce qui donne envie de jouer
 local carteVedette = Instance.new("TextButton")
 do
@@ -24634,7 +24688,7 @@ do
 	titre.ZIndex = 23
 	local sous = texte(carteVedette, UDim2.new(1, -180, 0, 22), UDim2.fromOffset(82, 44), Color3.fromRGB(255, 225, 120), Enum.Font.FredokaOne)
 	sous.Name = "SousTitre"
-	sous.Text = "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+	sous.Text = "⚔️ 4 CONTRE 4 · de VRAIS joueurs !"
 	sous.TextXAlignment = Enum.TextXAlignment.Left
 	sous.ZIndex = 23
 	local connectes = texte(carteVedette, UDim2.new(1, -180, 0, 16), UDim2.fromOffset(82, 66), Color3.fromRGB(220, 225, 240), Enum.Font.GothamMedium)
@@ -26259,9 +26313,9 @@ local function majRoue()
 	local gratuits = profilMenu and profilMenu.ToursGratuitsRestants or 0
 	local achetes = profilMenu and profilMenu.ToursRoue or 0
 	if gratuits > 0 then
-		infoRoue.Text = ("🎁 %d tour%s GRATUIT aujourd'hui%s"):format(gratuits, if gratuits > 1 then "s" else "", if achetes > 0 then (" + %d acheté(s)"):format(achetes) else "")
+		infoRoue.Text = ("🎁 %d tour%s GRATUIT%s aujourd'hui%s"):format(gratuits, if gratuits > 1 then "s" else "", if gratuits > 1 then "S" else "", if achetes > 0 then (if achetes > 1 then " + %d achetés" else " + %d acheté"):format(achetes) else "")
 	elseif achetes > 0 then
-		infoRoue.Text = ("🎡 %d tour(s) en réserve"):format(achetes)
+		infoRoue.Text = (if achetes > 1 then "🎡 %d tours en réserve" else "🎡 %d tour en réserve"):format(achetes)
 	else
 		local reste = profilMenu and profilMenu.ProchainTourGratuit or 0
 		infoRoue.Text = ("⏳ Prochain tour gratuit dans %dh %02dmin"):format(reste // 3600, (reste % 3600) // 60)
@@ -27118,7 +27172,7 @@ task.spawn(function()
 			badge.BackgroundTransparency = if math.floor(t * 2) % 2 == 0 then 0 else 0.4
 			local n = #Players:GetPlayers()
 			connectes.Text = ("👥 %d joueur%s connecté%s · rejoins la prochaine manche"):format(n, if n > 1 then "s" else "", if n > 1 then "s" else "")
-			sous.Text = if joueur:GetAttribute("Pret") then "✅ Tu es dans la file… (clique pour quitter)" else "⚔️ 5 CONTRE 5 · de VRAIS joueurs !"
+			sous.Text = if joueur:GetAttribute("Pret") then "✅ Tu es dans la file… (clique pour quitter)" else "⚔️ 4 CONTRE 4 · de VRAIS joueurs !"
 		end
 		task.wait(0.1)
 	end
@@ -27356,7 +27410,7 @@ local function montrerClassementMondial(info)
 			enfant:Destroy()
 		end
 	end
-	maPlace.Text = ("Tu es %de ! · ton record : %d pts"):format(info.rang or 1, info.record or 0)
+	maPlace.Text = (if (info.rang or 1) == 1 then "Tu es %der ! · ton record : %d pts" else "Tu es %de ! · ton record : %d pts"):format(info.rang or 1, info.record or 0)
 	local medailles = { "🥇", "🥈", "🥉" }
 	local ordre = 0
 	local dejaMontre = {}
@@ -32206,7 +32260,8 @@ local function majSous()
 	local coeurs = joueur:GetAttribute("CoeursKart") or 0
 	local n = #Players:GetPlayers()
 	sousCarte.Text = if coeurs > 0 then ("❤️ %d · %d pilote%s ici"):format(coeurs, n, if n > 1 then "s" else "")
-		else ("Les karts des %d pilote%s du serveur"):format(n, if n > 1 then "s" else "")
+		elseif n > 1 then ("Les karts des %d pilotes du serveur"):format(n)
+		else "Ton kart · invite des amis pour voir les leurs"
 end
 majSous()
 Players.PlayerAdded:Connect(majSous)

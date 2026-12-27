@@ -94,12 +94,22 @@ local texteRecord = texte(panneau, UDim2.new(0.27, 0, 0, 16), UDim2.new(0.72, -1
 -- (juste sous le panneau du chrono : ne croise ni les chiffres du départ, ni les messages de drift)
 local grandTexte = texte(gui, UDim2.new(0.6, 0, 0, 48), UDim2.new(0.2, 0, 0, 140), VERT)
 grandTexte.TextTransparency = 1
+do
+	local contour = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contour then
+		contour.Transparency = 1
+	end
+end
 require(ReplicatedStorage.Ecran).Placer(grandTexte) -- (reste sous le panneau, même sur téléphone)
 
 local function montrerGrand(t: string, couleur: Color3, duree: number)
 	grandTexte.Text = t
 	grandTexte.TextColor3 = couleur
 	grandTexte.TextTransparency = 0
+	local contourGrand = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contourGrand then
+		contourGrand.Transparency = 0
+	end
 	local e = grandTexte:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = grandTexte
 	e.Scale = 0.5
@@ -107,6 +117,10 @@ local function montrerGrand(t: string, couleur: Color3, duree: number)
 	task.delay(duree, function()
 		if require(ReplicatedStorage:WaitForChild("Langue")).Source(grandTexte) == t then
 			TweenService:Create(grandTexte, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+			local contour = grandTexte:FindFirstChildOfClass("UIStroke")
+			if contour then -- (sinon le contour noir restait seul à l'écran : « L'Anneau de vitesse » en noir)
+				TweenService:Create(contour, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			end
 		end
 	end)
 end
