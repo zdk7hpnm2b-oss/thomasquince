@@ -1628,6 +1628,29 @@ do
 	statutAchat.TextXAlignment = Enum.TextXAlignment.Left
 	statutAchat.ZIndex = 33
 	statutAchat.Text = ""
+	-- (sur téléphone, l'écran est moins haut : le bouton ACHETER était coupé en bas → il remonte)
+	local function placerAchat()
+		local k = 1
+		local o: Instance? = pageApercu
+		while o and not o:IsA("LayerCollector") do
+			local u = o:FindFirstChildOfClass("UIScale")
+			if u then
+				k *= u.Scale
+			end
+			o = o.Parent
+		end
+		local hauteur = pageApercu.AbsoluteSize.Y / math.max(k, 0.01)
+		if hauteur < 10 then
+			return
+		end
+		local y = math.clamp(hauteur - 74 - 50, 170, 280)
+		boutonAcheter.Position = UDim2.new(0.62, 0, 0, y)
+		statutAchat.Position = UDim2.new(0.62, 0, 0, y + 80)
+		descApercu.Size = UDim2.new(0.38, 0, 0, math.max(40, y - 170))
+	end
+	pageApercu:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerAchat)
+	pageApercu:GetPropertyChangedSignal("Visible"):Connect(placerAchat)
+	task.defer(placerAchat)
 	-- Résultat d'un vrai achat Robux (fenêtre Roblox)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(idJoueur, _, achete)
 		if idJoueur == joueur.UserId and pageApercu.Visible then

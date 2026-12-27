@@ -413,7 +413,12 @@ function IconesTexte.Appliquer(objet: Instance, texte: string): string
 	if not (objet:IsA("TextLabel") or objet:IsA("TextButton")) or type(texte) ~= "string" then
 		return texte
 	end
-	local image, mode, affiche = analyser(texte)
+	-- (« SansIcone » : texte à taille automatique centré, où l'icône ne se place pas juste
+	--  → on garde l'emoji, que Roblox dessine lui-même exactement à sa place)
+	local image, mode, affiche = nil, nil, nil
+	if not objet:GetAttribute("SansIcone") then
+		image, mode, affiche = analyser(texte)
+	end
 	local img = objet:FindFirstChild(NOM_IMAGE) :: ImageLabel?
 	if not image then
 		if img then
@@ -22216,6 +22221,12 @@ lignesResultats.TextYAlignment = Enum.TextYAlignment.Top
 lignesResultats.TextScaled = false
 lignesResultats.TextSize = 22
 local piedResultats = texte(resultats, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -44), Color3.fromRGB(170, 170, 185))
+-- (icônes en emoji sur cette carte : l'icône du pack se posait sur les lettres ;
+--  et la ligne de la médaille reste sur UNE ligne, « +25 💰 » ne passe plus en dessous)
+for _, l in ipairs({ titreResultats, medailleResultats, lignesResultats }) do
+	l:SetAttribute("SansIcone", true)
+end
+medailleResultats.TextWrapped = false
 
 local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?, info: any)
 	local circuitFini = c and Config.CircuitChrono(c.circuit)
@@ -22246,6 +22257,13 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 		table.insert(seuils, ("%s %s"):format(m.Icone, formatTemps(m.Temps)))
 	end
 	piedResultats.Text = "Objectifs : " .. table.concat(seuils, "  ")
+	-- (rien par-dessus la carte : ni le panneau du chrono, ni le grand « TOUR 1 · … 🏆 RECORD »)
+	panneau.Visible = false
+	grandTexte.TextTransparency = 1
+	local contourGrand = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contourGrand then
+		contourGrand.Transparency = 1
+	end
 	resultats.Visible = true
 	joueur:SetAttribute("RetourMenu", "direct") -- (le MENU s'ouvre tout de suite, derrière les résultats)
 	local e = resultats:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
@@ -22366,6 +22384,7 @@ do
 		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(boite)
 	end)
 	local titreChoix = texte(boite, UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 14), OR)
+	titreChoix:SetAttribute("SansIcone", true)
 	titreChoix.Text = "⏱️ COURSE CHRONO"
 	local fermer = Instance.new("TextButton")
 	fermer.AnchorPoint = Vector2.new(1, 0)
@@ -23398,6 +23417,15 @@ local function calme(garageAccepte: boolean?): boolean
 	local roue = playerGui:FindFirstChild("PopupRoue") :: ScreenGui?
 	if roue and roue.Enabled then
 		return false
+	end
+	-- (pas par-dessus la carte de fin de la Course Chrono)
+	local guiChrono = playerGui:FindFirstChild("ResultatsChrono")
+	if guiChrono then
+		for _, cadre in ipairs(guiChrono:GetChildren()) do
+			if cadre:IsA("GuiObject") and cadre.Visible then
+				return false
+			end
+		end
 	end
 	-- (pas par-dessus le classement mondial de fin de Drift Battle)
 	local hudPartie = playerGui:FindFirstChild("PartieHUD")
@@ -25633,6 +25661,29 @@ do
 	statutAchat.TextXAlignment = Enum.TextXAlignment.Left
 	statutAchat.ZIndex = 33
 	statutAchat.Text = ""
+	-- (sur téléphone, l'écran est moins haut : le bouton ACHETER était coupé en bas → il remonte)
+	local function placerAchat()
+		local k = 1
+		local o: Instance? = pageApercu
+		while o and not o:IsA("LayerCollector") do
+			local u = o:FindFirstChildOfClass("UIScale")
+			if u then
+				k *= u.Scale
+			end
+			o = o.Parent
+		end
+		local hauteur = pageApercu.AbsoluteSize.Y / math.max(k, 0.01)
+		if hauteur < 10 then
+			return
+		end
+		local y = math.clamp(hauteur - 74 - 50, 170, 280)
+		boutonAcheter.Position = UDim2.new(0.62, 0, 0, y)
+		statutAchat.Position = UDim2.new(0.62, 0, 0, y + 80)
+		descApercu.Size = UDim2.new(0.38, 0, 0, math.max(40, y - 170))
+	end
+	pageApercu:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerAchat)
+	pageApercu:GetPropertyChangedSignal("Visible"):Connect(placerAchat)
+	task.defer(placerAchat)
 	-- Résultat d'un vrai achat Robux (fenêtre Roblox)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(idJoueur, _, achete)
 		if idJoueur == joueur.UserId and pageApercu.Visible then

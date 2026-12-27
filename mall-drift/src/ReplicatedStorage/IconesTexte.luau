@@ -190,7 +190,12 @@ function IconesTexte.Appliquer(objet: Instance, texte: string): string
 	if not (objet:IsA("TextLabel") or objet:IsA("TextButton")) or type(texte) ~= "string" then
 		return texte
 	end
-	local image, mode, affiche = analyser(texte)
+	-- (« SansIcone » : texte à taille automatique centré, où l'icône ne se place pas juste
+	--  → on garde l'emoji, que Roblox dessine lui-même exactement à sa place)
+	local image, mode, affiche = nil, nil, nil
+	if not objet:GetAttribute("SansIcone") then
+		image, mode, affiche = analyser(texte)
+	end
 	local img = objet:FindFirstChild(NOM_IMAGE) :: ImageLabel?
 	if not image then
 		if img then

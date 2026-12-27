@@ -282,6 +282,12 @@ lignesResultats.TextYAlignment = Enum.TextYAlignment.Top
 lignesResultats.TextScaled = false
 lignesResultats.TextSize = 22
 local piedResultats = texte(resultats, UDim2.new(1, -40, 0, 26), UDim2.new(0, 20, 1, -44), Color3.fromRGB(170, 170, 185))
+-- (icônes en emoji sur cette carte : l'icône du pack se posait sur les lettres ;
+--  et la ligne de la médaille reste sur UNE ligne, « +25 💰 » ne passe plus en dessous)
+for _, l in ipairs({ titreResultats, medailleResultats, lignesResultats }) do
+	l:SetAttribute("SansIcone", true)
+end
+medailleResultats.TextWrapped = false
 
 local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: string?, info: any)
 	local circuitFini = c and Config.CircuitChrono(c.circuit)
@@ -312,6 +318,13 @@ local function montrerResultats(c: Course?, meilleur: number?, nomMedaille: stri
 		table.insert(seuils, ("%s %s"):format(m.Icone, formatTemps(m.Temps)))
 	end
 	piedResultats.Text = "Objectifs : " .. table.concat(seuils, "  ")
+	-- (rien par-dessus la carte : ni le panneau du chrono, ni le grand « TOUR 1 · … 🏆 RECORD »)
+	panneau.Visible = false
+	grandTexte.TextTransparency = 1
+	local contourGrand = grandTexte:FindFirstChildOfClass("UIStroke")
+	if contourGrand then
+		contourGrand.Transparency = 1
+	end
 	resultats.Visible = true
 	joueur:SetAttribute("RetourMenu", "direct") -- (le MENU s'ouvre tout de suite, derrière les résultats)
 	local e = resultats:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
@@ -432,6 +445,7 @@ do
 		require(ReplicatedStorage:WaitForChild("Ecran")).Adapter(boite)
 	end)
 	local titreChoix = texte(boite, UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 14), OR)
+	titreChoix:SetAttribute("SansIcone", true)
 	titreChoix.Text = "⏱️ COURSE CHRONO"
 	local fermer = Instance.new("TextButton")
 	fermer.AnchorPoint = Vector2.new(1, 0)

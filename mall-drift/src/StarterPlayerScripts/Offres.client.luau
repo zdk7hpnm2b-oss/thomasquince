@@ -147,6 +147,15 @@ local function calme(garageAccepte: boolean?): boolean
 	if roue and roue.Enabled then
 		return false
 	end
+	-- (pas par-dessus la carte de fin de la Course Chrono)
+	local guiChrono = playerGui:FindFirstChild("ResultatsChrono")
+	if guiChrono then
+		for _, cadre in ipairs(guiChrono:GetChildren()) do
+			if cadre:IsA("GuiObject") and cadre.Visible then
+				return false
+			end
+		end
+	end
 	-- (pas par-dessus le classement mondial de fin de Drift Battle)
 	local hudPartie = playerGui:FindFirstChild("PartieHUD")
 	local mondial = hudPartie and hudPartie:FindFirstChild("ClassementMondial") :: GuiObject?
