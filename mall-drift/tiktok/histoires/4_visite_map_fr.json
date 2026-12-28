@@ -1,8 +1,8 @@
 {
  "clips": "../plans",
- "voix": "ff_siwis",
+ "voix": "piper:fr_FR-tom-medium",
  "langue": "fr-fr",
- "vitesse": 1.12,
+ "vitesse": 1.1,
  "plans": [
   {
    "clip": "drift-ras-du-sol.mp4",

@@ -56,6 +56,19 @@ def voix(texte, reglages, sortie):
     """Écrit la voix off en .wav et renvoie sa durée (s)."""
     global _kokoro
     import soundfile as sf
+    nom_voix = reglages.get("voix", "ff_siwis")
+    if nom_voix.startswith("piper:"):
+        # 🎙 voix Piper (ex. « piper:fr_FR-tom-medium », modèle .onnx dans tiktok/voix/)
+        import wave
+        from piper import PiperVoice, SynthesisConfig
+        modele = PiperVoice.load(os.path.join(ICI, "voix", nom_voix[6:] + ".onnx"))
+        brut = sortie + ".brut.wav"
+        with wave.open(brut, "wb") as w:
+            modele.synthesize_wav(texte, w, syn_config=SynthesisConfig(length_scale=1 / reglages.get("vitesse", 1.0)))
+        son, taux = sf.read(brut)
+        os.remove(brut)
+        sf.write(sortie, son, taux)
+        return len(son) / taux
     if _kokoro is None:
         from kokoro_onnx import Kokoro
         d = os.path.join(ICI, "voix")

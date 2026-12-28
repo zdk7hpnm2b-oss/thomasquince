@@ -1,8 +1,8 @@
 {
  "clips": "../plans",
- "voix": "ff_siwis",
+ "voix": "piper:fr_FR-tom-medium",
  "langue": "fr-fr",
- "vitesse": 1.14,
+ "vitesse": 1.1,
  "son_jeu": 0.35,
  "plans": [
   {
