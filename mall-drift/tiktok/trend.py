@@ -50,6 +50,9 @@ EDITS = {
         ("trainee-arcenciel", 1.5, 2, "flash"), ("licorne-vitesse", 3.9, 4, "ralenti"), ("teleporteur", 1.8, 2, "flash"),
         ("police-arrestation", 4.4, 4, "ralenti"), ("police-arrestation", 6.6, 2, "flash"), ("zone-drift-score", 3, 2, "flash"),
         ("traineau-noel", 2.5, 2, "flash"), ("kart-avant-apres", 3.3, 4, "gros"), ("drone-mall", 1, 4, "flash")]),
+    # Avant / après du kart (plans H, filmés en vrai portrait) : la coupe tombe sur le drop
+    "avantapres": dict(bpm=128, sortie="MallDrift_AvantApres_EN.mp4", sous_titre="FREE ON ROBLOX", plans=[
+        ("H/kart-avant-apres", 0.3, 8, ""), ("H/kart-avant-apres", 4.06, 8, "flash+zoom")]),
 }
 TEMPS_FIN = 4  # la carte de fin dure 4 temps
 FINITION = "unsharp=5:5:0.6,eq=saturation=1.18:contrast=1.04"
@@ -74,18 +77,18 @@ def faire(nom: str):
     filtres = []
     for i, (clip, debut, n, effet) in enumerate(e["plans"]):
         d = n * temps
-        lu = d / 2 if effet == "ralenti" else d
+        lu = d / 2 if "ralenti" in effet else d
         args += ["-ss", str(debut), "-t", f"{lu + 0.05:.4f}", "-i", os.path.join(plans, clip + ".mp4")]
         f = f"[{i}:v]trim=duration={lu:.4f},setpts=PTS-STARTPTS"
-        if effet == "ralenti":
+        if "ralenti" in effet:
             f += ",setpts=2*PTS"
-        f += ",fps=60,scale=1080:1920,setsar=1"
-        if effet == "gros":  # plan resserré sur le kart (le garage filmé de loin)
+        f += ",fps=60,scale=1080:1920:flags=lanczos,setsar=1"
+        if "gros" in effet:  # plan resserré sur le kart (le garage filmé de loin)
             f += ",crop=iw/1.6:ih/1.6:(iw-ow)/2:ih*0.45-oh/2,scale=1080:1920:flags=lanczos"
-        if effet == "zoom":  # coup de zoom 1,18 → 1 en 9 images, sur le temps
+        if "zoom" in effet:  # coup de zoom 1,18 → 1 en 9 images, sur le temps
             f += (",scale=1296:2304,zoompan=z='if(lt(on,9),1.18-0.18*on/9,1)':d=1:s=1080x1920:fps=60"
                   ":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'")
-        if effet == "flash" and i > 0:
+        if "flash" in effet and i > 0:
             f += ",fade=t=in:st=0:d=0.09:color=white"
         f += f",trim=duration={d:.4f},setpts=PTS-STARTPTS,{FINITION},setsar=1[v{i}]"
         filtres.append(f)
