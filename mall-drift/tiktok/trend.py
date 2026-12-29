@@ -53,7 +53,14 @@ EDITS = {
     # Avant / après du kart (plans H, filmés en vrai portrait) : la coupe tombe sur le drop
     "avantapres": dict(bpm=128, sortie="MallDrift_AvantApres_EN.mp4", sous_titre="FREE ON ROBLOX", plans=[
         ("H/kart-avant-apres", 0.3, 8, ""), ("H/kart-avant-apres", 4.06, 8, "flash+zoom")]),
+    # Le meilleur des plans G + H en 20 s : départ de la Drift Battle, traînées, arrestation, roue, avant / après
+    "soir": dict(bpm=128, sortie="MallDrift_Best_FR.mp4", sous_titre="GRATUIT SUR ROBLOX", plans=[
+        ("H/battle-depart", 3.0, 6, ""), ("trainee-galaxie", 2, 2, "flash"), ("trainee-arcenciel", 1.5, 2, "zoom"),
+        ("teleporteur", 1.8, 2, "zoom"), ("H/trainee-feu", 2.0, 4, "zoom"), ("police-arrestation", 6.6, 2, "flash"),
+        ("zone-drift-score", 3, 2, "zoom"), ("roue-du-jour", 5.6, 4, ""), ("H/kart-avant-apres", 2.2, 4, ""),
+        ("H/kart-avant-apres", 4.06, 6, "flash+zoom"), ("drone-mall", 1, 4, "")]),
 }
+EDITS["soir_en"] = dict(EDITS["soir"], sortie="MallDrift_Best_EN.mp4", sous_titre="FREE ON ROBLOX")
 TEMPS_FIN = 4  # la carte de fin dure 4 temps
 FINITION = "unsharp=5:5:0.6,eq=saturation=1.18:contrast=1.04"
 
