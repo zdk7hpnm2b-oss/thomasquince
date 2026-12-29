@@ -38,6 +38,18 @@ EDITS = {
         ("drift-parking", 1, 2, "flash"), ("drift-battle", 1, 2, "flash"), ("drift-fixe", 1.5, 4, "ralenti"),
         ("aquarium", 1, 2, "flash"), ("drone-etage", 3, 2, "flash"), ("podium", 1, 2, "flash"),
         ("drone-mall", 1, 4, "flash")]),
+    # ── Avec les plans du dossier G (traînées, téléporteur, arrestation…) ──
+    "rapide2": dict(bpm=128, sortie="MallDrift_Edit_Rapide2_EN.mp4", sous_titre="FREE ON ROBLOX", plans=[
+        ("trainee-feu", 1.2, 2, "zoom"), ("trainee-arcenciel", 1.5, 1, "zoom"), ("trainee-galaxie", 2, 2, "zoom"),
+        ("teleporteur", 1.8, 2, "zoom"), ("zone-drift-score", 3, 2, "zoom"), ("licorne-vitesse", 3.95, 2, "zoom"),
+        ("police-arrestation", 4.6, 2, "zoom"), ("police-arrestation", 6.6, 2, ""), ("traineau-noel", 2.5, 1, "zoom"),
+        ("trainee-arcenciel", 4, 1, "zoom"), ("roue-du-jour", 5.6, 4, ""), ("kart-avant-apres", 2.8, 6, "gros"),
+        ("drone-mall", 1, 4, "")]),
+    "phonk2": dict(bpm=140, sortie="MallDrift_Edit_Phonk2_EN.mp4", sous_titre="FREE ON ROBLOX", plans=[
+        ("battle-depart", 0.6, 6, ""), ("trainee-feu", 1.2, 4, "ralenti"), ("trainee-galaxie", 2, 2, "flash"),
+        ("trainee-arcenciel", 1.5, 2, "flash"), ("licorne-vitesse", 3.9, 4, "ralenti"), ("teleporteur", 1.8, 2, "flash"),
+        ("police-arrestation", 4.4, 4, "ralenti"), ("police-arrestation", 6.6, 2, "flash"), ("zone-drift-score", 3, 2, "flash"),
+        ("traineau-noel", 2.5, 2, "flash"), ("kart-avant-apres", 3.3, 4, "gros"), ("drone-mall", 1, 4, "flash")]),
 }
 TEMPS_FIN = 4  # la carte de fin dure 4 temps
 FINITION = "unsharp=5:5:0.6,eq=saturation=1.18:contrast=1.04"
@@ -68,12 +80,14 @@ def faire(nom: str):
         if effet == "ralenti":
             f += ",setpts=2*PTS"
         f += ",fps=60,scale=1080:1920,setsar=1"
+        if effet == "gros":  # plan resserré sur le kart (le garage filmé de loin)
+            f += ",crop=iw/1.6:ih/1.6:(iw-ow)/2:ih*0.45-oh/2,scale=1080:1920:flags=lanczos"
         if effet == "zoom":  # coup de zoom 1,18 → 1 en 9 images, sur le temps
             f += (",scale=1296:2304,zoompan=z='if(lt(on,9),1.18-0.18*on/9,1)':d=1:s=1080x1920:fps=60"
                   ":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'")
         if effet == "flash" and i > 0:
             f += ",fade=t=in:st=0:d=0.09:color=white"
-        f += f",trim=duration={d:.4f},setpts=PTS-STARTPTS,{FINITION}[v{i}]"
+        f += f",trim=duration={d:.4f},setpts=PTS-STARTPTS,{FINITION},setsar=1[v{i}]"
         filtres.append(f)
     k = len(e["plans"])
     d_fin = TEMPS_FIN * temps
@@ -89,5 +103,5 @@ def faire(nom: str):
 
 
 if __name__ == "__main__":
-    for nom in (sys.argv[1:] or ["rapide", "phonk"]):
+    for nom in (sys.argv[1:] or ["rapide2", "phonk2"]):
         faire(nom)
